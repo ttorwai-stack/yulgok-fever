@@ -173,6 +173,53 @@ dl.info dt:nth-last-of-type(1),dl.info dd:last-of-type{border-bottom:0}
 label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 .chip{border-radius:4px}
 @media(max-width:560px){dl.info{grid-template-columns:86px 1fr}.card{padding:16px 16px 14px}}
+/* ===== 관리자 화면(폰 우선) ===== */
+.iconbtn{width:38px;height:38px;padding:0;display:inline-grid;place-items:center;font-size:17px;flex:none}
+.a-head h1{font-size:20px;margin:0}
+.a-head .who{font-size:12.5px;color:var(--sub);font-weight:400;margin-left:6px}
+/* 필터: 한 줄, 넘치면 옆으로 밀기 */
+.fbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px 2px;-webkit-overflow-scrolling:touch}
+.fbar::-webkit-scrollbar{display:none}
+.fbar button,.fbar select{flex:none;border-radius:99px;padding:5px 12px;font-size:13.5px;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
+.fbar button b{font-weight:600;color:var(--sub);margin-left:4px} .fbar button.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)} .fbar button.on b{color:inherit;opacity:.75}
+.fbar select{width:auto;padding-right:26px;color:var(--sub)} .fbar .sp{flex:1 0 4px}
+@media(max-width:560px){.fbar{margin:10px -12px 0;padding:0 12px 2px}}
+/* 목록 위 작은 도구 줄 */
+.ltools{display:flex;align-items:center;gap:2px;margin:12px 2px 6px;font-size:13px;color:var(--sub)}
+.ltools button{border:0;background:none;padding:4px 8px;font-size:13px;color:var(--sub)} .ltools button:hover{color:var(--pri);background:none}
+/* 강사 목록: 왼쪽 날짜 칸이 이 화면의 얼굴 */
+.rl{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rl li{display:grid;grid-template-columns:22px 52px 1fr;gap:12px;align-items:start;padding:14px 14px 14px 12px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
+.rl li:last-child{border:0} .rl li:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
+.rl li.sel{background:var(--acc-t)}
+.rl .pick{width:18px;height:18px;margin:16px 0 0;accent-color:var(--pri);padding:0}
+.dt{border-radius:8px;border:1px solid var(--line);text-align:center;line-height:1.1;padding:6px 0 7px;background:var(--card)}
+.dt .m{font-size:11px;color:var(--sub)} .dt .d{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:2px 0 1px;color:var(--ink)} .dt .w{font-size:11px;color:var(--sub)}
+.dt.past .d{color:var(--sub)} .dt.soon{border-color:var(--pri)} .dt.soon .d{color:var(--pri)}
+.dt.none{padding:12px 0;font-size:11.5px;color:var(--sub);border-style:dashed}
+.rl .t{font-weight:700;font-size:15.5px;line-height:1.35;padding-right:26px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rl .s{font-size:13px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .last{font-size:13px;color:var(--ink);opacity:.8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.rl .tags .chip{font-size:11.5px;padding:1px 8px}
+.rl .badge{position:absolute;right:12px;top:14px}
+.empty{padding:36px 16px;text-align:center;color:var(--sub)}
+/* 상세 머리 */
+.dhead{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.dhead .tt{min-width:0} .dhead .c{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dhead .l{font-size:13px;color:var(--sub)}
+.a-head .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:8px -4px 0}
+.a-head .tabs button{padding:9px 0;font-size:14.5px;white-space:nowrap}
+/* 상세: 강사 주소·상태 줄(한 줄) */
+#d-actions{padding:10px 12px}
+.lk{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lk .st{flex:1 1 100%;font-size:13px;color:var(--sub);margin-bottom:2px}
+.lk .st .chip{margin-left:4px}
+.lk .sp{flex:1}
+.more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
+.more .url{word-break:break-all;color:var(--sub);font-size:12.5px;margin:2px 0 8px}
+.more .row{margin-top:8px}
+/* 같은 저장 단추가 위·아래 두 번 나오지 않게: 하단 고정 줄 하나만 */
+#d-form [data-act=formSave],#d-fee [data-act=feeSave]{display:none}
 </style>
 </head>
 <body>
@@ -479,7 +526,7 @@ function dockLec(r) {
 }
 A.dockDecline = () => { A.declineOpen(); const b = $('#declineBox'); if (b) { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = $('#declineReason', b); if (t) setTimeout(() => t.focus({ preventScroll: true }), 300); } };
 function dockAdm() {
-  const r = Adm.cur; if (!r) return dock('');
+  const r = Adm.cur; if (!r) return Adm.list && $('.rl') ? dockList() : dock('');
   const st = r.status, dt = Adm.dirty || {}, b = [];
   let msg = '', bad = false;
   if ($('#subBox [data-act=docsGo]')) { msg = '요청할 서류·기한을 확인하세요'; b.push('<button class="pri" data-act="docsGo">서류 요청 보내기</button>'); return dock(b.join(''), msg); }
@@ -1662,20 +1709,46 @@ function admListRender() {
   const keep = $('#newBox'), keepY = window.scrollY, hasKeep = keep && keep.innerHTML.trim();
   const owners = [...new Map(Adm.list.map(r => [r.ownerEmail || '', r.ownerName || '총괄'])).entries()];
   if (Adm.owner !== 'all' && !owners.some(o => o[0] === Adm.owner)) Adm.owner = 'all';
-  const sel = (act, cur, opts) => '<select data-chg="' + act + '" style="width:auto">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
-  $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? ' <span class="sub" style="font-size:13px;font-weight:400">· ' + esc(Adm.me.name || Adm.me.email) + ' 담당분</span>' : '') + '</h1><button data-act="settings">설정</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' +
-    '<div class="row" style="margin:8px 0 0">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'pri' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + ' ' + cnt(x[0]) + '</button>').join('') +
-    '<span class="grow"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 순']]) +
-    (sup && owners.length > 1 ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
-    '<div id="newBox" style="margin-top:8px"></div><div style="height:8px"></div>' +
-    pumuiBar(rs) +
-    '<div class="card list" style="padding:0">' + (rs.length ? rs.map(r => '<div class="item" data-act="open" data-id="' + r.id + '"><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" style="width:auto;margin-right:8px"' + (Adm.picked.has(r.id) ? ' checked' : '') + '><div class="grow"><div><b>' + esc(r.courseName) + '</b> <span class="sub">· ' + esc(r.lecName) + '</span></div>' +
-      '<div class="sub">' + esc(r.trainingName) + (r.firstDate ? ' · 강의 ' + fd(r.firstDate) : ' · 일정 미정') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + fd(String(r.createdAt).slice(0, 10)) : '') + (r.lastText ? ' · ' + esc(r.lastText) : '') + '</div></div>' +
-      (sup && owners.length > 1 ? '<span class="chip">' + esc(r.ownerName || '총괄') + '</span>' : '') +
-      (r.docProgress ? '<span class="sub">서류 ' + r.docProgress.done + '/' + r.docProgress.total + '</span>' : '') +
-      (r.unread ? '<span class="badge">' + r.unread + '</span>' : '') + (r.pumui && r.pumui.done ? '<span class="chip ok">품의완료</span>' : (r.fee && r.fee.grade ? '<span class="chip">품의 전</span>' : '')) + '<span class="chip ' + CHIP[r.status] + '">' + r.statusLabel + '</span></div>').join('') : '<div class="center sub">초빙이 없어요. "+ 새 초빙"으로 시작하세요.</div>') + '</div>';
+  const multi = sup && owners.length > 1;
+  const sel = (act, cur, opts) => '<select data-chg="' + act + '" aria-label="' + (act === 'sortSet' ? '정렬' : '담당자') + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+  const allPicked = rs.length && rs.every(r => Adm.picked.has(r.id));
+  $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
+    '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' +
+    '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
+    '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 순']]) +
+    (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
+    '<div id="newBox" style="margin-top:8px"></div>' +
+    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택') + '</button><span class="grow"></span><button data-act="stdOpen">강사료 기준</button></div>' +
+    (rs.length ? '<ul class="rl">' + rs.map(r => roomRow(r, multi)).join('') + '</ul>' : '<div class="rl empty">' + (Adm.list.length ? '이 조건에 맞는 초빙이 없어요.' : '아직 초빙이 없어요. 오른쪽 위 "+ 새 초빙"으로 시작하세요.') + '</div>');
   if (hasKeep) { $('#newBox').replaceWith(keep); window.scrollTo(0, keepY); }
+  dockList();
 }
+// 강의 날짜 칸: 첫 강의일(지난 날은 흐리게, 7일 안은 강조)
+function dateTile(d) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) return '<div class="dt none">일정<br>미정</div>';
+  const n = dDay(d), cls = n < 0 ? ' past' : n <= 7 ? ' soon' : '';
+  return '<div class="dt' + cls + '"><div class="m">' + Number(d.slice(5, 7)) + '월</div><div class="d">' + Number(d.slice(8)) + '</div><div class="w">' + W[new Date(d + 'T00:00:00').getDay()] + '요일</div></div>';
+}
+function roomRow(r, multi) {
+  const on = Adm.picked.has(r.id), tags = ['<span class="chip ' + CHIP[r.status] + '">' + r.statusLabel + '</span>'];
+  if (r.docProgress) tags.push('<span class="chip' + (r.docProgress.done >= r.docProgress.total ? ' ok' : '') + '">서류 ' + r.docProgress.done + '/' + r.docProgress.total + '</span>');
+  if (r.pumui && r.pumui.done) tags.push('<span class="chip ok">품의 완료</span>'); else if (r.fee && r.fee.grade) tags.push('<span class="chip">품의 전</span>');
+  if (multi) tags.push('<span class="chip">' + esc(r.ownerName || '총괄') + '</span>');
+  const sub = [r.lecName + ' 강사', r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
+  return '<li class="' + (on ? 'sel' : '') + '" data-act="open" data-id="' + r.id + '"><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' + dateTile(r.firstDate) +
+    '<div style="min-width:0"><div class="t">' + esc(r.courseName) + '</div><div class="s">' + sub + '</div>' + (r.lastText ? '<div class="last">' + esc(r.lastText) + '</div>' : '') + '<div class="tags">' + tags.join('') + '</div></div>' +
+    (r.unread ? '<span class="badge" title="새 메시지">' + r.unread + '</span>' : '') + '</li>';
+}
+// 목록 하단 고정 줄: 강사를 체크했을 때만 품의·삭제 단추
+function dockList() {
+  const n = Adm.picked.size;
+  if (!n) { Adm.dockMore = false; return dock(''); }
+  if (Adm.dockMore) return dock('<button data-act="dockLess">← 뒤로</button><button data-act="pumuiMark" data-v="0">품의 완료 해제</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : ''), n + '건 선택');
+  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button><button data-act="dockMore" aria-label="더보기">⋯</button><button data-act="pumuiMark" data-v="1">품의 완료</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
+}
+A.dockMore = () => { Adm.dockMore = true; dockList(); };
+A.dockLess = () => { Adm.dockMore = false; dockList(); };
+A.pickNone = () => { Adm.picked.clear(); admListRender(); };
 A.sortSet = el => { Adm.sort = el.value; ss.set('admSort', el.value); admListRender(); };
 A.ownerSet = el => { Adm.owner = el.value; admListRender(); };
 // 초빙 삭제(총괄 관리자만): 대화·파일 기록까지 지워지고 되돌릴 수 없다
@@ -1683,13 +1756,7 @@ A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 
 A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => call('adm_deleteRooms', Adm.tok, [Adm.cur.id]).then(() => { Adm.picked.delete(Adm.cur.id); toast('초빙을 지웠어요'); admList(); }).catch(admErr));
 A.filter = b => { Adm.filter = b.dataset.k; admListRender(); };
 // ── 강사료 산출·품의 ──
-function pumuiBar(rs) {
-  const n = Adm.picked.size;
-  return '<div class="card" style="padding:10px 12px"><div class="row"><b class="grow">강사료 품의</b><button data-act="stdOpen">강사료 기준</button><button data-act="pickAll">' + (rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '보이는 것 모두 선택') + '</button>' +
-    '<button class="pri" data-act="pumuiXlsx"' + (n ? '' : ' disabled') + '>선택 ' + n + '건 품의 서식(엑셀)</button><button data-act="pumuiMark" data-v="1"' + (n ? '' : ' disabled') + '>품의 완료 표시</button><button data-act="pumuiMark" data-v="0"' + (n ? '' : ' disabled') + '>완료 해제</button>' + (isSuper() ? '<button class="bad" data-act="delPicked"' + (n ? '' : ' disabled') + '>선택 ' + n + '건 삭제</button>' : '') + '</div>' +
-    '<div class="sub">강사마다 상세 → "강사료·품의"에서 강사 구분·인원·원고를 넣어 두면 계산됩니다. 엑셀은 ①강사비 산출내역 ②에듀파인 업로드양식 두 시트로 나옵니다.</div></div>';
-}
-A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const y = window.scrollY; admListRender(); window.scrollTo(0, y); };
+A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const li = b.closest('li'); if (li) li.classList.toggle('sel', b.checked); const pa = $('[data-act=pickAll]'), rs = visibleRooms(); if (pa) pa.textContent = rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '모두 선택'; dockList(); };
 A.pickAll = () => { const rs = visibleRooms(); const all = rs.length && rs.every(r => Adm.picked.has(r.id)); rs.forEach(r => all ? Adm.picked.delete(r.id) : Adm.picked.add(r.id)); admListRender(); };
 const pickedRooms = () => Adm.list.filter(r => Adm.picked.has(r.id));
 A.pumuiMark = b => {
@@ -1700,7 +1767,7 @@ A.pumuiXlsx = () => feeXlsx(pickedRooms());
 async function feeXlsx(rooms) {
   const std = Adm.feeStd || (rooms[0] && rooms[0].feeStd);
   const miss = rooms.filter(r => !FeeCalc.calc(r, std).rows.length);
-  if (miss.length) return toast('강사료 조건이나 일정이 없는 건: ' + miss.map(r => r.lecName).join(', ') + ' — 상세 → 강사료·품의에서 먼저 넣어 주세요.');
+  if (miss.length) return toast('강사료 조건이나 일정이 없는 건: ' + miss.map(r => r.lecName).join(', ') + ' — 상세 → 강사료 탭에서 먼저 넣어 주세요.');
   await lib('jszip');
   const tr = [...new Set(rooms.map(r => r.trainingName).filter(Boolean))].join(', ');
   const L = PumuiXlsx.lines(rooms, std);
@@ -1713,7 +1780,7 @@ function admFee() {
   const r = Adm.cur, f = r.fee || {}, S = FeeCalc.stdOf(r.feeStd), p = r.pumui || {};
   const opt = (k, list, cur) => '<select data-chg="feeF" data-k="' + k + '">' + list.map(o => '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
   $('#d-fee').innerHTML = '<div class="row"><h2 class="grow">강사료 산출</h2><span class="saved" id="f-saved"></span><button class="pri" data-act="feeSave">저장</button></div>' +
-    '<div class="sub">고친 뒤 [저장]을 눌러야 반영돼요(강사 화면·품의 엑셀 포함). 아래 계산은 미리보기입니다.</div>' +
+    '<div class="sub">고친 뒤 아래 [강사료 저장]을 눌러야 반영돼요(강사 화면·품의 엑셀 포함). 아래 계산은 미리보기입니다.</div>' +
     '<div class="sub">기준: ' + esc(S.year || '') + ' 예산편성지침 강사수당·원고료(목록 화면 "강사료 기준"에서 단가를 고칠 수 있어요). 일정의 시간으로 계산하고, 초과 시간은 30분 미만 버림·30분 이상 1시간입니다.</div>' +
     '<div class="grid2">' +
     '<label class="f">강사 구분' + opt('grade', [['', '선택']].concat(Object.keys(S.grade).map(k => [k, k + ' (기본 ' + FeeCalc.won(S.grade[k][0]) + ' / 초과 ' + FeeCalc.won(S.grade[k][1]) + ')'])), f.grade || '') + '</label>' +
@@ -1856,8 +1923,8 @@ function admDetail() {
   clearInterval(Adm.timer);
   Adm.timer = setInterval(() => { if (!document.hidden) admPoll(); }, 8000);
   document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) admList(); };
-  $('#app').innerHTML = '<div class="a-head"><div class="row"><button data-act="back">← 목록</button><h1 class="grow" id="d-title"></h1><span id="d-chip"></span></div><div id="d-steps"></div>' +
-    '<div class="tabs"><button data-act="tab" data-k="chat">대화</button><button data-act="tab" data-k="info">초빙 내용</button><button data-act="tab" data-k="files">서류·파일</button><button data-act="tab" data-k="fee">강사료·품의</button></div></div>' +
+  $('#app').innerHTML = '<div class="a-head"><div class="dhead"><button class="iconbtn" data-act="back" title="목록으로" aria-label="목록으로">←</button><div class="tt" id="d-title"></div><span id="d-chip"></span></div><div id="d-steps"></div>' +
+    '<div class="tabs"><button data-act="tab" data-k="chat">대화</button><button data-act="tab" data-k="info">내용</button><button data-act="tab" data-k="files">서류</button><button data-act="tab" data-k="fee">강사료</button></div></div>' +
     '<div class="card" id="d-actions" style="margin-top:10px"></div>' +
     '<div class="panel" id="p-chat"><div class="card"><div class="chat" id="d-chat"></div>' + composer(true) + '</div></div>' +
     '<div class="panel" id="p-info"><div class="card" id="d-form"></div></div>' +
@@ -1888,7 +1955,7 @@ function admRenderLive(force) {
   const sig = JSON.stringify([r.status, r.msgs.length, r.files.map(f => f.id), r.docs, r.lecName, r.adminName, (r.links || []).length, r.preAck]);
   if (!force && sig === Adm.sig) return;
   Adm.sig = sig;
-  $('#d-title').textContent = r.courseName + ' · ' + r.lecName;
+  $('#d-title').innerHTML = '<div class="c">' + esc(r.courseName) + '</div><div class="l">' + esc(r.lecName) + ' 강사' + (r.trainingName ? ' · ' + esc(r.trainingName) : '') + '</div>';
   $('#d-chip').innerHTML = '<span class="chip ' + CHIP[r.status] + '">' + ST[r.status] + '</span>';
   $('#d-steps').innerHTML = steps(r.status);
   // 자동 새로고침(force 아님) 때는 펼쳐 둔 서류 요청·복제 칸을 그대로 둔다.
@@ -1902,19 +1969,22 @@ function admRenderLive(force) {
 }
 function admActions(r) {
   const st = r.status, link = r.link;
-  let h = '<div class="row"><b class="grow">강사에게 보낼 주소</b><button data-act="copyLink">주소 복사</button>' +
-    '<a class="btn" style="text-decoration:none" href="mailto:' + esc(r.lecEmail) + '?subject=' + encodeURIComponent('[율곡연수원] ' + r.courseName + ' 강의 초빙') + '&body=' + encodeURIComponent(r.lecName + ' 선생님,\n\n아래 주소에서 강의 안내를 확인하시고 회신 부탁드립니다.\n' + link + '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.\n') + '">메일로 보내기</a></div>' +
-    '<div class="sub" style="word-break:break-all;margin-top:4px">' + esc(link) + '</div>' +
-    '<div class="row" style="margin-top:6px"><span class="sub grow">인증번호: ' + (r.pinSet ? '<b>강사가 정함</b>' + (r.privAck ? ' · 개인정보 안내 동의 ' + fat(r.privAck) : '') : '아직 안 정함 · <span style="color:var(--bad)">이 주소를 직접 열면 담당자가 번호를 정하게 되니, 강사 화면은 강사가 먼저 열게 해 주세요.</span>') + '</span>' + (r.pinSet ? '<button data-act="pinReset">인증번호 초기화</button>' : '') + '</div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><div class="row">';
-  if (st === 'proposed') h += '<span class="sub grow">강사의 회신을 기다리는 중입니다.</span>';
-  if (st === 'accepted') h += '<button class="pri" data-act="confirm">확정</button><span class="sub">확정한 뒤 서류(강사카드·원고)를 요청합니다.</span>';
+  const mail = 'mailto:' + esc(r.lecEmail) + '?subject=' + encodeURIComponent('[율곡연수원] ' + r.courseName + ' 강의 초빙') + '&body=' + encodeURIComponent(r.lecName + ' 선생님,\n\n아래 주소에서 강의 안내를 확인하시고 회신 부탁드립니다.\n' + link + '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.\n');
+  const say = { proposed: '강사의 회신을 기다리는 중이에요.', accepted: '강사가 수락했어요. 확정한 뒤 서류를 요청하세요.', confirmed: '확정했어요. 서류(강사카드·원고)를 요청하세요.', docs_requested: '강사가 서류를 내는 중이에요.', docs_submitted: '강사가 서류를 다 냈어요.', declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
+  let h = '<div class="lk"><div class="st">' + esc(say) + (r.pinSet ? '' : ' <span class="chip warn" title="강사가 처음 열 때 정해요">인증번호 아직 없음</span>') + '</div>' +
+    '<button data-act="copyLink">🔗 강사 주소 복사</button><a class="btn" style="text-decoration:none" href="' + mail + '">메일로 보내기</a>';
+  if (st === 'accepted') h += '<button class="pri" data-act="confirm">확정</button>';
   if (isConf(st)) h += '<button class="' + (st === 'confirmed' ? 'pri' : '') + '" data-act="docsOpen">' + (st === 'confirmed' ? '서류 요청하기' : '서류 요청 변경') + '</button>';
-  if (st === 'declined' || st === 'cancelled') h += '<button data-act="reopen">다시 제안</button><button class="pri" data-act="cloneOpen">다른 강사에게 같은 조건으로</button>' + (r.declineReason ? '<span class="sub">사유: ' + esc(r.declineReason) + '</span>' : '');
-  if (st !== 'cancelled' && st !== 'declined') h += '<button class="bad" data-act="cancel" style="margin-left:auto">초빙 취소</button>';
-  if (isSuper()) h += '<button class="bad" data-act="delRoom"' + (st !== 'cancelled' && st !== 'declined' ? '' : ' style="margin-left:auto"') + '>초빙 삭제</button>';
-  h += '</div><div id="subBox"></div>';
+  if (st === 'declined' || st === 'cancelled') h += '<button data-act="reopen">다시 제안</button><button class="pri" data-act="cloneOpen">다른 강사에게</button>';
+  h += '<span class="sp"></span><button class="iconbtn" data-act="moreTog" title="더보기" aria-label="더보기" aria-expanded="' + (Adm.more ? 'true' : 'false') + '">⋯</button></div>' +
+    '<div class="more" id="d-more"' + (Adm.more ? '' : ' hidden') + '><div class="sub">강사 전용 주소 (다른 분께 전달하지 않게 안내해 주세요)</div><div class="url">' + esc(link) + '</div>' +
+    '<div>인증번호: ' + (r.pinSet ? '강사가 정함' + (r.privAck ? ' · 개인정보 안내 동의 ' + fat(r.privAck) : '') : '<span style="color:var(--bad)">아직 없음. 이 주소를 담당자가 먼저 열면 담당자가 번호를 정하게 되니, 강사가 먼저 열게 해 주세요.</span>') + '</div>' +
+    '<div class="row">' + (r.pinSet ? '<button data-act="pinReset">인증번호 초기화</button>' : '') + '<span class="grow"></span>' +
+    (st !== 'cancelled' && st !== 'declined' ? '<button class="bad" data-act="cancel">초빙 취소</button>' : '') + (isSuper() ? '<button class="bad" data-act="delRoom">초빙 삭제</button>' : '') + '</div></div>' +
+    '<div id="subBox"></div>';
   return h;
 }
+A.moreTog = b => { Adm.more = !Adm.more; const m = $('#d-more'); if (m) m.hidden = !Adm.more; b.setAttribute('aria-expanded', Adm.more ? 'true' : 'false'); };
 A.purgeCard = b => arm(b, '한 번 더 누르면 강사카드 파일을 지워요(되돌릴 수 없음)', () => call('adm_purgeCard', Adm.tok, Adm.cur.id).then(r => { Adm.cur = r; admRenderLive(true); toast('강사카드 파일을 서버에서 지웠어요'); }).catch(admErr));
 A.pinReset = b => arm(b, '한 번 더 누르면 초기화돼요', () => call('adm_pinReset', Adm.tok, Adm.cur.id).then(r => { Adm.cur = r; admRenderLive(true); toast('인증번호를 초기화했어요. 강사가 다음에 들어올 때 새로 정합니다.'); }).catch(admErr));
 A.copyLink = () => { const l = Adm.cur.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('주소를 복사했어요'), () => { prompt('주소를 복사하세요', l); }); };
@@ -1976,7 +2046,7 @@ const FIELDS = [['trainingName', '연수명', 'input'], ['courseName', '강좌�
 function admForm() {
   const r = Adm.cur; r.lecPos = (r.fee || {}).pos || '';
   $('#d-form').innerHTML = '<div class="row"><h2 class="grow">초빙 내용</h2><span class="saved" id="d-saved"></span><button class="pri" data-act="formSave">저장</button></div>' +
-    '<div class="sub">고친 뒤 [저장]을 눌러야 반영돼요(일정 포함). 일정·강사료·장소·교수요목을 바꾸면 강사에게 변경 알림이 갑니다(제안 단계 제외).</div>' +
+    '<div class="sub">고친 뒤 아래 [초빙 내용 저장]을 눌러야 반영돼요(일정 포함). 일정·강사료·장소·교수요목을 바꾸면 강사에게 변경 알림이 갑니다(제안 단계 제외).</div>' +
     FIELDS.map(f => f[2] === 'view' ? admFeeView(r) : '<label class="f">' + f[1] + (f[2] === 'select' ? '<select data-chg="fld" data-f="' + f[0] + '">' + ['', '대면', '비대면', '혼합(대면+비대면)'].map(o => '<option' + (r[f[0]] === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' :
       f[2] === 'textarea' ? '<textarea data-chg="fld" data-f="' + f[0] + '" rows="' + (f[3] || 3) + '">' + esc(r[f[0]]) + '</textarea>' : '<input data-chg="fld" data-f="' + f[0] + '" value="' + esc(r[f[0]]) + '">') + '</label>').join('') +
     '<h3>일정</h3><div id="d-sess"></div><button data-act="sessAdd">+ 일정 추가</button>' +
@@ -1991,7 +2061,7 @@ function admFeeView(r) {
     : '<span class="sub">' + (r.fee && r.fee.grade ? '일정(시간)을 넣으면 자동으로 계산돼요.' : '아직 강사 구분을 정하지 않았어요.') + '</span>';
   return '<div class="f" style="margin:10px 0 0"><div style="font-size:13px;color:var(--sub)">강사료 <span class="chip">보기 전용</span></div>' +
     '<div class="ro" style="margin-top:3px">' + body + (r.feeText ? '<div class="sub" style="margin-top:6px">예전 안내 문구: ' + esc(r.feeText) + '</div>' : '') + '</div>' +
-    '<div class="hint" style="margin-top:6px">강사료는 여기서 고치지 않아요. <b>강사료·품의</b> 탭에서 강사 구분·인원·원고를 정리해 주세요. <button class="link" data-act="tab" data-k="fee">강사료·품의로 가기 →</button></div></div>';
+    '<div class="hint" style="margin-top:6px">강사료는 여기서 고치지 않아요. <b>강사료</b> 탭에서 강사 구분·인원·원고를 정리해 주세요. <button class="link" data-act="tab" data-k="fee">강사료 탭으로 가기</button></div></div>';
 }
 function admSess() {
   $('#d-sess').innerHTML = (Adm.cur.sessions.length ? '' : '<div class="sub">일정이 없어요.</div>') + Adm.cur.sessions.map((s, i) => '<div class="sess" data-i="' + i + '"><input type="date" data-chg="sess" data-k="date" value="' + esc(s.date) + '"><input type="time" data-chg="sess" data-k="start" value="' + esc(s.start) + '"><input type="time" data-chg="sess" data-k="end" value="' + esc(s.end) + '"><input data-chg="sess" data-k="note" placeholder="메모(예: 1일차 오전)" value="' + esc(s.note) + '"><button class="link bad" data-act="sessDel" data-i="' + i + '">삭제</button></div>').join('');
