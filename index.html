@@ -177,12 +177,44 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
   .list li{padding:12px 14px}
   .hide-m{display:none}
 }
+
+/* ===== v2 다듬기: 먹남색+밤 금빛 두 가지 색만, 그림자 대신 선 ===== */
+:root{--bg:#f3f4f7;--line:#e2e5ec;--pri:#1f3a68;--pri-soft:#e8edf6;--gold:#c9a45c;--gold-ink:#8a6417;--gold-soft:#f6efdd;--sh:none}
+.brand .bn b{color:#e6c784;font-weight:900;letter-spacing:-.01em}
+.brand .seal{width:34px;height:34px;border-radius:10px;font-size:17px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+nav.tabs button{border-radius:0;padding:19px 14px 17px;color:#aeb8cf}
+nav.tabs button:hover{background:none;color:#fff}
+nav.tabs button.on{background:none;color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+.role{background:var(--gold);color:#14213d}
+.hero h1{font-size:28px;font-weight:800;letter-spacing:-.035em}
+.chip{border-color:var(--line)}
+.chip.on{background:var(--pri);border-color:var(--pri)}
+.tile{border-radius:16px;box-shadow:none;transition:border-color .12s,background .12s}
+.tile:hover{transform:none;box-shadow:none;border-color:var(--pri);background:#fbfcfe}
+.tile.off{opacity:.5;background:transparent}
+.tile.off:hover{border-color:var(--line);background:transparent}
+.tile .ic{width:60px;height:60px;border-radius:16px}
+.tile .nm{font-size:14.5px;letter-spacing:-.015em}
+.b-준비중{background:transparent;color:#7a8295;border:1px solid var(--line)}
+.box{box-shadow:none}
+.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:10px}}
+.section-h h3{font-size:16px;letter-spacing:-.02em}
+.section-h a{color:var(--sub);font-weight:600}
+.tag.공지{background:var(--gold-soft);color:var(--gold-ink)}
+.btn.pri:hover{background:#16305a}
+.sheet{border-radius:14px}
+@media(max-width:700px){nav.tabs button{padding:12px 12px 11px}}
+/* 저작권 표시는 화면 맨 아래 */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1 0 auto;width:100%}
+footer{flex-shrink:0;padding:18px 20px 22px}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand" onclick="go('home')"><span class="seal">栗</span>율곡FEVER! <small>율곡연수원 업무 도구함</small></div>
+    <div class="brand" onclick="go('home')"><span class="seal">栗</span><span class="bn">율곡<b>FEVER!</b></span> <small>율곡연수원 업무 도구함</small></div>
     <nav class="tabs hidden" id="tabs">
       <button data-t="home" onclick="go('home')">도구함</button>
       <button data-t="files" onclick="go('files')">양식 자료실</button>
