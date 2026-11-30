@@ -407,7 +407,12 @@ function barHTML(s,i,date,ov,lane){
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
   const hs=rows.map(r=>{if(r.querySelector('.bar.ln'))return -1;let m=0;r.querySelectorAll('.bar:not(.drag) .bi').forEach(b=>{m=Math.max(m,b.offsetHeight)});return m});
-  rows.forEach((r,i)=>{if(hs[i]>=0)r.style.minHeight=hs[i]>20?(hs[i]+18)+'px':''})}
+  rows.forEach((r,i)=>{if(hs[i]>=0)r.style.minHeight=hs[i]>20?(hs[i]+18)+'px':''});fitBk()}
+// (11.30) 오른쪽 아래 분야·실 표시에 제목 끝이 깔리면 제목을 그 앞에서 ' …'으로 줄입니다(전체 제목은 마우스를 올리면 보임).
+function fitBk(){const T=$('#tl');if(!T)return;const L=[...T.querySelectorAll('.bar:not(.ln):not(.drag) .bkb')].map(k=>{const bt=k.parentNode.querySelector('.bt'),tn=bt&&bt.lastChild;return tn&&tn.nodeType===3?{k,bt,tn}:null}).filter(Boolean);
+  L.forEach(o=>{if(o.bt.dataset.full!=null)o.tn.nodeValue=o.bt.dataset.full});
+  const hit=o=>{const kr=o.k.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(o.tn);return [...r.getClientRects()].some(q=>q.width>0&&q.right>kr.left-3&&q.bottom>kr.top+3&&q.left<kr.right)};
+  L.filter(hit).forEach(o=>{const full=o.tn.nodeValue;o.bt.dataset.full=full;let lo=0,hi=full.length;while(lo<hi){const mid=(lo+hi+1)>>1;o.tn.nodeValue=full.slice(0,mid).trimEnd()+' …';if(hit(o))hi=mid-1;else lo=mid}o.tn.nodeValue=full.slice(0,lo).trimEnd()+' …'})}
 let fitT=0,fitW=0;
 if(window.ResizeObserver)new ResizeObserver(()=>{const w=$('#tl').clientWidth;if(w===fitW)return;fitW=w;clearTimeout(fitT);fitT=setTimeout(fitRows,120)}).observe($('#tl'));
 function bgHTML(){
