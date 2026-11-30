@@ -333,9 +333,9 @@ function vHome(){
   const D=S.data,apps=D.apps.filter(a=>a.status!=='보관');
   const cats=['전체',...new Set(apps.map(a=>a.cat||'기타'))];
   if(!cats.includes(S.cat))S.cat='전체';
-  const hour=new Date().getHours(),hi=hour<11?'좋은 아침입니다':hour<18?'오늘도 힘내세요':'수고 많으셨습니다';
+  const hi='오늘도 힘내세요';
   $('#app').innerHTML=`
-  <div class="hero"><div><h1>${esc(S.me.name||'')}님, ${hi}</h1><p>필요한 도구를 눌러 바로 여세요.</p></div>
+  <div class="hero"><div><h1>${S.me.owner?OWNER:esc(S.me.name||'')}님, ${hi}</h1><p>필요한 도구를 눌러 바로 여세요.</p></div>
     <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="도구 찾기" value="${esc(S.q)}" oninput="S.q=this.value;drawGrid()"></div></div>
   <div class="chips">${cats.map(c=>`<button class="chip ${c===S.cat?'on':''}" data-c="${esc(c)}" onclick="S.cat=this.dataset.c;vHome()">${esc(c)}</button>`).join('')}</div>
   <div class="grid" id="grid"></div>
