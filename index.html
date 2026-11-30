@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>율곡피버</title>
+<title>율곡FEVER!</title>
 <meta name="description" content="율곡연수원 업무 도구함">
 <link rel="icon" href="https://fonts.gstatic.com/s/e/notoemoji/latest/1f3ef/72.png">
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -182,7 +182,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand" onclick="go('home')"><span class="seal">栗</span>율곡피버 <small>율곡연수원 업무 도구함</small></div>
+    <div class="brand" onclick="go('home')"><span class="seal">栗</span>율곡FEVER! <small>율곡연수원 업무 도구함</small></div>
     <nav class="tabs hidden" id="tabs">
       <button data-t="home" onclick="go('home')">도구함</button>
       <button data-t="files" onclick="go('files')">양식 자료실</button>
@@ -193,7 +193,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
   </div>
 </header>
 <main id="app"><div class="spin"></div></main>
-<footer>율곡피버 · 율곡연수원<br>Prompted by kidsreturn_79 · © 2026.11</footer>
+<footer>율곡FEVER! · 율곡연수원<br>Prompted by kidsreturn_79 · © 2026.11</footer>
 <div id="modal-root"></div>
 
 <script>
@@ -219,7 +219,7 @@ async function loginScreen(done){
     callback:r=>{TOK=r.credential;try{sessionStorage.setItem('yf_tok',TOK)}catch(e){}closeM();const lg=$('#login');if(lg)lg.remove();done(TOK)}});
   if(!$('#login')){
     const d=document.createElement('div');d.id='login';d.className='modal';
-    d.innerHTML=`<div class="gate" style="margin:40px auto"><div class="seal">栗</div><h2>율곡피버</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>구글 계정으로 로그인해 주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
+    d.innerHTML=`<div class="gate" style="margin:40px auto"><div class="seal">栗</div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>구글 계정으로 로그인해 주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
     document.body.appendChild(d);
   }
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});
@@ -254,7 +254,7 @@ const OWNER='비버킹';
 const rl=r=>RL[r]?RI[r]+' '+RL[r]:r;
 const SL={'모두':'모두','편집 이상':RL['편집']+' 이상','관리자만':RL['관리자']+'만'};
 const sl=s=>SL[s]||s;
-/* 율곡피버에 등재된 자작 앱(앱스크립트·GitHub Pages)은 통행증을 붙여 열어 등급 그대로 들어가게 함 */
+/* 율곡FEVER!에 등재된 자작 앱(앱스크립트·GitHub Pages)은 통행증을 붙여 열어 등급 그대로 들어가게 함 */
 async function openApp(ev,el){
   if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return true;
   const url=el.getAttribute('href');
@@ -304,7 +304,7 @@ function gate(){
     $('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>${RI['대기']} ${RL['대기']}님, 승인을 기다리고 있습니다</h2><p class="lead">${esc(m.email)} 계정으로 요청했습니다.<br>관리자가 승인하면 바로 쓸 수 있습니다.</p><button class="btn" onclick="location.reload()">새로고침</button></div>`;
     return;
   }
-  $('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>율곡피버</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>${m.status==='거절'?'이전 요청이 거절되었습니다. 다시 요청할 수 있습니다.':'처음 오셨다면 사용 승인을 요청해 주세요.'}</p>
+  $('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>${m.status==='거절'?'이전 요청이 거절되었습니다. 다시 요청할 수 있습니다.':'처음 오셨다면 사용 승인을 요청해 주세요.'}</p>
   <form onsubmit="reqAccess(event)"><label class="f">이름</label><input class="in" id="rq-name" required maxlength="30" placeholder="홍길동">
   <label class="f">소속·메모</label><input class="in" id="rq-memo" maxlength="100" placeholder="연수운영부 연수3팀">
   <p class="hint">로그인 계정: ${esc(m.email)}</p>
