@@ -159,6 +159,8 @@ body.ro #pick{display:none!important}
 input[type=text],input[type=time],input[type=number],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:5px 7px;min-width:0}
 .sed{border:1px solid var(--line);border-left:4px solid var(--c,#999);border-radius:8px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}
 .sed.focus{box-shadow:0 0 0 2px var(--acc)}
+.srx{border:1px dashed var(--line);border-radius:6px;padding:4px 8px}.srx summary{cursor:pointer;font-size:12px;color:var(--sub)}.srx[open] summary{margin-bottom:4px}
+.srr{display:flex;gap:6px;align-items:center;margin:3px 0}.srr span{flex:0 0 132px;font-size:11.5px;color:var(--sub)}.srr input{flex:1;min-width:0}.srr i{flex:1;font-style:normal;font-size:11.5px;color:var(--sub)}
 .sed .full{grid-column:1/-1}
 .sed textarea{width:100%;resize:vertical;min-height:38px}
 .sed .h{font-size:12px;color:var(--sub)}
@@ -956,6 +958,26 @@ function openDay(date,focus=null,newAt=null){
   drawEditor();$('#dr').classList.remove('bulk');$('#ov').classList.add('on');$('#dr').classList.add('on');
   const f=document.querySelector('#drB .sed.focus');if(f){f.scrollIntoView({block:'center'});if(newAt!=null)f.querySelector('.t').focus()}
 }
+// (11.30) 묶음 전체 고치기: 묶음에 든 아무 교시나 열면 전체 제목(묶음 이름)과 다른 날 차시의 소제목을 한꺼번에 고칩니다.
+const srOrig=sr=>{const R=(edit&&edit.srRen)||{};for(const k in R)if(R[k]===sr)return k;return sr};
+function srRows(orig){const out=[];for(const [date,d0] of allDays(edit.g)){const here=date===edit.date,day=here?edit.data:d0;if(day.hol)continue;
+  (day.s||[]).map((s,i)=>({s,i})).sort((a,b)=>(mins(a.s.st)??0)-(mins(b.s.st)??0)).forEach(({s,i})=>{if(s.sr&&(here?srOrig(s.sr)===orig:s.sr===orig))out.push({date,i,s,here})})}return out}
+function srPanel(s,i){if(!s.sr)return '';const orig=srOrig(s.sr),ss=edit.data.s,mine=j=>ss[j]&&ss[j].sr&&srOrig(ss[j].sr)===orig;
+  const host=edit.focus!=null&&mine(edit.focus)?edit.focus:ss.findIndex((x,j)=>mine(j));if(i!==host)return '';
+  const rows=srRows(orig);if(rows.length<2)return '';const T=edit.srT||{};
+  const open=edit.srOpen?edit.srOpen.has(orig):i===edit.focus;
+  return `<details class="full srx" data-o="${esc(orig)}"${open?' open':''}><summary>묶음 전체 고치기 · ${rows.length}차시 (전체 제목·차시별 소제목)</summary>
+   <div class="srr"><span>전체 제목</span><input type="text" class="srn" value="${esc(s.sr)}"></div>`+rows.map((r,n)=>r.here?`<div class="srr"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><i>${esc(r.s.t||'(제목 없음)')} — 위 과목명 칸에서 고칩니다</i></div>`:`<div class="srr"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="srt" data-k="${r.date}|${r.i}" value="${esc((T[r.date+'|'+r.i]||{}).t??r.s.t??'')}"></div>`).join('')+'</details>'}
+function srPull(){const d=edit.data;edit.srRen=edit.srRen||{};edit.srT=edit.srT||{};const open=new Set();
+  document.querySelectorAll('#drB .srx').forEach(x=>{const o=x.dataset.o;if(x.open)open.add(o);const nv=x.querySelector('.srn').value.trim(),cur=edit.srRen[o]||o;
+    if(nv&&nv!==cur){d.s.forEach(s=>{if(s.sr===cur)s.sr=nv});if(nv===o)delete edit.srRen[o];else edit.srRen[o]=nv}
+    x.querySelectorAll('.srt').forEach(inp=>{const k=inp.dataset.k,[date,i]=k.split('|'),s0=((getDay(date)||{}).s||[])[+i];if(!s0)return;const v=inp.value.trim();if(v&&v!==s0.t)edit.srT[k]={o,t0:s0.t,t:v};else delete edit.srT[k]})});
+  edit.srOpen=open}
+// 저장할 때: 묶음 이름 바꿈·다른 날 소제목 고침을 다른 날짜에도 적용한 변경분을 만듭니다.
+function srExtra(date,data){const extra={},ren=[];let n=0;const R=edit.srRen||{},T=edit.srT||{};
+  for(const o of new Set((data.s||[]).filter(s=>s.sr).map(s=>srOrig(s.sr)))){const nn=R[o];if(nn)ren.push(`'${o}'→'${nn}'`);
+    for(const [dt,d0] of allDays(edit.g)){if(dt===date)continue;let c=null;(d0.s||[]).forEach((s,i)=>{if(s.sr!==o)return;const tt=T[dt+'|'+i],nt=tt&&tt.o===o&&tt.t0===s.t?tt.t:null;if(!nn&&nt==null)return;c=c||clone(d0);if(nn)c.s[i].sr=nn;if(nt!=null)c.s[i].t=nt;n++});if(c)extra[dt]=c}}
+  return {extra,n,ren}}
 function drawEditor(){
   const d=edit.data,ss=d.s||[];
   let h=`<div class="row"><label>쉬는 날 이름</label><input type="text" id="e_hol" list="e_holL" value="${esc(d.hol||'')}" placeholder="비우면 교육일 (예: 공휴일, 인계인수·입소 준비)" style="flex:1"><datalist id="e_holL"><option value="인계인수·입소 준비"><option value="공휴일"><option value="휴식"><option value="재량휴업"></datalist><label>방식</label><input type="text" id="e_mode" value="${esc(d.mode||'')}" placeholder="집합/비대면 등" style="width:110px"></div>`;
@@ -973,6 +995,7 @@ function drawEditor(){
    <input type="hidden" class="lid" value="${esc(s.id||'')}">
    <div class="full row" style="margin:0"><label title="공유설비예약 강의실 이름. 여러 곳이면 쉼표로(예: 바람방, 별빛방). 비대면은 원격강의실을 적습니다">실</label><input type="text" class="rm" list="rmL" value="${esc(s.rm||'')}" placeholder="${mOf(s,edit.date)==='비대면'?'원격강의실 (예: 원격강의1실)':'강의실 (예: 배움누리 / 분임은 바람방, 별빛방)'}" style="flex:1"></div>
    <div class="full row" style="margin:0"><label>묶음</label><input type="text" class="sr" list="srL" value="${esc(s.sr||'')}" placeholder="예: AI — 같은 묶음끼리 차시 번호가 하나로 이어집니다" style="flex:1"></div>
+   ${srPanel(s,i)}
    <div class="full">${defBox(s)}</div>
    <div class="full row" style="margin:0"><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="강사·장소 메모" style="flex:1">
    <button class="btn sm danger" data-act="del">삭제</button></div></div>`});
@@ -998,6 +1021,7 @@ function pullEditor(){
     if(prev.auto&&s.k===prev.k&&s.c===prev.c)s.auto=true;
     if(prev.old)s.old=prev.old;
     if(!s.memo)delete s.memo;return s});
+  srPull();
 }
 $('#drB').addEventListener('change',e=>{if(!edit)return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
 $('#drB').addEventListener('click',e=>{
@@ -1098,7 +1122,7 @@ $('#holBtn').onclick=openHol;
 $('#save').onclick=async()=>{
   if(!edit)return;pullEditor();
   const {date,data}=edit;const before=getDay(date);
-  sortS(data);
+  sortS(data);const SX=srExtra(date,data);
   // 새로 넣거나 시간을 바꾼 교시가 이깁니다: 그대로 둔 교시와 겹치면 그대로 둔 쪽이 대기로 빠집니다.
   const key=s=>[s.st,s.en,s.t].join('|'),bk=new Set((before.s||[]).map(key));
   const neu=data.s.filter(s=>!bk.has(key(s))),oldS=new Set(data.s.filter(s=>bk.has(key(s))));
@@ -1107,11 +1131,12 @@ $('#save').onclick=async()=>{
   // 쉬는 날로 바꾸면 그날 교시는 없어지지 않고 재배치 대기로 갑니다.
   if(data.hol&&data.s.length){hp=data.s.filter(s=>s.t).map(s=>poolItem(s,date));data.s=[]}
   else for(const s of neu)o=o.concat(bumpOv(data,s,date,oldS));
-  const sum=diffSum(before,data);
+  let sum=diffSum(before,data);
+  {const srCh=SX.ren.length||SX.n;if(srCh)sum=[sum,'묶음 '+(SX.ren.join(', ')||'소제목')+' 고침'+(SX.n?`(다른 날 ${SX.n}개)`:'')].filter(Boolean).join(' · ')}
   if(!sum){close();return}
   const pg=cohortOf(date);const mv=o.concat(hp);
   // 저장을 누르면 창은 바로 닫고, 서버 저장은 뒤에서 마칩니다(실패하면 위쪽에 '저장 실패'가 뜨고 서버 내용으로 되돌아갑니다).
-  const job=commitDays({[date]:data},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 대기로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();await job
+  const job=commitDays({[date]:data,...SX.extra},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 대기로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();await job
 };
 function diffSum(a,b){
   const out=[];if((a.hol||'')!==(b.hol||''))out.push(b.hol?'휴무 지정: '+b.hol:'휴무 해제');
