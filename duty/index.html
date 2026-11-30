@@ -20,7 +20,7 @@
   <p>PC 크롬의 '나이스 복무 달력' 확장 아이콘 → 연결 코드 칸에 붙여 넣으면, 그 PC에서 모은 복무가 이 화면에 보여요. 다른 사람에게 알려 주지 마세요.</p>
   <p>확장이 없으면 <a href="nice-duty-calendar.zip" style="color:var(--gold2)">확장 파일 받기</a> → 압축 풀기 → 크롬 주소창 chrome://extensions → 개발자 모드 켜기 → '압축해제된 확장 프로그램 로드'로 그 폴더 선택.</p>
   <code id="kc">…</code>
-  <button id="kcopy">복사</button><button id="knew">새 코드 만들기</button>
+  <button id="kcopy">복사</button><button id="klink" hidden>이 PC 확장에 바로 연결</button><button id="knew">새 코드 만들기</button>
 </details>
 <script src="view.js"></script>
 <script>
@@ -42,7 +42,12 @@ function show(d){
   var kb=document.getElementById('kb');kb.hidden=false;var f=document.querySelector('#app footer');if(f)f.parentNode.insertBefore(kb,f);
 }
 document.getElementById('kb').addEventListener('toggle',function(){if(!this.open)return;
+  document.getElementById('klink').hidden=document.documentElement.dataset.ndpExt!=='1';
   post({sess:SESS,fn:'mykey'}).then(function(k){document.getElementById('kc').textContent=k.key;}).catch(fail);});
+document.getElementById('klink').onclick=function(){var b=this;
+  post({sess:SESS,fn:'mykey'}).then(function(k){window.postMessage({source:'NDP_PAGE',type:'key',key:k.key},location.origin);}).catch(fail);
+  window.addEventListener('message',function h(ev){if(ev.source!==window||!ev.data||ev.data.source!=='NDP_EXT')return;window.removeEventListener('message',h);
+    b.textContent=ev.data.ok?'연결됨 ✓':'연결 실패';});};
 document.getElementById('kcopy').onclick=function(){var t=document.getElementById('kc').textContent;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('kcopy').textContent='복사됨';}).catch(function(){});};
 document.getElementById('knew').onclick=function(){if(!confirm('새 코드를 만들면 예전 코드를 넣은 확장은 더 이상 보내지 못해요. 만들까요?'))return;
