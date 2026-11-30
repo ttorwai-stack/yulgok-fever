@@ -18,10 +18,11 @@
 <details class="keybox" id="kb" hidden style="margin:0 16px 24px">
   <summary>PC 확장 연결 코드</summary>
   <p>PC 크롬의 '나이스 복무 달력' 확장 아이콘 → 연결 코드 칸에 붙여 넣으면, 그 PC에서 모은 복무가 이 화면에 보여요. 다른 사람에게 알려 주지 마세요.</p>
-  <p>확장이 없으면 <a href="nice-duty-calendar.zip" style="color:var(--gold2)">확장 파일 받기</a> → 압축 풀기 → 크롬 주소창 chrome://extensions → 개발자 모드 켜기 → '압축해제된 확장 프로그램 로드'로 그 폴더 선택.</p>
+  <p>확장이 없거나 새 버전이 필요하면 <a href="install.html" style="color:var(--gold2)">설치 방법·최신 파일</a>을 보세요.</p>
   <code id="kc">…</code>
   <button id="kcopy">복사</button><button id="klink" hidden>이 PC 확장에 바로 연결</button><button id="knew">새 코드 만들기</button>
 </details>
+<p id="inst" hidden style="margin:0 16px 16px;text-align:center"><a href="install.html" style="color:var(--gold2)">PC 확장 설치 방법 · 최신 설치 파일</a></p>
 <script src="view.js"></script>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
@@ -35,11 +36,11 @@ function gate(msg){
   try{localStorage.removeItem(SK);}catch(e){}
   document.getElementById('kb').hidden=true;
   document.getElementById('app').innerHTML='<div id="gate"><h2>부서 복무</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 화면 권한은 율곡FEVER!에서 받습니다.</p>'+
-    (msg?'<p>'+esc(msg)+'</p>':'')+'<a href="'+HUB_GO+'">율곡FEVER!로 들어가기</a></div><footer>Prompted by kidsreturn_79</footer>';}
+    (msg?'<p>'+esc(msg)+'</p>':'')+'<a href="'+HUB_GO+'">율곡FEVER!로 들어가기</a><br><a href="install.html">PC 확장 설치 방법·파일 받기</a></div><footer>Prompted by kidsreturn_79</footer>';}
 function fail(e){if(e&&e.relogin)return gate(e.message);alert(e&&e.message||e);}
 function show(d){
   DutyView.mount(document.getElementById('app'),d,{onReload:function(){return post({sess:SESS,fn:'data'}).catch(function(e){fail(e);});},onError:fail});
-  var kb=document.getElementById('kb');kb.hidden=false;var f=document.querySelector('#app footer');if(f)f.parentNode.insertBefore(kb,f);
+  var kb=document.getElementById('kb');kb.hidden=false;var f=document.querySelector('#app footer');if(f)f.parentNode.insertBefore(kb,f);var ins=document.getElementById('inst');ins.hidden=false;if(f)f.parentNode.insertBefore(ins,f);
 }
 document.getElementById('kb').addEventListener('toggle',function(){if(!this.open)return;
   document.getElementById('klink').hidden=document.documentElement.dataset.ndpExt!=='1';

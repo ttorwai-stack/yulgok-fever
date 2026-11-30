@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141b30">
+<title>나이스 복무 달력 설치</title>
+<link rel="icon" href="favicon.png">
+<style>
+:root{--navy:#141b30;--navy2:#1c2541;--line:#2c365a;--ink:#e9ecf5;--sub:#9aa3bd;--gold:#c9a24a;--gold2:#e6c271}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--ink);font:15px/1.65 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:28px 16px 40px}
+.hd{display:flex;align-items:center;gap:14px}
+.hd img{width:52px;height:52px}
+h1{margin:0;font-size:22px;letter-spacing:-.3px}
+.ver{color:var(--sub);font-size:13px}
+p.lead{color:var(--sub);margin:16px 0 20px}
+.dl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--gold);border-radius:12px;padding:16px;margin-bottom:28px}
+.dl a{background:var(--gold);color:var(--navy);text-decoration:none;font-weight:700;border-radius:8px;padding:10px 18px}
+.dl small{color:var(--sub)}
+h2{font-size:16px;color:var(--gold2);margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+ol{margin:0;padding-left:22px}
+li{margin:6px 0}
+code{background:var(--navy2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px;color:var(--gold2);word-break:break-all}
+.note{background:var(--navy2);border-left:3px solid var(--gold);padding:10px 14px;border-radius:0 8px 8px 0;color:var(--sub);font-size:14px;margin:12px 0}
+a{color:var(--gold2)}
+footer{margin-top:40px;text-align:center;color:var(--sub);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><img src="icon-192.png" alt=""><div><h1>나이스 복무 달력</h1><div class="ver" id="ver">크롬·엣지 확장 · 최신본</div></div></div>
+  <p class="lead">나이스에서 일일근무상황조회를 한 번만 해 두면, 우리 부서의 승인완료 복무(출장·연가 등)를 이번 달·다음 달 달력으로 모아 보여 줍니다. 율곡FEVER! 권한이 있으면 폰에서도 볼 수 있어요.</p>
+
+  <div class="dl"><div><b>설치 파일 (zip)</b><br><small>항상 최신본이 올라가 있어요</small></div><a href="nice-duty-calendar.zip" download>내려받기</a></div>
+
+  <h2>처음 설치</h2>
+  <ol>
+    <li>위 <b>내려받기</b>로 zip 파일을 받습니다.</li>
+    <li>압축을 풀어 PC 안의 폴더에 둡니다. 예: <code>D:\업무도구\나이스복무달력</code></li>
+    <li>크롬 주소창에 <code>chrome://extensions</code> 입력 (엣지는 <code>edge://extensions</code>)</li>
+    <li>오른쪽 위 <b>개발자 모드</b>를 켭니다.</li>
+    <li><b>압축해제된 확장 프로그램 로드</b>를 누르고, 2번에서 압축 푼 폴더를 고릅니다.</li>
+    <li>퍼즐 모양 아이콘에서 '나이스 복무 달력' 옆 핀을 눌러 툴바에 고정해 두면 편해요.</li>
+  </ol>
+  <div class="note">구글 드라이브(G:) 같은 동기화 폴더 안에 두면 크롬이 불러오지 못해요. 꼭 PC 안의 일반 폴더에 두세요. 설치한 뒤에는 그 폴더를 지우거나 옮기면 안 돼요.</div>
+
+  <h2>처음 한 번만 할 일</h2>
+  <ol>
+    <li>나이스에 로그인합니다. 이미 열려 있던 나이스 탭은 새로고침(F5)해 주세요.</li>
+    <li><b>복무 → 일일근무상황조회</b>에 들어가 <b>[조회]</b>를 한 번 누릅니다.</li>
+    <li>1분쯤 뒤 툴바의 확장 아이콘을 누르고 <b>[복무 달력 열기]</b>를 누르면 달력이 보입니다.</li>
+  </ol>
+  <div class="note">그 뒤로는 나이스 탭이 열려 있는 동안 1시간마다 저절로 새로 모읍니다. 보이는 범위는 각자 나이스 권한(보통 내 부서)과 같아요.</div>
+
+  <h2>폰에서 보기 (율곡FEVER! 권한이 있는 분)</h2>
+  <ol>
+    <li>PC 크롬에서 율곡FEVER! → <b>부서 복무</b>를 엽니다.</li>
+    <li>화면 아래 <b>PC 확장 연결 코드</b>를 열고 <b>[이 PC 확장에 바로 연결]</b>을 누릅니다.</li>
+    <li>폰에서 율곡FEVER! → 부서 복무를 열고, 브라우저 메뉴의 <b>홈 화면에 추가</b>를 누릅니다.</li>
+  </ol>
+
+  <h2>새 버전으로 바꾸기</h2>
+  <ol>
+    <li>이 페이지에서 zip을 다시 받아, 예전에 설치한 폴더에 압축을 풀어 덮어씁니다.</li>
+    <li><code>chrome://extensions</code>에서 '나이스 복무 달력'의 새로고침(↻) 버튼을 누릅니다.</li>
+    <li>열려 있던 나이스 탭도 새로고침(F5)합니다.</li>
+  </ol>
+
+  <footer>Prompted by kidsreturn_79</footer>
+</div>
+<script>
+fetch('ext-version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
+  document.getElementById('ver').textContent='크롬·엣지 확장 · 최신 v'+v.version+' ('+v.date+')';}).catch(function(){});
+</script>
+</body>
+</html>
