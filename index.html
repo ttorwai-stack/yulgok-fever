@@ -289,11 +289,11 @@ const sl=s=>SL[s]||s;
 /* 율곡FEVER!에 등재된 자작 앱(앱스크립트·GitHub Pages)은 통행증을 붙여 열어 등급 그대로 들어가게 함 */
 async function openApp(ev,el){
   if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return true;
-  const url=el.getAttribute('href');
+  let url=el.getAttribute('href');
   if(!/^https:\/\/(script\.google\.com|ttorwai-stack\.github\.io)\//.test(url))return true;
   ev.preventDefault();
   const w=window.open('about:blank','_blank');
-  try{const p=await api('apiPass',el.dataset.app);const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
+  try{const p=await api('apiPass',el.dataset.app);if(Date.now()-(S.at||0)>60000){try{await reload()}catch(e){}}const cur=((S.data&&S.data.apps)||[]).find(x=>x.id===el.dataset.app);if(cur&&cur.url)url=cur.url;const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
   catch(e){if(w)w.location.href=url;else location.href=url}
   return false;
 }
@@ -327,7 +327,9 @@ async function goApp(id){
   $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">'+esc(a.name)+' 여는 중…</p></div>';
   try{const p=await api('apiPass',id);location.replace(a.url+(a.url.includes('?')?'&':'?')+'yp='+p)}catch(e){msg(esc(errMsg(e)))}
 }
-async function reload(){S.data=await api('apiGetAll');S.me=S.data.me}
+async function reload(){S.data=await api('apiGetAll');S.me=S.data.me;S.at=Date.now()}
+/* 도구함을 오래 열어 둔 채로 앱 주소가 바뀌면 예전 주소로 열리는 일이 없게: 탭으로 돌아올 때 1분 지났으면 새로 받음 */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!S.at||Date.now()-S.at<60000)return;reload().then(()=>{if(S.tab==='home')vHome()}).catch(()=>{})});
 function start(){
   $('#tabs').classList.remove('hidden');
   $('#tab-admin').classList.toggle('hidden',!isEd());
