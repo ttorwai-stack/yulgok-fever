@@ -269,7 +269,7 @@ const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { retu
 let busy = 0, toastT;
 function load(d) { busy += d; $('#bar').classList.toggle('on', busy > 0); }
 // 위쪽 진행 막대는 저장·보내기처럼 바꾸는 작업 때만 움직인다(불러오기·자동 새로고침 때는 안 움직임, 11.29 사용자 요청)
-const QUIET = /^(adm_room|adm_rooms|adm_settings|adm_status|adm_getFile|adm_confirmedList|pub_room|pub_getFile|pub_cardTemplate|pub_cardPdfBase|pub_gate)$/;
+const QUIET = /^(adm_room|adm_rooms|adm_settings|adm_hub|adm_getFile|adm_confirmedList|pub_room|pub_getFile|pub_cardTemplate|pub_cardPdfBase|pub_gate)$/;
 // 강사 요청에는 '방주소~기기인증'을 붙인다(인증번호를 맞힌 기기만). 인증 전 화면용 기능은 그대로.
 const PIN_FN = /^pub_(gate|pinSet|pinCheck|pinMail|pinReset)$/;
 function call(fn, ...a) {
@@ -1654,24 +1654,20 @@ const Adm = { picked: new Set(), tok: ss.get('admTok') || '', list: [], cur: nul
 function admStart() {
   $('#app').innerHTML = '<div class="center sub">불러오는 중…</div>';
   if (Adm.tok) return admList();
-  if (BOOT.yp) { const yp = BOOT.yp; BOOT.yp = ''; return call('adm_pass', yp).then(r => { Adm.tok = r.token; Adm.me = r.me || null; ss.set('admTok', r.token); admList(); }).catch(e => { toast(e.message || '율곡피버 통행증 확인 실패 — 비밀번호로 들어가 주세요.'); admStart(); }); }
-  call('adm_status').then(s => admLogin(!s.hasPw)).catch(fail);
+  if (BOOT.yp) { const yp = BOOT.yp; BOOT.yp = ''; return call('adm_pass', yp).then(r => { Adm.tok = r.token; Adm.me = r.me || null; ss.set('admTok', r.token); admList(); }).catch(e => admLogin(e.message)); }
+  admLogin();
 }
-function admLogin(init) {
-  $('#app').innerHTML = '<div class="card" style="max-width:380px;margin:60px auto"><h1>강사 초빙 관리</h1><div class="sub">' + (init ? '처음 사용합니다. 관리자 비밀번호를 정해 주세요(8자 이상).' : '관리자 비밀번호를 입력하세요.') + '</div>' +
-    '<label class="f">비밀번호<input id="pw" type="password" autocomplete="' + (init ? 'new-password' : 'current-password') + '"></label>' +
-    (init ? '<label class="f">비밀번호 확인<input id="pw2" type="password"></label>' : '') + '<div class="row" style="margin-top:12px"><button class="pri" id="pwGo">' + (init ? '정하기' : '들어가기') + '</button></div></div>';
-  const go = () => {
-    const pw = $('#pw').value;
-    if (init && pw !== $('#pw2').value) return toast('두 번 입력한 비밀번호가 달라요.');
-    (init ? call('adm_init', pw) : Promise.resolve()).then(() => call('adm_login', pw)).then(r => { Adm.tok = r.token; Adm.me = r.me || null; ss.set('admTok', r.token); admList(); }).catch(fail);
-  };
-  $('#pwGo').onclick = go; $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') (init ? $('#pw2') : { focus: go }).focus(); });
-  if (init) $('#pw2').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  $('#pw').focus();
+// 관리자는 율곡FEVER!(구글 로그인)에서만 들어온다. 앱 자체 비밀번호는 없다.
+const HUB_GO = 'https://ttorwai-stack.github.io/yulgok-fever/?go=860bc44b7b';
+function admLogin(why) {
+  dock('');
+  $('#app').innerHTML = '<div class="card" style="max-width:400px;margin:60px auto"><h1>강사 초빙 관리</h1>' +
+    '<div class="sub" style="margin:6px 0 14px">관리자 화면은 율곡FEVER!에서 구글 계정으로 들어와요. 권한(총괄·담당)도 율곡FEVER!에서 받아요.</div>' +
+    (why ? '<div class="hint" style="margin-bottom:12px;color:var(--bad)">' + esc(why) + '</div>' : '') +
+    '<a class="btn pri" style="display:inline-block;text-decoration:none;background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600" href="' + HUB_GO + '" target="_top">율곡FEVER!로 들어가기</a></div>';
 }
 function admErr(e) {
-  if (/만료/.test(e.message || '')) { Adm.tok = ''; ss.del('admTok'); clearInterval(Adm.timer); admLogin(false); toast('로그인이 만료되었어요.'); } else fail(e);
+  if (/만료/.test(e.message || '')) { Adm.tok = ''; ss.del('admTok'); clearInterval(Adm.timer); Adm.cur = null; admLogin('로그인이 만료되었어요. 율곡FEVER!에서 다시 들어와 주세요.'); } else fail(e);
 }
 function admList() {
   clearInterval(Adm.timer); Adm.cur = null; dock('');
@@ -1686,7 +1682,7 @@ function admList() {
   }).catch(admErr);
   draw(); Adm.timer = setInterval(() => { if (!document.hidden && !Adm.cur) draw(); }, 20000);
 }
-const isSuper = () => !Adm.me || !!Adm.me.super;   // 예전 서버(me 없음)는 총괄로 본다
+const isSuper = () => !!(Adm.me && Adm.me.super);
 Adm.sort = ss.get('admSort') || 'act'; Adm.owner = 'all';
 // 정렬: act=최근 활동(서버 순서), req=초빙 요청 순(최근 만든 것 먼저), date=강의 일자 순(가까운 날 먼저, 일정 없음은 끝)
 function sortRooms(rs) {
