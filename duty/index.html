@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141b30">
+<meta name="robots" content="noindex">
+<title>부서 복무</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="부서 복무">
+<link rel="stylesheet" href="view.css">
+</head>
+<body>
+<div id="app"><div id="gate"><p>불러오는 중…</p></div></div>
+<details class="keybox" id="kb" hidden style="margin:0 16px 24px">
+  <summary>PC 확장 연결 코드</summary>
+  <p>PC 크롬의 '나이스 복무 달력' 확장 아이콘 → 연결 코드 칸에 붙여 넣으면, 그 PC에서 모은 복무가 이 화면에 보여요. 다른 사람에게 알려 주지 마세요.</p>
+  <p>확장이 없으면 <a href="nice-duty-calendar.zip" style="color:var(--gold2)">확장 파일 받기</a> → 압축 풀기 → 크롬 주소창 chrome://extensions → 개발자 모드 켜기 → '압축해제된 확장 프로그램 로드'로 그 폴더 선택.</p>
+  <code id="kc">…</code>
+  <button id="kcopy">복사</button><button id="knew">새 코드 만들기</button>
+</details>
+<script src="view.js"></script>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
+var HUB_GO='https://ttorwai-stack.github.io/yulgok-fever/?go=a3d91f6c2e';
+var SK='duty_sess', SESS=null;
+try{var o=JSON.parse(localStorage.getItem(SK)||'null');if(o&&o.exp>Date.now())SESS=o.s;}catch(e){}
+function post(body){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+  .then(function(r){return r.json();}).then(function(o){if(!o.ok){var e=new Error(o.err||'서버 오류');e.relogin=!!o.relogin;throw e;}return o.data;});}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function gate(msg){
+  try{localStorage.removeItem(SK);}catch(e){}
+  document.getElementById('kb').hidden=true;
+  document.getElementById('app').innerHTML='<div id="gate"><h2>부서 복무</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 화면 권한은 율곡FEVER!에서 받습니다.</p>'+
+    (msg?'<p>'+esc(msg)+'</p>':'')+'<a href="'+HUB_GO+'">율곡FEVER!로 들어가기</a></div><footer>Prompted by kidsreturn_79</footer>';}
+function fail(e){if(e&&e.relogin)return gate(e.message);alert(e&&e.message||e);}
+function show(d){
+  DutyView.mount(document.getElementById('app'),d,{onReload:function(){return post({sess:SESS,fn:'data'}).catch(function(e){fail(e);});},onError:fail});
+  var kb=document.getElementById('kb');kb.hidden=false;var f=document.querySelector('#app footer');if(f)f.parentNode.insertBefore(kb,f);
+}
+document.getElementById('kb').addEventListener('toggle',function(){if(!this.open)return;
+  post({sess:SESS,fn:'mykey'}).then(function(k){document.getElementById('kc').textContent=k.key;}).catch(fail);});
+document.getElementById('kcopy').onclick=function(){var t=document.getElementById('kc').textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('kcopy').textContent='복사됨';}).catch(function(){});};
+document.getElementById('knew').onclick=function(){if(!confirm('새 코드를 만들면 예전 코드를 넣은 확장은 더 이상 보내지 못해요. 만들까요?'))return;
+  post({sess:SESS,fn:'newkey'}).then(function(k){document.getElementById('kc').textContent=k.key;}).catch(fail);};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&SESS&&document.getElementById('reload'))document.getElementById('reload').click();});
+(function boot(){
+  var q=new URLSearchParams(location.search), yp=q.get('yp');
+  if(yp){
+    history.replaceState(null,'',location.pathname);
+    return post({fn:'login',pass:yp}).then(function(d){SESS=d.sess;try{localStorage.setItem(SK,JSON.stringify({s:d.sess,exp:Date.now()+6*3600e3-60e3}));}catch(e){}show(d);})
+      .catch(function(e){gate(e.message);});
+  }
+  if(!SESS)return gate('');
+  post({sess:SESS,fn:'data'}).then(show).catch(function(e){gate(e.relogin?'접속 시간이 지나 다시 들어와야 해요.':e.message);});
+})();
+</script>
+</body>
+</html>
