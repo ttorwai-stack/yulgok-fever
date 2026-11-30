@@ -754,7 +754,8 @@ async function call(fn,...args){
   try{const r=await job;SAVES--;if(!SAVES){load(r);if(okMsg)setSt(okMsg);render()}return true}
   catch(e){SAVES--;setSt('저장 실패: '+(e&&e.message||e),true);if(!SAVES)await reload();return false}
 }
-async function reload(){try{const r=await api('apiGetAll');if(SAVES)return;load(r);render()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true)}}
+let PRE=null; // 처음 열 때 로그인 확인과 동시에 미리 받아 두는 데이터
+async function reload(){try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES)return;load(r);render()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true)}}
 async function commitDays(changes,sum,logDate,pool,isUndo){
   changes=withRenumber(changes);
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
@@ -1163,7 +1164,7 @@ function showGate(msg){
   try{
     if(GAS){const yp=await new Promise(r=>{try{google.script.url.getLocation(l=>r((l.parameter||{}).yp||''))}catch(e){r('')}});if(yp){try{ME=await api('hubPass',yp)}catch(e){ME=await api('whoami');if(ME.status!=='승인'){showGate(e.message||String(e));return}}}else ME=await api('whoami')}
     else if(ypQ){const o=await post_({yp:ypQ});SESS=o.sess;try{localStorage.setItem('mirae_sess',JSON.stringify({s:o.sess,exp:Date.now()+5.5*3600e3}))}catch(e){}ME=o.me}
-    else if(SESS){ME=await api('whoami')}
+    else if(SESS){PRE=api('apiGetAll').catch(()=>null);ME=await api('whoami')}
     else{showGate();return}
   }catch(e){if(!GAS&&(e.relogin||!ypQ)){try{localStorage.removeItem('mirae_sess')}catch(_){}showGate(e.message||String(e));return}gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
   if(ME.status!=='승인'){showGate();return}
