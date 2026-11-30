@@ -315,8 +315,17 @@ async function boot(){
     S.me=await api('whoami');
     if(S.me.status!=='승인')return gate();
     await reload();
+    const go=new URLSearchParams(location.search).get('go');
+    if(go)return goApp(go);
     start();
   }catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>접속하지 못했습니다</h2><p class="lead">${esc(errMsg(e))}</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>`}
+}
+async function goApp(id){
+  const a=(S.data.apps||[]).find(x=>x.id===id);
+  const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p><a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a></div>`};
+  if(!a||!a.url||a.perm==='없음')return msg(a?esc(a.name)+' 권한이 없습니다':'열 수 없는 앱입니다');
+  $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">'+esc(a.name)+' 여는 중…</p></div>';
+  try{const p=await api('apiPass',id);location.replace(a.url+(a.url.includes('?')?'&':'?')+'yp='+p)}catch(e){msg(esc(errMsg(e)))}
 }
 async function reload(){S.data=await api('apiGetAll');S.me=S.data.me}
 function start(){
@@ -587,14 +596,14 @@ async function aUsers(){
 function drawUsers(us){
   us.sort((a,b)=>(a.status==='대기'?0:1)-(b.status==='대기'?0:1)||b.req.localeCompare(a.req));
   S.data.pending=us.filter(u=>u.status==='대기').length;
-  $('#adm').innerHTML=`<p class="hint" style="margin:0 0 12px">신청자는 [승인]을 누르면 ${rl('편집')}가 됩니다(승인 전에 권한 칸에서 바꿀 수 있음). 등급은 권한 칸을 바꾸고 [저장]. · ${rl('관리자')} = 사용자 승인·권한까지 전부 · ${rl('편집')} = 담당자: 도구 사용·앱 등재·자료·공지 · ${rl('열람')} = 연수생: 게시판·양식 보기만(도구 막힘) · ${rl('대기')} = 승인 대기</p>
+  $('#adm').innerHTML=`<p class="hint" style="margin:0 0 12px">신청자는 [승인]을 누르면 ${rl('편집')}가 됩니다(승인 전에 권한 칸에서 바꿀 수 있음). 등급은 권한 칸을 바꾸고 [저장]. · ${rl('관리자')} = 사용자 승인·권한까지 전부 · ${rl('편집')} = 담당자: 도구 사용·앱 등재·자료·공지 · ${rl('열람')} = 연수생: 게시판·양식 보기만(도구 막힘) · ${rl('대기')} = 승인 대기<br>앱별 권한: ${rl("관리자")}는 모든 앱 최고 단계, ${rl('열람')}·${rl('대기')}는 모든 앱 없음. ${rl('편집')}는 앱마다 기본값(일정 편집·설문 담당·예산 담당·강사 담당·공유설비 보기)이고 [앱 권한]에서 바꿉니다. 따로 로그인·비밀번호 없이 구글 계정으로만 들어갑니다.</p>
   <div class="box tbl-wrap"><table class="t"><thead><tr><th>이름</th><th>계정</th><th class="hide-m">소속·메모</th><th>권한</th><th>상태</th><th class="hide-m">요청</th><th></th></tr></thead><tbody>
   ${us.map(u=>u.owner?`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td class="hide-m">${esc(u.memo)}</td><td>${OWNER}</td><td><span class="st 승인">승인</span></td><td class="hide-m"></td><td></td></tr>`:
   `<tr data-e="${esc(u.email)}"><td><b>${esc(u.name)}</b></td><td style="word-break:break-all">${esc(u.email)}</td><td class="hide-m">${esc(u.memo)}</td>
   <td><select class="in" style="padding:5px 8px;width:auto" data-k="role">${['관리자','편집','열람'].map(r=>`<option value="${r}" ${r===(u.status==='대기'&&(!u.role||u.role==='열람')?'편집':u.role)?'selected':''}>${rl(r)}</option>`).join('')}</select></td>
   <td><select class="in" style="padding:5px 8px;width:auto" data-k="status">${['대기','승인','거절'].map(r=>`<option value="${r}" ${r===u.status?'selected':''}>${r==='대기'?'대기('+RL['대기']+')':r}</option>`).join('')}</select></td>
   <td class="hide-m hint" style="white-space:nowrap">${esc(u.req)}</td>
-  <td style="white-space:nowrap">${u.status==='대기'?`<button class="btn sm pri" onclick="setU(this,'승인')">승인</button> `:''}<button class="btn sm" onclick="setU(this)">저장</button> <button class="btn sm bad" onclick="delU(this)">삭제</button></td></tr>`).join('')}
+  <td style="white-space:nowrap">${u.status==='대기'?`<button class="btn sm pri" onclick="setU(this,'승인')">승인</button> `:''}<button class="btn sm" onclick="setU(this)">저장</button> ${u.status==='승인'&&u.role==='편집'?`<button class="btn sm" onclick="permU('${esc(u.email)}')">앱 권한</button> `:''}<button class="btn sm bad" onclick="delU(this)">삭제</button></td></tr>`).join('')}
   </tbody></table></div>`;
   $('#tab-admin').innerHTML='관리'+(S.data.pending?`<span class="dot">${S.data.pending}</span>`:'');
   document.querySelector('.subtabs button.on').textContent='사용자·권한'+(S.data.pending?` (${S.data.pending})`:'');
@@ -602,6 +611,22 @@ function drawUsers(us){
 async function setU(b,st){
   const tr=b.closest('tr'),e=tr.dataset.e,role=tr.querySelector('[data-k=role]').value,status=st||tr.querySelector('[data-k=status]').value;
   try{drawUsers(await api('apiSetUser',e,role,status));toast('저장했습니다')}catch(x){fail(x)}
+}
+const PD={'관리':'전부 + 삭제','총괄':'전부 + 삭제','편집':'일정 고치기','보기':'보기만','담당':'자기 것만','팀 예산 담당':'자기 팀 예산 조정','사용':'사용','없음':'못 엶'};
+async function permU(email){
+  modal('<div class="spin" style="margin:30px auto"></div>');
+  try{
+    const P=await api('apiPerms'),u=P.users.find(x=>x.email===email);if(!u)throw new Error('없는 사용자입니다.');
+    modal(`<h3 style="margin:0 0 4px">${esc(u.name)} · 앱 권한</h3><p class="hint" style="margin:0 0 14px">${esc(u.email)}</p>
+    <div class="tbl-wrap"><table class="t" id="ptb"><tbody>${P.apps.map(a=>{const c=u.perms[a.id]||{};return `<tr data-a="${a.id}"><td style="white-space:nowrap">${esc(a.icon||'')} ${esc(a.name)}</td>
+    <td><select class="in" style="padding:5px 8px;width:auto" data-k="perm">${a.levels.map(l=>`<option value="${esc(l)}" ${l===c.perm?'selected':''}>${esc(l)}${l===a.bear?' (기본)':''}${PD[l]&&PD[l]!==l?' · '+PD[l]:''}</option>`).join('')}</select>
+    ${a.team?`<input class="in" data-k="team" placeholder="팀 이름" value="${esc(c.team||'')}" style="width:110px;padding:5px 8px;margin-left:4px">`:''}</td></tr>`}).join('')}</tbody></table></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeM()">닫기</button><button class="btn pri" onclick="savePerm('${esc(email)}')">저장</button></div>`);
+  }catch(e){closeM();fail(e)}
+}
+async function savePerm(email){
+  const map={};document.querySelectorAll('#ptb tr').forEach(tr=>{const t=tr.querySelector('[data-k=team]');map[tr.dataset.a]={perm:tr.querySelector('[data-k=perm]').value,team:t?t.value:''}});
+  try{await api('apiSetPerms',email,map);closeM();toast('앱 권한을 저장했습니다')}catch(x){fail(x)}
 }
 async function delU(b){
   const e=b.closest('tr').dataset.e;if(!confirm(e+' 계정을 목록에서 지울까요?'))return;
