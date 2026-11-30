@@ -5,21 +5,20 @@ var WD = ['일','월','화','수','목','금','토'];
 var calMonth = null, selDate = null, STALE=' · PC 나이스가 꺼져 있으면 갱신이 멈춰요';
 
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function cls(t){t=String(t||'');
-  if(/출장/.test(t))return 'c-blue';
-  if(/연가|학습/.test(t))return 'c-green';
-  if(/병/.test(t))return 'c-red';
-  if(/육아|돌봄|특별/.test(t))return 'c-purple';
-  if(/지각|조퇴|외출/.test(t))return 'c-orange';
-  return 'c-gray';}
+var KINDS=[['t-blue','출장',/출장/],['t-green','연가',/연가|학습/],['t-red','병가',/병/],['t-purple','육아·돌봄·특별',/육아|돌봄|특별|출산|모성/],
+  ['t-orange','지각·조퇴·외출',/지각|조퇴|외출/],['t-teal','교육·연수',/교육|연수|파견/],['t-gray','기타',/./]];
+function cls(t){t=String(t||'');for(var i=0;i<KINDS.length;i++)if(KINDS[i][2].test(t))return KINDS[i][0];return 't-gray';}
+function legend(rows){var seen={};rows.forEach(function(r){seen[cls(r.type)]=1;});
+  var h=KINDS.filter(function(k){return seen[k[0]];}).map(function(k){return '<span class="'+k[0]+'">'+k[1]+'</span>';}).join('');
+  return h?'<div class="legend">'+h+'</div>':'';}
 function parse(d){var p=d.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function fmt(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function label(ymd){var d=parse(ymd);return (d.getMonth()+1)+'.'+d.getDate()+' ('+WD[d.getDay()]+')';}
 function byDate(){var m={};D.rows.forEach(function(r){(m[r.date]=m[r.date]||[]).push(r);});
   Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.type.localeCompare(b.type,'ko');});});return m;}
 function rowHtml(r){
-  return '<div class="row"><div class="nm">'+esc(r.name)+'</div><div class="inf">'+
-    '<span class="ty '+cls(r.type)+'">'+esc(r.type||'복무')+'</span>'+
+  return '<div class="row '+cls(r.type)+'"><div class="nm">'+esc(r.name)+'</div><div class="inf">'+
+    '<span class="ty">'+esc(r.type||'복무')+'</span>'+
     (r.period?'<div class="pd">'+esc(pd(r.period))+'</div>':'')+
     (r.dest?'<div class="ds">📍 '+esc(r.dest)+'</div>':'')+'</div></div>';}
 function pd(p){var m=String(p||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}) ~ (\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/);
@@ -41,7 +40,7 @@ function toMin(s){var t=s.slice(11).split(':');return (+t[0])*60+(+t[1]);}
 function render(){
   renderSync();
   var m=byDate(), t=D.today, td=m[t]||[];
-  document.getElementById('today').innerHTML='<div class="day">'+label(t)+' 오늘<span></span></div>'+
+  document.getElementById('today').innerHTML=legend(D.rows)+'<div class="day">'+label(t)+' 오늘<span></span></div>'+
     '<div class="big"><b>'+td.length+'</b>건</div>'+list(td);
   var h='', d=parse(t), any=false;
   for(var i=1;i<=14;i++){var x=new Date(d);x.setDate(d.getDate()+i);var k=fmt(x);
@@ -65,7 +64,7 @@ function renderCal(m){
     var k=calMonth+'-'+('0'+dd).slice(-2), rs=m[k]||[], wd=new Date(y,mo-1,dd).getDay();
     var c='cell'+(wd===0?' sun':wd===6?' sat':'')+(k===D.today?' today':'')+(k===selDate?' sel':'');
     h+='<div class="'+c+'" data-d="'+k+'"><span class="n">'+dd+'</span>'+
-      (rs.length?'<span class="cnt">'+rs.length+'</span><span class="dots">'+rs.slice(0,6).map(function(r){return '<i class="'+cls(r.type)+'"></i>';}).join('')+'</span>':'')+'</div>';}
+      (rs.length?'<span class="pills">'+rs.slice(0,3).map(function(r){return '<i class="'+cls(r.type)+'">'+esc(r.name)+'</i>';}).join('')+'</span>'+(rs.length>3?'<span class="more">+'+(rs.length-3)+'</span>':''):'')+'</div>';}
   var g=document.getElementById('grid');g.innerHTML=h;
   Array.prototype.forEach.call(g.querySelectorAll('.cell[data-d]'),function(el){el.onclick=function(){selDate=el.getAttribute('data-d');renderCal();};});
   var p=document.getElementById('pick');
