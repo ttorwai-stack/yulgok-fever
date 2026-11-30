@@ -95,6 +95,10 @@ body.cpy,body.cpy *{cursor:copy!important}
 .bar .bi{position:relative;z-index:1}
 .bar .bkb{float:none;position:absolute;right:5px;bottom:2px;z-index:2;margin:0;padding:0 3px;border-radius:3px;background:color-mix(in srgb,var(--c) var(--chip),var(--panel));pointer-events:none}
 .bar .lb i{font-style:normal;font-size:10px;color:var(--sub);padding-bottom:1px}
+.dlp{position:fixed;z-index:30;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);max-height:240px;overflow:auto;font-size:13px;padding:4px}
+.dlp div{padding:5px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.dlp div:hover,.dlp div.on{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.dlp div.sel{font-weight:600}.dlp div.sel::before{content:'✓ '}
 .tip{position:fixed;z-index:20;background:var(--ink);color:var(--bg);font-size:12px;padding:3px 7px;border-radius:6px;pointer-events:none;white-space:nowrap}
 @media (max-width:700px){.bar .bk{display:none}.bar{padding:2px 4px}}
 /* list */
@@ -1207,6 +1211,51 @@ const HUB_GO='https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a';
 function showGate(msg){
   gate(`<h2>2027 미래인재 일정 관리</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 앱 권한(관리·편집·보기)은 율곡FEVER!에서 받습니다.</p>${msg?`<p class="sub">${esc(msg)}</p>`:''}<a class="btn pri" target="_top" href="${HUB_GO}">율곡FEVER!로 들어가기</a>`);
 }
+// ---------- 선택 목록: 칸에 글자가 있어도 전체 목록이 바로 뜨게 (브라우저 기본 목록은 글자와 맞는 것만 보여 줌) ----------
+(()=>{
+  const pop=document.createElement('div');pop.className='dlp hidden';document.body.appendChild(pop);
+  let cur=null,typed=false,ai=-1,self=false,shown=[];
+  const SEP=/\s*[,·\/]\s*/;
+  const multi=i=>i.classList.contains('rm'); // 실은 여러 곳을 쉼표로 적으므로 눌러서 넣고 빼기
+  const parts=i=>i.value.split(SEP).filter(Boolean);
+  const opts=i=>{const dl=document.getElementById(i.dataset.dl);return dl?[...new Set([...dl.options].map(o=>o.value).filter(Boolean))]:[]};
+  function close(){const i=cur;pop.classList.add('hidden');cur=null;ai=-1;if(i&&i._dlDirty){i._dlDirty=false;i.dispatchEvent(new Event('change',{bubbles:true}))}} // 여러 개 고르는 칸은 목록을 닫을 때 한 번만 반영
+  function place(){if(!cur)return;const r=cur.getBoundingClientRect();pop.style.minWidth=Math.max(160,r.width)+'px';pop.style.left=Math.max(4,Math.min(r.left,innerWidth-pop.offsetWidth-4))+'px';
+    const below=innerHeight-r.bottom-8,above=r.top-8,up=below<140&&above>below;pop.style.maxHeight=Math.max(100,Math.min(240,up?above:below))+'px';
+    if(up){pop.style.top='';pop.style.bottom=(innerHeight-r.top+2)+'px'}else{pop.style.bottom='';pop.style.top=(r.bottom+2)+'px'}}
+  function draw(){
+    if(!cur)return;let L=opts(cur);
+    const q=typed?(multi(cur)?(cur.value.split(/[,·\/]/).pop()||''):cur.value).trim().toLowerCase():'';
+    if(q)L=L.filter(v=>v.toLowerCase().includes(q));
+    shown=L;if(!L.length){pop.classList.add('hidden');return}
+    const sel=multi(cur)?parts(cur):[cur.value.trim()];if(ai>=L.length)ai=-1;
+    pop.innerHTML=L.map((v,i)=>`<div data-i="${i}" class="${sel.includes(v)?'sel':''}${i===ai?' on':''}">${esc(v)}</div>`).join('');
+    pop.classList.remove('hidden');place();
+    const on=pop.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+  }
+  function open(i){if(i.readOnly||i.disabled)return;if(i.hasAttribute('list')){i.dataset.dl=i.getAttribute('list');i.removeAttribute('list');i.setAttribute('autocomplete','off')}
+    if(!i.dataset.dl)return;cur=i;typed=false;ai=-1;draw()}
+  function pick(v){
+    const i=cur;if(!i)return;
+    if(multi(i)){let p=parts(i);if(typed){const last=(i.value.split(/[,·\/]/).pop()||'').trim();if(last&&!opts(i).includes(last))p=p.filter(x=>x!==last)}
+      p=p.includes(v)?p.filter(x=>x!==v):p.concat(v);i.value=p.join(', ')}
+    else i.value=v;
+    self=true;i.dispatchEvent(new Event('input',{bubbles:true}));self=false;
+    if(multi(i)){i._dlDirty=true;typed=false;draw()}else{close();i.dispatchEvent(new Event('change',{bubbles:true}))}
+  }
+  const isT=t=>t&&t.matches&&t.matches('input[list],input[data-dl]');
+  document.addEventListener('focusin',e=>{if(isT(e.target))open(e.target)});
+  document.addEventListener('mousedown',e=>{if(pop.contains(e.target)){e.preventDefault();const d=e.target.closest('div[data-i]');if(d)pick(shown[+d.dataset.i]);return}
+    if(isT(e.target)&&document.activeElement===e.target&&pop.classList.contains('hidden'))open(e.target)},true);
+  document.addEventListener('input',e=>{if(self||e.target!==cur)return;typed=true;ai=-1;draw()});
+  document.addEventListener('focusout',e=>{if(e.target===cur)close()});
+  document.addEventListener('keydown',e=>{if(!cur||e.target!==cur||e.isComposing)return;const vis=!pop.classList.contains('hidden');
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!vis){typed=false;draw();return}ai=(ai+(e.key==='ArrowDown'?1:-1)+shown.length+(ai<0&&e.key==='ArrowUp'?1:0))%shown.length;draw()}
+    else if(e.key==='Enter'&&vis&&ai>=0){e.preventDefault();e.stopPropagation();pick(shown[ai])}
+    else if(e.key==='Escape'&&vis){e.stopPropagation();pop.classList.add('hidden')}},true);
+  addEventListener('scroll',e=>{if(cur&&e.target!==pop&&!pop.contains(e.target))place()},true);
+  addEventListener('resize',()=>{if(cur)place()});
+})();
 // ---------- boot ----------
 (async()=>{
   // 지난번 내용을 먼저 그려서 바로 보이게 하고(보기 전용), 서버 확인이 끝나면 최신으로 바꿉니다.
