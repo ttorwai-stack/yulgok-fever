@@ -331,7 +331,7 @@ async function goApp(id){
 }
 async function reload(){S.data=await api('apiGetAll');S.me=S.data.me;S.at=Date.now()}
 /* 도구함을 오래 열어 둔 채로 앱 주소가 바뀌면 예전 주소로 열리는 일이 없게: 탭으로 돌아올 때 1분 지났으면 새로 받음 */
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!S.at||Date.now()-S.at<60000)return;reload().then(()=>{if(S.tab==='home')vHome()}).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!S.at||Date.now()-S.at<60000)return;reload().then(()=>{S.hi='';if(S.tab==='home')vHome()}).catch(()=>{})});
 function start(){
   $('#tabs').classList.remove('hidden');
   $('#tab-admin').classList.toggle('hidden',!isEd());
@@ -404,14 +404,52 @@ function drawEq(){
     return `<tr${first?' style="border-top:2px solid var(--line)"':''}><td style="white-space:nowrap;${w===0?'color:#c62828;':w===6?'color:#2456d6;':''}">${first?esc(r[0].slice(5).replace('-','.'))+' ('+WD[w]+')':''}</td><td style="white-space:nowrap">${esc(r[1])}</td><td style="white-space:nowrap">${esc(r[2])}~${esc(r[3])}</td><td>${esc(r[5])}</td><td class="hide-m" style="white-space:nowrap">${esc(r[6])}</td><td class="hide-m">${esc(r[4])}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">이 조건의 예약이 없습니다</div>';
 }
 
+/* ---------- 접속 인사말: 시간·요일·날짜·접속 상황에 따라 매번 다르게 ---------- */
+function greet(n){
+  const d=new Date(),h=d.getHours(),w=d.getDay(),m=d.getMonth()+1,dt=d.getDate();
+  const last=new Date(d.getFullYear(),m,0).getDate();
+  let seen={};try{seen=JSON.parse(localStorage.getItem('yf_seen')||'{}')}catch(e){}
+  const today=d.toDateString(),cnt=seen.d===today?(seen.c||0)+1:1,gap=seen.t?(Date.now()-seen.t)/864e5:0;
+  try{localStorage.setItem('yf_seen',JSON.stringify({d:today,c:cnt,t:Date.now()}))}catch(e){}
+  const P=[];const add=(...a)=>P.push(...a);
+  // 시간대
+  if(h<6)add(`${n}님, 이 시간까지요? 연수원 불은 제가 지킬게요`,`새벽의 ${n}님, 커피보다 잠이 먼저예요`,`${n}님, 별 보며 일하는 중이시군요`);
+  else if(h<9)add(`좋은 아침이에요, ${n}님`,`${n}님, 출근길 무사 통과 축하드려요`,`일찍 오셨네요, ${n}님. 오늘 첫 단추 같이 끼워요`,`${n}님, 모닝커피 한 모금 하고 시작해요`);
+  else if(h<11)add(`${n}님, 오전 집중 모드 들어갑니다`,`${n}님, 결재 올리기 딱 좋은 시간이에요`,`오늘도 반가워요, ${n}님`);
+  else if(h<13)add(`${n}님, 점심 메뉴는 정하셨어요?`,`${n}님, 배꼽시계가 울릴 시간이에요`,`${n}님, 밤골식당 메뉴 먼저 보고 오셔도 돼요`);
+  else if(h<15)add(`${n}님, 식곤증과 싸우는 중이시죠?`,`점심 잘 드셨어요, ${n}님?`,`${n}님, 오후도 가볍게 가 봐요`);
+  else if(h<18)add(`${n}님, 퇴근까지 조금만 더요`,`${n}님, 오후 간식 타임 어떠세요?`,`${n}님, 오늘 할 일 거의 다 왔어요`);
+  else if(h<21)add(`${n}님, 아직 사무실이에요? 수고 많으세요`,`${n}님, 야근은 짧고 굵게 가요`,`저녁은 챙겨 드셨어요, ${n}님?`);
+  else add(`${n}님, 밤이 깊었어요. 오늘은 여기까지 어때요?`,`늦은 밤의 ${n}님, 오늘도 정말 수고하셨어요`,`${n}님, 내일의 나에게도 일을 좀 남겨 둬요`);
+  // 요일
+  if(w===1&&h<13)add(`${n}님, 월요일이에요. 한 주 같이 버텨 봐요`,`월요병은 제가 막을게요, ${n}님`);
+  if(w===3)add(`${n}님, 수요일이에요. 벌써 반 왔어요`);
+  if(w===5)add(`불금이에요, ${n}님!`,`${n}님, 금요일이에요. 주말이 코앞이에요`,`${n}님, 이번 주도 거의 다 왔어요`);
+  if(w===0||w===6)add(`주말에도 출근하신 ${n}님, 존경합니다`,`${n}님, 쉬는 날인데 잠깐만 보고 가요`,`${n}님, 주말 근무는 빨리 끝내기로 해요`);
+  // 날짜
+  if(dt===1)add(`${n}님, 새로운 ${m}월이 시작됐어요`);
+  if(dt>=last-1)add(`${n}님, ${m}월도 끝자락이에요. 마감 같이 챙겨요`);
+  if(dt===20)add(`${n}님, 오늘은 월급날이에요!`);
+  if(m===12&&dt>=20)add(`${n}님, 올해도 정말 고생 많으셨어요`);
+  if(m===1&&dt<=7)add(`${n}님, 새해 복 많이 받으세요`);
+  if(m===3&&dt<=10)add(`${n}님, 새 학기처럼 새 마음으로 가 봐요`);
+  // 접속 상황
+  if(cnt===2)add(`또 오셨네요, ${n}님`);
+  if(cnt>=3)add(`${n}님, 오늘 ${cnt}번째 방문이에요. 바쁜 날이죠?`,`오늘만 ${cnt}번째예요, ${n}님. 단골 인정!`);
+  if(gap>=3)add(`${n}님, 오랜만이에요! 그동안 잘 지내셨어요?`,`보고 싶었어요, ${n}님`);
+  // 그냥 재미
+  add(`${n}님, 오늘도 힘내세요`,`${n}님 등장! 율곡FEVER! 가동합니다`,`${n}님, 오늘 일도 술술 풀리길`);
+  return P[Math.floor(Math.random()*P.length)];
+}
+
 /* ---------- 도구함 ---------- */
 function vHome(){
   const D=S.data,apps=D.apps.filter(a=>a.status!=='보관');
   const cats=['전체',...new Set(apps.map(a=>a.cat||'기타'))];
   if(!cats.includes(S.cat))S.cat='전체';
-  const hi='오늘도 힘내세요';
+  if(!S.hi)S.hi=greet(S.me.owner?OWNER:esc(S.me.name||''));
   $('#app').innerHTML=`
-  <div class="hero"><div><h1>${S.me.owner?OWNER:esc(S.me.name||'')}님, ${hi}</h1><p>필요한 도구를 눌러 바로 여세요.</p></div>
+  <div class="hero"><div><h1>${S.hi}</h1><p>필요한 도구를 눌러 바로 여세요.</p></div>
     <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="도구 찾기" value="${esc(S.q)}" oninput="S.q=this.value;drawGrid()"></div></div>
   <div class="chips">${cats.map(c=>`<button class="chip ${c===S.cat?'on':''}" data-c="${esc(c)}" onclick="S.cat=this.dataset.c;vHome()">${esc(c)}</button>`).join('')}</div>
   <div class="grid" id="grid"></div>
