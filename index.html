@@ -289,6 +289,7 @@ const sl=s=>SL[s]||s;
 /* 율곡FEVER!에 등재된 자작 앱(앱스크립트·GitHub Pages)은 통행증을 붙여 열어 등급 그대로 들어가게 함 */
 async function openApp(ev,el){
   if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return true;
+  if(el.dataset.app===EQUIP){ev.preventDefault();go('equip');return false}
   let url=el.getAttribute('href');
   if(!/^https:\/\/(script\.google\.com|ttorwai-stack\.github\.io)\//.test(url))return true;
   ev.preventDefault();
@@ -321,6 +322,7 @@ async function boot(){
   }catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>접속하지 못했습니다</h2><p class="lead">${esc(errMsg(e))}</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>`}
 }
 async function goApp(id){
+  if(id===EQUIP){history.replaceState(null,'',location.pathname+'#equip');return start()}
   const a=(S.data.apps||[]).find(x=>x.id===id);
   const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p><a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a></div>`};
   if(!a||!a.url||a.perm==='없음')return msg(a?esc(a.name)+' 권한이 없습니다':'열 수 없는 앱입니다');
@@ -334,7 +336,7 @@ function start(){
   $('#tabs').classList.remove('hidden');
   $('#tab-admin').classList.toggle('hidden',!isEd());
   const h=(location.hash||'').slice(1);
-  render(['home','files','board','admin'].includes(h)?h:'home');
+  render(['home','files','board','admin','equip'].includes(h)?h:'home');
 }
 function who(){
   const m=S.me;if(!m)return;
@@ -367,8 +369,38 @@ function render(t){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   const pd=S.data.pending||0;const ta=$('#tab-admin');ta.innerHTML='관리'+(isAdm()&&pd?`<span class="dot">${pd}</span>`:'');
   who();
-  ({home:vHome,files:vFiles,board:vBoard,admin:vAdmin})[S.tab]();
+  ({home:vHome,files:vFiles,board:vBoard,admin:vAdmin,equip:vEquip})[S.tab]();
   window.scrollTo(0,0);
+}
+
+/* ---------- 공유설비 예약 현황 (시트를 서버가 읽어 보여 줌, 시트 공유 없음) ---------- */
+const EQUIP='5e9b2c7a41';
+const WD='일월화수목금토';
+async function vEquip(){
+  if(!S.eq){
+    $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">공유설비 예약 현황을 불러오는 중…</p></div>';
+    try{S.eq=await api('apiEquip')}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
+    const t=new Date();S.eqM=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');S.eqR='';S.eqQ='';S.eqMine=false;
+  }
+  const E=S.eq,months=[...new Set(E.rows.map(r=>r[0].slice(0,7)))].sort(),rooms=[...new Set(E.rows.map(r=>r[1]))].filter(Boolean).sort();
+  if(months.length&&!months.includes(S.eqM))S.eqM=months.find(m=>m>=S.eqM)||months[months.length-1];
+  $('#app').innerHTML=`
+  <div class="section-h" style="margin-top:6px"><h3>🏫 공유설비 예약 현황</h3><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><span style="font-size:12.5px;color:var(--mute)">${E.at?'에듀파인에서 가져온 시각 '+esc(E.at):''}</span>${E.url?`<a class="btn" href="${esc(E.url)}" target="_blank" rel="noopener">시트 열기</a>`:''}<button class="btn" onclick="S.eq=null;vEquip()">새로고침</button></span></div>
+  <div class="chips" style="align-items:center">
+    <select class="btn" onchange="S.eqM=this.value;drawEq()">${months.map(m=>`<option value="${m}" ${m===S.eqM?'selected':''}>${m.replace('-','년 ')}월</option>`).join('')}</select>
+    <select class="btn" onchange="S.eqR=this.value;drawEq()"><option value="">강의실 전체</option>${rooms.map(r=>`<option ${r===S.eqR?'selected':''}>${esc(r)}</option>`).join('')}</select>
+    <label class="chip ${S.eqMine?'on':''}" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" ${S.eqMine?'checked':''} onchange="S.eqMine=this.checked;this.parentNode.classList.toggle('on',this.checked);drawEq()" style="margin:0">미래인재만</label>
+    <div class="search" style="flex:1;min-width:160px;max-width:280px"><input placeholder="제목·예약자 찾기" value="${esc(S.eqQ)}" oninput="S.eqQ=this.value;drawEq()" style="padding-left:14px"></div>
+  </div>
+  <div class="box tbl-wrap" id="eqb"></div>`;
+  drawEq();
+}
+function drawEq(){
+  const q=S.eqQ.trim().toLowerCase();
+  const rows=S.eq.rows.filter(r=>r[0].slice(0,7)===S.eqM&&(!S.eqR||r[1]===S.eqR)&&(!S.eqMine||/미래인재/.test(r[5].replace(/\s/g,'')))&&(!q||(r[5]+' '+r[6]).toLowerCase().includes(q)));
+  let last='';
+  $('#eqb').innerHTML=rows.length?`<table class="t"><thead><tr><th>날짜</th><th>강의실</th><th>시간</th><th>제목</th><th class="hide-m">예약자</th><th class="hide-m">상태</th></tr></thead><tbody>${rows.map(r=>{const d=new Date(r[0]+'T00:00:00'),w=d.getDay(),first=r[0]!==last;last=r[0];
+    return `<tr${first?' style="border-top:2px solid var(--line)"':''}><td style="white-space:nowrap;${w===0?'color:#c62828;':w===6?'color:#2456d6;':''}">${first?esc(r[0].slice(5).replace('-','.'))+' ('+WD[w]+')':''}</td><td style="white-space:nowrap">${esc(r[1])}</td><td style="white-space:nowrap">${esc(r[2])}~${esc(r[3])}</td><td>${esc(r[5])}</td><td class="hide-m" style="white-space:nowrap">${esc(r[6])}</td><td class="hide-m">${esc(r[4])}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">이 조건의 예약이 없습니다</div>';
 }
 
 /* ---------- 도구함 ---------- */
