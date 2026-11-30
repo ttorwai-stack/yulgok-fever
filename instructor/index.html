@@ -231,7 +231,7 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 const BOOT0 = null;
 const API_URL = 'https://script.google.com/macros/s/AKfycbxw7K5ziHrwhfupH2_F4vv-bt88gzD0xo8pS8jhVIHliBP4d02NrdXlS2249SoBQlZF/exec';   // GitHub Pages 에서 열 때 호출할 Apps Script 웹앱 /exec 주소(build_site.js 가 채움)
 const BOOT = BOOT0 && (BOOT0.r || BOOT0.admin) ? BOOT0 : (q => { const yp = /^yp_[0-9a-f]{40}$/.test(q.get('yp') || '') ? q.get('yp') : ''; return { r: q.get('r') || '', admin: !!q.get('admin') || !!yp, yp }; })(new URLSearchParams(location.search));
-// 율곡피버 통행증은 1회용: 주소창에서 바로 지운다.
+// 율곡FEVER! 통행증은 1회용: 주소창에서 바로 지운다.
 if (BOOT.yp) { try { if (window.google && google.script && google.script.history) google.script.history.replace(null, { admin: '1' }); else { const u = new URL(location.href); u.searchParams.delete('yp'); u.searchParams.set('admin', '1'); history.replaceState(null, '', u); } } catch (e) { } }
 const IN_GAS = !!(window.google && google.script && google.script.run);
 const $ = (s, r) => (r || document).querySelector(s);
