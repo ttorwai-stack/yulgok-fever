@@ -217,6 +217,21 @@ main>section{flex:1;min-height:0;overflow:auto}
 main{grid-row:1/3}
 .side2 .log{display:none}
 }
+/* (11.30) 편성된 강좌 검색 막대 · 공개 보기 */
+#q{display:none!important}
+.qbar{display:flex;gap:6px;align-items:center;margin:0 0 6px;flex:none}
+.qbar input{flex:1;min-width:0;font-size:15px;padding:8px 12px;border:2px solid var(--acc);border-radius:10px;background:var(--panel);color:var(--ink)}
+.qbar .qn{min-width:56px;text-align:center;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
+.qbar .btn{padding:6px 10px}
+.bar.cur{box-shadow:0 0 0 3px var(--bad)!important;z-index:4}
+#pubNote{display:none}
+body.pub #pubNote{display:inline-flex;gap:8px;align-items:center}
+body.pub header .sub,body.pub #pick,body.pub #pool,body.pub .side2 .log,body.pub #bulkBtn,body.pub #holBtn,body.pub #csvBtn,body.pub #who,body.pub [data-v="cfg"],body.pub [data-v="usr"]{display:none!important}
+body.pub aside.side:not(.side2){display:none!important}
+body.pub .layout{grid-template-columns:minmax(0,1fr) 300px!important;grid-template-rows:none!important}
+body.pub main{grid-row:auto!important}
+body.pub .side2{grid-column:2!important;grid-row:1!important}
+@media (max-width:1000px){body.pub .layout{grid-template-columns:minmax(0,1fr)!important}body.pub .side2{grid-column:1!important;grid-row:auto!important}}
 </style>
 
 <div class="gate hidden" id="gate"></div>
@@ -235,10 +250,12 @@ main{grid-row:1/3}
   <button class="btn" id="bulkBtn" title="조건에 맞는 교시를 원하는 요일로 한꺼번에">일괄 요일 이동</button>
   <button class="btn" id="holBtn" title="휴일, 인계인수·입소 준비 기간을 정하거나 교육일로 되돌리기">휴일·준비 기간</button>
   <button class="btn" id="autoBtn" title="자동 매핑된 교시만 강조" style="display:none">자동 매핑 검토</button>
+  <span id="pubNote"><span class="sub">보기 전용</span><a class="btn" target="_top" href="https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a">편집하려면 율곡FEVER!로</a></span>
   <span class="who" id="who"></span><button class="btn" id="csvBtn">시트 열기</button>
   <span class="status" id="st">불러오는 중…</span>
 </header>
     <section id="tlV">
+      <div class="qbar"><input type="text" id="q2" placeholder="편성된 강좌 검색 (과목·교육분야·교수요목·강사) — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button></div>
       <div class="legend" id="legend"></div>
       <div class="tl" id="tl"></div>
     </section>
@@ -355,7 +372,7 @@ function allDays(g){const out=[];for(const ym of MONTHS[g]){const m=months[g+'-'
 const dayHours=d=>(d.s||[]).reduce((a,s)=>a+dur(s),0);
 function ovIdx(ss){const a=(ss||[]).map((s,i)=>[mins(s.st),mins(s.en),i]).filter(x=>x[0]!=null&&x[1]!=null).sort((x,y)=>x[0]-y[0]);const bad=new Set();for(let i=1;i<a.length;i++)for(let j=0;j<i;j++)if(a[i][0]<a[j][1]){bad.add(a[i][2]);bad.add(a[j][2])}return bad}
 function lanes(ss){const ends=[],l=[];(ss||[]).map((s,i)=>[mins(s.st)??0,mins(s.en)??0,i]).sort((x,y)=>x[0]-y[0]).forEach(([a,b,i])=>{let k=ends.findIndex(e=>e<=a);if(k<0){k=ends.length;ends.push(b)}else ends[k]=b;l[i]=k});return {n:ends.length,l}}
-const match=s=>Q&&[s.t,s.memo,s.f,fLabel(s)].join(' ').toLowerCase().includes(Q);
+const match=s=>{if(!Q)return false;const L=s.id?(lec[G]||[]).find(x=>x.id===s.id):null;const t=[s.t,s.memo,s.f,fLabel(s),s.y,L&&L.tc,L&&L.y].join(' ').toLowerCase();return Q.split(/\s+/).filter(Boolean).every(w=>t.includes(w))};
 
 // ---------- render ----------
 // 묶음(예: AI): 같은 묶음 교시는 과목명이 달라도 날짜·시간 순으로 하나의 차시 번호를 씁니다.
@@ -375,6 +392,7 @@ function render(){
   srBuild();
   renderStats();renderPool();renderLog();
   if(V==='tl')renderTL();else if(V==='list')renderList();else if(V==='tbl')renderTbl();else if(V==='lec')renderLec();else if(V==='usr')renderUsr();else renderCfg();
+  qSync(false);
 }
 function pct(m){const [a,b]=axis();return ((m-a)/(b-a)*100)}
 function barHTML(s,i,date,ov,lane){
@@ -434,7 +452,7 @@ function renderStats(){
   h+=`<div class="sub" style="margin-bottom:6px">교육일 ${days}일 · 공휴일 ${hol}일${ovs?` · <span style="color:var(--bad)">겹침 ${ovs}일</span>`:''}</div>`;
   {const bm={'대면':0,'비대면':0};for(const [dt,d] of allDays(G))if(!d.hol)for(const s of d.s||[])bm[mOf(s,dt)==='비대면'?'비대면':'대면']+=dur(s);const T=bm['대면']+bm['비대면']||1,pc=v=>Math.round(v/T*1000)/10; // 대면/비대면 비율(교시에 고른 값, 없으면 그날 방식)
     h+=`<div style="margin:2px 0 8px;font-size:12.5px"><span class="mtag md">대면</span> ${fmtH(bm['대면'])}h (${pc(bm['대면'])}%) &nbsp; <span class="mtag mb">비대면</span> ${fmtH(bm['비대면'])}h (${pc(bm['비대면'])}%)</div><div class="bar0" style="display:flex;margin-bottom:8px"><i style="width:${pc(bm['대면'])}%;background:#3b82f6"></i><i style="width:${pc(bm['비대면'])}%;background:#f97316"></i></div>`}
-  {const ck=roomCheck(),K=['미예약','남은예약','중복예약','타과정예약','원격실없음'],cnt={};ck.forEach(x=>cnt[x.k]=(cnt[x.k]||0)+1);
+  if(!PUB){const ck=roomCheck(),K=['미예약','남은예약','중복예약','타과정예약','원격실없음'],cnt={};ck.forEach(x=>cnt[x.k]=(cnt[x.k]||0)+1);
     h+=`<h2 style="margin-top:6px">실 예약 대조 <span class="sub" style="font-weight:400">공유설비예약 기준</span></h2>`;
     if(!ck.length)h+=`<div class="sub" style="margin-bottom:8px">${allDays(G).some(([,d])=>(d.s||[]).some(s=>s.rm))?'문제 없음':'교시에 실을 적으면 예약과 대조합니다'}</div>`;
     else h+=`<div class="sub" style="margin-bottom:4px">${K.filter(k=>cnt[k]).map(k=>`${k} <b style="color:var(--bad)">${cnt[k]}</b>`).join(' · ')}</div><div class="rck" style="max-height:180px;overflow:auto;font-size:12px;margin-bottom:8px">${ck.map(x=>`<div class="rcki" data-d="${x.d}" data-i="${x.i??''}" style="cursor:pointer;padding:2px 0;border-bottom:1px solid var(--grid)"><b>${md(x.d)}</b> <span style="color:var(--bad)">${x.k}</span> ${esc(x.rm)} <span class="sub">${esc(x.t)}</span></div>`).join('')}</div>`}
@@ -726,13 +744,13 @@ function closeBulk(){$('#dr').classList.remove('bulk');$('#ov').classList.remove
 // 접속 방식 두 가지: (1) 앱스크립트 화면(google.script.run) (2) GitHub Pages 화면(데이터 서버에 바로 fetch, 율곡FEVER! 통행증으로 받은 세션)
 const GAS=!!(window.google&&google.script&&google.script.run);
 const API_URL='https://script.google.com/macros/s/AKfycbwXqRMaXli8l0NCgIjOeR6aSbnSwdOueuuqVUXiFhrY_n1Jc2Xd-XVBbgR7xAtb6lkL/exec';
-let SESS=null;try{const o=JSON.parse(localStorage.getItem('mirae_sess')||'null');if(o&&o.exp>Date.now())SESS=o.s}catch(e){}
+let SESS=null,PUB=false;try{const o=JSON.parse(localStorage.getItem('mirae_sess')||'null');if(o&&o.exp>Date.now())SESS=o.s}catch(e){}
 async function post_(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');if(o.relogin)e.relogin=true;throw e}return o.data}
-function api(fn,...args){if(GAS)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(fn,JSON.stringify(args))});return post_({sess:SESS,fn,args})}
+function api(fn,...args){if(PUB){if(fn==='apiGetAll')return post_({fn:'apiPublic'});return Promise.reject(new Error('보기 전용'))}if(GAS)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(fn,JSON.stringify(args))});return post_({sess:SESS,fn,args})}
 const WRITES={apiSaveDays:1,apiSaveLectures:1,apiSaveConfig:1};
 function load(json){
   const o=typeof json==='string'?JSON.parse(json):json;
-  if(!load.noCache)try{localStorage.setItem('mirae_all',typeof json==='string'?json:JSON.stringify(o))}catch(e){} // 다음에 열 때 바로 보여 주기용
+  if(!load.noCache)try{localStorage.setItem(PUB?'mirae_pub':'mirae_all',typeof json==='string'?json:JSON.stringify(o))}catch(e){} // 다음에 열 때 바로 보여 주기용
   cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.rooms)ROOMS=o.rooms;
   const m={};
   for(const g of ['15','16'])for(const ym of MONTHS[g])m[g+'-'+ym]={g,ym,days:{}};
@@ -1115,6 +1133,16 @@ $('#vSeg').onclick=e=>{const v=e.target.dataset.v;if(v){V=v;render()}};
 $('#autoBtn').onclick=()=>{AUTO=!AUTO;render()};
 $('#lb').onclick=e=>{const r=e.target.closest('[data-d]');if(r)openDay(r.dataset.d,r.dataset.i!=null?+r.dataset.i:null)};
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim().toLowerCase();render()},150)};
+// (11.30) 편성된 강좌 검색: 찾은 교시로 스크롤, n/N, ‹ › 이동, ✕ 지우기
+let QI=0;
+function qHits(){return [...document.querySelectorAll('#tl .bar.hit')]}
+function qSync(go){const h=qHits(),n=h.length;if(QI>=n)QI=n?n-1:0;document.querySelectorAll('#tl .bar.cur').forEach(b=>b.classList.remove('cur'));
+  $('#qn').textContent=Q?(n?(QI+1)+'/'+n:'0/0'):'0/0';if(!n)return;const b=h[QI];b.classList.add('cur');if(go)b.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'})}
+function qMove(d){const n=qHits().length;if(!n)return;QI=(QI+d+n)%n;qSync(true)}
+$('#q2').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim().toLowerCase();QI=0;if(V!=='tl')V='tl';render();qSync(true)},200)};
+$('#q2').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qt);const v=e.target.value.trim().toLowerCase();if(v!==Q){Q=v;QI=0;render();qSync(true)}else qMove(e.shiftKey?-1:1)}else if(e.key==='Escape'){$('#qx').click()}};
+$('#qp').onclick=()=>qMove(-1);$('#qnx').onclick=()=>qMove(1);
+$('#qx').onclick=()=>{$('#q2').value='';Q='';QI=0;render();$('#q2').focus()};
 $('#csvBtn').onclick=()=>{if(SHEET_URL)window.open(SHEET_URL,'_blank')};
 
 
@@ -1165,9 +1193,13 @@ function showGate(msg){
     if(GAS){const yp=await new Promise(r=>{try{google.script.url.getLocation(l=>r((l.parameter||{}).yp||''))}catch(e){r('')}});if(yp){try{ME=await api('hubPass',yp)}catch(e){ME=await api('whoami');if(ME.status!=='승인'){showGate(e.message||String(e));return}}}else ME=await api('whoami')}
     else if(ypQ){const o=await post_({yp:ypQ});SESS=o.sess;try{localStorage.setItem('mirae_sess',JSON.stringify({s:o.sess,exp:Date.now()+5.5*3600e3}))}catch(e){}ME=o.me}
     else if(SESS){PRE=api('apiGetAll').catch(()=>null);ME=await api('whoami')}
-    else{showGate();return}
-  }catch(e){if(!GAS&&(e.relogin||!ypQ)){try{localStorage.removeItem('mirae_sess')}catch(_){}showGate(e.message||String(e));return}gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
-  if(ME.status!=='승인'){showGate();return}
+    else{await goPub();return}
+  }catch(e){if(!GAS&&(e.relogin||!ypQ)){try{localStorage.removeItem('mirae_sess')}catch(_){}SESS=null;PRE=null;await goPub(e.message);return}gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
+  async function goPub(msg){ // 링크만 받은 사람(또는 접속 시간이 지난 사람): 보기 전용(일정·강의만)
+      PUB=true;document.body.classList.add('pub','ro');RO=true;let pc=null;try{pc=localStorage.getItem('mirae_pub')}catch(e){}
+      if(pc){try{load.noCache=true;load(pc);load.noCache=false;$('#app').style.visibility='visible';render()}catch(e){load.noCache=false}}
+      $('#app').style.visibility='visible';setSt('불러오는 중…');await reload();if(gotData)setSt(msg?'보기 전용으로 보는 중 ('+msg+')':'최신 상태')}
+  if(ME.status!=='승인'){if(!GAS){await goPub();return}showGate();return}
   me=ME.name||ME.email;
   $('#who').textContent=`${me} · ${ME.role}`;$('#app').style.visibility='visible';
   if(!cached)render();
