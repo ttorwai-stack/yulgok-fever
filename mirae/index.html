@@ -814,8 +814,43 @@ async function call(fn,...args){
 }
 let PRE=null; // 처음 열 때 로그인 확인과 동시에 미리 받아 두는 데이터
 async function reload(){try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES)return;load(r);render()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true)}}
+// (12.2) 묶음 스토리라인 고정: 묶음 교시를 옮겨 날짜·시간 순서가 바뀌면, 차시 내용(소제목·교수요목·메모·강의코드·분야)은
+// 원래 순서(1차시 내용 → 2차시 내용 …) 그대로 두고 앞선 자리부터 차례로 다시 채웁니다. 자리(날짜·시간·방식·점심·실)는 그대로.
+// 바구니로 뺐다가 다시 넣은 차시는 뺄 때의 순번(_sq)을 기억해 그 순서 자리로 돌아갑니다(새로고침 전까지). Ctrl 복사처럼 차시 수가 늘거나 줄면 손대지 않습니다.
+const SR_C=['t','y','memo','id','c','k','f','auto'];
+const srSig=x=>(x.t||'')+'\u0001'+(x.y||'');
+function srSeq(g,base){const out={};const days={};for(const [date,d] of allDays(g))days[date]=d;Object.assign(days,base||{});
+  for(const date of Object.keys(days).sort()){const d=days[date];if(!d||d.hol||cohortOf(date)!==g)continue;
+    [...(d.s||[])].sort((a,b)=>(mins(a.st)??0)-(mins(b.st)??0)).forEach(x=>{if(x.sr)(out[x.sr]=out[x.sr]||[]).push({date,x})})}
+  return out}
+function srKeep(changes,pool,isUndo){
+  if(isUndo)return changes;const dates=Object.keys(changes);if(!dates.length&&!pool)return changes;
+  const g=dates.length?cohortOf(dates[0]):(pool&&pool.g);if(!g)return changes;
+  const before=srSeq(g),bx=new Set();Object.values(before).forEach(a=>a.forEach(o=>bx.add(o.x)));
+  // 바구니로 나가는 묶음 차시: 나가기 전 순번 기억
+  if(pool)for(const it of pool.items||[]){if(!it.sr||it._sq||!it.from||(pools[pool.g]||[]).includes(it))continue;
+    const a=before[it.sr]||[],k=a.findIndex(o=>o.date===it.from&&srSig(o.x)===srSig(it));if(k>=0)it._sq=k+1}
+  const after=srSeq(g,changes),out={...changes};
+  for(const [sr,aa] of Object.entries(after)){const bb=before[sr]||[];
+    const seq=bb.map(o=>o.x);
+    // 새로 들어온 차시(바구니에서 돌아온 것): 기억한 순번 자리에 끼워 넣음
+    let ok=true;for(const o of aa){if(bx.has(o.x))continue;const inBefore=seq.find(y=>srSig(y)===srSig(o.x)&&!aa.some(z=>z.x===y));
+      if(inBefore)continue; // 같은 날 옮김(복제본)
+      if(!o.x._sq){ok=false;break}
+      seq.splice(Math.min(o.x._sq-1,seq.length),0,o.x)}
+    if(!ok||seq.length!==aa.length)continue;
+    // 같은 차시 내용 묶음인지(개수·내용) 확인
+    const ms=a=>a.map(srSig).sort().join('\u0002');if(ms(seq)!==ms(aa.map(o=>o.x)))continue;
+    const cont=seq.map(x=>{const c={};SR_C.forEach(f=>{if(x[f]!==undefined)c[f]=x[f]});return c});
+    aa.forEach((o,i)=>{if(srSig(o.x)===srSig(cont[i]))return;
+      if(!out[o.date])out[o.date]=clone(getDay(o.date));
+      const day=out[o.date];const tgt=day.s.find(y=>y===o.x)||day.s.find(y=>y.sr===sr&&y.st===o.x.st&&y.en===o.x.en&&srSig(y)===srSig(o.x));if(!tgt)return;
+      SR_C.forEach(f=>delete tgt[f]);Object.assign(tgt,clone(cont[i]))});
+  }
+  for(const d of Object.values(out))(d.s||[]).forEach(x=>delete x._sq);
+  return out}
 async function commitDays(changes,sum,logDate,pool,isUndo){
-  changes=withRenumber(changes);
+  changes=withRenumber(srKeep(changes,pool,isUndo));
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
   for(const d of Object.values(changes))(d.s||[]).forEach(fAuto);if(pool)(pool.items||[]).forEach(fAuto);
   for(const [date,d] of Object.entries(changes)){const g=cohortOf(date);const id=g+'-'+date.slice(0,7);if(months[id])months[id].days[date]=d}
@@ -982,7 +1017,7 @@ document.addEventListener('pointerup',async e=>{
     if(t.date===d.date){src.s.push(s);const o=bumpOv(src,s,d.date);await commitDays({[d.date]:sortS(src)},cpT+`'${short(s.t)}' ${was.split(' ')[1]}→${s.st}`+bumpMsg(o),d.date,bumpPool(o))}
     else{const dst=clone(getDay(t.date));dst.s=(dst.s||[]).concat(s);const o=bumpOv(dst,s,t.date);await commitDays({[d.date]:src,[t.date]:sortS(dst)},cpT+`'${short(s.t)}' ${was} → ${md(t.date)} ${s.st}`+bumpMsg(o),t.date,bumpPool(o))}
   }else{
-    const x=d.item;const dst=clone(getDay(t.date));const s={st:hhmm(t.st),en:hhmm(t.en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;
+    const x=d.item;const dst=clone(getDay(t.date));const s={st:hhmm(t.st),en:hhmm(t.en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;if(x._sq)s._sq=x._sq;
     dst.s=(dst.s||[]).concat(s);const o=bumpOv(dst,s,t.date);
     const items=(pools[G]||[]).filter((_,i)=>i!==d.pi).concat(o);pools[G]=items;
     await commitDays({[t.date]:sortS(dst)},(d.pi<0?`강좌 '${short(x.t)}' 넣기 ${s.st}`:`${inBask(x)?'바구니':'빠진 교시'} '${short(x.t)}' 배치 ${s.st}`)+bumpMsg(o),t.date,d.pi<0&&!o.length?undefined:{g:G,items});
