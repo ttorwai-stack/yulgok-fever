@@ -819,6 +819,10 @@ async function reload(){try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=awai
 // 바구니로 뺐다가 다시 넣은 차시는 뺄 때의 순번(_sq)을 기억해 그 순서 자리로 돌아갑니다(새로고침 전까지). Ctrl 복사처럼 차시 수가 늘거나 줄면 손대지 않습니다.
 const SR_C=['t','y','memo','id','c','k','f','auto'];
 const srSig=x=>(x.t||'')+'\u0001'+(x.y||'');
+const srCont=x=>{const c={};SR_C.forEach(f=>{if(x[f]!==undefined)c[f]=x[f]});return c};
+const srSub=(a,b)=>{const m={};b.forEach(c=>{const k=srSig(c);m[k]=(m[k]||0)+1});return a.every(c=>{const k=srSig(c);return m[k]-->0})};
+function srMem(g){try{return JSON.parse(localStorage.getItem('mirae_srm_'+g)||'{}')}catch(e){return {}}}
+function srMemSave(g,m){try{localStorage.setItem('mirae_srm_'+g,JSON.stringify(m))}catch(e){}}
 function srSeq(g,base){const out={};const days={};for(const [date,d] of allDays(g))days[date]=d;Object.assign(days,base||{});
   for(const date of Object.keys(days).sort()){const d=days[date];if(!d||d.hol||cohortOf(date)!==g)continue;
     [...(d.s||[])].sort((a,b)=>(mins(a.st)??0)-(mins(b.st)??0)).forEach(x=>{if(x.sr)(out[x.sr]=out[x.sr]||[]).push({date,x})})}
@@ -827,6 +831,11 @@ function srKeep(changes,pool,isUndo){
   if(isUndo)return changes;const dates=Object.keys(changes);if(!dates.length&&!pool)return changes;
   const g=dates.length?cohortOf(dates[0]):(pool&&pool.g);if(!g)return changes;
   const before=srSeq(g),bx=new Set();Object.values(before).forEach(a=>a.forEach(o=>bx.add(o.x)));
+  // 묶음의 원래 순서를 기억(삭제했다가 다른 날에 새로 넣어도 순서를 되찾도록, 브라우저에 저장)
+  const mem=srMem(g),ms=a=>a.map(srSig).sort().join('\u0002');
+  for(const [sr,a] of Object.entries(before)){const m=mem[sr],cur=a.map(o=>srCont(o.x));
+    if(!m||cur.length>=m.length||!srSub(cur,m))mem[sr]=cur}
+  srMemSave(g,mem);
   // 바구니로 나가는 묶음 차시: 나가기 전 순번 기억
   if(pool)for(const it of pool.items||[]){if(!it.sr||it._sq||!it.from||(pools[pool.g]||[]).includes(it))continue;
     const a=before[it.sr]||[],k=a.findIndex(o=>o.date===it.from&&srSig(o.x)===srSig(it));if(k>=0)it._sq=k+1}
@@ -836,12 +845,14 @@ function srKeep(changes,pool,isUndo){
     // 새로 들어온 차시(바구니에서 돌아온 것): 기억한 순번 자리에 끼워 넣음
     let ok=true;for(const o of aa){if(bx.has(o.x))continue;const inBefore=seq.find(y=>srSig(y)===srSig(o.x)&&!aa.some(z=>z.x===y));
       if(inBefore)continue; // 같은 날 옮김(복제본)
-      if(!o.x._sq){ok=false;break}
+      const m=mem[sr],k=m?m.findIndex(c=>srSig(c)===srSig(o.x)):-1;
+      if(!o.x._sq){if(k<0||aa.some(z=>z!==o&&srSig(z.x)===srSig(o.x))){ok=false;break}o.x._sq=k+1} // 복사본(같은 내용이 이미 있음)은 제외
+      if(k>=0)SR_C.forEach(f=>{if(o.x[f]===undefined&&m[k][f]!==undefined)o.x[f]=m[k][f]}); // 바구니·삭제로 빠진 메모 등 되살림
       seq.splice(Math.min(o.x._sq-1,seq.length),0,o.x)}
-    if(!ok||seq.length!==aa.length)continue;
-    // 같은 차시 내용 묶음인지(개수·내용) 확인
-    const ms=a=>a.map(srSig).sort().join('\u0002');if(ms(seq)!==ms(aa.map(o=>o.x)))continue;
-    const cont=seq.map(x=>{const c={};SR_C.forEach(f=>{if(x[f]!==undefined)c[f]=x[f]});return c});
+    let cont=null;
+    if(ok&&seq.length===aa.length&&ms(seq)===ms(aa.map(o=>o.x)))cont=seq.map(srCont);
+    else{const m=mem[sr];if(m&&m.length===aa.length&&ms(m)===ms(aa.map(o=>o.x)))cont=m.map(c=>clone(c))} // 기억해 둔 원래 순서로
+    if(!cont)continue;
     aa.forEach((o,i)=>{if(srSig(o.x)===srSig(cont[i]))return;
       if(!out[o.date])out[o.date]=clone(getDay(o.date));
       const day=out[o.date];const tgt=day.s.find(y=>y===o.x)||day.s.find(y=>y.sr===sr&&y.st===o.x.st&&y.en===o.x.en&&srSig(y)===srSig(o.x));if(!tgt)return;
