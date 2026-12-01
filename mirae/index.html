@@ -106,6 +106,8 @@ table{border-collapse:collapse;width:100%}
 .list td,.list th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top;font-size:13px}
 .list th{color:var(--sub);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--panel)}
 .list tr.hol td{background:var(--hol)}
+.list tr.srh td{background:color-mix(in srgb,var(--acc) 10%,var(--panel));position:sticky;top:27px;z-index:1;font-size:13.5px}
+.list tr.srh:hover td{cursor:default}
 .list tr:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent);cursor:pointer}
 .tag{display:inline-block;border-radius:999px;padding:0 7px;font-size:11.5px;background:color-mix(in srgb,var(--c,#999) 18%,transparent);border:1px solid color-mix(in srgb,var(--c,#999) 45%,transparent);white-space:nowrap}
 .scroll{overflow:auto;max-height:75vh}
@@ -272,6 +274,7 @@ body.pub .side2{grid-column:2!important;grid-row:1!important}
       <div class="tl" id="tl"></div>
     </section>
     <section id="listV" class="card hidden">
+      <div class="row"><label>정렬</label><div class="seg" id="lsSeg"><button data-s="date" class="on">날짜순</button><button data-s="sr">묶음별</button></div><span class="sub" id="lsNote"></span></div>
       <div class="scroll"><table class="list"><thead><tr><th>일자</th><th>시간</th><th>시수</th><th>과목</th><th>역량군 › 교육분야</th><th>방식</th></tr></thead><tbody id="lb"></tbody></table></div>
     </section>
     <section id="tblV" class="card hidden">
@@ -452,7 +455,26 @@ function renderTL(){
   }
   {const T=$('#tl'),sy=T.scrollTop,sx=T.scrollLeft;T.innerHTML=h;fitRows();T.scrollTop=sy;T.scrollLeft=sx}
 }
+// (12.2) 목록 정렬: 날짜순(기본) / 묶음별(묶음 이름 가나다순, 묶음 안은 날짜·시간순, 묶음 없는 교시는 맨 뒤)
+let LS='date';try{if(localStorage.getItem('mirae_ls')==='sr')LS='sr'}catch(e){}
+function renderListSr(){
+  const grp={},none=[];
+  for(const [date,d] of allDays(G)){if(d.hol)continue;
+    (d.s||[]).forEach((s,i)=>{if(Q&&!match(s))return;if(AUTO&&!s.auto)return;const it={date,s,i};if(s.sr)(grp[s.sr]=grp[s.sr]||[]).push(it);else none.push(it)})}
+  const keys=Object.keys(grp).sort((x,y)=>x.localeCompare(y,'ko'));
+  const sortIt=a=>a.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(mins(x.s.st)??0)-(mins(y.s.st)??0));
+  const row=({date,s,i})=>`<tr data-d="${date}" data-i="${i}"><td>${md(date)}</td><td>${esc(s.st)}~${esc(s.en)}</td><td>${fmtH(dur(s))}</td><td>${mTag(mOf(s,date))}${esc(srT(s))}${s.memo?`<div class="sub">${esc(s.memo)}</div>`:''}</td><td><span class="tag" style="--c:${colOf(s)}">${esc(fLabel(s))}</span></td><td>${esc((getDay(date)||{}).mode||'')}</td></tr>`;
+  const head=(name,a)=>`<tr class="srh"><td colspan="6"><b>${esc(name)}</b><span class="sub"> · ${a.length}차시 · ${fmtH(a.reduce((t,x)=>t+dur(x.s),0))}시간</span></td></tr>`;
+  const rows=[];
+  for(const k of keys){const a=sortIt(grp[k]);rows.push(head(k,a),...a.map(row))}
+  if(none.length){const a=sortIt(none);rows.push(head('묶음 없음',a),...a.map(row))}
+  $('#lsNote').textContent=`묶음 ${keys.length}개`+(none.length?` · 묶음 없는 교시 ${none.length}개는 맨 아래`:'');
+  $('#lb').innerHTML=rows.join('')||'<tr><td colspan="6" class="sub">해당 없음</td></tr>';
+}
 function renderList(){
+  document.querySelectorAll('#lsSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===LS));
+  if(LS==='sr')return renderListSr();
+  $('#lsNote').textContent='';
   const rows=[];
   for(const [date,d] of allDays(G)){
     const ss=d.s||[];
@@ -1205,6 +1227,7 @@ function diffSum(a,b){
 $('#gSeg').onclick=e=>{const g=e.target.dataset.g;if(g){G=g;render()}};
 $('#vSeg').onclick=e=>{const v=e.target.dataset.v;if(v){V=v;render()}};
 $('#autoBtn').onclick=()=>{AUTO=!AUTO;render()};
+$('#lsSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;LS=b.dataset.s;try{localStorage.setItem('mirae_ls',LS)}catch(_){}renderList()};
 $('#lb').onclick=e=>{const r=e.target.closest('[data-d]');if(r)openDay(r.dataset.d,r.dataset.i!=null?+r.dataset.i:null)};
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim().toLowerCase();render()},150)};
 // (11.30) 편성된 강좌 검색: 찾은 교시로 스크롤, n/N, ‹ › 이동, ✕ 지우기
