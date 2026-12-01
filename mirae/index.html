@@ -475,7 +475,7 @@ function renderStats(){
     h+=`<h2 style="margin-top:6px">실 예약 대조 <span class="sub" style="font-weight:400">공유설비예약 기준</span></h2>`;
     if(!ck.length)h+=`<div class="sub" style="margin-bottom:8px">${allDays(G).some(([,d])=>(d.s||[]).some(s=>s.rm))?'문제 없음':'교시에 실을 적으면 예약과 대조합니다'}</div>`;
     else h+=`<div class="sub" style="margin-bottom:4px">${K.filter(k=>cnt[k]).map(k=>`${k} <b style="color:var(--bad)">${cnt[k]}</b>`).join(' · ')}</div><div class="rck" style="max-height:180px;overflow:auto;font-size:12px;margin-bottom:8px">${ck.map(x=>`<div class="rcki" data-d="${x.d}" data-i="${x.i??''}" style="cursor:pointer;padding:2px 0;border-bottom:1px solid var(--grid)"><b>${md(x.d)}</b> <span style="color:var(--bad)">${x.k}</span> ${esc(x.rm)} <span class="sub">${esc(x.t)}</span></div>`).join('')}</div>`}
-  const tgs=(cfg.targets||{})[G]||{};
+  const tgs=(cfg.targets||{})[G]||(cfg.targets||{})['15']||{}; // 16기 목표가 없으면 15기 기준으로 가감
   {const byF={};for(const [,d] of allDays(G))for(const s of d.s||[]){const k=s.f&&fInfo(s.f)?s.f:'';byF[k]=(byF[k]||0)+dur(s)}
     const row=x=>{const v=byF[x.f]||0,t=tgs[x.f];const g=t==null?'':(v-t);return `<tr style="--c:${x.col}"><td style="padding-left:12px"><span class="sw"></span>${esc(x.name)}</td><td>${fmtH(v)}h</td><td>${t==null?'':'/ '+t}</td><td class="${g===''?'':g===0?'ok':'gap'}">${g===''?'':g===0?'✓':(g>0?'+':'')+fmtH(g)}</td></tr>`};
     h+='<h2 style="margin-top:6px">역량군 › 교육분야 (목표 대비)</h2><div class="sub" style="margin-bottom:2px">2027 상반기 운영계획(안) 교육과정 편성현황 기준</div><table class="ft">';
