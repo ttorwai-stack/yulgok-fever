@@ -129,6 +129,11 @@ body.ro #pick{display:none!important}
 .pool li{font-size:12.5px;margin:4px 0;list-style:none;border:1px dashed var(--line);border-radius:7px;padding:4px 6px;cursor:grab;touch-action:none;user-select:none}
 .pool li:hover{border-color:var(--acc)}
 .pool ul{padding:0;margin:6px 0 0}
+.bkh{display:flex;align-items:center;gap:8px}.bkh h2{flex:1;margin:0}
+#bask.dropin{outline:2px dashed var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 8%,var(--panel))}
+#bkL li{display:flex;align-items:baseline;gap:4px}#bkL li .bt0{flex:1;min-width:0}
+#bkL .bx{border:0;background:none;color:var(--sub);cursor:pointer;font-size:13px;padding:0 2px;flex:none}#bkL .bx:hover{color:var(--bad)}
+#bkL:empty::after{content:"비어 있음";display:block;font-size:12px;color:var(--sub);padding:6px 2px}
 .log li{font-size:12px;margin:3px 0;color:var(--sub)}
 .log li b{color:var(--ink);font-weight:600}
 .log ul{padding-left:14px;margin:0}
@@ -212,6 +217,8 @@ main>section{flex:1;min-height:0;overflow:auto}
 .side>.card>*{flex:none}
 #pick{flex:1}
 #pick ul{flex:1;min-height:0;max-height:none;overflow:auto}
+#bask{flex:0 1 auto;max-height:36%}
+#bask ul{flex:1;min-height:30px;overflow:auto}
 #pick>h2+.sub{display:none}
 .side h2{margin:0 0 4px}
 #stats{flex:1;display:block;overflow:auto}
@@ -231,7 +238,7 @@ main{grid-row:1/3}
 .bar.cur{box-shadow:0 0 0 3px var(--bad)!important;z-index:4}
 #pubNote{display:none}
 body.pub #pubNote{display:inline-flex;gap:8px;align-items:center}
-body.pub header .sub,body.pub #pick,body.pub .side2 .log,body.pub #bulkBtn,body.pub #holBtn,body.pub #csvBtn,body.pub #who,body.pub [data-v="cfg"],body.pub [data-v="usr"]{display:none!important}
+body.pub header .sub,body.pub #pick,body.pub #bask,body.pub .side2 .log,body.pub #bulkBtn,body.pub #holBtn,body.pub #csvBtn,body.pub #who,body.pub [data-v="cfg"],body.pub [data-v="usr"]{display:none!important}
 body.pub aside.side:not(.side2){display:none!important}
 body.pub .layout{grid-template-columns:minmax(0,1fr) 300px!important;grid-template-rows:none!important}
 body.pub main{grid-row:auto!important}
@@ -246,7 +253,7 @@ body.pub .side2{grid-column:2!important;grid-row:1!important}
 <header>
   <div>
     <h1>2027 미래인재 일정 관리</h1>
-    <div class="sub">15기(1~6월)·16기(7~12월) 세부 일정 원본 · 15기는 기본계획(안) v2(2026.11.25.) 교시별 일정 · 강의 목록에서 교수요목·강사·교육분야를 고치면 연결된 교시에 반영 · 막대를 끌어 옮기고(Ctrl을 누른 채 끌면 복사, 같은 과목은 순서대로 번호가 붙음), 막대를 누른 뒤 Del 키를 누르면 강좌 목록으로 보내고, 양 끝을 끌어 시간 조정</div>
+    <div class="sub">15기(1~6월)·16기(7~12월) 세부 일정 원본 · 15기는 기본계획(안) v2(2026.11.25.) 교시별 일정 · 강의 목록에서 교수요목·강사·교육분야를 고치면 연결된 교시에 반영 · 막대를 끌어 옮기고(Ctrl을 누른 채 끌면 복사, 같은 과목은 순서대로 번호가 붙음), 막대를 누른 뒤 Del 키를 누르면 바구니로 보내고(막대를 바구니로 끌어도 됨), 양 끝을 끌어 시간 조정</div>
   </div>
   <div class="sp"></div>
   <div class="seg" id="gSeg"><button data-g="15" class="on">15기</button><button data-g="16">16기</button></div>
@@ -276,7 +283,8 @@ body.pub .side2{grid-column:2!important;grid-row:1!important}
     <section id="usrV" class="card hidden"></section>
   </main>
   <aside class="side">
-    <div class="card pool" id="pick"><h2 id="pkH">강좌 목록</h2><div class="sub">찾아서 타임라인의 원하는 날·시간으로 끌어다 놓으세요. 타임라인에서 빠진 교시도 이 목록 맨 위로 들어옵니다.</div><input type="text" id="pkQ" placeholder="강좌명·강사 검색 (빠진 교시 + 강의 목록 + 지난 기수 + 2027 추천)"><ul id="pkL"></ul></div>
+    <div class="card pool" id="pick"><h2 id="pkH">강좌 목록</h2><div class="sub">찾아서 타임라인의 원하는 날·시간으로 끌어다 놓으세요. 바구니에서 비운 교시는 이 목록 맨 위로 들어옵니다.</div><input type="text" id="pkQ" placeholder="강좌명·강사 검색 (빠진 교시 + 강의 목록 + 지난 기수 + 2027 추천)"><ul id="pkL"></ul></div>
+    <div class="card pool" id="bask"><div class="bkh"><h2 id="bkH">바구니</h2><button class="btn sm" id="bkClr" title="바구니에 담긴 교시를 모두 강좌 목록으로 돌려보냅니다">비우기</button></div><div class="sub" style="font-size:11.5px">막대나 강좌를 여기로 끌어 잠깐 담아 두고, 다시 타임라인으로 끌어 놓으세요. ✕·비우기 = 강좌 목록으로.</div><ul id="bkL"></ul></div>
   </aside>
   <aside class="side side2">
     <div class="card" id="stats"></div>
@@ -483,8 +491,9 @@ function renderStats(){
 let POOLN={};
 function renderPool(){
   const p=pools[G]||[];
-  if(POOLN[G]!=null&&p.length>POOLN[G]){const el=$('#pick');el.classList.add('flash');el.scrollIntoView({block:'nearest'});const ul=$('#pkL');if(ul)ul.scrollTop=0;setTimeout(()=>el.classList.remove('flash'),1800)}
-  POOLN[G]=p.length;drawPick();
+  const nb=p.filter(inBask).length;
+  if(POOLN[G]!=null&&nb>POOLN[G]){const el=$('#bask');el.classList.add('flash');el.scrollIntoView({block:'nearest'});setTimeout(()=>el.classList.remove('flash'),1800)}
+  POOLN[G]=nb;drawPick();drawBask();
 }
 function logLine(x){return `<li><b>${esc(md(x.date))}</b> ${esc(x.sum)} <span>· ${esc(x.by||'')} ${esc(new Date(x.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</span></li>`}
 function renderLog(){const l=logs.filter(x=>x.g===G).slice(0,15);$('#logl').innerHTML=l.length?l.map(logLine).join(''):'<li>아직 없음</li>'}
@@ -797,7 +806,7 @@ async function commitDays(changes,sum,logDate,pool,isUndo){
 function bumpOv(day,keep,date,only){const a=mins(keep.st),b=mins(keep.en),out=[];if(a==null||b==null)return out;
   day.s=(day.s||[]).filter(s=>{if(s===keep||(only&&!only.has(s)))return true;const x=mins(s.st),y=mins(s.en);if(x==null||y==null||!(x<b&&a<y))return true;
     const p={t:s.t,c:s.c||'',k:s.k||'',from:date,h:Math.round(eduM(x,y,s)/60*100)/100};if(s.f)p.f=s.f;if(s.id)p.id=s.id;if(s.auto)p.auto=true;if(s.sr)p.sr=s.sr;if(s.y)p.y=s.y;if(s.m)p.m=s.m;if(s.ln)p.ln=s.ln;if(s.rm)p.rm=s.rm;out.push(p);return false});return out}
-const bumpMsg=o=>o.length?` · 겹친 ${o.length}개(${o.map(x=>"'"+short(x.t)+"'").join(', ')})는 강좌 목록으로`:'';
+const bumpMsg=o=>o.length?` · 겹친 ${o.length}개(${o.map(x=>"'"+short(x.t)+"'").join(', ')})는 바구니로`:'';
 const bumpPool=(o,base)=>o.length?{g:G,items:(base||pools[G]||[]).concat(o)}:undefined;
 // ---------- drag & drop ----------
 const SNAP=10;
@@ -805,7 +814,7 @@ const tip=document.createElement('div');tip.className='tip hidden';document.body
 function trackAt(x,y){const el=document.elementFromPoint(x,y);const tr=el&&el.closest('.tr');if(!tr||tr.classList.contains('axis'))return null;return tr}
 function minAt(trk,x){const r=trk.getBoundingClientRect();const [a,b]=axis();return a+(x-r.left)/r.width*(b-a)}
 const snap=m=>Math.round(m/SNAP)*SNAP;
-function clearDropMarks(){document.querySelectorAll('.tr.drop,.tr.nodrop').forEach(t=>t.classList.remove('drop','nodrop'))}
+function clearDropMarks(){document.querySelectorAll('.tr.drop,.tr.nodrop').forEach(t=>t.classList.remove('drop','nodrop'));const k=document.getElementById('bask');if(k)k.classList.remove('dropin')}
 let autoScr=null;
 function autoscroll(y){clearInterval(autoScr);const T=$('#tl'),r=T.getBoundingClientRect(),z=56,lo=Math.max(r.top,0),hi=Math.min(r.bottom,innerHeight);let v=0;if(y<lo+z)v=-Math.min(45,(lo+z-y)/2.5+2);else if(y>hi-z)v=Math.min(45,(y-(hi-z))/2.5+2);if(v)autoScr=setInterval(()=>{const can=T.scrollHeight>T.clientHeight+2&&(v<0?T.scrollTop>0:T.scrollTop+T.clientHeight<T.scrollHeight-1);if(can)T.scrollTop+=v;else{const S=document.scrollingElement;if(S)S.scrollTop+=v}if(drag)dragMove(drag.lastE)},16)} // 끌다가 타임라인 위·아래 끝(밖 포함)에 가면 타임라인이 스크롤됨
 function showTip(x,y,t){tip.textContent=t;tip.style.left=(x+12)+'px';tip.style.top=(y-28)+'px';tip.classList.remove('hidden')}
@@ -831,6 +840,27 @@ function pickH(v){const n=parseFloat(v);return n>=0.5&&n<=4?n:2}
 async function pickLoad(){if(CAT||PKLD)return;PKLD=1;try{CAT=JSON.parse(await api('apiGetCatalog'))}catch(e){PKLD=2}drawPick()}
 // 출처 표시: 강의 목록(파랑) / n기 운영(초록) / 2027 추천(주황)
 function pickSrc(set){const a=[...set],g=a.filter(x=>/^\d+기$/.test(x)).map(x=>parseInt(x)).sort((x,y)=>x-y),o=[];if(g.length)o.push(g.join('·')+'기 운영');if(a.some(x=>!/^\d+기$/.test(x)))o.push('2027 추천');return o.join(' + ')}
+// 바구니: 재배치대기 시트를 그대로 씀. 빠진날짜 칸이 '목록 …'이면 강좌 목록(빠진 교시) 쪽, 아니면 바구니 쪽.
+const inList=x=>/^목록/.test(x.from||''),inBask=x=>!inList(x),fromD=x=>{const d=String(x.from||'').replace(/^목록\s*/,'');return /^\d{4}-\d\d-\d\d$/.test(d)?d:''};
+const toList=x=>Object.assign({},x,{from:'목록'+(fromD(x)?' '+fromD(x):'')}),toBask=x=>Object.assign({},x,{from:fromD(x)});
+const gDate=()=>G==='15'?'2027-01-01':'2027-07-01';
+function drawBask(){
+  const ul=$('#bkL');if(!ul)return;const B=(pools[G]||[]).map((x,i)=>({x,i})).filter(o=>inBask(o.x));
+  {const hd=$('#bkH');if(hd)hd.textContent='바구니'+(B.length?' ('+B.length+')':'')}
+  {const b=$('#bkClr');if(b)b.disabled=!B.length}
+  ul.innerHTML=B.map(({x,i})=>`<li data-pi="${i}"><span class="bt0"><span class="tag" style="--c:${colOf(x)}">${esc(fLabel(x))}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${fromD(x)?' · '+md(fromD(x))+'에서':''}</span></span><button class="bx" data-bx="${i}" title="강좌 목록으로 돌려보내기">✕</button></li>`).join('');
+}
+async function baskToList(idx,sum){const s0=new Set(idx);const items=(pools[G]||[]).map((x,i)=>s0.has(i)?toList(x):x);await commitDays({},sum,gDate(),{g:G,items});render()}
+$('#bkClr').onclick=async()=>{if(RO)return;const idx=(pools[G]||[]).map((x,i)=>inBask(x)?i:-1).filter(i=>i>=0);if(!idx.length)return;await baskToList(idx,`바구니 비움: ${idx.length}개 → 강좌 목록`)};
+$('#bask').addEventListener('pointerdown',e=>{
+  if(e.button!==0||RO)return;
+  const bx=e.target.closest('[data-bx]');if(bx){e.preventDefault();const i=+bx.dataset.bx,x=(pools[G]||[])[i];if(x)baskToList([i],`'${short(x.t)}' 바구니 → 강좌 목록`);return}
+  const li=e.target.closest('li[data-pi]');if(!li)return;
+  const pi=+li.dataset.pi,x=(pools[G]||[])[pi];if(!x)return;
+  const el=document.createElement('div');el.className='bar drag';el.style.setProperty('--c',colOf(x));el.innerHTML=`<span class="bt">${esc(x.t)}</span>`;
+  drag={kind:'pool',pi,item:x,el,x0:e.clientX,y0:e.clientY,len:Math.round(x.h*60),moved:false,placed:null};
+  li.setPointerCapture(e.pointerId);e.preventDefault();
+});
 function drawPick(){
   const ul=$('#pkL');if(!ul)return;const q=PKQ.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=t=>q.every(w=>t.toLowerCase().includes(w));
   if(!CAT&&!PKLD)pickLoad();
@@ -839,10 +869,10 @@ function drawPick(){
   const b=[...m.values()].map(({r,set,y})=>{const src=pickSrc(set);return {t:r[1],c:'',k:'',y:r[5]||y||'',f:(fields().find(x=>x.name===r[2]||x.f===r[2])||{}).f,h:pickH(r[3]),memo:[src,r[6],r[4],(String(r[8]||'').match(/장소 [^/]+/)||[''])[0].trim()].filter(Boolean).join(' / '),src,col:/운영/.test(src)?'#16a34a':'#d97706',sub:r[6]||''}});
   PK=a.slice(0,30).concat(b.slice(0,60));
   const more=a.length+b.length-PK.length;
-  // 타임라인에서 빠진 교시(예전 '재배치 대기')도 같은 목록 맨 위에 함께 보여 줍니다.
-  const P=(pools[G]||[]).map((x,i)=>({x,i})).filter(o=>hit(o.x.t+' '+(o.x.m||'')+' '+(o.x.id||'')));
-  {const hd=$('#pkH');if(hd)hd.textContent='강좌 목록'+((pools[G]||[]).length?' (빠진 교시 '+(pools[G]||[]).length+')':'')}
-  ul.innerHTML=P.map(({x,i})=>`<li data-pi="${i}"><span class="tag" style="--c:${colOf(x)}">${esc(fLabel(x))}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h · ${md(x.from)}에서 빠짐</span></li>`).join('')+(PK.length?PK.map((x,i)=>`<li data-pk="${i}"><span class="tag" style="--c:${x.col}">${esc(x.src)}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${x.sub?' · '+esc(x.sub):''}</span></li>`).join(''):(P.length?'':'<div class="sub" style="margin-top:6px">찾는 강좌가 없습니다.</div>'))
+  // 바구니에서 비운 교시(빠진 교시)는 강좌 목록 맨 위에 보여 줍니다. 바구니에 담긴 것은 아래 바구니 칸에.
+  const P=(pools[G]||[]).map((x,i)=>({x,i})).filter(o=>inList(o.x)&&hit(o.x.t+' '+(o.x.m||'')+' '+(o.x.id||'')));
+  {const hd=$('#pkH'),nL=(pools[G]||[]).filter(inList).length;if(hd)hd.textContent='강좌 목록'+(nL?' (빠진 교시 '+nL+')':'')}
+  ul.innerHTML=P.map(({x,i})=>`<li data-pi="${i}"><span class="tag" style="--c:${colOf(x)}">${esc(fLabel(x))}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${fromD(x)?' · '+md(fromD(x))+'에서 빠짐':''}</span></li>`).join('')+(PK.length?PK.map((x,i)=>`<li data-pk="${i}"><span class="tag" style="--c:${x.col}">${esc(x.src)}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${x.sub?' · '+esc(x.sub):''}</span></li>`).join(''):(P.length?'':'<div class="sub" style="margin-top:6px">찾는 강좌가 없습니다.</div>'))
     +(more>0?`<div class="sub" style="margin-top:6px">이 밖에 ${more}개 더 있습니다. 검색어를 넣어 좁혀 주세요.</div>`:'')
     +(!CAT?`<div class="sub" style="margin-top:6px">${PKLD===2?'지난 기수·추천 강좌를 불러오지 못했습니다. 새로고침해 주세요.':'지난 기수·추천 강좌를 불러오는 중…'}</div>`:'');
 }
@@ -877,6 +907,8 @@ function dragMove(e){
     else if(!cp&&drag.orig){drag.el.remove();drag.el=drag.orig;drag.orig=null;document.body.classList.remove('cpy')}
   }
   drag.el.classList.add('drag');
+  {const h=document.elementFromPoint(e.clientX,e.clientY),bk=h&&h.closest&&h.closest('#bask');
+   if(bk){clearDropMarks();const same=drag.kind==='pool'&&drag.pi>=0&&inBask(drag.item);if(!same)bk.classList.add('dropin');if(drag.kind==='pool'&&drag.el.parentElement)drag.el.remove();drag.target=same?null:{bask:1};showTip(e.clientX,e.clientY,same?'이미 바구니에 있음':'바구니에 담기'+(drag.kind==='ses'&&(drag.copy||e.ctrlKey||e.metaKey)?'(복사)':''));return}}
   const tr=trackAt(e.clientX,e.clientY);clearDropMarks();
   if(!tr){drag.target=null;tip.classList.add('hidden');return}
   const trk=tr.querySelector('.trk');const date=tr.dataset.d;
@@ -908,6 +940,19 @@ document.addEventListener('pointerup',async e=>{
   if(d.kind==='pool'&&d.el.parentElement)d.el.remove();
   if(!d.target){pendingRender=false;render();return}
   const t=d.target;
+  if(t.bask){
+    if(d.kind==='ses'){
+      const cp=d.copy||e.ctrlKey||e.metaKey;const day=clone(getDay(d.date));const s=day.s[d.i];if(!s){render();return}
+      const it=poolItem(s,d.date);it.from=d.date;if(!cp)day.s.splice(d.i,1);
+      await commitDays(cp?{}:{[d.date]:day},(cp?'복사: ':'')+`'${short(s.t)}' ${md(d.date)} ${s.st} → 바구니`,d.date,{g:G,items:(pools[G]||[]).concat(it)});
+    }else if(d.pi>=0){
+      const items=(pools[G]||[]).map((x,i)=>i===d.pi?toBask(x):x);await commitDays({},`빠진 교시 '${short(d.item.t)}' → 바구니`,gDate(),{g:G,items});
+    }else{
+      const x=d.item,it={t:x.t,c:x.c||'',k:x.k||'',from:'',h:x.h||2};if(x.f)it.f=x.f;if(x.id)it.id=x.id;if(x.y)it.y=x.y;if(x.auto)it.auto=true;
+      await commitDays({},`강좌 '${short(x.t)}' → 바구니`,gDate(),{g:G,items:(pools[G]||[]).concat(it)});
+    }
+    pendingRender=false;render();return;
+  }
   if(d.kind==='ses'){
     const cp=d.copy||e.ctrlKey||e.metaKey,cpT=cp?'복사: ':'';
     const src=clone(getDay(d.date));const s=cp?clone(src.s[d.i]):src.s.splice(d.i,1)[0];const was=md(d.date)+' '+s.st;
@@ -918,7 +963,7 @@ document.addEventListener('pointerup',async e=>{
     const x=d.item;const dst=clone(getDay(t.date));const s={st:hhmm(t.st),en:hhmm(t.en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;
     dst.s=(dst.s||[]).concat(s);const o=bumpOv(dst,s,t.date);
     const items=(pools[G]||[]).filter((_,i)=>i!==d.pi).concat(o);pools[G]=items;
-    await commitDays({[t.date]:sortS(dst)},(d.pi<0?`강좌 '${short(x.t)}' 넣기 ${s.st}`:`빠진 교시 '${short(x.t)}' 배치 ${s.st}`)+bumpMsg(o),t.date,d.pi<0&&!o.length?undefined:{g:G,items});
+    await commitDays({[t.date]:sortS(dst)},(d.pi<0?`강좌 '${short(x.t)}' 넣기 ${s.st}`:`${inBask(x)?'바구니':'빠진 교시'} '${short(x.t)}' 배치 ${s.st}`)+bumpMsg(o),t.date,d.pi<0&&!o.length?undefined:{g:G,items});
   }
   pendingRender=false;render();
 });
@@ -995,7 +1040,7 @@ function drawEditor(){
    <div class="full">${defBox(s)}</div>
    <div class="full row" style="margin:0"><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="강사·장소 메모" style="flex:1">
    <button class="btn sm danger" data-act="del">삭제</button></div></div>`});
-  h+='<div class="sub" style="font-size:11px;margin-top:4px">창이 뜬 직후 Del 키 = 타임라인에서 빼기(강좌 목록으로) · Enter = 저장(교수요목 칸에서는 줄바꿈) · Ctrl+C = 이 교시 복사(타임라인 빈 시간에 마우스를 두고 Ctrl+V)</div>';
+  h+='<div class="sub" style="font-size:11px;margin-top:4px">창이 뜬 직후 Del 키 = 타임라인에서 빼기(바구니로) · Enter = 저장(교수요목 칸에서는 줄바꿈) · Ctrl+C = 이 교시 복사(타임라인 빈 시간에 마우스를 두고 Ctrl+V)</div>';
   h+='<datalist id="rmL">'+ROOMS.map(v=>`<option value="${esc(v)}">`).join('')+'</datalist>';
   h+='<datalist id="srL">'+[...new Set(allDays(edit.g).flatMap(([,x])=>(x.s||[]).map(z=>z.sr).filter(Boolean)))].map(v=>`<option value="${esc(v)}">`).join('')+'</datalist>';
   {const B=$('#drB'),sy=B.scrollTop,kp=B.querySelector('.kms[open] .kpanel'),ky=kp?kp.scrollTop:0;B.innerHTML=h;B.scrollTop=sy;const k2=B.querySelector('.kms[open] .kpanel');if(k2)k2.scrollTop=ky} // 역량을 체크해 다시 그려도 보던 자리 그대로
@@ -1056,7 +1101,7 @@ document.addEventListener('keydown',async e=>{
   if(isNew){close();return}
   const day=clone(getDay(date));const x=(day.s||[])[focus];if(!x)return;
   day.s.splice(focus,1);const g=cohortOf(date);close();
-  const ok=await commitDays({[date]:day},`'${short(x.t)}' 지움`+(x.t?' · 강좌 목록으로':''),date,x.t?{g,items:(pools[g]||[]).concat(poolItem(x,date))}:undefined);
+  const ok=await commitDays({[date]:day},`'${short(x.t)}' 지움`+(x.t?' · 바구니로':''),date,x.t?{g,items:(pools[g]||[]).concat(poolItem(x,date))}:undefined);
   if(ok)render();
 });
 // 복사·붙여넣기: 교시에 마우스를 올리거나(또는 눌러 창을 연 상태) Ctrl+C → 원하는 날짜 줄의 빈 시간에 마우스를 두고 Ctrl+V → 마우스 자리부터 시작(겹치면 바로 다음 빈 시간으로).
@@ -1088,7 +1133,7 @@ const poolItem=(s,date)=>{const x=mins(s.st),y=mins(s.en);const p={t:s.t,c:s.c||
 function openHol(){
   let m=$('#holM');
   if(!m){m=document.createElement('div');m.id='holM';m.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
-    m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(560px,94vw);max-height:86vh;overflow:auto"><h2 style="margin:0 0 4px">휴일·준비 기간</h2><div class="sub" style="margin-bottom:10px">기간을 정해 쉬는 날로 지정하거나, 교육일로 되돌립니다. 쉬는 날로 바뀌는 날에 있던 교시는 강좌 목록으로 갑니다. 하루만 바꾸려면 타임라인에서 그 날짜를 눌러도 됩니다.</div><div class="row"><label>기간</label><input type="date" id="h_a"><span>~</span><input type="date" id="h_b"></div><div class="row"><label>이름</label><input type="text" id="h_n" list="h_l" placeholder="예: 인계인수·입소 준비" style="flex:1"><datalist id="h_l"><option value="인계인수·입소 준비"><option value="공휴일"><option value="휴식"><option value="재량휴업"></datalist></div><div class="row"><button class="btn pri" id="h_set">쉬는 날로 지정</button><button class="btn" id="h_clr">교육일로 되돌리기</button><div class="sp"></div><button class="btn" id="h_x">닫기</button></div><div class="sub" id="h_msg" style="min-height:18px"></div><h3 style="margin:10px 0 4px;font-size:13px">지금 쉬는 날 (누르면 위 칸에 채워집니다)</h3><div id="h_list"></div></div>';
+    m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(560px,94vw);max-height:86vh;overflow:auto"><h2 style="margin:0 0 4px">휴일·준비 기간</h2><div class="sub" style="margin-bottom:10px">기간을 정해 쉬는 날로 지정하거나, 교육일로 되돌립니다. 쉬는 날로 바뀌는 날에 있던 교시는 바구니로 갑니다. 하루만 바꾸려면 타임라인에서 그 날짜를 눌러도 됩니다.</div><div class="row"><label>기간</label><input type="date" id="h_a"><span>~</span><input type="date" id="h_b"></div><div class="row"><label>이름</label><input type="text" id="h_n" list="h_l" placeholder="예: 인계인수·입소 준비" style="flex:1"><datalist id="h_l"><option value="인계인수·입소 준비"><option value="공휴일"><option value="휴식"><option value="재량휴업"></datalist></div><div class="row"><button class="btn pri" id="h_set">쉬는 날로 지정</button><button class="btn" id="h_clr">교육일로 되돌리기</button><div class="sp"></div><button class="btn" id="h_x">닫기</button></div><div class="sub" id="h_msg" style="min-height:18px"></div><h3 style="margin:10px 0 4px;font-size:13px">지금 쉬는 날 (누르면 위 칸에 채워집니다)</h3><div id="h_list"></div></div>';
     document.body.appendChild(m);
     m.addEventListener('click',e=>{if(e.target===m||e.target.id==='h_x'){m.style.display='none';return}
       const r=e.target.closest('[data-a]');if(r){$('#h_a').value=r.dataset.a;$('#h_b').value=r.dataset.b;$('#h_n').value=r.dataset.n;return}
@@ -1110,7 +1155,7 @@ async function applyHol(on){
     else{if(!day.hol)continue;const x=clone(day);x.hol='';ch[d]=x}}
   const ks=Object.keys(ch).sort();
   if(!ks.length){msg(on?'바꿀 날이 없습니다. 이 기수 일정에 있는 평일만 바뀝니다.':'이 기간에 쉬는 날이 없습니다.');return}
-  const sum=(on?`쉬는 날 지정(${n})`:'교육일로 되돌림')+`: ${md(ks[0])}${ks.length>1?' ~ '+md(ks[ks.length-1]):''} ${ks.length}일`+(o.length?` · 교시 ${o.length}개는 강좌 목록으로`:'');
+  const sum=(on?`쉬는 날 지정(${n})`:'교육일로 되돌림')+`: ${md(ks[0])}${ks.length>1?' ~ '+md(ks[ks.length-1]):''} ${ks.length}일`+(o.length?` · 교시 ${o.length}개는 바구니로`:'');
   const ok=await commitDays(ch,sum,ks[0],o.length?{g:G,items:(pools[G]||[]).concat(o)}:undefined);
   if(ok){msg(sum);drawHol();render()}
 }
@@ -1132,7 +1177,7 @@ $('#save').onclick=async()=>{
   if(!sum){close();return}
   const pg=cohortOf(date);const mv=o.concat(hp);
   // 저장을 누르면 창은 바로 닫고, 서버 저장은 뒤에서 마칩니다(실패하면 위쪽에 '저장 실패'가 뜨고 서버 내용으로 되돌아갑니다).
-  const job=commitDays({[date]:data,...SX.extra},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 강좌 목록으로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();await job
+  const job=commitDays({[date]:data,...SX.extra},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 바구니로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();await job
 };
 function diffSum(a,b){
   const out=[];if((a.hol||'')!==(b.hol||''))out.push(b.hol?'휴무 지정: '+b.hol:'휴무 해제');
