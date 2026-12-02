@@ -82,6 +82,7 @@ p{margin-bottom:10px}
 .bottom button{flex:1;border:0;background:none;font-size:.8rem;font-weight:700;color:var(--muted);line-height:1.25;padding:6px 0}
 .bottom button i{display:block;font-style:normal;font-size:1.25rem}
 .bottom button.on{color:var(--acc)}
+.prev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:16px}
 .nt h3{margin-bottom:2px}.nt .small{margin-bottom:6px}.nt p{white-space:pre-wrap;margin:0}
 /* 전체 화면 창(스캐너·QR) */
 .sheet{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto}
@@ -196,7 +197,7 @@ function logout(){LS.del('stu_sess');SESS=null;try{google.accounts.id.disableAut
 
 /* ---------- 연수생: 출석(첫 화면) ---------- */
 async function loadHome(quiet){
-  try{HOME=await api('apiHome',DEV);ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){if(!quiet)toast(e.message);return}
+  try{HOME=await api('apiHome',DEV,ADM_GEN||'');ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){if(!quiet)toast(e.message);return}
   if(ME.admin&&!ME.st&&!FORCE_STU){if($('#adm').hidden)showAdmin();return}
   if(TAB==='home')renderHome();
 }
@@ -244,7 +245,7 @@ function renderHome(){
       :`<button class="btn ghost" id="devBtn">🔳 이 폰으로 출석 QR 띄우기 신청<small>${esc(st.role||'')} · 담당자가 한 번 승인하면 쓸 수 있어요</small></button>`;
   }
   const nts=(H.notices||[]).slice(0,2);
-  $('#pg').innerHTML=`<p class="org">경기도교육청율곡연수원 · 미래인재 ${esc(H.gen||'')}</p>
+  $('#pg').innerHTML=`${prevBar()}<p class="org">경기도교육청율곡연수원 · 미래인재 ${esc(H.gen||'')}</p>
   <h1>📍 오늘의 출석</h1>
   <p class="dates">${fmtD(H.date)} · ${mode}</p>
   ${mainBtn()}
@@ -255,22 +256,23 @@ function renderHome(){
   ${nts.length?`<h2>📢 공지</h2>${nts.map(noticeCard).join('')}${(H.notices||[]).length>2?'<button class="btn ghost sm" data-go="notice">공지 모두 보기</button>':''}`:''}
   <p class="stamp">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
 }
+function prevBar(){return ME&&ME.admin?`<div class="card prev"><span class="small"><b>관리자 미리보기</b> · 연수생에게 보이는 화면이에요</span><button class="b2 mini" id="toAdm">관리자 화면으로</button></div>`:''}
 function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
 async function renderSched(){
   $('#pg').innerHTML=`<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📅 연수 일정</h1><p class="muted">오늘부터 2주 · 대면 교시만 출석이 열립니다.</p><p class="empty">불러오는 중…</p>`;
-  let L=[];try{L=await api('apiSched',14)}catch(e){return}
+  let L=[];try{L=await api('apiSched',14,ADM_GEN||'')}catch(e){return}
   const today=todayStr();
-  $('#pg').innerHTML=`<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📅 연수 일정</h1><p class="muted">오늘부터 2주 · 대면 교시만 출석이 열립니다.</p>
+  $('#pg').innerHTML=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📅 연수 일정</h1><p class="muted">오늘부터 2주 · 대면 교시만 출석이 열립니다.</p>
   ${L.length?L.map(d=>`<p class="dayhead">${fmtD(d.date)}${d.date===today?' · 오늘':''}</p>${d.holiday?`<p class="empty">${esc(d.holiday)}</p>`:tlItems(d.items,d.date===today)}`).join(''):'<p class="empty">2주 안에 일정이 없습니다.</p>'}
   <p class="stamp">${STAMP}</p>`;
 }
 function renderNotice(){
   const L=(HOME&&HOME.notices)||[];
-  $('#pg').innerHTML=`<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📢 공지</h1>${L.length?L.map(noticeCard).join(''):'<p class="empty">공지가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
+  $('#pg').innerHTML=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📢 공지</h1>${L.length?L.map(noticeCard).join(''):'<p class="empty">공지가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
 }
 function renderGuide(){
   const u=HOME&&HOME.guide;
-  $('#pg').innerHTML=`<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📖 연수 안내</h1>
+  $('#pg').innerHTML=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📖 연수 안내</h1>
   <p>생활관·식사·셔틀버스·배치도 같은 안내는 연수 안내 페이지에 모아 두었습니다.</p>
   ${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">연수 안내 페이지 열기</a>`:'<span class="btn off" aria-disabled="true">연수 안내 페이지 · 추후 안내 예정</span>'}
   <p class="stamp">${STAMP}</p>`;
@@ -281,7 +283,8 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 $('#pg').addEventListener('click',async e=>{
   if(e.target.id==='out'){e.preventDefault();logout();return}
   const go=e.target.closest('[data-go]');if(go){showTab(go.dataset.go);return}
-  if(e.target.closest('#scanBtn'))openScanner();
+  if(e.target.id==='toAdm'){FORCE_STU=false;LS.del('stu_view');$('#stu').hidden=true;showAdmin();return}
+  if(e.target.closest('#scanBtn')){if(!ME.st){toast('미리보기에서는 출석이 기록되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}openScanner()}
   else if(e.target.closest('#qrBtn'))openQr();
   else if(e.target.closest('#devBtn')){try{HOME.device=await api('apiDevRequest',DEV,devLabel());renderHome();toast('승인 요청을 보냈어요. 담당자가 승인하면 쓸 수 있어요.')}catch(e){toast(e.message)}}
 });
@@ -370,17 +373,18 @@ async function refreshQr(){
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!$('#sheet').hidden&&$('#qrImg')){try{if('wakeLock' in navigator&&!WAKE)WAKE=await navigator.wakeLock.request('screen')}catch(e){}refreshQr()}});
 
 /* ---------- 관리자 ---------- */
-let FORCE_STU=false,ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+let FORCE_STU=LS.get('stu_view')==='1',ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
 function showAdmin(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
-   <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
+   <button class="b2" id="aStu">📱 연수생 화면 보기</button><button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
    <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
+  $('#aStu').onclick=()=>{FORCE_STU=true;LS.set('stu_view','1');clearInterval(ADM_POLL);hidePop();$('#adm').hidden=true;TAB='home';HOME=null;$('#stu').hidden=false;$('#pg').innerHTML='<p class="muted">불러오는 중…</p>';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='home'));scrollTo(0,0);loadHome()};
   $('#out').onclick=e=>{e.preventDefault();logout()};
   $('#aTabs').onclick=e=>{const b=e.target.closest('button');if(b)admTab(b.dataset.t)};
   admTab(ADM_TAB);
