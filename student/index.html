@@ -136,6 +136,13 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .pop{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);width:280px}
 .pop .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .pop .row button.on{background:var(--acc);color:var(--on-acc)}
+.tag.new{border-color:var(--acc);color:var(--acc)}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fl .b2{flex:none}
+.hw .meta{font-size:.88rem;color:var(--muted);margin-bottom:6px}
+.hw .desc{white-space:pre-wrap;margin-bottom:10px}
+.fin{display:block;width:100%;margin:6px 0 10px;font-size:.95rem}
+.files{list-style:none;margin:6px 0 0;font-size:.9rem}
 .cfg td:first-child{white-space:nowrap;font-weight:700}
 .cfg input{width:100%}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}.adm{padding:16px}}
@@ -149,7 +156,8 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
     <button data-t="home" class="on"><i>📍</i>출석</button>
     <button data-t="sched"><i>📅</i>일정</button>
     <button data-t="notice"><i>📢</i>공지</button>
-    <button data-t="guide"><i>📖</i>연수 안내</button>
+    <button data-t="hw"><i>📝</i>과제</button>
+    <button data-t="guide"><i>📖</i>안내·자료</button>
   </nav>
 </div>
 <div id="adm" class="adm" hidden></div>
@@ -253,11 +261,12 @@ function renderHome(){
   ${qr?`<div style="margin-top:14px">${qr}</div>`:''}
   <h2>📅 오늘 일정</h2>
   ${s.holiday?`<p class="empty">${esc(s.holiday)}</p>`:s.items.length?tlItems(s.items,true):'<p class="empty">오늘은 일정이 없습니다.</p>'}
+  ${(H.hwTodo||[]).length?`<h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}`:''}
   ${nts.length?`<h2>📢 공지</h2>${nts.map(noticeCard).join('')}${(H.notices||[]).length>2?'<button class="btn ghost sm" data-go="notice">공지 모두 보기</button>':''}`:''}
   <p class="stamp">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
 }
 function prevBar(){return ME&&ME.admin?`<div class="card prev"><span class="small"><b>관리자 미리보기</b> · 연수생에게 보이는 화면이에요</span><button class="b2 mini" id="toAdm">관리자 화면으로</button></div>`:''}
-function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
+function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}${ME&&ME.st&&n.read===false?'<span class="tag new">새 글</span>':''}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
 async function renderSched(){
   $('#pg').innerHTML=`<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📅 연수 일정</h1><p class="muted">오늘부터 2주 · 대면 교시만 출석이 열립니다.</p><p class="empty">불러오는 중…</p>`;
   let L=[];try{L=await api('apiSched',14,ADM_GEN||'')}catch(e){return}
@@ -268,21 +277,76 @@ async function renderSched(){
 }
 function renderNotice(){
   const L=(HOME&&HOME.notices)||[];
+  const un=L.filter(n=>n.read===false).map(n=>n.id);
+  if(ME&&ME.st&&un.length)api('apiReadNotices',un).then(()=>{L.forEach(n=>{if(un.includes(n.id))n.read=true});LS.set('stu_home',JSON.stringify(HOME))}).catch(()=>{});
   $('#pg').innerHTML=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📢 공지</h1>${L.length?L.map(noticeCard).join(''):'<p class="empty">공지가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
 }
-function renderGuide(){
-  const u=HOME&&HOME.guide;
-  $('#pg').innerHTML=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📖 연수 안내</h1>
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+const dueTxt=d=>d?fmtD(d.slice(0,10))+' '+(d.slice(11)||'23:59'):'';
+const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('파일을 읽지 못했어요'));r.readAsDataURL(f)});
+const MAXF=15*1024*1024;
+function saveBlob(o){const b=atob(o.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u],{type:o.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=o.name||'파일';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+async function getFile(id,btn){const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='받는 중…'}
+  try{saveBlob(await api('apiGetFile',id))}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
+function fileCard(f){return `<div class="card fl"><div><b>${esc(f.title)}</b><br><span class="small muted">${esc(f.cat)} · ${esc(f.name)} · ${kb(f.size)} · ${esc(f.at.slice(0,10))}</span>${f.desc?`<p class="small" style="margin:4px 0 0">${esc(f.desc)}</p>`:''}</div><button class="b2" data-file="${esc(f.id)}">받기</button></div>`}
+async function renderGuide(){
+  const u=HOME&&HOME.guide,head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📖 안내·자료</h1>
   <p>생활관·식사·셔틀버스·배치도 같은 안내는 연수 안내 페이지에 모아 두었습니다.</p>
   ${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">연수 안내 페이지 열기</a>`:'<span class="btn off" aria-disabled="true">연수 안내 페이지 · 추후 안내 예정</span>'}
-  <p class="stamp">${STAMP}</p>`;
+  <h2>📎 자료</h2>`;
+  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  let L=[];try{L=await api('apiFiles',ADM_GEN||'')}catch(e){return}
+  if(TAB!=='guide')return;
+  $('#pg').innerHTML=head+(L.length?L.map(fileCard).join(''):'<p class="empty">올라온 자료가 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`;
+}
+let HW=[];
+function hwCard(h){
+  const m=h.mine,now=todayStr()+' '+nowHM(),over=h.due<now;
+  const st=m?`<span class="${m.late?'c-late':'c-ok'}"><b>${m.late?'늦게 냄':'냈어요'}</b> · ${esc(m.at)}</span>`:over?'<span class="c-no"><b>마감 지남</b></span>':'<span class="muted">아직 안 냈어요</span>';
+  return `<div class="card hw"><h3>${esc(h.title)}</h3><p class="meta">마감 ${dueTxt(h.due)} · ${esc(h.how)}로 내기</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
+   <p class="small" style="margin-bottom:8px">${st}</p>
+   ${m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
+   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${m?'다시 내기':'제출하기'}</button></div>`;
+}
+async function renderHw(){
+  const head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📝 과제</h1>`;
+  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  try{HW=await api('apiHw',ADM_GEN||'')}catch(e){return}
+  if(TAB!=='hw')return;
+  const now=todayStr()+' '+nowHM(),open=HW.filter(h=>h.due>=now),past=HW.filter(h=>h.due<now).reverse();
+  $('#pg').innerHTML=head+(HW.length?`${open.length?open.map(hwCard).join(''):'<p class="empty">마감 전인 과제가 없습니다.</p>'}${past.length?`<h2>지난 과제</h2>${past.map(hwCard).join('')}`:''}`:'<p class="empty">아직 나온 과제가 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`;
+}
+function openSubmit(id){
+  const h=HW.find(x=>x.id===id);if(!h)return;
+  if(!ME.st){toast('미리보기에서는 제출되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}
+  const m=h.mine,useF=h.how!=='글',useT=h.how!=='파일';
+  const s=sheet(`<p class="org">과제 제출</p><h1>📝 ${esc(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${dueTxt(h.due)}</p>
+   ${h.desc?`<p class="desc" style="white-space:pre-wrap">${esc(h.desc)}</p>`:''}
+   ${useT?`<h3 style="margin-top:16px">글</h3><textarea class="in" id="sText" placeholder="여기에 적어 주세요" style="width:100%;min-height:160px">${esc(m&&m.text||'')}</textarea>`:''}
+   ${useF?`<h3 style="margin-top:16px">파일 <span class="small muted">(5개까지, 한 개 15MB까지)</span></h3><input type="file" class="fin" id="sFile" multiple>
+   ${m&&m.files.length?`<p class="small muted">이미 낸 파일: ${m.files.map(esc).join(', ')}<br>새 파일을 고르면 이전 파일은 바뀝니다. 글만 고치면 파일은 그대로예요.</p>`:''}`:''}
+   <button class="btn" id="sGo" style="margin-top:14px">${m?'다시 내기':'제출하기'}</button><button class="btn ghost" id="close">닫기</button>`);
+  s.querySelector('#close').onclick=closeSheet;
+  s.querySelector('#sGo').onclick=async e=>{
+    const b=e.currentTarget,fs=useF?Array.from($('#sFile').files).slice(0,5):[],text=useT?$('#sText').value.trim():'';
+    if(!text&&!fs.length){toast('글을 쓰거나 파일을 골라 주세요');return}
+    const big=fs.find(f=>f.size>MAXF);if(big){toast(big.name+' 파일이 15MB를 넘어요',4000);return}
+    b.disabled=true;b.textContent='보내는 중…';
+    try{const files=[];for(const f of fs)files.push({name:f.name,mime:f.type,b64:await toB64(f)});
+      const r=await api('apiSubmit',h.id,text,files);h.mine={text:r.text,files:r.files,at:r.at,late:r.late};
+      closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
+      if(HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);renderHw()}
+    catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'다시 내기':'제출하기'}};
 }
 function showTab(t){TAB=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);
-  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else renderGuide()}
+  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#pg').addEventListener('click',async e=>{
   if(e.target.id==='out'){e.preventDefault();logout();return}
   const go=e.target.closest('[data-go]');if(go){showTab(go.dataset.go);return}
+  const fb=e.target.closest('[data-file]');if(fb){getFile(fb.dataset.file,fb);return}
+  const hb=e.target.closest('[data-hw]');if(hb){openSubmit(hb.dataset.hw);return}
   if(e.target.id==='toAdm'){FORCE_STU=false;LS.del('stu_view');$('#stu').hidden=true;showAdmin();return}
   if(e.target.closest('#scanBtn')){if(!ME.st){toast('미리보기에서는 출석이 기록되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}openScanner()}
   else if(e.target.closest('#qrBtn'))openQr();
@@ -380,7 +444,7 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2" id="aStu">📱 연수생 화면 보기</button><button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
@@ -392,8 +456,8 @@ function showAdmin(){
 function admTab(t){
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,dev:aDev,cfg:aCfg})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,hw:aHw,file:aFile,dev:aDev,cfg:aCfg})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -424,7 +488,7 @@ function editPop(anchor,date,half,email,cur,after){
   $('#pOk').onclick=async()=>{if(!st){toast('상태를 골라 주세요');return}try{await api('apiAdminSet',date,half,email,st,$('#pMemo').value);hidePop();toast('저장했습니다');after()}catch(e){toast(e.message)}};
 }
 function hidePop(){$('#pop').hidden=true}
-document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell'))hidePop()});
+document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell')&&!e.target.closest('[data-rd]'))hidePop()});
 const MK={'출석':'○','지각':'△','조퇴':'조','공결':'공','결석':'×'};
 async function aMonth(){
   const B=$('#aBody');B.innerHTML=`<div class="tools"><input type="month" class="in" id="aYm" value="${ADM_YM}"><button class="b2 pri" id="aXls">엑셀 내려받기</button><span class="legend">○ 출석 · △ 지각 · 조 조퇴 · 공 공결 · × 결석 · 빈칸 미출석</span></div><div id="aMonIn"><p class="muted">불러오는 중…</p></div>`;
@@ -482,16 +546,72 @@ async function aNotice(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
   try{NOTICES=await api('apiNotices')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   let ed=null;
-  const draw=()=>{const n=ed||{gen:ADM_GEN};B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>제목</th><th>내용</th><th>게시</th><th></th></tr></thead><tbody>
-    ${NOTICES.length?NOTICES.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${x.pin?'📌 ':''}${esc(x.title)}</b></td><td class="small" style="white-space:pre-wrap">${esc(x.body)}</td><td class="small">${esc(x.at)}<br>${esc(x.by)}</td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">공지가 없습니다.</td></tr>'}
+  const draw=()=>{const n=ed||{gen:ADM_GEN};B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>제목</th><th>내용</th><th>게시</th><th>읽음</th><th></th></tr></thead><tbody>
+    ${NOTICES.length?NOTICES.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${x.pin?'📌 ':''}${esc(x.title)}</b></td><td class="small" style="white-space:pre-wrap">${esc(x.body)}</td><td class="small">${esc(x.at)}<br>${esc(x.by)}</td><td style="white-space:nowrap"><button class="b2 mini" data-rd="${esc(x.id)}" title="안 읽은 사람 보기">${x.reads}/${x.total}</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">공지가 없습니다.</td></tr>'}
     </tbody></table></div><div class="side"><div class="card"><b>${ed?'공지 고치기':'새 공지'}</b>
     <div class="tools" style="margin:8px 0"><select class="in" id="nGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===n.gen?'selected':''}>${esc(g)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="nPin" ${n.pin?'checked':''}> 위에 고정</label></div>
     <input class="in" id="nTitle" placeholder="제목" style="width:100%;margin-bottom:8px" value="${esc(n.title||'')}"><textarea class="in" id="nBody" placeholder="내용">${esc(n.body||'')}</textarea>
     <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="nCancel">취소</button>':''}<button class="b2 pri" id="nSave">게시</button></div></div></div></div>`;
     B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=NOTICES.find(x=>x.id===b.dataset.ed);draw()});
+    B.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{let L;try{L=await api('apiNoticeReads',b.dataset.rd)}catch(e){toast(e.message);return}
+      const no=L.filter(x=>!x.at),p=$('#pop'),r=b.getBoundingClientRect();
+      p.innerHTML=`<b>안 읽은 사람 ${no.length}명</b> <span class="small muted">/ ${L.length}명</span><p class="small" style="margin:8px 0;max-height:300px;overflow:auto">${no.length?no.map(x=>`${esc(x.no)} ${esc(x.name)}${ME.gens.length>1?' <span class="muted">'+esc(x.gen)+'</span>':''}`).join('<br>'):'모두 읽었어요'}</p><div class="row" style="justify-content:flex-end"><button class="b2 mini" id="pX">닫기</button></div>`;
+      p.hidden=false;p.style.left=Math.max(8,Math.min(innerWidth-300,r.right-280))+'px';p.style.top=Math.min(innerHeight-380,r.bottom+4)+'px';$('#pX').onclick=hidePop});
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{NOTICES=await api('apiDelNotice',b.dataset.del);ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     if($('#nCancel'))$('#nCancel').onclick=()=>{ed=null;draw()};
     $('#nSave').onclick=async()=>{try{NOTICES=await api('apiSaveNotice',{id:ed&&ed.id,gen:$('#nGen').value,title:$('#nTitle').value,body:$('#nBody').value,pin:$('#nPin').checked});ed=null;draw();toast('게시했습니다')}catch(e){toast(e.message)}};
+  };draw();
+}
+async function aHw(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+  try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let ed=null;const now=()=>todayStr()+' '+nowHM();
+  const draw=()=>{const h=ed||{gen:ADM_GEN,how:'파일·글',due:''};const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59';
+    B.innerHTML=`<div class="grid2"><div id="hwL"><div class="scroll"><table><thead><tr><th>기수</th><th>과제</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
+    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${esc(x.title)}</b>${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(x.how)}</td>
+     <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">낸 과제가 없습니다. 오른쪽에서 새 과제를 내 주세요.</td></tr>'}
+    </tbody></table></div></div><div class="side"><div class="card"><b>${ed?'과제 고치기':'새 과제'}</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="hGen">${ME.gens.concat(['전체']).map(g=>`<option ${g===h.gen?'selected':''}>${esc(g)}</option>`).join('')}</select>
+    <select class="in" id="hHow">${['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>
+    <input class="in" id="hTitle" placeholder="과제 제목" style="width:100%;margin-bottom:8px" value="${esc(h.title||'')}"><textarea class="in" id="hDesc" placeholder="설명(분량, 양식, 파일 이름 규칙 등)">${esc(h.desc||'')}</textarea>
+    <div class="tools" style="margin:8px 0 0"><span class="small">마감</span><input type="date" class="in" id="hDate" value="${dd}"><input type="time" class="in" id="hTime" value="${dt}"></div>
+    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':''}<button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
+    <p class="small muted">연수생 앱 [과제]와 첫 화면에 뜹니다. 낸 파일은 내 드라이브 「율곡FEVER! 연수생 자료·과제」 폴더에 과제별로 모이고, 파일 이름 앞에 연수번호_이름이 붙습니다.</p></div></div>`;
+    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(x.n&&!confirm(`제출이 ${x.n}건 있어요. 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
+    if($('#hCancel'))$('#hCancel').onclick=()=>{ed=null;draw()};
+    $('#hSave').onclick=async()=>{const d=$('#hDate').value;if(!d){toast('마감 날짜를 골라 주세요');return}
+      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59')});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
+  };
+  const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
+    try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+    const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at);
+    W.innerHTML=`<div class="tools"><button class="b2" id="hBack">← 과제 목록</button><b>${esc(x.title)}</b><span class="small muted">마감 ${dueTxt(x.due)} · 제출 ${n}/${R.list.length} · 늦음 ${R.list.filter(p=>p.late).length}</span>${R.folder?`<a class="b2" href="${esc(R.folder)}" target="_blank" rel="noopener" style="text-decoration:none">드라이브 폴더 열기</a>`:''}</div>
+     ${miss.length?`<p class="small"><b class="x">미제출 ${miss.length}명</b> · ${miss.map(p=>esc(p.no+' '+p.name)).join(', ')}</p>`:'<p class="small o">모두 냈어요</p>'}
+     <div class="scroll" style="max-height:calc(100vh - 280px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>제출</th><th>파일</th><th>글</th></tr></thead><tbody>
+     ${R.list.map(p=>`<tr><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td class="small">${esc(p.org)}</td><td class="small" style="white-space:nowrap">${p.at?`<span class="${p.late?'l':'o'}">${esc(p.at.slice(5))}${p.late?' 늦음':''}</span>`:'<span class="x">미제출</span>'}</td>
+      <td class="small">${p.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('<br>')}</td><td class="small" style="white-space:pre-wrap;max-width:420px">${esc(p.text)}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#hBack').onclick=draw};
+  draw();
+}
+async function aFile(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+  try{L=await api('apiFiles','')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  const draw=()=>{B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>분류</th><th>제목</th><th>파일</th><th>올림</th><th></th></tr></thead><tbody>
+    ${L.length?L.map(f=>`<tr><td>${esc(f.gen)}</td><td class="small">${esc(f.cat)}</td><td><b>${esc(f.title)}</b>${f.desc?`<br><span class="small muted">${esc(f.desc)}</span>`:''}</td><td class="small">${esc(f.name)} · ${kb(f.size)}</td><td class="small">${esc(f.at)}<br>${esc(f.by)}</td>
+    <td style="white-space:nowrap"><button class="b2 mini" data-file="${esc(f.id)}">받기</button> <button class="b2 mini dang" data-del="${esc(f.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">올린 자료가 없습니다.</td></tr>'}
+    </tbody></table></div><div class="side"><div class="card"><b>자료 올리기</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="fGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
+    <select class="in" id="fCat">${['강의자료','서식','안내문','기타'].map(c=>`<option>${c}</option>`).join('')}</select></div>
+    <input type="file" class="fin" id="fFile"><input class="in" id="fTitle" placeholder="제목(비우면 파일 이름)" style="width:100%;margin-bottom:8px"><input class="in" id="fDesc" placeholder="설명(선택)" style="width:100%">
+    <div class="tools" style="margin-top:10px"><button class="b2 pri" id="fSave">올리기</button><span class="small muted">15MB까지</span></div></div>
+    <p class="small muted">연수생 앱 [안내·자료]에 뜨고, 연수생은 앱 안에서만 받을 수 있습니다(드라이브 공유 안 함).</p></div></div>`;
+    B.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>getFile(b.dataset.file,b));
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{L=await api('apiDelFile',b.dataset.del);draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    $('#fSave').onclick=async e=>{const f=$('#fFile').files[0];if(!f){toast('파일을 골라 주세요');return}if(f.size>MAXF){toast('15MB를 넘는 파일은 올릴 수 없어요');return}
+      const b=e.currentTarget;b.disabled=true;b.textContent='올리는 중…';
+      try{L=await api('apiSaveFile',{gen:$('#fGen').value,cat:$('#fCat').value,title:$('#fTitle').value,desc:$('#fDesc').value,name:f.name,mime:f.type},await toB64(f));draw();toast('올렸습니다')}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='올리기'}};
   };draw();
 }
 async function aDev(){
