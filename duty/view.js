@@ -39,14 +39,21 @@ function toMin(s){var t=s.slice(11).split(':');return (+t[0])*60+(+t[1]);}
 
 function render(){
   renderSync();
-  var m=byDate(), t=D.today, td=m[t]||[];
-  document.getElementById('today').innerHTML='<div class="sum"><span class="tot">'+td.length+'<small>명 · '+label(t)+'</small></span>'+summary(td)+'</div><div style="height:12px"></div>'+list(td);
-  var h='', d=parse(t), any=false;
-  for(var i=1;i<=14;i++){var x=new Date(d);x.setDate(d.getDate()+i);var k=fmt(x);
-    if(m[k]&&m[k].length){any=true;h+='<div class="day">'+label(k)+'<span>'+m[k].length+'명</span></div>'+list(m[k]);}}
-  document.getElementById('soon').innerHTML=any?h:'<div class="empty" style="margin-top:14px">앞으로 2주 동안 승인완료 복무 없음</div>';
+  var m=byDate(), t=D.today, ks=Object.keys(m);if(ks.indexOf(t)<0)ks.push(t);ks.sort();
+  var h='';
+  ks.forEach(function(k){var rs=m[k]||[],isT=k===t,past=k<t;
+    h+='<div class="dayblk'+(past?' past':'')+'" data-d="'+k+'"'+(isT?' id="todayblk"':'')+'>'+
+      '<div class="day'+(isT?' td':'')+'"><b>'+label(k)+(isT?' <em>오늘</em>':'')+'</b><span>'+(rs.length?rs.length+'명':'')+'</span></div>'+
+      (isT&&rs.length?'<div class="sum">'+summary(rs)+'</div>':'')+list(rs)+'</div>';});
+  document.getElementById('list').innerHTML=h;
   if(!calMonth)calMonth=t.slice(0,7);
   renderCal(m);}
+function hh(){var x=document.querySelector('header.dv-h');return x?x.offsetHeight:0;}
+function goToday(smooth){
+  var on=document.querySelector('.sec.on');
+  if(on&&on.id==='cal'){calMonth=D.today.slice(0,7);selDate=D.today;renderCal();window.scrollTo({top:0,behavior:smooth?'smooth':'auto'});return;}
+  var el=document.getElementById('todayblk');if(!el)return;
+  window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-hh()-6,behavior:smooth?'smooth':'auto'});}
 
 function months(){var s={};s[D.today.slice(0,7)]=1;D.rows.forEach(function(r){s[r.date.slice(0,7)]=1;});return Object.keys(s).sort();}
 function renderCal(m){
@@ -71,7 +78,7 @@ function renderCal(m){
   if(selDate&&selDate.slice(0,7)===calMonth){p.innerHTML='<div class="day">'+label(selDate)+'<span>'+((m[selDate]||[]).length)+'명</span></div>'+list(m[selDate]);}
   else p.innerHTML='<div class="day"><span>날짜를 누르면 명단이 보여요</span></div>';}
 
-var BODY="<header class=\"dv-h\">\n  <div class=\"top\">\n    <h1>부서 <b>복무</b><span id=\"sync\"></span></h1>\n    <button id=\"theme\" class=\"ib\" title=\"화면 모드\"></button><button id=\"reload\" class=\"ib\" title=\"새로고침\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7\"/></svg></button>\n  </div>\n  <nav>\n    <button data-s=\"today\" class=\"on\">오늘</button>\n    <button data-s=\"soon\">다가오는 2주</button>\n    <button data-s=\"cal\">달력</button>\n  </nav>\n</header>\n<main>\n  <section id=\"today\" class=\"sec on\"></section>\n  <section id=\"soon\" class=\"sec\"></section>\n  <section id=\"cal\" class=\"sec\">\n    <div class=\"mhead\"><button id=\"prev\">‹</button><b id=\"mtitle\"></b><button id=\"next\">›</button></div>\n    <div class=\"grid\" id=\"grid\"></div>\n    <div id=\"pick\"></div>\n  </section>\n</main>\n<footer>Prompted by kidsreturn_79</footer>\n";
+var BODY="<header class=\"dv-h\">\n  <div class=\"top\">\n    <h1>부서 <b>복무</b><span id=\"sync\"></span></h1>\n    <button id=\"theme\" class=\"ib\" title=\"화면 모드\"></button><button id=\"reload\" class=\"ib\" title=\"새로고침\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7\"/></svg></button>\n  </div>\n  <nav>\n    <button data-s=\"list\" class=\"on\">일자별</button>\n    <button data-s=\"cal\">달력</button>\n    <button id=\"gotoday\" class=\"go\">오늘로</button>\n  </nav>\n</header>\n<main>\n  <section id=\"list\" class=\"sec on\"></section>\n  <section id=\"cal\" class=\"sec\">\n    <div class=\"mhead\"><button id=\"prev\">‹</button><b id=\"mtitle\"></b><button id=\"next\">›</button></div>\n    <div class=\"grid\" id=\"grid\"></div>\n    <div id=\"pick\"></div>\n  </section>\n</main>\n<footer>Prompted by kidsreturn_79</footer>\n";
 var TH=['system','light','dark'],THI={system:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',light:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',dark:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'},THN={system:'시스템 따라감',light:'라이트',dark:'다크'};
 function theme(set){var t;try{t=localStorage.getItem('duty_theme')||'system';}catch(e){t='system';}
   if(set){t=TH[(TH.indexOf(t)+1)%3];try{localStorage.setItem('duty_theme',t);}catch(e){}}
@@ -82,8 +89,9 @@ function wire(){
   document.getElementById('theme').onclick=function(){theme(true);};theme();
   document.getElementById('prev').onclick=function(){var ms=months(),i=ms.indexOf(calMonth);if(i>0){calMonth=ms[i-1];renderCal();}};
   document.getElementById('next').onclick=function(){var ms=months(),i=ms.indexOf(calMonth);if(i<ms.length-1){calMonth=ms[i+1];renderCal();}};
-  Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.onclick=function(){
-    Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(x){x.classList.toggle('on',x===b);});
+  document.getElementById('gotoday').onclick=function(){goToday(true);};
+  Array.prototype.forEach.call(document.querySelectorAll('nav button[data-s]'),function(b){b.onclick=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('nav button[data-s]'),function(x){x.classList.toggle('on',x===b);});
     Array.prototype.forEach.call(document.querySelectorAll('.sec'),function(s){s.classList.toggle('on',s.id===b.getAttribute('data-s'));});};});
   var rb=document.getElementById('reload');
   if(!OPT.onReload){rb.style.display='none';return;}
@@ -92,7 +100,7 @@ function wire(){
       .then(function(){rb.disabled=false;});};
 }
 window.DutyView={
-  mount:function(root,data,opt){OPT=opt||{};D=data;root.innerHTML=BODY;if(OPT.staleText)STALE=OPT.staleText;wire();render();},
+  mount:function(root,data,opt){OPT=opt||{};D=data;root.innerHTML=BODY;if(OPT.staleText)STALE=OPT.staleText;wire();render();setTimeout(function(){goToday(false);},30);},
   update:function(data){D=data;render();}
 };
 })();

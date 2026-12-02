@@ -17,13 +17,7 @@
 </head>
 <body>
 <div id="app"><div id="gate"><p>불러오는 중…</p></div></div>
-<details class="keybox" id="kb" hidden style="margin:0 16px 24px">
-  <summary>PC 확장 연결 코드</summary>
-  <p>PC 크롬의 '나이스 복무 달력' 확장 아이콘 → 연결 코드 칸에 붙여 넣으면, 그 PC에서 모은 복무가 이 화면에 보여요. 다른 사람에게 알려 주지 마세요.</p>
-  <p>확장이 없거나 새 버전이 필요하면 <a href="install.html" style="color:var(--gold2)">설치 방법·최신 파일</a>을 보세요.</p>
-  <code id="kc">…</code>
-  <button id="kcopy">복사</button><button id="klink" hidden>이 PC 확장에 바로 연결</button><button id="knew">새 코드 만들기</button>
-</details>
+<p id="pclink" hidden style="margin:0 16px 8px;text-align:center;font-size:13px"><button id="klink" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer">이 PC의 복무 달력 확장과 연결</button></p>
 <p id="inst" hidden style="margin:0 16px 16px;text-align:center"><a href="install.html" style="color:var(--gold2)">PC 확장 설치 방법 · 최신 설치 파일</a></p>
 <script src="view.js"></script>
 <script>
@@ -36,25 +30,18 @@ function post(body){return fetch(API_URL,{method:'POST',headers:{'Content-Type':
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function gate(msg){
   try{localStorage.removeItem(SK);}catch(e){}
-  document.getElementById('kb').hidden=true;
+  document.getElementById('pclink').hidden=true;
   document.getElementById('app').innerHTML='<div id="gate"><h2>부서 복무</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 화면 권한은 율곡FEVER!에서 받습니다.</p>'+
     (msg?'<p>'+esc(msg)+'</p>':'')+'<a href="'+HUB_GO+'">율곡FEVER!로 들어가기</a><br><a href="install.html">PC 확장 설치 방법·파일 받기</a></div><footer>Prompted by kidsreturn_79</footer>';}
 function fail(e){if(e&&e.relogin)return gate(e.message);alert(e&&e.message||e);}
 function show(d){
   DutyView.mount(document.getElementById('app'),d,{onReload:function(){return post({sess:SESS,fn:'data'}).catch(function(e){fail(e);});},onError:fail});
-  var kb=document.getElementById('kb');kb.hidden=false;var f=document.querySelector('#app footer');if(f)f.parentNode.insertBefore(kb,f);var ins=document.getElementById('inst');ins.hidden=false;if(f)f.parentNode.insertBefore(ins,f);
+  var f=document.querySelector('#app footer');var pl=document.getElementById('pclink');pl.hidden=document.documentElement.dataset.ndpExt!=='1';if(f)f.parentNode.insertBefore(pl,f);var ins=document.getElementById('inst');ins.hidden=false;if(f)f.parentNode.insertBefore(ins,f);
 }
-document.getElementById('kb').addEventListener('toggle',function(){if(!this.open)return;
-  document.getElementById('klink').hidden=document.documentElement.dataset.ndpExt!=='1';
-  post({sess:SESS,fn:'mykey'}).then(function(k){document.getElementById('kc').textContent=k.key;}).catch(fail);});
 document.getElementById('klink').onclick=function(){var b=this;
   post({sess:SESS,fn:'mykey'}).then(function(k){window.postMessage({source:'NDP_PAGE',type:'key',key:k.key},location.origin);}).catch(fail);
   window.addEventListener('message',function h(ev){if(ev.source!==window||!ev.data||ev.data.source!=='NDP_EXT')return;window.removeEventListener('message',h);
     b.textContent=ev.data.ok?'연결됨 ✓':'연결 실패';});};
-document.getElementById('kcopy').onclick=function(){var t=document.getElementById('kc').textContent;
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('kcopy').textContent='복사됨';}).catch(function(){});};
-document.getElementById('knew').onclick=function(){if(!confirm('새 코드를 만들면 예전 코드를 넣은 확장은 더 이상 보내지 못해요. 만들까요?'))return;
-  post({sess:SESS,fn:'newkey'}).then(function(k){document.getElementById('kc').textContent=k.key;}).catch(fail);};
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&SESS&&document.getElementById('reload'))document.getElementById('reload').click();});
 (function boot(){
   var q=new URLSearchParams(location.search), yp=q.get('yp');
