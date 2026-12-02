@@ -248,6 +248,15 @@ body.pub .layout{grid-template-columns:minmax(0,1fr) 300px!important;grid-templa
 body.pub main{grid-row:auto!important}
 body.pub .side2{grid-column:2!important;grid-row:1!important}
 @media (max-width:1000px){body.pub .layout{grid-template-columns:minmax(0,1fr)!important}body.pub .side2{grid-column:1!important;grid-row:auto!important}}
+header{display:block!important}
+.hd1,.hd2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.hd2{margin-top:8px;justify-content:flex-start}
+#helpDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);max-width:min(520px,calc(100vw - 32px))}
+#helpDlg::backdrop{background:rgba(0,0,0,.35)}
+.hp{padding:18px 20px}.hp h2{margin:0 0 10px;font-size:16px}
+.hp ul{margin:0;padding:0;list-style:none}.hp li{padding:7px 0;border-top:1px solid var(--grid);font-size:13.5px;line-height:1.55}
+.hp li{display:grid;grid-template-columns:104px 1fr;gap:8px}.hp li b{color:var(--acc)}
+.hpf{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 </style>
 
 <div class="gate hidden" id="gate"></div>
@@ -255,21 +264,37 @@ body.pub .side2{grid-column:2!important;grid-row:1!important}
 <div class="layout">
   <main>
 <header>
-  <div>
+  <div class="hd1">
     <h1>2027 미래인재 일정 관리</h1>
-    <div class="sub">15기(1~6월)·16기(7~12월) 세부 일정 원본 · 15기는 기본계획(안) v2(2026.11.25.) 교시별 일정 · 강의 목록에서 교수요목·강사·교육분야를 고치면 연결된 교시에 반영 · 막대를 끌어 옮기고(Ctrl을 누른 채 끌면 복사, 같은 과목은 순서대로 번호가 붙음), 막대를 누른 뒤 Del 키를 누르면 바구니로 보내고(막대를 바구니로 끌어도 됨), 양 끝을 끌어 시간 조정</div>
+    <button class="btn sm" id="helpBtn" title="사용 방법 보기">? 사용 방법</button>
+    <span class="sp"></span>
+    <span id="pubNote"><span class="sub">보기 전용</span><a class="btn" target="_top" href="https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a">편집하려면 율곡FEVER!로</a></span>
+    <span class="status" id="st">불러오는 중…</span>
+    <span class="who" id="who" title="지금 접속한 사람과 이 앱에서의 권한"></span>
   </div>
-  <div class="sp"></div>
-  <div class="seg" id="gSeg"><button data-g="15" class="on">15기</button><button data-g="16">16기</button></div>
-  <div class="seg" id="vSeg"><button data-v="tl" class="on">타임라인</button><button data-v="list">목록</button><button data-v="lec">강의 목록</button><button data-v="tbl">일정표(13기 서식)</button><button data-v="cfg">설정·역량체계</button><button data-v="usr">사용자 관리</button></div>
-  <input class="search" id="q" type="text" placeholder="과목·교육분야 검색">
-  <button class="btn" id="bulkBtn" title="조건에 맞는 교시를 원하는 요일로 한꺼번에">일괄 요일 이동</button>
-  <button class="btn" id="holBtn" title="휴일, 인계인수·입소 준비 기간을 정하거나 교육일로 되돌리기">휴일·준비 기간</button>
-  <button class="btn" id="autoBtn" title="자동 매핑된 교시만 강조" style="display:none">자동 매핑 검토</button>
-  <span id="pubNote"><span class="sub">보기 전용</span><a class="btn" target="_top" href="https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a">편집하려면 율곡FEVER!로</a></span>
-  <span class="who" id="who"></span><button class="btn" id="csvBtn">시트 열기</button>
-  <span class="status" id="st">불러오는 중…</span>
+  <div class="hd2">
+    <div class="seg" id="gSeg"><button data-g="15" class="on">15기</button><button data-g="16">16기</button></div>
+    <div class="seg" id="vSeg"><button data-v="tl" class="on">타임라인</button><button data-v="list">목록</button><button data-v="lec">강의 목록</button><button data-v="tbl">일정표(13기 서식)</button><button data-v="cfg">설정·역량체계</button><button data-v="usr">사용자 관리</button></div>
+    <input class="search" id="q" type="text" placeholder="과목·교육분야 검색">
+    <button class="btn" id="bulkBtn" title="조건에 맞는 교시를 원하는 요일로 한꺼번에">일괄 요일 이동</button>
+    <button class="btn" id="holBtn" title="휴일, 인계인수·입소 준비 기간을 정하거나 교육일로 되돌리기">휴일·준비 기간</button>
+    <button class="btn" id="autoBtn" title="자동 매핑된 교시만 강조" style="display:none">자동 매핑 검토</button>
+    <button class="btn" id="csvBtn" title="일정이 저장되는 구글 시트 원본을 새 창으로 엽니다(관리자만 보임)">원본 시트 열기</button>
+  </div>
 </header>
+<dialog id="helpDlg"><div class="hp">
+  <h2>사용 방법</h2>
+  <ul>
+    <li><b>15기 / 16기</b> 15기(1~6월)·16기(7~12월) 일정을 바꿔 봅니다.</li>
+    <li><b>옮기기</b> 타임라인의 막대를 끌어 다른 날·시간으로 옮깁니다. 양 끝을 끌면 시간이 늘거나 줄어듭니다.</li>
+    <li><b>복사</b> Ctrl을 누른 채 끌면 복사됩니다. 같은 과목은 순서대로 번호가 붙습니다.</li>
+    <li><b>바구니</b> 막대를 누른 뒤 Del 키를 누르거나 바구니로 끌면 잠깐 빼 둘 수 있습니다.</li>
+    <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
+    <li><b>원본 시트 열기</b> 일정이 저장되는 구글 시트를 엽니다. 관리자에게만 보입니다.</li>
+    <li><b>자동 반영</b> 다른 사람이나 시트에서 내용이 바뀌면 20초 안에 화면이 스스로 새로 불러옵니다.</li>
+  </ul>
+  <div class="hpf"><span class="sub">Prompted by kidsreturn_79</span><button class="btn pri" id="helpX">닫기</button></div>
+</div></dialog>
     <section id="tlV">
       <div class="qbar"><input type="text" id="q2" placeholder="편성된 강좌 검색 (과목·교육분야·교수요목·강사) — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button></div>
       <div class="legend" id="legend"></div>
@@ -1291,6 +1316,7 @@ $('#q2').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim()
 $('#q2').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qt);const v=e.target.value.trim().toLowerCase();if(v!==Q){Q=v;QI=0;render();qSync(true)}else qMove(e.shiftKey?-1:1)}else if(e.key==='Escape'){$('#qx').click()}};
 $('#qp').onclick=()=>qMove(-1);$('#qnx').onclick=()=>qMove(1);
 $('#qx').onclick=()=>{$('#q2').value='';Q='';QI=0;render();$('#q2').focus()};
+$('#helpBtn').onclick=()=>$('#helpDlg').showModal();$('#helpX').onclick=()=>$('#helpDlg').close();$('#helpDlg').onclick=e=>{if(e.target.id==='helpDlg')e.target.close()};
 $('#csvBtn').onclick=()=>{if(SHEET_URL)window.open(SHEET_URL,'_blank')};
 
 
@@ -1394,7 +1420,7 @@ function showGate(msg){
       $('#app').style.visibility='visible';setSt('불러오는 중…');await reload();if(gotData)setSt(msg?'보기 전용으로 보는 중 ('+msg+')':'최신 상태')}
   if(ME.status!=='승인'){if(!GAS){await goPub();return}showGate();return}
   me=ME.name||ME.email;
-  $('#who').textContent=`${me} · ${ME.role}`;$('#app').style.visibility='visible';
+  $('#who').textContent=me===ME.role?`${ME.role} 권한`:`${me} (${ME.role} 권한)`;$('#app').style.visibility='visible';
   if(!cached)render();
   await reload();
   RO=!(ME.role==='편집'||ME.role==='관리자');
@@ -1402,7 +1428,7 @@ function showGate(msg){
   if(gotData)setSt('최신 상태');
   setInterval(async()=>{
     if(drag||edit||LDirty||SAVES||document.hidden)return;
-    try{const v=await api('apiVer');if(v&&v!==VER){await reload();setSt('다른 사람이 고친 내용을 반영했습니다')}}catch(e){}
+    try{const v=await api('apiVer');if(v&&v!==VER){await reload();setSt('바뀐 내용을 새로 불러왔습니다')}}catch(e){}
   },20000);
 })();
 })();
