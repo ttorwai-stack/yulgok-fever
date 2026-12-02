@@ -46,7 +46,7 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 /* timeline */
 .tl{background:var(--panel);border:1px solid var(--line);border-radius:12px;--lc:92px;overflow:auto;max-height:calc(100vh - 12px);overscroll-behavior-x:contain}
 @media (max-width:700px){.tl{--lc:62px}}
-.tr{display:grid;grid-template-columns:var(--lc) minmax(0,1fr);border-top:1px solid var(--grid);min-height:34px;width:calc(var(--lc) + (100% - var(--lc))*1.75);box-sizing:border-box}
+.tr{display:grid;grid-template-columns:var(--lc) minmax(0,1fr);border-top:1px solid var(--grid);min-height:34px;width:calc(var(--lc) + (100% - var(--lc))*1.45);box-sizing:border-box}
 .tr.mon{border-top:1px solid var(--line)}
 /* 주 구분: 한 주(월~일)씩 번갈아 옅은 바탕(구분선은 넣지 않음) */
 .tr.wk1 .lc{background:color-mix(in srgb,var(--acc) 9%,var(--panel))}
@@ -67,7 +67,8 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .vl{position:absolute;top:0;bottom:0;width:1px;background:var(--grid);pointer-events:none}
 .lunch{position:absolute;top:0;bottom:0;background:var(--lunch);pointer-events:none}
 .tr.hol .trk{background:repeating-linear-gradient(135deg,var(--hol) 0 8px,transparent 8px 14px);cursor:pointer}
-.holname{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--holInk);font-weight:600;font-size:12.5px}
+.tr.hol .trk{display:flex;align-items:center}
+.holname{position:sticky;left:calc(var(--lc) + 10px);z-index:1;white-space:nowrap;color:var(--holInk);font-weight:600;font-size:12.5px}
 .tr.drop .trk{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .tr.nodrop .trk{background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .bar{position:absolute;top:3px;bottom:3px;border-radius:5px;border:1px solid color-mix(in srgb,var(--c) var(--barLine,55%),transparent);border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) var(--chip),var(--panel));font-size:12px;line-height:1.2;padding:2px 7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;gap:5px;z-index:1}
