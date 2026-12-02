@@ -167,7 +167,7 @@ body.ro #pick{display:none!important}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .row label{font-size:12.5px;color:var(--sub)}
 input[type=text],input[type=time],input[type=number],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:5px 7px;min-width:0}
-.sed{border:1px solid var(--line);border-left:4px solid var(--c,#999);border-radius:8px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}
+.sed{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}
 .sed.focus{box-shadow:0 0 0 2px var(--acc)}
 .srx{border:1px dashed var(--line);border-radius:6px;padding:4px 8px}.srx summary{cursor:pointer;font-size:12px;color:var(--sub)}.srx[open] summary{margin-bottom:4px}
 .srr{display:flex;gap:6px;align-items:center;margin:3px 0}.srr span{flex:0 0 132px;font-size:11.5px;color:var(--sub)}.srr input{flex:1;min-width:0}.srr i{flex:1;font-style:normal;font-size:11.5px;color:var(--sub)}
@@ -293,7 +293,6 @@ body.pub .modbar,body.pub #mainGrip,body.pub #rooms{display:none!important}
 .side.mdropC,main.mdropC{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:12px}
 .side{min-width:0}
 #rooms{overflow:auto;display:block}
-.mod[data-col]{border-top:3px solid var(--mc);background:color-mix(in srgb,var(--mc) 5%,var(--panel))}
 .mod.fold{flex:none!important;max-height:36px!important;overflow:hidden!important}
 .mod.fold>*:not(.modbar):not(h2):not(.bkh){visibility:hidden}
 @media (min-width:1001px) and (min-height:560px){
@@ -303,8 +302,6 @@ body.pub .modbar,body.pub #mainGrip,body.pub #rooms{display:none!important}
 }
 #modMenu{position:fixed;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:12.5px;width:236px}#modMenu button{white-space:nowrap}
 #modMenu .r{display:flex;align-items:center;gap:6px;margin:5px 0}#modMenu .r>span{width:34px;color:var(--sub)}
-#modMenu .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--c);cursor:pointer;padding:0}
-#modMenu .dot.on{border-color:var(--ink)}
 </style>
 
 <div class="gate hidden" id="gate"></div>
@@ -339,7 +336,7 @@ body.pub .modbar,body.pub #mainGrip,body.pub #rooms{display:none!important}
     <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
     <li><b>요일 옮기기</b> 검색 칸 오른쪽 단추. 조건에 맞는 교시를 골라 원하는 요일로 한꺼번에 옮깁니다.</li>
     <li><b>설정</b> 휴일·준비 기간, 기본 시간, 역량 체계를 모아 두었습니다.</li>
-    <li><b>창 배치</b> 각 창 오른쪽 위 ⠿를 끌면 자리가 바뀌고, ⚙로 크기·색·접기를 바꿉니다. 이 브라우저에만 기억됩니다.</li>
+    <li><b>창 배치</b> 각 창 오른쪽 위 ⠿를 끌면 자리가 바뀌고, ⚙로 크기·접기를 바꿉니다. '내 계정에 저장'을 누르면 다른 PC에서도 같게 보입니다.</li>
     <li><b>자동 반영</b> 다른 사람이나 시트에서 내용이 바뀌면 20초 안에 화면이 스스로 새로 불러옵니다.</li>
   </ul>
   <div class="hpf"><span class="sub">Prompted by kidsreturn_79</span><button class="btn pri" id="helpX">닫기</button></div>
@@ -357,13 +354,13 @@ body.pub .modbar,body.pub #mainGrip,body.pub #rooms{display:none!important}
     <section id="usrV" class="card hidden"></section>
   </main>
   <aside class="side">
-    <div class="card pool mod" id="pick" data-m="pick"><div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·색·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div><h2 id="pkH">강좌 목록</h2><div class="sub">찾아서 타임라인의 원하는 날·시간으로 끌어다 놓으세요. 바구니에서 비운 교시는 이 목록 맨 위로 들어옵니다.</div><input type="text" id="pkQ" placeholder="강좌명·강사 검색 (빠진 교시 + 강의 목록 + 지난 기수 + 2027 추천)"><ul id="pkL"></ul></div>
-    <div class="card pool mod" id="bask" data-m="bask"><div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·색·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div><div class="bkh"><h2 id="bkH">바구니</h2><button class="btn sm" id="bkClr" title="바구니에 담긴 교시를 모두 강좌 목록으로 돌려보냅니다">비우기</button></div><div class="sub" style="font-size:11.5px">막대나 강좌를 여기로 끌어 잠깐 담아 두고, 다시 타임라인으로 끌어 놓으세요. ✕·비우기 = 강좌 목록으로.</div><ul id="bkL"></ul></div>
+    <div class="card pool mod" id="pick" data-m="pick"><div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div><h2 id="pkH">강좌 목록</h2><div class="sub">찾아서 타임라인의 원하는 날·시간으로 끌어다 놓으세요. 바구니에서 비운 교시는 이 목록 맨 위로 들어옵니다.</div><input type="text" id="pkQ" placeholder="강좌명·강사 검색 (빠진 교시 + 강의 목록 + 지난 기수 + 2027 추천)"><ul id="pkL"></ul></div>
+    <div class="card pool mod" id="bask" data-m="bask"><div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div><div class="bkh"><h2 id="bkH">바구니</h2><button class="btn sm" id="bkClr" title="바구니에 담긴 교시를 모두 강좌 목록으로 돌려보냅니다">비우기</button></div><div class="sub" style="font-size:11.5px">막대나 강좌를 여기로 끌어 잠깐 담아 두고, 다시 타임라인으로 끌어 놓으세요. ✕·비우기 = 강좌 목록으로.</div><ul id="bkL"></ul></div>
   </aside>
   <aside class="side side2">
     <div class="card mod" id="stats" data-m="stats"></div>
     <div class="card mod" id="rooms" data-m="rooms"></div>
-    <div class="card log mod" data-m="log"><div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·색·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div><h2>최근 변경</h2><ul id="logl"><li>-</li></ul></div>
+    <div class="card log mod" data-m="log"><div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div><h2>최근 변경</h2><ul id="logl"><li>-</li></ul></div>
   </aside>
 </div>
 </div>
@@ -578,7 +575,7 @@ function renderList(){
   }
   $('#lb').innerHTML=rows.join('')||'<tr><td colspan="6" class="sub">해당 없음</td></tr>';
 }
-const MODBAR='<div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·색·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div>';
+const MODBAR='<div class="modbar"><button type="button" class="mgear" title="모양 바꾸기(크기·접기)">⚙</button><span class="mgrip" title="끌어서 자리 옮기기">⠿</span></div>';
 function renderStats(){
   const byG={},byK={};let tot=0,days=0,hol=0,ovs=0,auto=0;
   for(const [,d] of allDays(G)){if(d.hol){hol++;continue}days++;if(ovIdx(d.s).size)ovs++;
@@ -620,7 +617,11 @@ function renderLog(){const l=logs.filter(x=>x.g===G).slice(0,15);$('#logl').inne
 let bulkArm=false;
 function renderCfg(){
   const t=cfg.times,ax=cfg.axis||{st:'08:00',en:'18:00'};
-  let h=`<h2>휴일·준비 기간</h2>
+  let h=`<h2>화면</h2>
+  <div class="row"><label>화면 색</label><div class="seg" id="thSeg">${[['','시스템 따라가기'],['light','밝게'],['dark','어둡게']].map(([k,t])=>`<button type="button" data-th="${k}"${(LAY.theme||'')===k?' class="on"':''}>${t}</button>`).join('')}</div>
+  <label style="margin-left:14px">창 배치</label><button class="btn" id="layPushBtn" title="지금 배치·모양·화면 색을 내 계정에 저장해 다른 PC에서도 같게 봅니다">내 계정에 저장</button><button class="btn" id="layResetBtn">처음으로</button></div>
+  <div class="sub" style="margin-bottom:6px">화면 색과 창 배치는 이 브라우저에 바로 기억되고, '내 계정에 저장'을 누르면 다른 PC에서도 같게 보입니다.</div>
+  <h2 style="margin-top:18px">휴일·준비 기간</h2>
   <div class="row"><button class="btn" id="holBtn">휴일·준비 기간 정하기</button><span class="sub">쉬는 날, 인계인수·입소 준비 기간을 정하거나 교육일로 되돌립니다.</span></div>
   <h2 style="margin-top:18px">기본 시간 (가정 — 확정 시간으로 바꾸세요)</h2>
   <div class="row"><label>오전</label><input type="time" step="600" id="c_amSt" value="${t.amSt}">~<input type="time" step="600" id="c_amEn" value="${t.amEn}">
@@ -641,6 +642,9 @@ function renderCfg(){
 $('#cfgV').addEventListener('click',async e=>{
   const id=e.target.id;
   if(id==='holBtn'){openHol();return}
+  if(e.target.dataset.th!=null){LAY.theme=e.target.dataset.th;themeApply();laySave();renderCfg();return}
+  if(id==='layPushBtn'){layPush();return}
+  if(id==='layResetBtn'){layReset();return}
   if(id==='csvBtn'){e.preventDefault();if(SHEET_URL)window.open(SHEET_URL,'_blank');return}
   if(id==='cfgSave'){
     const t={};['amSt','amEn','pmSt','pmEn','monSt','friEn'].forEach(k=>t[k]=$('#c_'+k).value);
@@ -1343,11 +1347,20 @@ $('#helpBtn').onclick=()=>$('#helpDlg').showModal();$('#helpX').onclick=()=>$('#
 
 
 // ---------- 모듈 배치(끌어서 옮기기)·모양(크기·색·접기): 이 브라우저에만 기억 ----------
-const LAY_KEY='mirae_layout',MCOLS={'':'없음','#2456d6':'파랑','#15803d':'초록','#d97706':'주황','#7c3aed':'보라','#64748b':'회색'};
+const LAY_KEY='mirae_layout';
 let LAY={};try{LAY=JSON.parse(localStorage.getItem(LAY_KEY)||'{}')||{}}catch(e){}
 const layCols=()=>({main:$('main'),side:document.querySelector('aside.side:not(.side2)'),side2:$('aside.side2')});
+// 화면 색: ''=시스템 따라가기, light=밝게, dark=어둡게
+function themeApply(){const t=LAY.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
+themeApply();
+// 내 계정에 저장: 설정 시트에 사람별 칸(ui_…)으로 넣어 두고, 다른 PC에서 열면 더 새것을 가져옵니다.
+const layKey=()=>{let h=5381;for(const ch of String(ME&&ME.email||''))h=(h*33^ch.charCodeAt(0))>>>0;return 'ui_'+h.toString(36)};
+async function layPush(){if(!ME||!ME.email)return;laySave();LAY.t=Date.now();try{localStorage.setItem(LAY_KEY,JSON.stringify(LAY))}catch(e){}
+  return await call('apiSaveConfig',JSON.stringify({[layKey()]:LAY}),me,'배치와 화면 색을 내 계정에 저장했습니다')}
+function layPull(){if(!ME||!ME.email||!cfg)return;const sv=cfg[layKey()];if(sv&&sv.t&&sv.t>(LAY.t||0)){LAY=sv;try{localStorage.setItem(LAY_KEY,JSON.stringify(LAY))}catch(e){}themeApply();layApply()}}
+function layReset(){LAY={t:Date.now()};try{localStorage.removeItem(LAY_KEY)}catch(_){}if(ME&&ME.email&&cfg&&cfg[layKey()]&&!RO){call('apiSaveConfig',JSON.stringify({[layKey()]:LAY}),me,'배치를 처음 상태로 돌렸습니다').then(()=>location.reload())}else location.reload()}
 function laySave(){const c=layCols();LAY.side=[...c.side.querySelectorAll(':scope>.mod')].map(m=>m.dataset.m);LAY.side2=[...c.side2.querySelectorAll(':scope>.mod')].map(m=>m.dataset.m);try{localStorage.setItem(LAY_KEY,JSON.stringify(LAY))}catch(e){}}
-function layOpt(m){const o=(LAY.opt||{})[m.dataset.m]||{};if(o.sz)m.dataset.sz=o.sz;else delete m.dataset.sz;if(o.col){m.dataset.col='1';m.style.setProperty('--mc',o.col)}else{delete m.dataset.col;m.style.removeProperty('--mc')}m.classList.toggle('fold',!!o.fold)}
+function layOpt(m){const o=(LAY.opt||{})[m.dataset.m]||{};if(o.sz)m.dataset.sz=o.sz;else delete m.dataset.sz;m.classList.toggle('fold',!!o.fold)}
 function layCol(){const c=layCols(),L=$('.layout'),w=innerWidth,ord=(LAY.cols&&LAY.cols.length===3?LAY.cols:['main','side','side2']);
   for(const k in c){c[k].style.gridColumn='';c[k].style.gridRow=''}L.style.gridTemplateColumns='';L.style.gridTemplateRows='';
   if(document.body.classList.contains('pub')||w<=1000||innerHeight<560)return;
@@ -1373,12 +1386,13 @@ document.addEventListener('click',e=>{const old=$('#modMenu');const gear=e.targe
   if(old&&!e.target.closest('#modMenu'))old.remove();if(!gear)return;if(old&&old.dataset.m===gear.closest('.mod').dataset.m)return;
   const m=gear.closest('.mod'),id=m.dataset.m,o=()=>((LAY.opt=LAY.opt||{})[id]=LAY.opt[id]||{});const b=document.createElement('div');b.id='modMenu';b.dataset.m=id;
   const draw=()=>{const v=o();b.innerHTML=`<div class="r"><span>크기</span><div class="seg">${[['s','작게'],['','보통'],['l','크게']].map(([k,t])=>`<button data-sz="${k}"${(v.sz||'')===k?' class="on"':''}>${t}</button>`).join('')}</div></div>
-   <div class="r"><span>색</span>${Object.entries(MCOLS).map(([k,t])=>`<button class="dot${(v.col||'')===k?' on':''}" data-col="${k}" title="${t}" style="--c:${k||'var(--panel)'}"></button>`).join('')}</div>
-   <div class="r"><span></span><button class="btn sm" data-fold="1">${v.fold?'펴기':'접기'}</button><button class="btn sm" data-reset="1" title="모든 창의 자리와 모양을 처음 상태로">배치 처음으로</button></div>`};
+   <div class="r"><span></span><button class="btn sm" data-fold="1">${v.fold?'펴기':'접기'}</button><button class="btn sm" data-reset="1" title="모든 창의 자리와 모양을 처음 상태로">배치 처음으로</button></div>
+   <div class="r"><span></span><button class="btn sm pri" data-push="1" title="지금 배치·모양·화면 색을 내 계정에 저장해 다른 PC에서도 같게 봅니다">내 계정에 저장</button></div>`};
   draw();document.body.appendChild(b);const r=gear.getBoundingClientRect();b.style.top=Math.min(innerHeight-130,r.bottom+4)+'px';b.style.left=Math.max(8,Math.min(innerWidth-246,r.right-236))+'px';
   b.onclick=ev=>{ev.stopPropagation();const t=ev.target.closest('button');if(!t)return;const v=o();
-    if(t.dataset.reset){try{localStorage.removeItem(LAY_KEY)}catch(_){}location.reload();return}
-    if(t.dataset.sz!=null)v.sz=t.dataset.sz;else if(t.dataset.col!=null)v.col=t.dataset.col;else if(t.dataset.fold)v.fold=!v.fold;
+    if(t.dataset.push){b.remove();layPush();return}
+    if(t.dataset.reset){layReset();return}
+    if(t.dataset.sz!=null)v.sz=t.dataset.sz;else if(t.dataset.fold)v.fold=!v.fold;
     layOpt(m);laySave();draw()}});
 // ---------- 사용자 관리(관리자) ----------
 const ROLES=['관리자','편집','열람'];
@@ -1482,7 +1496,7 @@ function showGate(msg){
   me=ME.name||ME.email;layApply();
   $('#who').textContent=me===ME.role?`${ME.role} 권한`:`${me} (${ME.role} 권한)`;$('#app').style.visibility='visible';
   if(!cached)render();
-  await reload();
+  await reload();layPull();
   RO=!(ME.role==='편집'||ME.role==='관리자');
   document.body.classList.toggle('ro',RO);document.body.classList.toggle('adm',ME.role==='관리자');render();
   if(gotData)setSt('최신 상태');
