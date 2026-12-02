@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#14213d">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
 <title>나이스 복무 달력 설치</title>
 <link rel="icon" href="favicon.png">
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--line:#e3e8f0;--ink:#1f2a44;--sub:#6b7690;--main:#1e3a8a;--main2:#3b63d6;--mainbg:#eaf0ff}
+:root{--bg:#f4f5f8;--card:#fff;--line:#e3e6ed;--ink:#18223a;--sub:#5d6678;--main:#14213d;--main2:#14213d;--mainbg:#f6efdd}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1524;--card:#161e31;--line:#26304a;--ink:#e7eaf2;--sub:#a3abbd;--main:#d4b36e;--main2:#c9a45c;--mainbg:#2a2516}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 .wrap{max-width:720px;margin:0 auto;padding:28px 16px 40px}
 .hd{display:flex;align-items:center;gap:14px}
-.hd img{width:52px;height:52px}
-h1{margin:0;font-size:23px;letter-spacing:-.4px;color:var(--main)}
+.hd img{width:52px;height:52px;border-radius:12px}
+h1{margin:0;font-family:"Noto Serif KR",serif;font-size:23px;letter-spacing:-.4px;color:var(--main)}
 .ver{color:var(--sub);font-size:13px}
 p.lead{color:#4a5570;margin:16px 0 20px}
 .dl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--mainbg);border-radius:16px;padding:18px}
-.dl a{background:var(--main2);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 22px}
+.dl a{background:#14213d;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 22px}
 .dl small{color:var(--sub)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px 14px;margin-top:16px}
 h2{font-size:16px;color:var(--main);margin:12px 0 6px}

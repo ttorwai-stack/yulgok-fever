@@ -5,27 +5,27 @@ var WD = ['일','월','화','수','목','금','토'];
 var calMonth = null, selDate = null, STALE=' · PC 나이스가 꺼져 있으면 갱신이 멈춰요';
 
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-var KINDS=[['t-blue','출장',/출장/],['t-green','연가',/연가|학습/],['t-red','병가',/병/],['t-purple','육아·돌봄·특별',/육아|돌봄|특별|출산|모성/],
-  ['t-orange','지각·조퇴·외출',/지각|조퇴|외출/],['t-teal','교육·연수',/교육|연수|파견/],['t-gray','기타',/./]];
-function cls(t){t=String(t||'');for(var i=0;i<KINDS.length;i++)if(KINDS[i][2].test(t))return KINDS[i][0];return 't-gray';}
-function legend(rows){var seen={};rows.forEach(function(r){seen[cls(r.type)]=1;});
-  var h=KINDS.filter(function(k){return seen[k[0]];}).map(function(k){return '<span class="'+k[0]+'">'+k[1]+'</span>';}).join('');
-  return h?'<div class="legend">'+h+'</div>':'';}
+var KINDS=[['k-trip','출장',/출장/],['k-leave','연가',/연가|학습/],['k-sick','병가',/병/],['k-care','육아·돌봄',/육아|돌봄|특별|출산|모성/],
+  ['k-out','지각·조퇴·외출',/지각|조퇴|외출/],['k-edu','교육',/교육|연수|파견/],['k-etc','기타',/./]];
+function cls(t){t=String(t||'');for(var i=0;i<KINDS.length;i++)if(KINDS[i][2].test(t))return KINDS[i][0];return 'k-etc';}
+function summary(rows){var c={};rows.forEach(function(r){var k=cls(r.type);c[k]=(c[k]||0)+1;});
+  return '<div class="ks">'+KINDS.filter(function(k){return c[k[0]];}).map(function(k){return '<span class="'+k[0]+'"><span class="dot"></span>'+k[1]+'<b>'+c[k[0]]+'</b></span>';}).join('')+'</div>';}
 function parse(d){var p=d.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function fmt(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function label(ymd){var d=parse(ymd);return (d.getMonth()+1)+'.'+d.getDate()+' ('+WD[d.getDay()]+')';}
 function byDate(){var m={};D.rows.forEach(function(r){(m[r.date]=m[r.date]||[]).push(r);});
   Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.type.localeCompare(b.type,'ko');});});return m;}
 function rowHtml(r){
-  return '<div class="row '+cls(r.type)+'"><div class="nm">'+esc(r.name)+'</div><div class="inf">'+
-    '<span class="ty">'+esc(r.type||'복무')+'</span>'+
-    (r.period?'<div class="pd">'+esc(pd(r.period))+'</div>':'')+
-    (r.dest?'<div class="ds">📍 '+esc(r.dest)+'</div>':'')+'</div></div>';}
+  var meta=[];if(r.period)meta.push(esc(pd(r.period)));if(r.dest)meta.push(esc(r.dest));
+  return '<div class="row '+cls(r.type)+'"><div class="nm">'+esc(r.name)+'</div>'+
+    '<span class="ty"><span class="dot"></span>'+esc(r.type||'복무')+'</span>'+
+    '<span class="meta">'+meta.join('<i>·</i>')+'</span></div>';}
 function pd(p){var m=String(p||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}) ~ (\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/);
   if(!m)return p;var a=(+m[2])+'.'+(+m[3]),b=(+m[6])+'.'+(+m[7]);
   if(a===b)return (m[4]==='09:00'&&m[8]==='18:00')?a+' 종일':a+' '+m[4]+'~'+m[8];
+  if(m[4]==='09:00'&&m[8]==='18:00')return a+'~'+b;
   return a+' '+m[4]+' ~ '+b+' '+m[8];}
-function list(rows){return rows&&rows.length?rows.map(rowHtml).join(''):'<div class="empty">승인완료 복무 없음</div>';}
+function list(rows){return rows&&rows.length?'<div class="list">'+rows.map(rowHtml).join('')+'</div>':'<div class="empty">승인완료 복무 없음</div>';}
 
 function renderSync(){
   var el=document.getElementById('sync');
@@ -40,11 +40,10 @@ function toMin(s){var t=s.slice(11).split(':');return (+t[0])*60+(+t[1]);}
 function render(){
   renderSync();
   var m=byDate(), t=D.today, td=m[t]||[];
-  document.getElementById('today').innerHTML=legend(D.rows)+'<div class="day">'+label(t)+' 오늘<span></span></div>'+
-    '<div class="big"><b>'+td.length+'</b>건</div>'+list(td);
+  document.getElementById('today').innerHTML='<div class="sum"><span class="tot">'+td.length+'<small>명 · '+label(t)+'</small></span>'+summary(td)+'</div><div style="height:12px"></div>'+list(td);
   var h='', d=parse(t), any=false;
   for(var i=1;i<=14;i++){var x=new Date(d);x.setDate(d.getDate()+i);var k=fmt(x);
-    if(m[k]&&m[k].length){any=true;h+='<div class="day">'+label(k)+'<span>'+m[k].length+'건</span></div>'+m[k].map(rowHtml).join('');}}
+    if(m[k]&&m[k].length){any=true;h+='<div class="day">'+label(k)+'<span>'+m[k].length+'명</span></div>'+list(m[k]);}}
   document.getElementById('soon').innerHTML=any?h:'<div class="empty" style="margin-top:14px">앞으로 2주 동안 승인완료 복무 없음</div>';
   if(!calMonth)calMonth=t.slice(0,7);
   renderCal(m);}
@@ -59,20 +58,28 @@ function renderCal(m){
   document.getElementById('mtitle').textContent=y+'년 '+mo+'월';
   var first=new Date(y,mo-1,1), days=new Date(y,mo,0).getDate(), h='';
   WD.forEach(function(w){h+='<div class="wd">'+w+'</div>';});
-  for(var b=0;b<first.getDay();b++)h+='<div class="cell out"></div>';
+  for(var b=0;b<first.getDay();b++)h+='<div class="cell out"></div>';var tail=(7-(first.getDay()+days)%7)%7;
   for(var dd=1;dd<=days;dd++){
     var k=calMonth+'-'+('0'+dd).slice(-2), rs=m[k]||[], wd=new Date(y,mo-1,dd).getDay();
     var c='cell'+(wd===0?' sun':wd===6?' sat':'')+(k===D.today?' today':'')+(k===selDate?' sel':'');
     h+='<div class="'+c+'" data-d="'+k+'"><span class="n">'+dd+'</span>'+
-      (rs.length?'<span class="pills">'+rs.slice(0,3).map(function(r){return '<i class="'+cls(r.type)+'">'+esc(r.name)+'</i>';}).join('')+'</span>'+(rs.length>3?'<span class="more">+'+(rs.length-3)+'</span>':''):'')+'</div>';}
+      rs.slice(0,3).map(function(r){return '<span class="nl '+cls(r.type)+'"><span class="dot"></span>'+esc(r.name)+'</span>';}).join('')+(rs.length>3?'<span class="more">외 '+(rs.length-3)+'명</span>':'')+'</div>';}
+  for(var e=0;e<tail;e++)h+='<div class="cell out"></div>';
   var g=document.getElementById('grid');g.innerHTML=h;
   Array.prototype.forEach.call(g.querySelectorAll('.cell[data-d]'),function(el){el.onclick=function(){selDate=el.getAttribute('data-d');renderCal();};});
   var p=document.getElementById('pick');
-  if(selDate&&selDate.slice(0,7)===calMonth){p.innerHTML='<div class="day">'+label(selDate)+'<span>'+((m[selDate]||[]).length)+'건</span></div>'+list(m[selDate]);}
-  else p.innerHTML='<div class="empty">날짜를 누르면 명단이 보여요</div>';}
+  if(selDate&&selDate.slice(0,7)===calMonth){p.innerHTML='<div class="day">'+label(selDate)+'<span>'+((m[selDate]||[]).length)+'명</span></div>'+list(m[selDate]);}
+  else p.innerHTML='<div class="day"><span>날짜를 누르면 명단이 보여요</span></div>';}
 
-var BODY="<header class=\"dv-h\">\n  <div class=\"top\">\n    <div><h1>부서 <b>복무</b></h1><div id=\"sync\"></div></div>\n    <button id=\"reload\">새로고침</button>\n  </div>\n  <nav>\n    <button data-s=\"today\" class=\"on\">오늘</button>\n    <button data-s=\"soon\">다가오는 2주</button>\n    <button data-s=\"cal\">달력</button>\n  </nav>\n</header>\n<main>\n  <section id=\"today\" class=\"sec on\"></section>\n  <section id=\"soon\" class=\"sec\"></section>\n  <section id=\"cal\" class=\"sec\">\n    <div class=\"mhead\"><button id=\"prev\">‹</button><b id=\"mtitle\"></b><button id=\"next\">›</button></div>\n    <div class=\"grid\" id=\"grid\"></div>\n    <div id=\"pick\"></div>\n  </section>\n</main>\n<footer>Prompted by kidsreturn_79</footer>\n";
+var BODY="<header class=\"dv-h\">\n  <div class=\"top\">\n    <h1>부서 <b>복무</b><span id=\"sync\"></span></h1>\n    <button id=\"theme\" class=\"ib\" title=\"화면 모드\"></button><button id=\"reload\" class=\"ib\" title=\"새로고침\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7\"/></svg></button>\n  </div>\n  <nav>\n    <button data-s=\"today\" class=\"on\">오늘</button>\n    <button data-s=\"soon\">다가오는 2주</button>\n    <button data-s=\"cal\">달력</button>\n  </nav>\n</header>\n<main>\n  <section id=\"today\" class=\"sec on\"></section>\n  <section id=\"soon\" class=\"sec\"></section>\n  <section id=\"cal\" class=\"sec\">\n    <div class=\"mhead\"><button id=\"prev\">‹</button><b id=\"mtitle\"></b><button id=\"next\">›</button></div>\n    <div class=\"grid\" id=\"grid\"></div>\n    <div id=\"pick\"></div>\n  </section>\n</main>\n<footer>Prompted by kidsreturn_79</footer>\n";
+var TH=['system','light','dark'],THI={system:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',light:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',dark:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'},THN={system:'시스템 따라감',light:'라이트',dark:'다크'};
+function theme(set){var t;try{t=localStorage.getItem('duty_theme')||'system';}catch(e){t='system';}
+  if(set){t=TH[(TH.indexOf(t)+1)%3];try{localStorage.setItem('duty_theme',t);}catch(e){}}
+  if(t==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
+  var b=document.getElementById('theme');if(b){b.innerHTML=THI[t];b.title='화면 모드: '+THN[t];}}
+theme();
 function wire(){
+  document.getElementById('theme').onclick=function(){theme(true);};theme();
   document.getElementById('prev').onclick=function(){var ms=months(),i=ms.indexOf(calMonth);if(i>0){calMonth=ms[i-1];renderCal();}};
   document.getElementById('next').onclick=function(){var ms=months(),i=ms.indexOf(calMonth);if(i<ms.length-1){calMonth=ms[i+1];renderCal();}};
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.onclick=function(){
@@ -80,9 +87,9 @@ function wire(){
     Array.prototype.forEach.call(document.querySelectorAll('.sec'),function(s){s.classList.toggle('on',s.id===b.getAttribute('data-s'));});};});
   var rb=document.getElementById('reload');
   if(!OPT.onReload){rb.style.display='none';return;}
-  rb.onclick=function(){rb.disabled=true;rb.textContent='…';
+  rb.onclick=function(){rb.disabled=true;
     Promise.resolve(OPT.onReload()).then(function(x){if(x){D=x;render();}}).catch(function(e){if(OPT.onError)OPT.onError(e);})
-      .then(function(){rb.disabled=false;rb.textContent='새로고침';});};
+      .then(function(){rb.disabled=false;});};
 }
 window.DutyView={
   mount:function(root,data,opt){OPT=opt||{};D=data;root.innerHTML=BODY;if(OPT.staleText)STALE=OPT.staleText;wire();render();},
