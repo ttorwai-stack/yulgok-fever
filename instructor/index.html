@@ -1058,17 +1058,21 @@ const PumuiXlsx = (() => {
     const wb = (await z.file('xl/workbook.xml').async('string')).replace(/('강사비 산출내역'!\$A\$6:\$Z\$)\d+/, '$1' + last).replace(/('강사비 산출내역'!\$A\$1:\$AD\$)\d+/, '$1' + last);
     z.file('xl/workbook.xml', wb);
     if (S) z.file('xl/worksheets/sheet2.xml', std2(await z.file('xl/worksheets/sheet2.xml').async('string'), S));
-    // 업로드양식: 2행 동적 배열 수식의 범위를 늘리고, 엑셀이 다시 계산하기 전에도 보이도록 값을 미리 넣는다
+    // 업로드양식(에듀파인 업로드용): 산출내역 줄 수만큼만 2행부터 채운다. 한셀·옛 엑셀에서 #NAME? 이 나던 동적 배열(FILTER·ANCHORARRAY·LET) 대신
+    // 줄마다 산출내역 같은 줄을 가리키는 일반 수식 + 미리 계산한 값을 넣는다. 산출내역 줄 수를 넘는 줄은 빈 칸으로 둔다.
     let s3 = await z.file('xl/worksheets/sheet3.xml').async('string');
+    const SN = "'강사비 산출내역'!";
     const up = l => ({ B: l.name + '(' + FeeCalc.mmdd(l.date) + ')', C: 1, D: '명', E: l.U, F: l.U, H: l.U, I: '일반', L: '직속기관', M: '해당없음' });
-    const v2 = up(lines[0]);
-    s3 = s3.replace(/ref="([A-Z]+)2:\1\d+"/g, 'ref="$12:$1' + (1 + n) + '"')
-      .replace(/(<c r="([A-Z]+)2"[^>]*><f[^>]*>[^<]*<\/f>)<\/c>/g, (m, a, c) => v2[c] === undefined ? m : a + '<v>' + x(v2[c]) + '</v></c>');
-    lines.slice(1).forEach((l, i) => {
-      const r = 3 + i, v = up(l), st = { B: 111, C: 110, D: 110, E: 112, F: 112, H: 112, I: 111, L: 113, M: 111 };
-      const row = '<row r="' + r + '" spans="2:13">' + Object.keys(st).map(c => '<c r="' + c + r + '" s="' + st[c] + '"' + (typeof v[c] === 'number' ? '><v>' + v[c] + '</v></c>' : ' t="str"><v>' + x(v[c]) + '</v></c>')).join('') + '</row>';
-      s3 = s3.replace(new RegExp('<row r="' + r + '"[^>]*>.*?</row>', 's'), row);
-    });
+    const upRow = (l, i) => {
+      const r = 2 + i, src = 7 + i, v = up(l), st = { B: i ? 111 : 114, C: 110, D: 110, E: 112, F: 112, H: 112, I: i ? 111 : 114, L: 113, M: i ? 111 : 114 };
+      const f = { B: SN + 'D' + src + '&"("&TEXT(' + SN + 'K' + src + ',"mm.dd")&"."&CHOOSE(WEEKDAY(' + SN + 'K' + src + '),"일","월","화","수","목","금","토")&")"',
+        C: 'IF(B' + r + '<>"",1,"")', D: 'IF(B' + r + '<>"","명","")', E: SN + 'U' + src, F: 'IF(B' + r + '<>"",C' + r + '*E' + r + ',"")', H: 'F' + r,
+        I: 'IF(B' + r + '<>"","일반","")', L: 'IF(B' + r + '<>"","직속기관","")', M: 'IF(B' + r + '<>"","해당없음","")' };
+      return '<row r="' + r + '" spans="2:13">' + Object.keys(st).map(c => '<c r="' + c + r + '" s="' + st[c] + '"' + (typeof v[c] === 'number' ? '><f>' + x(f[c]) + '</f><v>' + v[c] + '</v></c>' : ' t="str"><f>' + x(f[c]) + '</f><v>' + x(v[c]) + '</v></c>')).join('') + '</row>';
+    };
+    const blankRow = r => '<row r="' + r + '" spans="2:13"><c r="B' + r + '" s="111"/><c r="E' + r + '" s="112"/><c r="F' + r + '" s="112"/><c r="H' + r + '" s="112"/><c r="I' + r + '" s="111"/><c r="L' + r + '" s="113"/><c r="M' + r + '" s="111"/></row>';
+    s3 = s3.replace(/<row r="(\d+)"[^>]*>.*?<\/row>/gs, (m, r) => +r < 2 ? m : +r <= 1 + n ? upRow(lines[+r - 2], +r - 2) : blankRow(+r));
+    for (let i = 0; i < n; i++) if (!new RegExp('<row r="' + (2 + i) + '"').test(s3)) s3 = s3.replace('</sheetData>', upRow(lines[i], i) + '</sheetData>');
     z.file('xl/worksheets/sheet3.xml', s3);
     return z.generateAsync({ type: type || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   }
