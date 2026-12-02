@@ -235,10 +235,10 @@ main{grid-row:1/3}
 }
 /* (11.30) 편성된 강좌 검색 막대 · 공개 보기 */
 #q{display:none!important}
-.qbar{display:flex;gap:6px;align-items:center;margin:0 0 6px;flex:none}
-.qbar input{flex:1;min-width:0;font-size:15px;padding:8px 12px;border:2px solid var(--acc);border-radius:10px;background:var(--panel);color:var(--ink)}
-.qbar .qn{min-width:56px;text-align:center;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
-.qbar .btn{padding:6px 10px}
+.qbar{display:flex;gap:4px;align-items:center;margin:0;flex:none}
+.qbar input{width:200px;min-width:0;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.qbar .qn{min-width:36px;text-align:center;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
+.qbar .btn{padding:6px 9px}.qbar input:focus{outline:none;border-color:var(--acc)}.qbar #bulkBtn{margin-left:6px}
 .bar.cur{box-shadow:0 0 0 3px var(--bad)!important;z-index:4}
 #pubNote{display:none}
 body.pub #pubNote{display:inline-flex;gap:8px;align-items:center}
@@ -274,12 +274,10 @@ header{display:block!important}
   </div>
   <div class="hd2">
     <div class="seg" id="gSeg"><button data-g="15" class="on">15기</button><button data-g="16">16기</button></div>
-    <div class="seg" id="vSeg"><button data-v="tl" class="on">타임라인</button><button data-v="list">목록</button><button data-v="lec">강의 목록</button><button data-v="tbl">일정표(13기 서식)</button><button data-v="cfg">설정·역량체계</button><button data-v="usr">사용자 관리</button></div>
+    <div class="seg" id="vSeg"><button data-v="tl" class="on">타임라인</button><button data-v="list">목록</button><button data-v="lec">강의 목록</button><button data-v="cfg">설정</button><button data-v="usr">사용자 관리</button></div>
     <input class="search" id="q" type="text" placeholder="과목·교육분야 검색">
-    <button class="btn" id="bulkBtn" title="조건에 맞는 교시를 원하는 요일로 한꺼번에">일괄 요일 이동</button>
-    <button class="btn" id="holBtn" title="휴일, 인계인수·입소 준비 기간을 정하거나 교육일로 되돌리기">휴일·준비 기간</button>
+    <div class="qbar" id="qbar"><input type="text" id="q2" placeholder="강좌 검색" title="과목·교육분야·교수요목·강사로 찾기 — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button><button class="btn" id="bulkBtn" title="조건(과목·분야·달)에 맞는 교시를 골라 원하는 요일로 한꺼번에 옮깁니다">요일 한꺼번에 옮기기</button></div>
     <button class="btn" id="autoBtn" title="자동 매핑된 교시만 강조" style="display:none">자동 매핑 검토</button>
-    <button class="btn" id="csvBtn" title="일정이 저장되는 구글 시트 원본을 새 창으로 엽니다(관리자만 보임)">원본 시트 열기</button>
   </div>
 </header>
 <dialog id="helpDlg"><div class="hp">
@@ -290,23 +288,19 @@ header{display:block!important}
     <li><b>복사</b> Ctrl을 누른 채 끌면 복사됩니다. 같은 과목은 순서대로 번호가 붙습니다.</li>
     <li><b>바구니</b> 막대를 누른 뒤 Del 키를 누르거나 바구니로 끌면 잠깐 빼 둘 수 있습니다.</li>
     <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
-    <li><b>원본 시트 열기</b> 일정이 저장되는 구글 시트를 엽니다. 관리자에게만 보입니다.</li>
+    <li><b>요일 옮기기</b> 검색 칸 오른쪽 단추. 조건에 맞는 교시를 골라 원하는 요일로 한꺼번에 옮깁니다.</li>
+    <li><b>설정</b> 휴일·준비 기간, 기본 시간, 역량 체계를 모아 두었습니다.</li>
     <li><b>자동 반영</b> 다른 사람이나 시트에서 내용이 바뀌면 20초 안에 화면이 스스로 새로 불러옵니다.</li>
   </ul>
   <div class="hpf"><span class="sub">Prompted by kidsreturn_79</span><button class="btn pri" id="helpX">닫기</button></div>
 </div></dialog>
     <section id="tlV">
-      <div class="qbar"><input type="text" id="q2" placeholder="편성된 강좌 검색 (과목·교육분야·교수요목·강사) — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button></div>
       <div class="legend" id="legend"></div>
       <div class="tl" id="tl"></div>
     </section>
     <section id="listV" class="card hidden">
       <div class="row"><label>정렬</label><div class="seg" id="lsSeg"><button data-s="date" class="on">날짜순</button><button data-s="sr">강좌별</button></div><span class="sub" id="lsNote"></span></div>
       <div class="scroll"><table class="list"><thead><tr><th>일자</th><th>시간</th><th>시수</th><th>과목</th><th>역량군 › 교육분야</th><th>방식</th></tr></thead><tbody id="lb"></tbody></table></div>
-    </section>
-    <section id="tblV" class="card hidden">
-      <div class="row"><label>범위</label><select id="tblM"></select><button class="btn" id="tblCopy">표 복사(한글에 붙여넣기)</button><button class="btn" id="tblPrint">인쇄</button><span class="sub">13기 서식(가로=교시, 세로=날짜)으로 전 기간을 한 표로 이어서 보여줍니다. 한글에 붙여넣으면 쪽 끝에서 자연스럽게 나뉩니다.</span></div>
-      <div id="tblOut" class="tblOut"></div>
     </section>
     <section id="lecV" class="card hidden"></section>
     <section id="cfgV" class="card hidden"></section>
@@ -443,11 +437,11 @@ function render(){
   document.querySelectorAll('#gSeg button').forEach(b=>b.classList.toggle('on',b.dataset.g===G));
   document.querySelectorAll('#vSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
   $('#autoBtn').classList.toggle('on',AUTO);
-  $('#tlV').classList.toggle('hidden',V!=='tl');$('#listV').classList.toggle('hidden',V!=='list');$('#tblV').classList.toggle('hidden',V!=='tbl');$('#cfgV').classList.toggle('hidden',V!=='cfg');$('#lecV').classList.toggle('hidden',V!=='lec');$('#usrV').classList.toggle('hidden',V!=='usr');
+  $('#tlV').classList.toggle('hidden',V!=='tl');$('#qbar').classList.toggle('hidden',V!=='tl');$('#listV').classList.toggle('hidden',V!=='list');$('#cfgV').classList.toggle('hidden',V!=='cfg');$('#lecV').classList.toggle('hidden',V!=='lec');$('#usrV').classList.toggle('hidden',V!=='usr');
   if(!cfg)return;
   srBuild();
   renderStats();renderPool();renderLog();
-  if(V==='tl')renderTL();else if(V==='list')renderList();else if(V==='tbl')renderTbl();else if(V==='lec')renderLec();else if(V==='usr')renderUsr();else renderCfg();
+  if(V==='tl')renderTL();else if(V==='list')renderList();else if(V==='lec')renderLec();else if(V==='usr')renderUsr();else renderCfg();
   qSync(false);
 }
 function pct(m){const [a,b]=axis();return ((m-a)/(b-a)*100)}
@@ -563,7 +557,9 @@ function renderLog(){const l=logs.filter(x=>x.g===G).slice(0,15);$('#logl').inne
 let bulkArm=false;
 function renderCfg(){
   const t=cfg.times,ax=cfg.axis||{st:'08:00',en:'18:00'};
-  let h=`<h2>기본 시간 (가정 — 확정 시간으로 바꾸세요)</h2>
+  let h=`<h2>휴일·준비 기간</h2>
+  <div class="row"><button class="btn" id="holBtn">휴일·준비 기간 정하기</button><span class="sub">쉬는 날, 인계인수·입소 준비 기간을 정하거나 교육일로 되돌립니다.</span></div>
+  <h2 style="margin-top:18px">기본 시간 (가정 — 확정 시간으로 바꾸세요)</h2>
   <div class="row"><label>오전</label><input type="time" step="600" id="c_amSt" value="${t.amSt}">~<input type="time" step="600" id="c_amEn" value="${t.amEn}">
   <label>오후</label><input type="time" step="600" id="c_pmSt" value="${t.pmSt}">~<input type="time" step="600" id="c_pmEn" value="${t.pmEn}"></div>
   <div class="row"><label>월요일 시작</label><input type="time" step="600" id="c_monSt" value="${t.monSt}"><label>금요일 종료</label><input type="time" step="600" id="c_friEn" value="${t.friEn}"><label>기수별 목표</label><input type="number" id="c_target" value="${cfg.target}" style="width:80px"></div>
@@ -576,10 +572,13 @@ function renderCfg(){
   {const _t=cfg.targets||{},tg=Object.keys(_t[G]||{}).length?_t[G]:(_t['15']||{}),byF={};for(const [,d] of allDays(G))for(const s of d.s||[])byF[s.f||'']=(byF[s.f||'']||0)+dur(s);
    for(const g of [...new Set(fields().map(x=>x.grp))]){const fs=fields().filter(x=>x.grp===g);fs.forEach((x,i)=>{h+=`<tr>${i===0?`<td rowspan="${fs.length}"><b>${esc(GRPN(g))}</b></td>`:''}<td><span class="tag" style="--c:${x.col}">${esc(x.name)}</span></td><td>${esc(FDESC[x.f]||'')}</td><td>${tg[x.f]!=null?tg[x.f]+'h':''}</td><td>${byF[x.f]?fmtH(byF[x.f])+'h':'-'}</td></tr>`})}}
   h+='</tbody></table></div>';
+  if(ME&&ME.role==='관리자'&&SHEET_URL)h+='<h2 style="margin-top:18px">원본 시트</h2><div class="row"><a href="#" id="csvBtn" class="sub" style="text-decoration:underline">구글 시트 원본 열기</a><span class="sub">일정이 저장되는 곳입니다. 시트에서 직접 고치면 줄이 어긋날 수 있으니 보기만 하세요.</span></div>';
   $('#cfgV').innerHTML=h;
 }
 $('#cfgV').addEventListener('click',async e=>{
   const id=e.target.id;
+  if(id==='holBtn'){openHol();return}
+  if(id==='csvBtn'){e.preventDefault();if(SHEET_URL)window.open(SHEET_URL,'_blank');return}
   if(id==='cfgSave'){
     const t={};['amSt','amEn','pmSt','pmEn','monSt','friEn'].forEach(k=>t[k]=$('#c_'+k).value);
     await call('apiSaveConfig',JSON.stringify({times:t,target:+$('#c_target').value||820,axis:{st:$('#c_axSt').value||'08:00',en:$('#c_axEn').value||'18:00'}}),me,'기본값 저장됨');
@@ -690,46 +689,6 @@ async function saveLec(){
 }
 
 // ---------- 13기 서식 일정표 ----------
-const SLOTS=[[540,600],[600,660],[660,720],null,[780,840],[840,900],[900,960],[960,1020]];
-const SLOT_HEAD=['09:00~09:50','10:00~10:50','11:00~11:50','12:00~13:00','13:00~13:50','14:00~14:50','15:00~15:50','16:00~16:50'];
-let TM='all';
-function cellTxt(s){const fi=s.f&&fInfo(s.f);return (fi?`[${s.f}] `:'')+srT(s)}
-function tblRows(ym){
-  const m=months[G+'-'+ym];if(!m)return '';let h='';
-  for(const date of Object.keys(m.days).sort()){
-    const d=m.days[date],x=new Date(date+'T00:00:00'),lab=`${x.getMonth()+1}/${x.getDate()}(${DOW[x.getDay()]})`;
-    if(d.hol){h+=`<tr class="hol"><td>${lab}</td><td colspan="10">${esc(d.hol)}</td></tr>`;continue}
-    const ss=d.s||[];const day=ss.filter(s=>(mins(s.st)??0)<1020),eve=ss.filter(s=>(mins(s.st)??0)>=1020);
-    const who=SLOTS.map(sl=>{if(!sl)return 'L';const i=day.findIndex(s=>{const a=mins(s.st),b=mins(s.en);return a!=null&&b!=null&&a<sl[1]&&b>sl[0]});return i});
-    let row=`<tr><td>${lab}</td>`;
-    for(let c=0;c<8;){
-      if(who[c]==='L'){row+='<td>점심</td>';c++;continue}
-      let n=1;while(c+n<8){const w=who[c+n];if(w!=='L'&&w===who[c]){n++;continue}if(w==='L'&&who[c]>=0&&who[c+n+1]===who[c]){n++;continue}break} // 종일 교시는 점심 칸까지 합침
-      const v=who[c];const txt=v>=0?esc(cellTxt(day[v])):(c===0&&/합숙/.test(d.mode||'')&&x.getDay()===1?'입소':(x.getDay()===5&&c>=6&&/합숙/.test(d.mode||'')?'퇴소':'-'));
-      row+=`<td${n>1?` colspan="${n}"`:''}${v>=0?' class="l"':''}>${txt}</td>`;c+=n;
-    }
-    const ev=eve.map(s=>`${s.st}~${s.en} ${esc(cellTxt(s))}`).join('<br>');
-    h+=row+`<td${ev?' class="l"':''}>${ev||'-'}</td><td>${esc(d.mode||'')}<br>(${fmtH(dayHours(d))}h)</td></tr>`;
-  }
-  return h;
-}
-function tblHTML(list){
-  const t=list.length>1?`${G}기 전체 세부교육일정(안)`:`${+list[0].slice(5)}월 세부교육일정(안)`;
-  let h=`<table><caption>< ${t} ></caption><colgroup>${[7,11,11,11,5,10,10,10,10,9,6.5].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr><th rowspan="2">일자</th><th>1교시</th><th>2교시</th><th>3교시</th><th>점심</th><th>4교시</th><th>5교시</th><th>6교시</th><th>7교시</th><th rowspan="2">저녁 이후</th><th rowspan="2">형태<br>(시간)</th></tr><tr>${SLOT_HEAD.map(x=>`<td>${x}</td>`).join('')}</tr></thead><tbody>`;
-  return h+list.map(tblRows).join('')+'</tbody></table>';
-}
-function renderTbl(){
-  const sel=$('#tblM');if(TM!=='all'&&!MONTHS[G].includes(TM))TM='all';
-  sel.innerHTML=`<option value="all"${TM==='all'?' selected':''}>전체(한 표)</option>`+MONTHS[G].map(ym=>`<option value="${ym}"${ym===TM?' selected':''}>${+ym.slice(5)}월만</option>`).join('');
-  $('#tblOut').innerHTML=tblHTML(TM==='all'?MONTHS[G]:[TM]);
-}
-$('#tblM').onchange=e=>{TM=e.target.value;renderTbl()};
-$('#tblPrint').onclick=()=>window.print();
-$('#tblCopy').onclick=async()=>{
-  const html='<html><body>'+$('#tblOut').innerHTML.replace(/<table>/g,'<table border="1" style="border-collapse:collapse;font-size:9pt">')+'</body></html>';
-  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([$('#tblOut').innerText],{type:'text/plain'})})]);setSt('일정표를 복사했습니다. 한글에서 붙여넣기 하세요')}
-  catch(e){const r=document.createRange();r.selectNodeContents($('#tblOut'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();setSt('일정표를 복사했습니다')}
-};
 
 
 // ---------- 회차 번호 자동 정리 ----------
@@ -1258,7 +1217,7 @@ async function applyHol(on){
   const ok=await commitDays(ch,sum,ks[0],o.length?{g:G,items:(pools[G]||[]).concat(o)}:undefined);
   if(ok){msg(sum);drawHol();render()}
 }
-$('#holBtn').onclick=openHol;
+
 $('#save').onclick=async()=>{
   if(!edit)return;pullEditor();
   const {date,data}=edit;const before=getDay(date);
@@ -1317,7 +1276,7 @@ $('#q2').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qt);c
 $('#qp').onclick=()=>qMove(-1);$('#qnx').onclick=()=>qMove(1);
 $('#qx').onclick=()=>{$('#q2').value='';Q='';QI=0;render();$('#q2').focus()};
 $('#helpBtn').onclick=()=>$('#helpDlg').showModal();$('#helpX').onclick=()=>$('#helpDlg').close();$('#helpDlg').onclick=e=>{if(e.target.id==='helpDlg')e.target.close()};
-$('#csvBtn').onclick=()=>{if(SHEET_URL)window.open(SHEET_URL,'_blank')};
+
 
 
 // ---------- 사용자 관리(관리자) ----------
