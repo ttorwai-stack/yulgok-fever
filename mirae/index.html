@@ -257,6 +257,25 @@ header{display:block!important}
 .hp ul{margin:0;padding:0;list-style:none}.hp li{padding:7px 0;border-top:1px solid var(--grid);font-size:13.5px;line-height:1.55}
 .hp li{display:grid;grid-template-columns:104px 1fr;gap:8px}.hp li b{color:var(--acc)}
 .hpf{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+/* 교시 상세(PC 기준): 왼쪽 이름표 + 오른쪽 칸 */
+.drawer{width:min(680px,100%)}
+.sed{grid-template-columns:72px minmax(0,1fr);gap:5px 8px;padding:8px 10px}
+.sed .fl{font-size:12px;color:var(--sub);white-space:nowrap;margin:0}
+.sed>.fl{align-self:start;padding-top:6px}
+.sed .shd{display:flex;align-items:center;gap:6px;padding-bottom:5px;margin-bottom:2px;border-bottom:1px solid var(--grid)}
+.hb{display:inline-block;font-weight:700;font-size:13.5px;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:99px;padding:1px 10px}
+.sed .shd .hb{margin-left:6px}
+.sed textarea,.sed input[type=text],#drB .sed select{width:100%;margin:0;font-size:13px}
+.sed textarea{min-height:30px;line-height:1.45;resize:vertical;field-sizing:content}
+.sed textarea.t{font-weight:700;font-size:14px}
+.sed .inl{display:flex;gap:6px;align-items:center;min-width:0}
+.sed .inl>.fl{margin-left:8px}
+#drB .sed .inl select.f,.sed .inl input.rm{flex:1;min-width:0;width:auto}
+#drB .sed .inl select.m,#drB .sed .inl select.lnm{width:auto;flex:none}
+.sed .inl input[type=time]{flex:none}
+.srr.me span{color:var(--acc);font-weight:600}
+.srx summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sed .def{font-size:11.5px;line-height:1.4;padding:4px 8px}
 </style>
 
 <div class="gate hidden" id="gate"></div>
@@ -1026,7 +1045,7 @@ function catInfo(t){
 function defBox(s){
   if(s.c===OPS)return `<div class="def">예전에 「운영」으로 표시했던 교시입니다. 입교식·수료식 같은 교시면 「행정시간 › 행정」으로, 강의면 알맞은 교육분야를 골라 주세요.${catInfo(s.t)}</div>`;
   const L=lecById(s.id,edit&&edit.g);
-  const li=L?`<div class="lecinfo"><b>교수요목</b>\n${esc(L.y)}\n<b>추천강사</b> ${esc(L.tc)} · <b>방법</b> ${esc(L.m)}</div>`:catInfo(s.t);
+  const li=L?'':catInfo(s.t); // 강좌 정보는 위 칸에 이미 있으므로 다시 적지 않음
   const x=s.f&&fInfo(s.f);
   return (x?`<div class="def" style="--c:${x.col}"><b>${esc(fLabel(s))}</b><br>${esc(FDESC[x.f]||'')}</div>`:`<div class="def"><span style="color:var(--bad)">교육분야가 없습니다. 위에서 역량군 › 교육분야를 하나 골라 주세요.</span></div>`)+li;
 }
@@ -1043,16 +1062,15 @@ function openDay(date,focus=null,newAt=null){
 function crsRows(id){const out=[];for(const [date,d0] of allDays(edit.g)){const here=date===edit.date,day=here?edit.data:d0;if(day.hol)continue;
   (day.s||[]).map((s,i)=>({s,i})).sort((a,b)=>(mins(a.s.st)??0)-(mins(b.s.st)??0)).forEach(({s,i})=>{if(s.id===id)out.push({date,i,s,here})})}return out}
 function crsPanel(s,i){const L=lecById(s.id,edit.g);
-  let h=`<div class="full row" style="margin:0"><label title="강의 목록의 강좌. 같은 강좌를 여러 번 넣으면 차시가 자동으로 늘어납니다">강좌</label>${lidSelect(s)}</div>`;
+  let h=`<label class="fl" title="강의 목록의 어느 강좌인지. 같은 강좌를 여러 번 넣으면 차시가 자동으로 늘어납니다. 다른 강좌로 바꾸려면 여기서 고르세요">강의 목록</label>${lidSelect(s)}`;
   if(!L)return h;
   const ss=edit.data.s,host=edit.focus!=null&&ss[edit.focus]&&ss[edit.focus].id===s.id?edit.focus:ss.findIndex(x=>x.id===s.id);if(i!==host)return h;
   const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||'');
   const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
-  return h+`<div class="full row" style="margin:0;align-items:flex-start"><label title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><textarea class="ctc" data-id="${esc(L.id)}" placeholder="1순위&#10;2순위&#10;3순위 (각 10자 이내)" style="flex:1;min-height:52px;font-size:12.5px">${esc(tc)}</textarea></div>
-   <details class="full srx" data-id="${esc(L.id)}"${open?' open':''}><summary>세부강좌명 · ${rows.length}차시 (차시 순서대로. 오른쪽 ⠿를 끌면 순서가 바뀝니다)</summary>`+rows.map((r,n)=>`<div class="srr"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}${r.here?' · 이날':''}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}">${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
-   <details class="full srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>강좌 메모 (수강 안내·이력·근거)${mm?'':' · 없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>
-   <div class="full sub" style="font-size:11px">강좌명·교수요목·추천강사·세부강좌명·메모를 고치면 이 강좌의 모든 차시에 반영됩니다. 다른 강좌로 바꾸려면 위 '강좌'에서 고르세요.</div>`}
+  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" placeholder="1순위&#10;2순위&#10;3순위 (각 10자 이내)">${esc(tc)}</textarea>
+   <label class="fl" title="차시 순서대로. 오른쪽 ⠿를 끌면 순서가 바뀝니다">세부강좌명</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}">${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
+   <label class="fl" title="수강 안내·이력·근거">강좌 메모</label><details class="srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>${mm?esc(mm.split('\n')[0].slice(0,40)):'없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>`}
 // 세부강좌명 순서 바꾸기: ⠿ 손잡이를 끌면 그 이름이 옮겨 가고 사이의 이름들이 한 칸씩 밀립니다(차시 날짜는 그대로).
 document.addEventListener('pointerdown',e=>{const hd=e.target.closest&&e.target.closest('.srr .dh');if(!hd)return;const box=hd.closest('.srx');if(!box)return;e.preventDefault();
   const rs=[...box.querySelectorAll('.srr')],ins=rs.map(r=>r.querySelector('.cs')),orig=ins.map(i=>i.value),from=rs.indexOf(hd.parentNode);let to=from;
@@ -1079,22 +1097,20 @@ function drawEditor(){
   const d=edit.data,ss=d.s||[];
   let h=`<div class="row"><label>쉬는 날 이름</label><input type="text" id="e_hol" list="e_holL" value="${esc(d.hol||'')}" placeholder="비우면 교육일 (예: 공휴일, 인계인수·입소 준비)" style="flex:1"><datalist id="e_holL"><option value="인계인수·입소 준비"><option value="공휴일"><option value="휴식"><option value="재량휴업"></datalist><label>방식</label><input type="text" id="e_mode" value="${esc(d.mode||'')}" placeholder="집합/비대면 등" style="width:110px"></div>`;
   h+=`<div class="row"><label>이날 메모</label><input type="text" id="e_nt" value="${esc(d.nt||'')}" placeholder="무슨 날·무슨 주간인지 적어 두는 칸 (예: 스승의 날, 과학주간) — 타임라인 날짜 아래에 보입니다" style="flex:1"></div>`;
-  h+=`<div class="sub" style="margin-bottom:6px">이날 ${fmtH(ss.reduce((a,s)=>a+dur(s),0))}시간 · 시간은 10분 단위</div>`;
+  h+=`<div class="sub" style="margin-bottom:6px">이날 합계 <b class="hb">${fmtH(ss.reduce((a,s)=>a+dur(s),0))}h</b> · 시간은 10분 단위</div>`;
   if(ovIdx(ss).size)h+='<div class="warnline">교시 시간이 서로 겹칩니다.</div>';
   if(edit.isNew)h+='<div class="sub" style="margin-bottom:6px"><b>맨 위 칸이 새로 넣는 교시입니다.</b> 그 아래는 이날 이미 있는 교시입니다.</div>';
   ss.forEach((s,i)=>{h+=`<div class="sed${edit.focus===i?' focus':''}" style="--c:${colOf(s)}" data-i="${i}">
-   <input type="time" step="600" min="08:00" max="22:00" class="st" value="${esc(s.st)}"><input type="time" step="600" min="08:00" max="22:00" class="en" value="${esc(s.en)}">
-   <span class="h">${fmtH(dur(s))}h${lunSkip(mins(s.st),mins(s.en),s)?' (점심 제외)':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span>
-   <textarea class="t full" placeholder="강좌명 (강의 목록에 없는 이름이면 새 강좌로 등록됩니다)">${esc(s.t)}</textarea>
-   <textarea class="y full" placeholder="교수요목 (강좌 공통, 15자 이내 2줄)" style="min-height:44px;font-size:12.5px">${esc(s.id&&edit.ys&&edit.ys[s.id]!=null?edit.ys[s.id]:(s.y||yBase(s,edit.g)))}</textarea>
-   <div class="full row" style="margin:0"><label title="2027 상반기 운영계획(안)(행정역량과-7393) 교육과정 편성현황의 역량군 › 교육분야">역량군 › 교육분야</label>${fSelect(s)}</div>
-   <div class="full row" style="margin:0"><label>방식</label><select class="m">${(()=>{const cur=mOf(s,edit.date)||'대면';return ['대면','비대면'].map(x=>`<option${cur===x?' selected':''}>${x}</option>`).join('')})()}</select>${(()=>{const v=s.ln||'',c=/~/.test(v),L=LUN(s)||[720,780];return `<label style="margin-left:10px" title="점심을 걸친 교시(예: 09:00~17:00)는 점심시간을 빼고 시수를 셉니다">점심</label><select class="lnm"><option value=""${!v?' selected':''}>기본 12:00~13:00</option><option value="c"${c?' selected':''}>직접</option><option value="없음"${v==='없음'?' selected':''}>없음(빼지 않음)</option></select>${c?`<input type="time" step="600" class="ln1" value="${hhmm(L[0])}">~<input type="time" step="600" class="ln2" value="${hhmm(L[1])}">`:''}`})()}</div>
-   <div class="full row" style="margin:0"><label title="공유설비예약 강의실 이름. 여러 곳이면 쉼표로(예: 바람방, 별빛방). 비대면은 원격강의실을 적습니다">실</label><input type="text" class="rm" list="rmL" value="${esc(s.rm||'')}" placeholder="${mOf(s,edit.date)==='비대면'?'원격강의실 (예: 원격강의1실)':'강의실 (예: 배움누리 / 분임은 바람방, 별빛방)'}" style="flex:1"></div>
+   <div class="full shd"><input type="time" step="600" min="08:00" max="22:00" class="st" value="${esc(s.st)}">~<input type="time" step="600" min="08:00" max="22:00" class="en" value="${esc(s.en)}">
+   <span class="hb" title="이 교시 시수">${fmtH(dur(s))}h</span><span class="h">${lunSkip(mins(s.st),mins(s.en),s)?'점심 제외':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span><span class="sp"></span><button class="btn sm danger" data-act="del">삭제</button></div>
+   <label class="fl" title="강의 목록에 없는 이름이면 새 강좌로 등록됩니다">강좌명</label><textarea class="t" rows="1" placeholder="강좌명 (강의 목록에 없는 이름이면 새 강좌로 등록됩니다)">${esc(s.t)}</textarea>
+   <label class="fl" title="강좌 공통, 15자 이내 2줄">교수요목</label><textarea class="y" rows="2" placeholder="15자 이내 2줄">${esc(s.id&&edit.ys&&edit.ys[s.id]!=null?edit.ys[s.id]:(s.y||yBase(s,edit.g)))}</textarea>
+   <label class="fl" title="2027 상반기 운영계획(안)(행정역량과-7393) 교육과정 편성현황의 역량군 › 교육분야">교육분야</label><div class="inl">${fSelect(s)}<label class="fl">방식</label><select class="m">${(()=>{const cur=mOf(s,edit.date)||'대면';return ['대면','비대면'].map(x=>`<option${cur===x?' selected':''}>${x}</option>`).join('')})()}</select></div>
+   <label class="fl" title="공유설비예약 강의실 이름. 여러 곳이면 쉼표로(예: 바람방, 별빛방). 비대면은 원격강의실을 적습니다">실</label><div class="inl"><input type="text" class="rm" list="rmL" value="${esc(s.rm||'')}" placeholder="${mOf(s,edit.date)==='비대면'?'원격강의실 (예: 원격강의1실)':'강의실 (예: 배움누리 / 분임은 바람방, 별빛방)'}">${(()=>{const v=s.ln||'',c=/~/.test(v),L=LUN(s)||[720,780];return `<label class="fl" title="점심을 걸친 교시(예: 09:00~17:00)는 점심시간을 빼고 시수를 셉니다">점심</label><select class="lnm"><option value=""${!v?' selected':''}>12:00~13:00</option><option value="c"${c?' selected':''}>직접</option><option value="없음"${v==='없음'?' selected':''}>없음(빼지 않음)</option></select>${c?`<input type="time" step="600" class="ln1" value="${hhmm(L[0])}">~<input type="time" step="600" class="ln2" value="${hhmm(L[1])}">`:''}`})()}</div>
    ${crsPanel(s,i)}
-   <div class="full">${defBox(s)}</div>
-   <div class="full row" style="margin:0"><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="이 날만의 메모 (강사는 위 추천강사 1순위가 표시됩니다)" style="flex:1">
-   <button class="btn sm danger" data-act="del">삭제</button></div></div>`});
-  h+='<div class="sub" style="font-size:11px;margin-top:4px">창이 뜬 직후 Del 키 = 타임라인에서 빼기(바구니로) · Enter = 저장(교수요목 칸에서는 줄바꿈) · Ctrl+C = 이 교시 복사(타임라인 빈 시간에 마우스를 두고 Ctrl+V)</div>';
+   <label class="fl" title="이 날에만 해당하는 메모. 강사는 추천강사 1순위가 표시됩니다">이날 메모</label><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="이 날만의 메모">
+   <div class="full">${defBox(s)}</div></div>`});
+  h+='<div class="sub" style="font-size:11px;margin-top:4px">강좌명·교수요목·추천강사·세부강좌명·강좌 메모는 이 강좌의 모든 차시에 반영됩니다 · 창이 뜬 직후 Del 키 = 타임라인에서 빼기(바구니로) · Enter = 저장(교수요목 칸에서는 줄바꿈) · Ctrl+C = 이 교시 복사(타임라인 빈 시간에 마우스를 두고 Ctrl+V)</div>';
   h+='<datalist id="rmL">'+ROOMS.map(v=>`<option value="${esc(v)}">`).join('')+'</datalist>';
   {const B=$('#drB'),sy=B.scrollTop,kp=B.querySelector('.kms[open] .kpanel'),ky=kp?kp.scrollTop:0;B.innerHTML=h;B.scrollTop=sy;const k2=B.querySelector('.kms[open] .kpanel');if(k2)k2.scrollTop=ky} // 역량을 체크해 다시 그려도 보던 자리 그대로
 }
