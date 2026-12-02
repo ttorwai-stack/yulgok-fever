@@ -276,6 +276,8 @@ header{display:block!important}
 .srr.me span{color:var(--acc);font-weight:600}
 .srx summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sed .def{font-size:11.5px;line-height:1.4;padding:4px 8px}
+.sed input.bad{border-color:var(--bad)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 35%,transparent)}
+.sed .rmw{margin:0 0 0 80px;font-weight:600}
 </style>
 
 <div class="gate hidden" id="gate"></div>
@@ -466,11 +468,18 @@ function render(){
 function pct(m){const [a,b]=axis();return ((m-a)/(b-a)*100)}
 // (11.30) 점심을 건너는 교시는 글자가 점심 띠에 가려지지 않게 점심 앞쪽 폭 안에서 줄을 바꿉니다. 오전이 너무 짧으면(오후의 절반 미만) 점심 뒤쪽에 씁니다.
 function biLun(a,b,s){if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s),pre=x-a,post=b-y,w=b-a;if(pre>=post/2)return ` style="max-width:calc(${pre/w*100}% - 9px)"`;return ` style="margin-left:calc(${(y-a)/w*100}% + 3px)"`}
+// 방식과 실이 서로 맞는지: 비대면이면 원격강의실, 대면이면 원격강의실이 아니어야 합니다. 실이 비어 있으면 따지지 않습니다.
+function rmBad(s,date,dm){const r=String(s.rm||'').split(/\s*[,·\/]\s*/).filter(Boolean);if(!r.length)return '';
+  const m=s.m||(dm!=null?(/비대면|재택|원격/.test(dm)?'비대면':'대면'):mOf(s,date))||'대면',rem=r.filter(x=>/원격/.test(x)).length;
+  if(m==='비대면'&&rem<r.length)return `비대면인데 실이 '${r.filter(x=>!/원격/.test(x)).join(', ')}'입니다. 원격강의실로 바꾸거나 방식을 대면으로 바꾸세요.`;
+  if(m!=='비대면'&&rem)return `대면인데 실이 '${r.filter(x=>/원격/.test(x)).join(', ')}'입니다. 강의실로 바꾸거나 방식을 비대면으로 바꾸세요.`;
+  return ''}
 function barHTML(s,i,date,ov,lane){
   const a=mins(s.st),b=mins(s.en);if(a==null||b==null)return '';
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
-  const cls=['bar','',ov?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
-  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
+  const rb=rmBad(s,date);
+  const cls=['bar','',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
+  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
@@ -1106,7 +1115,8 @@ function drawEditor(){
    <label class="fl" title="강의 목록에 없는 이름이면 새 강좌로 등록됩니다">강좌명</label><textarea class="t" rows="1" placeholder="강좌명 (강의 목록에 없는 이름이면 새 강좌로 등록됩니다)">${esc(s.t)}</textarea>
    <label class="fl" title="강좌 공통, 15자 이내 2줄">교수요목</label><textarea class="y" rows="2" placeholder="15자 이내 2줄">${esc(s.id&&edit.ys&&edit.ys[s.id]!=null?edit.ys[s.id]:(s.y||yBase(s,edit.g)))}</textarea>
    <label class="fl" title="2027 상반기 운영계획(안)(행정역량과-7393) 교육과정 편성현황의 역량군 › 교육분야">교육분야</label><div class="inl">${fSelect(s)}<label class="fl">방식</label><select class="m">${(()=>{const cur=mOf(s,edit.date)||'대면';return ['대면','비대면'].map(x=>`<option${cur===x?' selected':''}>${x}</option>`).join('')})()}</select></div>
-   <label class="fl" title="공유설비예약 강의실 이름. 여러 곳이면 쉼표로(예: 바람방, 별빛방). 비대면은 원격강의실을 적습니다">실</label><div class="inl"><input type="text" class="rm" list="rmL" value="${esc(s.rm||'')}" placeholder="${mOf(s,edit.date)==='비대면'?'원격강의실 (예: 원격강의1실)':'강의실 (예: 배움누리 / 분임은 바람방, 별빛방)'}">${(()=>{const v=s.ln||'',c=/~/.test(v),L=LUN(s)||[720,780];return `<label class="fl" title="점심을 걸친 교시(예: 09:00~17:00)는 점심시간을 빼고 시수를 셉니다">점심</label><select class="lnm"><option value=""${!v?' selected':''}>12:00~13:00</option><option value="c"${c?' selected':''}>직접</option><option value="없음"${v==='없음'?' selected':''}>없음(빼지 않음)</option></select>${c?`<input type="time" step="600" class="ln1" value="${hhmm(L[0])}">~<input type="time" step="600" class="ln2" value="${hhmm(L[1])}">`:''}`})()}</div>
+   <label class="fl" title="공유설비예약 강의실 이름. 여러 곳이면 쉼표로(예: 바람방, 별빛방). 비대면은 원격강의실을 적습니다">실</label><div class="inl"><input type="text" class="rm${rmBad(s,edit.date)?' bad':''}" list="rmL" value="${esc(s.rm||'')}" placeholder="${mOf(s,edit.date)==='비대면'?'원격강의실 (예: 원격강의1실)':'강의실 (예: 배움누리 / 분임은 바람방, 별빛방)'}">${(()=>{const v=s.ln||'',c=/~/.test(v),L=LUN(s)||[720,780];return `<label class="fl" title="점심을 걸친 교시(예: 09:00~17:00)는 점심시간을 빼고 시수를 셉니다">점심</label><select class="lnm"><option value=""${!v?' selected':''}>12:00~13:00</option><option value="c"${c?' selected':''}>직접</option><option value="없음"${v==='없음'?' selected':''}>없음(빼지 않음)</option></select>${c?`<input type="time" step="600" class="ln1" value="${hhmm(L[0])}">~<input type="time" step="600" class="ln2" value="${hhmm(L[1])}">`:''}`})()}</div>
+   ${rmBad(s,edit.date)?`<div class="full warnline rmw">⚠ ${esc(rmBad(s,edit.date))}</div>`:''}
    ${crsPanel(s,i)}
    <label class="fl" title="이 날에만 해당하는 메모. 강사는 추천강사 1순위가 표시됩니다">이날 메모</label><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="이 날만의 메모">
    <div class="full">${defBox(s)}</div></div>`});
@@ -1237,6 +1247,7 @@ async function applyHol(on){
 $('#save').onclick=async()=>{
   if(!edit)return;pullEditor();
   const {date,data}=edit;const before=getDay(date);
+  {const b=data.s.map(x=>[x,rmBad(x,date)]).find(x=>x[1]);if(b){drawEditor();setSt(`저장하지 않았습니다 — '${short(b[0].t)}': ${b[1]}`,true);return}}
   sortS(data);const nL=crsApply();
   // 새로 넣거나 시간을 바꾼 교시가 이깁니다: 그대로 둔 교시와 겹치면 그대로 둔 쪽이 대기로 빠집니다.
   const key=s=>[s.st,s.en,s.t].join('|'),bk=new Set((before.s||[]).map(key));
