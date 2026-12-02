@@ -59,6 +59,8 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .mh b{font-size:14px}
 .lc{position:sticky;left:0;z-index:2;background:var(--panel);padding:4px 6px 4px 10px;font-size:12.5px;border-right:1px solid var(--grid);display:flex;flex-direction:column;justify-content:center;cursor:pointer;min-width:0}
 .lc small{color:var(--sub);font-size:11px}
+.bar .rw{color:var(--bad);font-weight:600;cursor:pointer;pointer-events:auto}.bar .rw:hover{text-decoration:underline}
+#rpM label.rp{display:flex;gap:8px;align-items:baseline;padding:4px 2px;border-bottom:1px solid var(--grid);cursor:pointer}#rpM label.rp.off{color:var(--sub);cursor:default}#rpM label.rp span.s{margin-left:auto;font-size:12px;color:var(--sub);text-align:right}#rpM label.rp span.s.no{color:var(--bad)}#rpM label.rp span.s.ok{color:var(--okInk)}#rpM h3{font-size:12px;color:var(--sub);margin:10px 0 2px;font-weight:600}
 .lc small.nt{color:var(--sub);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lc small.bad{color:var(--bad);font-weight:600}
 .lc small.rv{font-weight:600;word-break:keep-all;line-height:1.25}
@@ -506,6 +508,17 @@ function pct(m){const [a,b]=axis();return ((m-a)/(b-a)*100)}
 // (11.30) 점심을 건너는 교시는 글자가 점심 띠에 가려지지 않게 점심 앞쪽 폭 안에서 줄을 바꿉니다. 오전이 너무 짧으면(오후의 절반 미만) 점심 뒤쪽에 씁니다.
 function biLun(a,b,s){if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s),pre=x-a,post=b-y,w=b-a;if(pre>=post/2)return ` style="max-width:calc(${pre/w*100}% - 9px)"`;return ` style="margin-left:calc(${(y-a)/w*100}% + 3px)"`}
 // 방식과 실이 서로 맞는지: 비대면이면 원격강의실, 대면이면 원격강의실이 아니어야 합니다. 실이 비어 있으면 따지지 않습니다.
+const rmList=s=>String((s&&s.rm)||'').split(/\s*[,·\/]\s*/).filter(Boolean);
+const rmExt=s=>rmList(s).filter(x=>!ROOMS.includes(x)).join(', '); // 공유설비가 아닌 장소(외부)
+// 그 시간에 겹치는 예약: 미래인재 것(mine)과 다른 과정 것(other)
+function rmBusy(rm,date,a,b){const all=(RESV[date]||[]).filter(x=>{if(x[0]!==rm)return false;const p=mins(x[1]),q=mins(x[2]);return p==null||q==null||(p<b&&a<q)});return {mine:all.filter(x=>x[5]),other:all.filter(x=>!x[5])}}
+// 교시의 실 경고: 실 미정 / 다른 예약 있음 / 실 미예약 / 장소 확정 전. 문제 없으면 ''
+function rmWarn(s,date){if(PUB||!ROOMS.length)return '';const r=rmList(s),a=mins(s.st),b=mins(s.en);if(a==null||b==null)return '';
+  if(!r.length)return '실 미정';const eq=r.filter(x=>ROOMS.includes(x));
+  if(eq.some(x=>rmBusy(x,date,a,b).other.length))return '다른 예약 있음';
+  if(eq.some(x=>!rmBusy(x,date,a,b).mine.length))return '실 미예약';
+  if(eq.length<r.length&&!s.rc)return '장소 확정 전';return ''}
+const rwH=(s,date)=>{const w=rmWarn(s,date);return w?` <b class="rw" title="눌러서 이 시간에 비어 있는 실을 고릅니다">${w}</b>`:''};
 function rmBad(s,date,dm){const r=String(s.rm||'').split(/\s*[,·\/]\s*/).filter(Boolean);if(!r.length)return '';
   const m=s.m||(dm!=null?(/비대면|재택|원격/.test(dm)?'비대면':'대면'):mOf(s,date))||'대면',rem=r.filter(x=>/원격/.test(x)).length;
   if(m==='비대면'&&rem<r.length)return `비대면인데 실이 '${r.filter(x=>!/원격/.test(x)).join(', ')}'입니다. 원격강의실로 바꾸거나 방식을 대면으로 바꾸세요.`;
@@ -516,7 +529,7 @@ function barHTML(s,i,date,ov,lane){
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
   const rb=rmBad(s,date);
   const cls=['bar','',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
-  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
+  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
@@ -942,6 +955,7 @@ $('#tl').addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
   {const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!(a.closest&&a.closest('#dr')))a.blur()} // 검색칸 등에 커서가 남아 있으면 Del·Ctrl+C가 글자칸으로 가서 안 먹던 문제
   if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
+  {const rw=e.target.closest('.rw'),rb=rw&&rw.closest('.bar');if(rb){e.preventDefault();openRoomPick(rb.dataset.d,+rb.dataset.i);return}}
   const bar=e.target.closest('.bar');
   const trk=e.target.closest('.trk');
   if(bar){
@@ -1186,6 +1200,7 @@ function pullEditor(){
     {const lm=(r.querySelector('.lnm')||{}).value;if(lm==='없음')s.ln='없음';else if(lm==='c'){const a1=(r.querySelector('.ln1')||{}).value,a2=(r.querySelector('.ln2')||{}).value;s.ln=mins(a1)!=null&&mins(a2)>mins(a1)?a1+'~'+a2:(/~/.test(prev.ln||'')?prev.ln:'12:00~13:00')}else if(lm==null&&prev.ln)s.ln=prev.ln} // 점심: 비우면 기본 12~13
     const yv=r.querySelector('.y').value.trim();
     {const rv=((r.querySelector('.rm')||{}).value||'').trim();if(rv)s.rm=rv.split(/\s*[,·\/]\s*/).filter(Boolean).join(', ')}
+    if(prev.rc&&rmExt(s)&&rmExt(s)===rmExt(prev))s.rc=true; // 외부 장소가 그대로면 장소 확정 표시 유지
     if(prev.sr)s.sr=prev.sr;
     const lid=r.querySelector('.lid').value;if(lid)s.id=lid;
     // 강좌가 그대로인데 강좌명을 고쳤으면: 같은 이름의 다른 강좌가 있으면 그 강좌로 잇고, 없으면 이 강좌 이름을 바꿉니다(모든 차시).
@@ -1265,6 +1280,32 @@ document.addEventListener('keydown',async e=>{
 });
 const poolItem=(s,date)=>{const x=mins(s.st),y=mins(s.en);const p={t:s.t,c:s.c||'',k:s.k||'',from:date,h:Math.round(eduM(x,y,s)/60*100)/100};if(s.f)p.f=s.f;if(s.id)p.id=s.id;if(s.auto)p.auto=true;if(s.sr)p.sr=s.sr;if(s.y)p.y=s.y;if(s.m)p.m=s.m;if(s.ln)p.ln=s.ln;if(s.rm)p.rm=s.rm;return p};
 // 휴일·준비 기간: 기간을 정해 쉬는 날로 지정하거나 교육일로 되돌립니다.
+// 실 고르기: 그 교시 시간에 비어 있는 실을 보여 주고, 체크한 실을 교시에 넣습니다(실제 예약은 확장의 예약 동기화가 합니다).
+let RP=null;
+function openRoomPick(date,i){const day=getDay(date),s=day&&day.s&&day.s[i];if(!s)return;RP={date,i,at:Date.now()};
+  let m=$('#rpM');
+  if(!m){m=document.createElement('div');m.id='rpM';m.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
+    m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(520px,94vw);max-height:88vh;overflow:auto"><h2 style="margin:0 0 2px">실 고르기</h2><div class="sub" id="rp_t" style="margin-bottom:6px"></div><div id="rp_l"></div><h3>외부 장소</h3><div class="row" style="margin:0"><input type="text" id="rp_ext" placeholder="공유설비가 아닌 장소 (예: 국립현충원)" style="flex:1;min-width:0"><label style="white-space:nowrap"><input type="checkbox" id="rp_rc"> 장소 확정</label></div><div class="sub" style="margin-top:10px">빈 실은 확장이 마지막으로 가져온 예약 현황 기준입니다. 여기서 정한 실은 확장의 [예약 동기화]를 눌러야 실제로 예약됩니다.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><span class="sub" id="rp_msg" style="margin-right:auto;color:var(--bad)"></span><button class="btn" id="rp_x">닫기</button><button class="btn pri" id="rp_ok">정하기</button></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',e=>{if(Date.now()-RP.at<350)return; // 경고를 누른 그 클릭이 바깥 누름으로 읽혀 바로 닫히지 않게
+      if(e.target===m||e.target.id==='rp_x'){m.style.display='none';return}if(e.target.id==='rp_ok')applyRoomPick()});
+  }
+  const a=mins(s.st),b=mins(s.en),md_=mOf(s,date)||'대면',cur=rmList(s);
+  $('#rp_t').textContent=`${md(date)} ${s.st}~${s.en} · ${srT(s)||s.t||''} · ${md_}`;
+  const row=rm=>{const u=rmBusy(rm,date,a,b),rem=/원격/.test(rm),mis=(md_==='비대면')!==rem,on=cur.includes(rm);
+    const st=u.other.length?['no','다른 예약: '+u.other.map(x=>`${x[4]} ${x[1]}~${x[2]}`).join(', ')]:mis?['',md_+' 교시에는 못 씀']:u.mine.length?['ok','미래인재 예약됨']:['','비어 있음'];
+    const off=(u.other.length||mis)&&!on;
+    return `<label class="rp${off?' off':''}"><input type="checkbox" value="${esc(rm)}"${on?' checked':''}${off?' disabled':''}>${esc(rm)}<span class="s ${st[0]}">${esc(st[1])}</span></label>`};
+  const A=ROOMS.filter(x=>!/원격/.test(x)),B=ROOMS.filter(x=>/원격/.test(x));
+  $('#rp_l').innerHTML=(md_==='비대면'?[['비대면용',B],['대면용',A]]:[['대면용',A],['비대면용',B]]).map(([t,l])=>l.length?`<h3>${t}</h3>`+l.map(row).join(''):'').join('');
+  $('#rp_ext').value=rmExt(s);$('#rp_rc').checked=!!s.rc;$('#rp_msg').textContent='';m.style.display='flex';
+}
+function applyRoomPick(){if(!RP)return;const {date,i}=RP,day=clone(getDay(date)),s=day.s[i];if(!s)return;
+  const pick=[...document.querySelectorAll('#rp_l input:checked')].map(x=>x.value),ext=$('#rp_ext').value.split(/\s*[,·\/]\s*/).map(x=>x.trim()).filter(x=>x&&!ROOMS.includes(x));
+  const rm=[...pick,...ext].join(', ');const t={...s,rm};const bad=rmBad(t,date);if(bad){$('#rp_msg').textContent=bad;return}
+  if(rm)s.rm=rm;else delete s.rm;if(ext.length&&$('#rp_rc').checked)s.rc=true;else delete s.rc;
+  $('#rpM').style.display='none';commitDays({[date]:day},`'${short(s.t)}' 실 ${rm||'없음'}${s.rc?' (장소 확정)':''}`,date);
+}
 function openHol(){
   let m=$('#holM');
   if(!m){m=document.createElement('div');m.id='holM';m.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
@@ -1331,6 +1372,7 @@ function diffSum(a,b){
     if((x.m||'')!==(y.m||''))out.push(`'${short(y.t)}' ${y.m||mOf({},edit&&edit.date)||'방식'}`);
     if((x.ln||'')!==(y.ln||''))out.push(`'${short(y.t)}' 점심 ${y.ln||'기본'}`);
     if((x.rm||'')!==(y.rm||''))out.push(`'${short(y.t)}' 실 ${y.rm||'없음'}`);
+    if(!!x.rc!==!!y.rc)out.push(`'${short(y.t)}' 장소 ${y.rc?'확정':'확정 풀림'}`);
     if((x.memo||'')!==(y.memo||''))out.push('메모');
     if((x.id||'')!==(y.id||''))out.push('강의 연결 '+(y.id||'해제'));}
   return out.slice(0,4).join(', ');
