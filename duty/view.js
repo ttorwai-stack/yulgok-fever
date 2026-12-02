@@ -22,9 +22,10 @@ function rowHtml(r){
     '<span class="meta">'+meta.join('<i>·</i>')+'</span></div>';}
 function pd(p){var m=String(p||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}) ~ (\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/);
   if(!m)return p;var a=(+m[2])+'.'+(+m[3]),b=(+m[6])+'.'+(+m[7]);
-  if(a===b)return (m[4]==='09:00'&&m[8]==='18:00')?a+' 종일':a+' '+m[4]+'~'+m[8];
-  if(m[4]==='09:00'&&m[8]==='18:00')return a+'~'+b;
-  return a+' '+m[4]+' ~ '+b+' '+m[8];}
+  function h(t){var x=t.split(':');return (+x[0])+(x[1]==='00'?'시':':'+x[1]);}
+  var s0=m[4]==='09:00',e0=m[8]==='18:00';
+  if(a===b)return (s0&&e0)?a+' 종일':a+' '+h(m[4])+'~'+h(m[8]);
+  return a+(s0?'':' '+h(m[4]))+'~'+b+(e0?'':' '+h(m[8]));}
 function list(rows){return rows&&rows.length?'<div class="list">'+rows.map(rowHtml).join('')+'</div>':'<div class="empty">승인완료 복무 없음</div>';}
 
 function renderSync(){

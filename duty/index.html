@@ -29,13 +29,18 @@ function post(body){return fetch(API_URL,{method:'POST',headers:{'Content-Type':
   .then(function(r){return r.json();}).then(function(o){if(!o.ok){var e=new Error(o.err||'서버 오류');e.relogin=!!o.relogin;throw e;}return o.data;});}
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function gate(msg){
-  try{localStorage.removeItem(SK);}catch(e){}
+  try{localStorage.removeItem(SK);localStorage.removeItem('duty_cache');}catch(e){}SHOWN=false;
   document.getElementById('pclink').hidden=true;
   document.getElementById('app').innerHTML='<div id="gate"><h2>율곡복무</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 화면 권한은 율곡FEVER!에서 받습니다.</p>'+
     (msg?'<p>'+esc(msg)+'</p>':'')+'<a href="'+HUB_GO+'">율곡FEVER!로 들어가기</a><br><a href="install.html">PC 확장 설치 방법·파일 받기</a></div><footer>Prompted by kidsreturn_79</footer>';}
 function fail(e){if(e&&e.relogin)return gate(e.message);alert(e&&e.message||e);}
-function show(d){
-  DutyView.mount(document.getElementById('app'),d,{onReload:function(){return post({sess:SESS,fn:'data'}).catch(function(e){fail(e);});},onError:fail});
+var CK='duty_cache', SHOWN=false;
+function save(d){try{localStorage.setItem(CK,JSON.stringify(d));}catch(e){}return d;}
+function cached(){try{return JSON.parse(localStorage.getItem(CK)||'null');}catch(e){return null;}}
+function fresh(d){save(d);if(SHOWN)DutyView.update(d);else show(d);}
+function expired(){var s=document.getElementById('sync');if(s){s.innerHTML='접속 시간이 지났어요 · <a href="'+HUB_GO+'" style="color:#f0c674">다시 들어오기</a>';s.className='stale';}}
+function show(d){SHOWN=true;
+  DutyView.mount(document.getElementById('app'),d,{onReload:function(){return post({sess:SESS,fn:'data'}).then(save).catch(function(e){if(e.relogin)return expired();fail(e);});},onError:fail});
   var f=document.querySelector('#app footer');var pl=document.getElementById('pclink');pl.hidden=document.documentElement.dataset.ndpExt!=='1';if(f)f.parentNode.insertBefore(pl,f);var ins=document.getElementById('inst');ins.hidden=false;if(f)f.parentNode.insertBefore(ins,f);
 }
 document.getElementById('klink').onclick=function(){var b=this;
@@ -47,11 +52,16 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&SES
   var q=new URLSearchParams(location.search), yp=q.get('yp');
   if(yp){
     history.replaceState(null,'',location.pathname);
-    return post({fn:'login',pass:yp}).then(function(d){SESS=d.sess;try{localStorage.setItem(SK,JSON.stringify({s:d.sess,exp:Date.now()+6*3600e3-60e3}));}catch(e){}show(d);})
+    var c0=cached();if(c0)show(c0);
+    return post({fn:'login',pass:yp}).then(function(d){SESS=d.sess;try{localStorage.setItem(SK,JSON.stringify({s:d.sess,exp:Date.now()+6*3600e3-60e3}));}catch(e){}fresh(d);})
       .catch(function(e){gate(e.message);});
   }
-  if(!SESS)return gate('');
-  post({sess:SESS,fn:'data'}).then(show).catch(function(e){gate(e.relogin?'접속 시간이 지나 다시 들어와야 해요.':e.message);});
+  var c=cached();
+  if(!SESS){if(c){show(c);return expired();}return gate('');}
+  if(c)show(c);
+  post({sess:SESS,fn:'data'}).then(fresh).catch(function(e){
+    if(c){if(e.relogin)expired();return;}
+    gate(e.relogin?'접속 시간이 지나 다시 들어와야 해요.':e.message);});
 })();
 </script>
 </body>
