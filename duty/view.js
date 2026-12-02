@@ -16,10 +16,9 @@ function label(ymd){var d=parse(ymd);return (d.getMonth()+1)+'.'+d.getDate()+' (
 function byDate(){var m={};D.rows.forEach(function(r){(m[r.date]=m[r.date]||[]).push(r);});
   Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.type.localeCompare(b.type,'ko');});});return m;}
 function rowHtml(r){
-  var meta=[];if(r.period)meta.push(esc(pd(r.period)));if(r.dest)meta.push(esc(r.dest));
-  return '<div class="row '+cls(r.type)+'"><div class="nm">'+esc(r.name)+'</div>'+
-    '<span class="ty"><span class="dot"></span>'+esc(r.type||'복무')+'</span>'+
-    '<span class="meta">'+meta.join('<i>·</i>')+'</span></div>';}
+  return '<div class="row '+cls(r.type)+'"><div class="nm">'+esc(r.name)+'</div><div class="bd">'+
+    '<div class="l1"><span class="ty"><span class="dot"></span>'+esc(r.type||'복무')+'</span>'+(r.period?'<span class="pd">'+esc(pd(r.period))+'</span>':'')+'</div>'+
+    (r.dest?'<div class="ds">'+esc(r.dest)+'</div>':'')+'</div></div>';}
 function pd(p){var m=String(p||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}) ~ (\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/);
   if(!m)return p;var a=(+m[2])+'.'+(+m[3]),b=(+m[6])+'.'+(+m[7]);
   function h(t){var x=t.split(':');return (+x[0])+(x[1]==='00'?'시':':'+x[1]);}
