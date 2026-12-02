@@ -868,7 +868,8 @@ const WRITES={apiSaveDays:1,apiSaveLectures:1,apiSaveConfig:1};
 function load(json){
   const o=typeof json==='string'?JSON.parse(json):json;
   if(!load.noCache)try{localStorage.setItem(PUB?'mirae_pub':'mirae_all',typeof json==='string'?json:JSON.stringify(o))}catch(e){} // 다음에 열 때 바로 보여 주기용
-  cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.rooms)ROOMS=o.rooms;
+  cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.rooms)ROOMS=[...o.rooms.filter(x=>!/원격/.test(x)),...o.rooms.filter(x=>/원격/.test(x))]; // 실 목록: 강의실 먼저, 원격강의실은 맨 아래
+  
   const m={};
   for(const g of ['15','16'])for(const ym of MONTHS[g])m[g+'-'+ym]={g,ym,days:{}};
   for(const [date,d] of Object.entries(o.days||{})){const g=cohortOf(date);if(!g)continue;m[g+'-'+date.slice(0,7)].days[date]=d}
