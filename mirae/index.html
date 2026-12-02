@@ -60,6 +60,7 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .lc{position:sticky;left:0;z-index:2;background:var(--panel);padding:4px 6px 4px 10px;font-size:12.5px;border-right:1px solid var(--grid);display:flex;flex-direction:column;justify-content:center;cursor:pointer;min-width:0}
 .lc small{color:var(--sub);font-size:11px}
 .bar .rw{color:var(--bad);font-weight:600;cursor:pointer;pointer-events:auto}.bar .rw:hover{text-decoration:underline}
+#busM textarea{width:100%;box-sizing:border-box;font:13px/1.55 ui-monospace,'D2Coding','Malgun Gothic',monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}#busM .bl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#busM .bl button.on{border-color:var(--acc);color:var(--acc);font-weight:600}.lc small.bus{cursor:pointer}.lc small.bus:hover{text-decoration:underline}
 #rpM label.rp{display:flex;gap:8px;align-items:baseline;padding:4px 2px;border-bottom:1px solid var(--grid);cursor:pointer}#rpM label.rp.off{color:var(--sub);cursor:default}#rpM label.rp span.s{margin-left:auto;font-size:12px;color:var(--sub);text-align:right}#rpM label.rp span.s.no{color:var(--bad)}#rpM label.rp span.s.ok{color:var(--okInk)}#rpM h3{font-size:12px;color:var(--sub);margin:10px 0 2px;font-weight:600}
 .lc small.nt{color:var(--sub);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lc small.bad{color:var(--bad);font-weight:600}
@@ -398,7 +399,7 @@ const OPS='운영',UNC='미분류';
 let me='',SHEET_URL='',VER='',ME=null,RO=true,USERS=[],RESV={},RESVAT=null,ROOMS=[],UNDO=[];
 // 공유설비예약(K-에듀파인) 표시: 그날 미래인재가 잡은 강의실(초록=전부 승인, 주황=신청 중 있음), 같은 강의실을 다른 과정이 같은 시간에 잡았으면 '겹침',
 // 그 달에 미래인재 예약이 하나라도 있는데 대면·합숙 날에 예약이 없으면 '실 미예약'. 예약 자료가 없는 달에는 아무것도 표시하지 않습니다.
-function rvH(date,d){const all=RESV[date]||[],mine=all.filter(r=>r[5]);
+function rvH(date,d){const all=(RESV[date]||[]).filter(r=>!/차량/.test(r[0])),mine=all.filter(r=>r[5]);
   if(!mine.length){if(d&&!d.hol&&/대면|합숙/.test(d.mode||'')&&!/비대면/.test(d.mode||'')&&Object.keys(RESV).some(k=>k.slice(0,7)===date.slice(0,7)&&RESV[k].some(r=>r[5])))return '<small class="rv no" title="공유설비예약에 이날 미래인재 예약이 없습니다">실 미예약</small>';return ''}
   const rooms=[...new Set(mine.map(r=>r[0]))],req=mine.some(r=>r[3]!=='승인');
   const cf=all.filter(o=>!o[5]&&mine.some(m=>m[0]===o[0]&&mins(m[1])<mins(o[2])&&mins(o[1])<mins(m[2])));
@@ -410,7 +411,7 @@ function rvH(date,d){const all=RESV[date]||[],mine=all.filter(r=>r[5]);
 function roomCheck(){const out=[];for(const [d,day] of allDays(G)){if(!day||day.hol)continue;const ss=day.s||[],need={};
   const rmt=[];ss.forEach((s,i)=>{const rms=String(s.rm||'').split(/\s*[,·\/]\s*/).filter(Boolean);rms.forEach(x=>(need[x]=need[x]||[]).push(i));if(mOf(s,d)==='비대면'&&!rms.some(x=>/원격/.test(x)))rmt.push(i)});
   if(rmt.length)out.push({d,k:'원격실없음',rm:'',i:rmt[0],t:`비대면 ${rmt.length}교시`}); // 날마다 한 줄
-  if(!Object.keys(need).length)continue;const all=RESV[d]||[],mine=all.filter(x=>x[5]);
+  if(!Object.keys(need).length)continue;const all=(RESV[d]||[]).filter(x=>!/차량/.test(x[0])),mine=all.filter(x=>x[5]);
   for(const rm of Object.keys(need)){if(ROOMS.length&&!ROOMS.includes(rm))continue; // 공유설비가 아닌 외부 장소(현충원 등)는 예약 대상이 아니라 대조에서 뺍니다
     const my=mine.filter(x=>x[0]===rm),ot=all.filter(x=>!x[5]&&x[0]===rm),i=need[rm][0];
     if(ot.length)out.push({d,k:'타과정예약',rm,i,t:ot.map(x=>x[4]).join(', ')});else if(!my.length)out.push({d,k:'미예약',rm,i,t:''});
@@ -563,9 +564,9 @@ function renderTL(){
     h+=`<div class="mh"><b>${+ym.slice(5)}월</b><span class="sub">${fmtH(mh)}시간</span></div>`;
     for(const date of Object.keys(m.days).sort()){
       const d=m.days[date],w=wd(date);
-      if(d.hol){h+=`<div class="tr hol${w===1?' mon':''}${wkC(date)}" data-d="${date}"><div class="lc" data-d="${date}">${md(date)}${rvH(date,d)}${ntH(d)}</div><div class="trk" data-d="${date}">${bg}<span class="holname">${esc(d.hol)}</span></div></div>`;continue}
+      if(d.hol){h+=`<div class="tr hol${w===1?' mon':''}${wkC(date)}" data-d="${date}"><div class="lc" data-d="${date}">${md(date)}${rvH(date,d)}${busH(date,d)}${ntH(d)}</div><div class="trk" data-d="${date}">${bg}<span class="holname">${esc(d.hol)}</span></div></div>`;continue}
       const ov=ovIdx(d.s),hh=dayHours(d),ln=lanes(d.s);
-      h+=`<div class="tr${w===1?' mon':''}${wkC(date)}" data-d="${date}"${ln.n>1?` style="min-height:${ln.n*29+6}px"`:''}><div class="lc" data-d="${date}">${md(date)}<small class="${ov.size?'bad':''}">${fmtH(hh)}h${ov.size?' 겹침':''}${d.mode?' · '+esc(d.mode):''}</small>${rvH(date,d)}${ntH(d)}</div><div class="trk" data-d="${date}">${bg}${(d.s||[]).map((s,i)=>barHTML(s,i,date,ov.has(i),ln.n>1?ln.l[i]:null)).join('')}</div></div>`;
+      h+=`<div class="tr${w===1?' mon':''}${wkC(date)}" data-d="${date}"${ln.n>1?` style="min-height:${ln.n*29+6}px"`:''}><div class="lc" data-d="${date}">${md(date)}<small class="${ov.size?'bad':''}">${fmtH(hh)}h${ov.size?' 겹침':''}${d.mode?' · '+esc(d.mode):''}</small>${rvH(date,d)}${busH(date,d)}${ntH(d)}</div><div class="trk" data-d="${date}">${bg}${(d.s||[]).map((s,i)=>barHTML(s,i,date,ov.has(i),ln.n>1?ln.l[i]:null)).join('')}</div></div>`;
     }
   }
   {const T=$('#tl'),sy=T.scrollTop,sx=T.scrollLeft;T.innerHTML=h;fitRows();T.scrollTop=sy;T.scrollLeft=sx}
@@ -967,6 +968,7 @@ $('#tl').addEventListener('pointerdown',e=>{
   {const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!(a.closest&&a.closest('#dr')))a.blur()} // 검색칸 등에 커서가 남아 있으면 Del·Ctrl+C가 글자칸으로 가서 안 먹던 문제
   if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   {const rw=e.target.closest('.rw'),rb=rw&&rw.closest('.bar');if(rb){e.preventDefault();openRoomPick(rb.dataset.d,+rb.dataset.i);return}}
+  {const bz=e.target.closest('.lc small.bus');if(bz){e.preventDefault();openBus(bz.closest('.lc').dataset.d,+bz.dataset.bus);return}}
   const bar=e.target.closest('.bar');
   const trk=e.target.closest('.trk');
   if(bar){
@@ -1181,7 +1183,7 @@ function crsApply(){const g=edit.g,Lg=lec[g]||[];let n=0;
 function drawEditor(){
   const d=edit.data,ss=d.s||[];
   let h=`<div class="row"><label>쉬는 날 이름</label><input type="text" id="e_hol" list="e_holL" value="${esc(d.hol||'')}" placeholder="비우면 교육일 (예: 공휴일, 인계인수·입소 준비)" style="flex:1"><datalist id="e_holL"><option value="인계인수·입소 준비"><option value="공휴일"><option value="휴식"><option value="재량휴업"></datalist><label>방식</label><input type="text" id="e_mode" value="${esc(d.mode||'')}" placeholder="집합/비대면 등" style="width:110px"></div>`;
-  h+=`<div class="row"><label>이날 메모</label><input type="text" id="e_nt" value="${esc(d.nt||'')}" placeholder="무슨 날·무슨 주간인지 적어 두는 칸 (예: 스승의 날, 과학주간) — 타임라인 날짜 아래에 보입니다" style="flex:1"></div>`;
+  h+=`<div class="row"><label>이날 메모</label><input type="text" id="e_nt" value="${esc(d.nt||'')}" placeholder="무슨 날·무슨 주간인지 적어 두는 칸 (예: 스승의 날, 과학주간) — 타임라인 날짜 아래에 보입니다" style="flex:1"><button class="btn" type="button" id="e_bus" title="이 날의 버스 배차 신청 글을 만들고 고칩니다">배차${(d.bus||[]).length?' '+d.bus.length:''}</button></div>`;
   h+=`<div class="sub" style="margin-bottom:6px">이날 합계 <b class="hb">${fmtH(ss.reduce((a,s)=>a+dur(s),0))}h</b> · 시간은 10분 단위</div>`;
   if(ovIdx(ss).size)h+='<div class="warnline">교시 시간이 서로 겹칩니다.</div>';
   if(edit.isNew)h+='<div class="sub" style="margin-bottom:6px"><b>맨 위 칸이 새로 넣는 교시입니다.</b> 그 아래는 이날 이미 있는 교시입니다.</div>';
@@ -1227,6 +1229,7 @@ function pullEditor(){
 }
 $('#drB').addEventListener('change',e=>{if(!edit)return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
 $('#drB').addEventListener('click',e=>{
+  if(e.target.id==='e_bus'){if(edit)openBus(edit.date);return}
   const act=e.target.dataset.act;if(!act)return;
   pullEditor();const i=+e.target.closest('.sed').dataset.i;const s=edit.data.s[i];
   if(act==='del')edit.data.s.splice(i,1);
@@ -1291,6 +1294,57 @@ document.addEventListener('keydown',async e=>{
 });
 const poolItem=(s,date)=>{const x=mins(s.st),y=mins(s.en);const p={t:s.t,c:s.c||'',k:s.k||'',from:date,h:Math.round(eduM(x,y,s)/60*100)/100};if(s.f)p.f=s.f;if(s.id)p.id=s.id;if(s.auto)p.auto=true;if(s.sr)p.sr=s.sr;if(s.y)p.y=s.y;if(s.m)p.m=s.m;if(s.ln)p.ln=s.ln;if(s.rm)p.rm=s.rm;return p};
 // 휴일·준비 기간: 기간을 정해 쉬는 날로 지정하거나 교육일로 되돌립니다.
+// ---- 배차(공용차량 버스): 날짜마다 신청 글을 자동으로 채우고, 글상자 하나에서 통째로 고칩니다. 실제 신청은 확장의 예약 동기화가 합니다.
+const BUSRM='공용차량(버스)';
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function busState(date,it){const r=(RESV[date]||[]).filter(x=>x[0]===BUSRM&&String(x[4]).trim()===String(it.sj||'').trim());return r.some(x=>x[3]==='승인')?'승인':r.length?'승인 대기':'미신청'}
+function busH(date,d){if(PUB||!d||!d.bus||!d.bus.length)return '';return d.bus.map((it,i)=>{const st=busState(date,it);return `<small class="rv bus ${st==='승인'?'ok':st==='승인 대기'?'req':'no'}" data-bus="${i}" title="${esc(it.sj+'\n'+it.b+'~'+it.e)}">버스 ${st}</small>`}).join('')}
+function busLast(){let o=null;for(const g of ['15','16'])for(const [,d] of allDays(g))(d.bus||[]).forEach(x=>{o=x});return o||{}}
+function busGen(date,kind,route){const g=cohortOf(date),nm=`6급 미래인재 성장과정 ${g}기`,day=getDay(date)||{},ss=(day.s||[]).filter(x=>mins(x.st)!=null&&mins(x.en)!=null).sort((a,b)=>mins(a.st)-mins(b.st));
+  const a=ss.length?mins(ss[0].st):540,b=ss.length?Math.max(...ss.map(x=>mins(x.en))):1020,x=new Date(date+'T00:00:00'),ds=`${x.getFullYear()}. ${x.getMonth()+1}. ${x.getDate()}.(${DOW[x.getDay()]})`,L=busLast();
+  const rt=String(route||'').split(/\s*[-–~→>]+\s*/).map(v=>v.trim()).filter(Boolean),tail='2. 기타 행정 사항\n  - 안내된 시간에 정시 출발 예정이므로 연수생 개인 사정으로 미탑승 시 대기 없음.  끝.';
+  let sj,st,en,body;
+  if(kind==='trip'){const ext=[...new Set(ss.flatMap(s=>rmList(s).filter(v=>!ROOMS.includes(v))))],stops=rt.length?rt:['연수원',...ext,'연수원'];st=a;en=b;
+    sj=`${nm} 버스 운행(${stops.join('-')})`;
+    body=`1. ${nm} 버스 운행\n  가. 운행 일자: ${ds}\n  나. 운행 경로 및 출발 시각\n  - ${stops.map((v,i)=>`${v}(${i===0?hm(a):i===stops.length-1?hm(b):'  :  '})`).join('-')}\n${tail}`;
+  }else{const inn=kind==='in',def=inn?['운정중앙역','문산역','율곡연수원']:['율곡연수원','문산역','운정중앙역'],stops=rt.length?rt:def,arr=a-10;
+    const tm=rt.length?stops.map(()=>'  :  '):inn?[hm(arr-60),hm(arr-20),hm(arr)]:[hm(b),hm(b+20),hm(b+60)];st=inn?arr-60:b;en=inn?arr:b+60;
+    sj=`${nm} 셔틀버스 운행(${stops.join('-')})`;
+    body=`1. ${nm} 셔틀버스 운행\n  가. 운행 일자: ${ds}\n  나. 운행역 및 시간: ${stops.map((v,i)=>`${v}(${tm[i]})`).join(' - ')}\n  다. 세부장소: 운정중앙역 2번 출구, 문산역 1번 출구\n${tail}`}
+  return `제목: ${sj}\n운행 시간: ${hm(st)}~${hm(en)}\n참석인원수: ${L.n||''}\n참석대상: ${L.tg&&cohortOf(date)===L.g?L.tg:nm+' 연수생, 교수요원, 운영 지원 인력 외'}\n문의전화: ${L.tel||''}\n\n${body}`}
+const busText=it=>`제목: ${it.sj||''}\n운행 시간: ${it.b||''}~${it.e||''}\n참석인원수: ${it.n||''}\n참석대상: ${it.tg||''}\n문의전화: ${it.tel||''}\n\n${it.cn||''}`;
+// 글상자 내용을 신청 항목으로 나눕니다. 앞쪽의 '제목:' 같은 줄이 각 칸이고, 그 아래가 내용입니다.
+function busParse(txt,date){const K={'제목':'sj','운행 시간':'tm','참석인원수':'n','참석대상':'tg','문의전화':'tel'},o={},L=String(txt).replace(/\r/g,'').split('\n');let i=0;
+  for(;i<L.length;i++){const m=/^\s*(제목|운행 시간|참석인원수|참석대상|문의전화)\s*[:：]\s*(.*)$/.exec(L[i]);if(m){o[K[m[1]]]=m[2].trim();continue}if(!L[i].trim())continue;break}
+  o.cn=L.slice(i).join('\n').trim();const er=[],t=/^(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})$/.exec(o.tm||'');
+  if(!o.sj)er.push('제목');if(!t)er.push('운행 시간(예 09:00~17:00)');else{const x=+t[1]*60+ +t[2],y=+t[3]*60+ +t[4];if(x%10||y%10||x<360||y>1440||y<=x)er.push('운행 시간(06:00~24:00, 10분 단위)');o.b=hm(x);o.e=hm(y)}
+  if(!/^\d+$/.test(o.n||''))er.push('참석인원수(숫자)');if(!o.tg)er.push('참석대상');if(!o.tel)er.push('문의전화');if(!o.cn)er.push('내용');delete o.tm;o.g=cohortOf(date);return {it:o,er}}
+let BS=null;
+function openBus(date,i){const day=getDay(date);if(!day)return;if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
+  let m=$('#busM');
+  if(!m){m=document.createElement('div');m.id='busM';m.style.cssText='position:fixed;inset:0;z-index:61;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
+    m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(760px,95vw);max-height:92vh;overflow:auto"><h2 style="margin:0 0 2px">배차 <span class="sub" id="bs_t" style="font-weight:400"></span></h2><div class="bl" id="bs_l"></div><div class="row" style="margin:0 0 6px"><label>종류</label><select id="bs_k"><option value="trip">현장 이동</option><option value="in">출근 셔틀(역→연수원)</option><option value="out">퇴근 셔틀(연수원→역)</option></select><input type="text" id="bs_r" placeholder="경로를 바꾸려면: 연수원-화석정-율곡수목원-연수원 (비우면 일정에서 채움)" style="flex:1;min-width:0"><button class="btn" id="bs_g">글 만들기</button></div><textarea id="bs_x" rows="17" spellcheck="false"></textarea><div class="sub" style="margin-top:6px">위쪽 다섯 줄(제목, 운행 시간, 참석인원수, 참석대상, 문의전화)이 신청 창의 각 칸으로 들어가고, 그 아래 전체가 내용 칸으로 들어갑니다. 어디든 고쳐도 됩니다. 저장한 뒤 확장의 [예약 동기화]를 눌러야 실제로 신청됩니다.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><span class="sub" id="bs_msg" style="margin-right:auto;color:var(--bad)"></span><button class="btn danger" id="bs_del">이 배차 삭제</button><button class="btn" id="bs_x2">닫기</button><button class="btn pri" id="bs_ok">저장</button></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',e=>{if(Date.now()-BS.at<350)return;if(e.target===m||e.target.id==='bs_x2'){m.style.display='none';return}
+      const b=e.target.closest('#bs_l button');if(b){BS.i=b.dataset.i===''?null:+b.dataset.i;drawBus(true);return}
+      if(e.target.id==='bs_g'){$('#bs_x').value=busGen(BS.date,$('#bs_k').value,$('#bs_r').value);$('#bs_msg').textContent='';return}
+      if(e.target.id==='bs_ok')saveBus(false);if(e.target.id==='bs_del')saveBus(true)});
+  }
+  BS={date,i:i!=null&&(day.bus||[])[i]?i:((day.bus||[]).length?0:null),at:Date.now()};m.style.display='flex';drawBus(true);
+}
+function drawBus(fill){const {date,i}=BS,list=(getDay(date)||{}).bus||[];$('#bs_t').textContent=md(date);
+  $('#bs_l').innerHTML=list.map((it,k)=>`<button class="btn${k===i?' on':''}" data-i="${k}" title="${esc(it.sj)}">${k+1}. ${esc(it.b)}~${esc(it.e)} · ${busState(date,it)}</button>`).join('')+`<button class="btn${i==null?' on':''}" data-i="">새 배차</button>`;
+  $('#bs_del').style.display=i==null?'none':'';
+  if(fill){$('#bs_x').value=i==null?busGen(date,$('#bs_k').value,''):busText(list[i]);$('#bs_r').value='';$('#bs_msg').textContent=''}}
+function saveBus(del){const {date,i}=BS,day=clone(getDay(date)),list=day.bus||[];let sum;
+  if(del){if(i==null)return;sum='배차 삭제: '+short(list[i].sj);list.splice(i,1)}
+  else{const {it,er}=busParse($('#bs_x').value,date);if(er.length){$('#bs_msg').textContent='확인: '+er.join(', ');return}
+    if(list.some((x,k)=>k!==i&&x.sj.trim()===it.sj.trim())){$('#bs_msg').textContent='같은 제목의 배차가 이 날에 이미 있습니다. 제목을 다르게 해 주세요.';return}
+    if(i==null)list.push(it);else list[i]=it;sum='배차 저장: '+short(it.sj)}
+  if(list.length)day.bus=list;else delete day.bus;
+  if(edit&&edit.date===date&&edit.data){if(day.bus)edit.data.bus=clone(day.bus);else delete edit.data.bus;const b=$('#e_bus');if(b)b.textContent='배차'+(list.length?' '+list.length:'')}
+  $('#busM').style.display='none';commitDays({[date]:day},sum,date);
+}
 // 실 고르기: 그 교시 시간에 비어 있는 실을 보여 주고, 체크한 실을 교시에 넣습니다(실제 예약은 확장의 예약 동기화가 합니다).
 let RP=null;
 function openRoomPick(date,i){const day=getDay(date),s=day&&day.s&&day.s[i];if(!s)return;RP={date,i,at:Date.now()};
