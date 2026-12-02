@@ -968,7 +968,7 @@ $('#tl').addEventListener('pointerdown',e=>{
   {const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!(a.closest&&a.closest('#dr')))a.blur()} // 검색칸 등에 커서가 남아 있으면 Del·Ctrl+C가 글자칸으로 가서 안 먹던 문제
   if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   {const rw=e.target.closest('.rw'),rb=rw&&rw.closest('.bar');if(rb){e.preventDefault();openRoomPick(rb.dataset.d,+rb.dataset.i);return}}
-  {const bz=e.target.closest('.lc small.bus');if(bz){e.preventDefault();openBus(bz.closest('.lc').dataset.d,+bz.dataset.bus);return}}
+  {const bz=e.target.closest('.lc small.bus');if(bz){e.preventDefault();openBus(bz.closest('.lc').dataset.d,bz.dataset.bus===''?null:+bz.dataset.bus);return}}
   const bar=e.target.closest('.bar');
   const trk=e.target.closest('.trk');
   if(bar){
@@ -1298,7 +1298,8 @@ const poolItem=(s,date)=>{const x=mins(s.st),y=mins(s.en);const p={t:s.t,c:s.c||
 const BUSRM='공용차량(버스)';
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 function busState(date,it){const r=(RESV[date]||[]).filter(x=>x[0]===BUSRM&&String(x[4]).trim()===String(it.sj||'').trim());return r.some(x=>x[3]==='승인')?'승인':r.length?'승인 대기':'미신청'}
-function busH(date,d){if(PUB||!d||!d.bus||!d.bus.length)return '';return d.bus.map((it,i)=>{const st=busState(date,it);return `<small class="rv bus ${st==='승인'?'ok':st==='승인 대기'?'req':'no'}" data-bus="${i}" title="${esc(it.sj+'\n'+it.b+'~'+it.e)}">버스 ${st}</small>`}).join('')}
+function busH(date,d){if(PUB||!d)return '';if(!d.bus||!d.bus.length)return !d.hol&&(d.s||[]).some(x=>rmExt(x))?'<small class="rv bus no" data-bus="" title="외부 일정인데 버스 배차가 없습니다. 눌러서 배차 글을 만드세요.">버스 미배차</small>':''; // 외부 일정 날만 경고
+  return d.bus.map((it,i)=>{const st=busState(date,it);return `<small class="rv bus ${st==='승인'?'ok':st==='승인 대기'?'req':'no'}" data-bus="${i}" title="${esc(it.sj+'\n'+it.b+'~'+it.e)}">버스 ${st}</small>`}).join('')}
 function busLast(){let o=null;for(const g of ['15','16'])for(const [,d] of allDays(g))(d.bus||[]).forEach(x=>{o=x});return o||{}}
 function busGen(date,kind,route){const g=cohortOf(date),nm=`6급 미래인재 성장과정 ${g}기`,day=getDay(date)||{},ss=(day.s||[]).filter(x=>mins(x.st)!=null&&mins(x.en)!=null).sort((a,b)=>mins(a.st)-mins(b.st));
   const a=ss.length?mins(ss[0].st):540,b=ss.length?Math.max(...ss.map(x=>mins(x.en))):1020,x=new Date(date+'T00:00:00'),ds=`${x.getFullYear()}. ${x.getMonth()+1}. ${x.getDate()}.(${DOW[x.getDay()]})`,L=busLast();
@@ -1323,11 +1324,11 @@ let BS=null;
 function openBus(date,i){const day=getDay(date);if(!day)return;if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   let m=$('#busM');
   if(!m){m=document.createElement('div');m.id='busM';m.style.cssText='position:fixed;inset:0;z-index:61;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
-    m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(760px,95vw);max-height:92vh;overflow:auto"><h2 style="margin:0 0 2px">배차 <span class="sub" id="bs_t" style="font-weight:400"></span></h2><div class="bl" id="bs_l"></div><div class="row" style="margin:0 0 6px"><label>종류</label><select id="bs_k"><option value="trip">현장 이동</option><option value="in">출근 셔틀(역→연수원)</option><option value="out">퇴근 셔틀(연수원→역)</option></select><input type="text" id="bs_r" placeholder="경로를 바꾸려면: 연수원-화석정-율곡수목원-연수원 (비우면 일정에서 채움)" style="flex:1;min-width:0"><button class="btn" id="bs_g">글 만들기</button></div><textarea id="bs_x" rows="17" spellcheck="false"></textarea><div class="sub" style="margin-top:6px">위쪽 다섯 줄(제목, 운행 시간, 참석인원수, 참석대상, 문의전화)이 신청 창의 각 칸으로 들어가고, 그 아래 전체가 내용 칸으로 들어갑니다. 어디든 고쳐도 됩니다. 저장한 뒤 확장의 [예약 동기화]를 눌러야 실제로 신청됩니다.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><span class="sub" id="bs_msg" style="margin-right:auto;color:var(--bad)"></span><button class="btn danger" id="bs_del">이 배차 삭제</button><button class="btn" id="bs_x2">닫기</button><button class="btn pri" id="bs_ok">저장</button></div></div>';
+    m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(760px,95vw);max-height:92vh;overflow:auto"><h2 style="margin:0 0 2px">배차 <span class="sub" id="bs_t" style="font-weight:400"></span></h2><div class="bl" id="bs_l"></div><div class="row" style="margin:0 0 6px"><label>경로</label><input type="text" id="bs_r" placeholder="경로를 바꾸려면: 연수원-화석정-율곡수목원-연수원 (비우면 일정에서 채움)" style="flex:1;min-width:0"><button class="btn" id="bs_g">글 만들기</button></div><textarea id="bs_x" rows="17" spellcheck="false"></textarea><div class="sub" style="margin-top:6px">위쪽 다섯 줄(제목, 운행 시간, 참석인원수, 참석대상, 문의전화)이 신청 창의 각 칸으로 들어가고, 그 아래 전체가 내용 칸으로 들어갑니다. 어디든 고쳐도 됩니다. 저장한 뒤 확장의 [예약 동기화]를 눌러야 실제로 신청됩니다.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><span class="sub" id="bs_msg" style="margin-right:auto;color:var(--bad)"></span><button class="btn danger" id="bs_del">이 배차 삭제</button><button class="btn" id="bs_x2">닫기</button><button class="btn pri" id="bs_ok">저장</button></div></div>';
     document.body.appendChild(m);
     m.addEventListener('click',e=>{if(Date.now()-BS.at<350)return;if(e.target===m||e.target.id==='bs_x2'){m.style.display='none';return}
       const b=e.target.closest('#bs_l button');if(b){BS.i=b.dataset.i===''?null:+b.dataset.i;drawBus(true);return}
-      if(e.target.id==='bs_g'){$('#bs_x').value=busGen(BS.date,$('#bs_k').value,$('#bs_r').value);$('#bs_msg').textContent='';return}
+      if(e.target.id==='bs_g'){$('#bs_x').value=busGen(BS.date,'trip',$('#bs_r').value);$('#bs_msg').textContent='';return}
       if(e.target.id==='bs_ok')saveBus(false);if(e.target.id==='bs_del')saveBus(true)});
   }
   BS={date,i:i!=null&&(day.bus||[])[i]?i:((day.bus||[]).length?0:null),at:Date.now()};m.style.display='flex';drawBus(true);
@@ -1335,7 +1336,7 @@ function openBus(date,i){const day=getDay(date);if(!day)return;if(RO){setSt('열
 function drawBus(fill){const {date,i}=BS,list=(getDay(date)||{}).bus||[];$('#bs_t').textContent=md(date);
   $('#bs_l').innerHTML=list.map((it,k)=>`<button class="btn${k===i?' on':''}" data-i="${k}" title="${esc(it.sj)}">${k+1}. ${esc(it.b)}~${esc(it.e)} · ${busState(date,it)}</button>`).join('')+`<button class="btn${i==null?' on':''}" data-i="">새 배차</button>`;
   $('#bs_del').style.display=i==null?'none':'';
-  if(fill){$('#bs_x').value=i==null?busGen(date,$('#bs_k').value,''):busText(list[i]);$('#bs_r').value='';$('#bs_msg').textContent=''}}
+  if(fill){$('#bs_x').value=i==null?busGen(date,'trip',''):busText(list[i]);$('#bs_r').value='';$('#bs_msg').textContent=''}}
 function saveBus(del){const {date,i}=BS,day=clone(getDay(date)),list=day.bus||[];let sum;
   if(del){if(i==null)return;sum='배차 삭제: '+short(list[i].sj);list.splice(i,1)}
   else{const {it,er}=busParse($('#bs_x').value,date);if(er.length){$('#bs_msg').textContent='확인: '+er.join(', ');return}
