@@ -1,6 +1,6 @@
 {
-  "name": "부서 복무",
-  "short_name": "부서 복무",
+  "name": "율곡복무",
+  "short_name": "율곡복무",
   "start_url": "/yulgok-fever/duty/",
   "scope": "/yulgok-fever/",
   "display": "standalone",

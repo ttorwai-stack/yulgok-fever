@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14213d">
 <meta name="robots" content="noindex">
-<title>부서 복무</title>
+<title>율곡복무</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="부서 복무">
+<meta name="apple-mobile-web-app-title" content="율곡복무">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
 <link rel="stylesheet" href="view.css">
@@ -31,7 +31,7 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'
 function gate(msg){
   try{localStorage.removeItem(SK);}catch(e){}
   document.getElementById('pclink').hidden=true;
-  document.getElementById('app').innerHTML='<div id="gate"><h2>부서 복무</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 화면 권한은 율곡FEVER!에서 받습니다.</p>'+
+  document.getElementById('app').innerHTML='<div id="gate"><h2>율곡복무</h2><p>율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>이 화면 권한은 율곡FEVER!에서 받습니다.</p>'+
     (msg?'<p>'+esc(msg)+'</p>':'')+'<a href="'+HUB_GO+'">율곡FEVER!로 들어가기</a><br><a href="install.html">PC 확장 설치 방법·파일 받기</a></div><footer>Prompted by kidsreturn_79</footer>';}
 function fail(e){if(e&&e.relogin)return gate(e.message);alert(e&&e.message||e);}
 function show(d){
