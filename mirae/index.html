@@ -59,7 +59,7 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .mh b{font-size:14px}
 .lc{position:sticky;left:0;z-index:2;background:var(--panel);padding:4px 6px 4px 10px;font-size:12.5px;border-right:1px solid var(--grid);display:flex;flex-direction:column;justify-content:center;cursor:pointer;min-width:0}
 .lc small{color:var(--sub);font-size:11px}
-.lc small.nt{color:var(--warn);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc small.nt{color:var(--sub);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lc small.bad{color:var(--bad);font-weight:600}
 .lc small.rv{font-weight:600;word-break:keep-all;line-height:1.25}
 .lc small.rv.ok{color:var(--okInk)}.lc small.rv.req{color:var(--warn)}.lc small.rv.no{color:var(--bad)}
@@ -447,7 +447,7 @@ function lecById(id,g){return id?(lec[g||G]||[]).find(x=>x.id===id):null}
 function yBase(s,g){const L=lecById(s.id,g);if(L&&L.y)return L.y;if(!CAT||!s.t)return '';const n=String(s.t).replace(NUM_RE,'').trim(),r=CAT.find(r=>r[1]===n&&r[5]);return r?r[5]:''}
 function kChips(k){const a=ksOf(k);return a.length?a.map(n=>{const i=kInfo(n);return `<span class="tag" style="--c:${i?i.col:'#999'}">${esc(n)}</span>`}).join(''):'<span class="sub">역량 고르기(복수 선택)</span>'}
 function kMulti(k,open){const sel=new Set(ksOf(k));let o='';for(const g of groups()){o+=`<div class="gh" style="color:${g.col}">${esc(g.g)}</div>`;for(const it of g.items)o+=`<label><input type="checkbox" data-g="${esc(g.g)}" value="${esc(it.n)}"${sel.has(it.n)?' checked':''}><span>${it.lv.includes('6')?'★ ':''}<b>${esc(it.n)}</b> <span class="sub">${esc(it.lv)}</span><span class="sub kd">${esc(it.def)}</span></span></label>`}return `<details class="kms"${open?' open':''}><summary>${kChips(k)}</summary><div class="kpanel">${o}</div></details>`}
-const ntH=d=>d.nt?`<small class="nt" title="${esc(d.nt)}">${esc(d.nt)}</small>`:'';
+const ntH=d=>d.nt?`<small class="nt" title="이날 메모: ${esc(d.nt)}">메모 ${esc(d.nt)}</small>`:'';
 function kBad(s){return s.f&&fInfo(s.f)?'':'교육분야 없음'}
 // 역량 복수 선택은 같은 역량군 안에서만: 다른 군의 역량을 고르면 앞서 고른 군의 선택은 풀립니다.
 document.addEventListener('change',e=>{const i=e.target;if(!i||!i.matches||!i.matches('.kms input[type=checkbox]')||!i.checked)return;i.closest('.kms').querySelectorAll('input:checked').forEach(x=>{if(x.dataset.g!==i.dataset.g)x.checked=false});
@@ -548,9 +548,9 @@ function renderTL(){
     h+=`<div class="mh"><b>${+ym.slice(5)}월</b><span class="sub">${fmtH(mh)}시간</span></div>`;
     for(const date of Object.keys(m.days).sort()){
       const d=m.days[date],w=wd(date);
-      if(d.hol){h+=`<div class="tr hol${w===1?' mon':''}${wkC(date)}" data-d="${date}"><div class="lc" data-d="${date}">${md(date)}${ntH(d)}${rvH(date,d)}</div><div class="trk" data-d="${date}">${bg}<span class="holname">${esc(d.hol)}</span></div></div>`;continue}
+      if(d.hol){h+=`<div class="tr hol${w===1?' mon':''}${wkC(date)}" data-d="${date}"><div class="lc" data-d="${date}">${md(date)}${rvH(date,d)}${ntH(d)}</div><div class="trk" data-d="${date}">${bg}<span class="holname">${esc(d.hol)}</span></div></div>`;continue}
       const ov=ovIdx(d.s),hh=dayHours(d),ln=lanes(d.s);
-      h+=`<div class="tr${w===1?' mon':''}${wkC(date)}" data-d="${date}"${ln.n>1?` style="min-height:${ln.n*29+6}px"`:''}><div class="lc" data-d="${date}">${md(date)}<small class="${ov.size?'bad':''}">${fmtH(hh)}h${ov.size?' 겹침':''}${d.mode?' · '+esc(d.mode):''}</small>${ntH(d)}${rvH(date,d)}</div><div class="trk" data-d="${date}">${bg}${(d.s||[]).map((s,i)=>barHTML(s,i,date,ov.has(i),ln.n>1?ln.l[i]:null)).join('')}</div></div>`;
+      h+=`<div class="tr${w===1?' mon':''}${wkC(date)}" data-d="${date}"${ln.n>1?` style="min-height:${ln.n*29+6}px"`:''}><div class="lc" data-d="${date}">${md(date)}<small class="${ov.size?'bad':''}">${fmtH(hh)}h${ov.size?' 겹침':''}${d.mode?' · '+esc(d.mode):''}</small>${rvH(date,d)}${ntH(d)}</div><div class="trk" data-d="${date}">${bg}${(d.s||[]).map((s,i)=>barHTML(s,i,date,ov.has(i),ln.n>1?ln.l[i]:null)).join('')}</div></div>`;
     }
   }
   {const T=$('#tl'),sy=T.scrollTop,sx=T.scrollLeft;T.innerHTML=h;fitRows();T.scrollTop=sy;T.scrollLeft=sx}
