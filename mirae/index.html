@@ -1171,7 +1171,7 @@ function drawEditor(){
    <label class="fl" title="이 날에만 해당하는 메모. 강사는 추천강사 1순위가 표시됩니다">이날 메모</label><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="이 날만의 메모">
    <div class="full">${defBox(s)}</div></div>`});
   h+='<div class="sub" style="font-size:11px;margin-top:4px">강좌명·교수요목·추천강사·세부강좌명·강좌 메모는 이 강좌의 모든 차시에 반영됩니다 · 창이 뜬 직후 Del 키 = 타임라인에서 빼기(바구니로) · Enter = 저장(교수요목 칸에서는 줄바꿈) · Ctrl+C = 이 교시 복사(타임라인 빈 시간에 마우스를 두고 Ctrl+V)</div>';
-  h+='<datalist id="rmL">'+ROOMS.map(v=>`<option value="${esc(v)}">`).join('')+'</datalist>';
+  h+='<datalist id="rmL">'+ROOMS.map(v=>`<option value="${esc(v)}" label="${/원격/.test(v)?'비대면용':'대면용'}">`).join('')+'</datalist>';
   {const B=$('#drB'),sy=B.scrollTop,kp=B.querySelector('.kms[open] .kpanel'),ky=kp?kp.scrollTop:0;B.innerHTML=h;B.scrollTop=sy;const k2=B.querySelector('.kms[open] .kpanel');if(k2)k2.scrollTop=ky} // 역량을 체크해 다시 그려도 보던 자리 그대로
 }
 function pullEditor(){
