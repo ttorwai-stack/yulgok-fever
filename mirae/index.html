@@ -274,7 +274,7 @@ body.pub .side2{grid-column:2!important;grid-row:1!important}
       <div class="tl" id="tl"></div>
     </section>
     <section id="listV" class="card hidden">
-      <div class="row"><label>정렬</label><div class="seg" id="lsSeg"><button data-s="date" class="on">날짜순</button><button data-s="sr">묶음별</button></div><span class="sub" id="lsNote"></span></div>
+      <div class="row"><label>정렬</label><div class="seg" id="lsSeg"><button data-s="date" class="on">날짜순</button><button data-s="sr">강좌별</button></div><span class="sub" id="lsNote"></span></div>
       <div class="scroll"><table class="list"><thead><tr><th>일자</th><th>시간</th><th>시수</th><th>과목</th><th>역량군 › 교육분야</th><th>방식</th></tr></thead><tbody id="lb"></tbody></table></div>
     </section>
     <section id="tblV" class="card hidden">
@@ -387,16 +387,30 @@ function allDays(g){const out=[];for(const ym of MONTHS[g]){const m=months[g+'-'
 const dayHours=d=>(d.s||[]).reduce((a,s)=>a+dur(s),0);
 function ovIdx(ss){const a=(ss||[]).map((s,i)=>[mins(s.st),mins(s.en),i]).filter(x=>x[0]!=null&&x[1]!=null).sort((x,y)=>x[0]-y[0]);const bad=new Set();for(let i=1;i<a.length;i++)for(let j=0;j<i;j++)if(a[i][0]<a[j][1]){bad.add(a[i][2]);bad.add(a[j][2])}return bad}
 function lanes(ss){const ends=[],l=[];(ss||[]).map((s,i)=>[mins(s.st)??0,mins(s.en)??0,i]).sort((x,y)=>x[0]-y[0]).forEach(([a,b,i])=>{let k=ends.findIndex(e=>e<=a);if(k<0){k=ends.length;ends.push(b)}else ends[k]=b;l[i]=k});return {n:ends.length,l}}
-const match=s=>{if(!Q)return false;const L=s.id?(lec[G]||[]).find(x=>x.id===s.id):null;const t=[s.t,s.memo,s.f,fLabel(s),s.y,L&&L.tc,L&&L.y].join(' ').toLowerCase();return Q.split(/\s+/).filter(Boolean).every(w=>t.includes(w))};
+const match=s=>{if(!Q)return false;const L=s.id?(lec[G]||[]).find(x=>x.id===s.id):null;const t=[s.t,subT(s),s.memo,s.f,fLabel(s),s.y,L&&L.tc,L&&L.y,L&&L.a].join(' ').toLowerCase();return Q.split(/\s+/).filter(Boolean).every(w=>t.includes(w))};
 
 // ---------- render ----------
-// 묶음(예: AI): 같은 묶음 교시는 과목명이 달라도 날짜·시간 순으로 하나의 차시 번호를 씁니다.
+// (12.2) 강좌명 - 세부강좌명 체계(묶음 기능 폐지): 같은 강좌(강의코드, 없으면 강좌명)의 교시는 날짜·시간 순으로 차시가 자동으로 매겨지고,
+// 세부강좌명은 강의 목록의 '세부강좌명'(줄마다 1차시)에서 차시 순서대로 따라옵니다. 교시를 옮기면 차시에 맞는 세부강좌명으로 바뀝니다.
+const cKey=s=>s.id?'#'+s.id:(s.t?'t:'+s.t:'');
+const subsOf=L=>String((L&&L.a)||'').split('\n').map(x=>x.trim()).map(x=>x==='-'?'':x); // '-' 한 줄 = 세부강좌명 없는 차시(자리 채움)
+const linesOf=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function crsSeq(g,base){const out={},days={};for(const [date,d] of allDays(g))days[date]=d;Object.assign(days,base||{});
+  for(const date of Object.keys(days).sort()){const d=days[date];if(!d||d.hol||cohortOf(date)!==g)continue;
+    (d.s||[]).map((x,i)=>({x,i})).sort((a,b)=>(mins(a.x.st)??0)-(mins(b.x.st)??0)).forEach(({x,i})=>{const k=cKey(x);if(k)(out[k]=out[k]||[]).push({date,i,x})})}
+  return out}
 let SRM=new WeakMap();
-function srBuild(){SRM=new WeakMap();const cnt={},list=[];for(const [,day] of allDays(G)){if(day.hol)continue;[...(day.s||[])].sort((a,b)=>(mins(a.st)??0)-(mins(b.st)??0)).forEach(s=>{if(s.sr){cnt[s.sr]=(cnt[s.sr]||0)+1;list.push([s,cnt[s.sr]])}})}for(const [s,n] of list)SRM.set(s,`${s.sr} ${n}/${cnt[s.sr]}차시`)}
+function srBuild(){SRM=new WeakMap();for(const a of Object.values(crsSeq(G))){const L=lecById(a[0].x.id,G),sb=subsOf(L);a.forEach((o,n)=>SRM.set(o.x,{n:n+1,N:a.length,sub:L?(sb[n]||''):(o.x.sr||'')}))}}
+const subT=s=>{const m=SRM.get(s);return m?m.sub:(s.sr||'')};
+const srT=s=>{const m=SRM.get(s);return (m&&m.N>1?`[${m.n}/${m.N}차시] `:'')+(s.t||'')+(subT(s)?' - '+subT(s):'')};
+// 추천강사는 1순위(첫 줄)만 보여 줍니다(타임라인·목록·일정표, 문서로 뽑을 때도 1순위만).
+const tc1=s=>{const L=lecById(s.id,G);return L?(linesOf(L.tc)[0]||''):''};
+const bmT=s=>[tc1(s),s.memo].filter(Boolean).join(' · ');
+// 강좌 목록 작성 규칙: 교수요목 15자 이내 2줄, 추천강사 3순위까지 각 10자 이내
+function lecWarn(x){const w=[],y=linesOf(x.y),t=linesOf(x.tc);if(y.length>2)w.push('교수요목 2줄 넘음');if(y.some(l=>l.length>15))w.push('교수요목 15자 넘음');if(t.length>3)w.push('강사 3순위 넘음');if(t.some(l=>l.length>10))w.push('강사 10자 넘음');return w.join(' · ')}
 // 교시 방식(대면/비대면): 교시에 고른 값이 우선, 없으면 그날 방식(합숙·대면·외부 → 대면, 비대면·재택 → 비대면)을 따릅니다.
 function mOf(s,date){if(s&&s.m)return s.m;const d=date&&getDay(date),m=(d&&d.mode)||'';return /비대면|재택|원격/.test(m)?'비대면':/대면|합숙|외부|숙박|국외|집합/.test(m)?'대면':''}
 const mTag=m=>m?`<b class="mtag ${m==='비대면'?'mb':'md'}">${m}</b>`:'';
-const srT=s=>(SRM.get(s)?'['+SRM.get(s)+'] ':'')+(s.t||'');
 function render(){
   if(drag){pendingRender=true;return}
   document.querySelectorAll('#gSeg button').forEach(b=>b.classList.toggle('on',b.dataset.g===G));
@@ -416,7 +430,7 @@ function barHTML(s,i,date,ov,lane){
   const a=mins(s.st),b=mins(s.en);if(a==null||b==null)return '';
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
   const cls=['bar','',ov?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
-  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+s.t+' · '+fLabel(s))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${s.memo?`<span class="bm">${esc(s.memo)}</span>`:''}</span><span class="hr"></span></div>`;
+  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
@@ -455,20 +469,20 @@ function renderTL(){
   }
   {const T=$('#tl'),sy=T.scrollTop,sx=T.scrollLeft;T.innerHTML=h;fitRows();T.scrollTop=sy;T.scrollLeft=sx}
 }
-// (12.2) 목록 정렬: 날짜순(기본) / 묶음별(묶음 이름 가나다순, 묶음 안은 날짜·시간순, 묶음 없는 교시는 맨 뒤)
+// (12.2) 목록 정렬: 날짜순(기본) / 강좌별(강좌명 가나다순, 강좌 안은 날짜·시간순)
 let LS='date';try{if(localStorage.getItem('mirae_ls')==='sr')LS='sr'}catch(e){}
 function renderListSr(){
   const grp={},none=[];
   for(const [date,d] of allDays(G)){if(d.hol)continue;
-    (d.s||[]).forEach((s,i)=>{if(Q&&!match(s))return;if(AUTO&&!s.auto)return;const it={date,s,i};if(s.sr)(grp[s.sr]=grp[s.sr]||[]).push(it);else none.push(it)})}
-  const keys=Object.keys(grp).sort((x,y)=>x.localeCompare(y,'ko'));
+    (d.s||[]).forEach((s,i)=>{if(Q&&!match(s))return;if(AUTO&&!s.auto)return;const it={date,s,i},k=cKey(s);if(k)(grp[k]=grp[k]||[]).push(it);else none.push(it)})}
+  const keys=Object.keys(grp).sort((x,y)=>String(grp[x][0].s.t).localeCompare(String(grp[y][0].s.t),'ko'));
   const sortIt=a=>a.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(mins(x.s.st)??0)-(mins(y.s.st)??0));
-  const row=({date,s,i})=>`<tr data-d="${date}" data-i="${i}"><td>${md(date)}</td><td>${esc(s.st)}~${esc(s.en)}</td><td>${fmtH(dur(s))}</td><td>${mTag(mOf(s,date))}${esc(srT(s))}${s.memo?`<div class="sub">${esc(s.memo)}</div>`:''}</td><td><span class="tag" style="--c:${colOf(s)}">${esc(fLabel(s))}</span></td><td>${esc((getDay(date)||{}).mode||'')}</td></tr>`;
+  const row=({date,s,i})=>`<tr data-d="${date}" data-i="${i}"><td>${md(date)}</td><td>${esc(s.st)}~${esc(s.en)}</td><td>${fmtH(dur(s))}</td><td>${mTag(mOf(s,date))}${esc(srT(s))}${bmT(s)?`<div class="sub">${esc(bmT(s))}</div>`:''}</td><td><span class="tag" style="--c:${colOf(s)}">${esc(fLabel(s))}</span></td><td>${esc((getDay(date)||{}).mode||'')}</td></tr>`;
   const head=(name,a)=>`<tr class="srh"><td colspan="6"><b>${esc(name)}</b><span class="sub"> · ${a.length}차시 · ${fmtH(a.reduce((t,x)=>t+dur(x.s),0))}시간</span></td></tr>`;
   const rows=[];
-  for(const k of keys){const a=sortIt(grp[k]);rows.push(head(k,a),...a.map(row))}
-  if(none.length){const a=sortIt(none);rows.push(head('묶음 없음',a),...a.map(row))}
-  $('#lsNote').textContent=`묶음 ${keys.length}개`+(none.length?` · 묶음 없는 교시 ${none.length}개는 맨 아래`:'');
+  for(const k of keys){const a=sortIt(grp[k]);rows.push(head(a[0].s.t+(a[0].s.id?' · '+a[0].s.id:''),a),...a.map(row))}
+  if(none.length){const a=sortIt(none);rows.push(head('강좌명 없음',a),...a.map(row))}
+  $('#lsNote').textContent=`강좌 ${keys.length}개`;
   $('#lb').innerHTML=rows.join('')||'<tr><td colspan="6" class="sub">해당 없음</td></tr>';
 }
 function renderList(){
@@ -480,7 +494,7 @@ function renderList(){
     const ss=d.s||[];
     if((Q&&!ss.some(match))||(AUTO&&!ss.some(s=>s.auto)))continue;
     if(d.hol){rows.push(`<tr class="hol" data-d="${date}"><td>${md(date)}</td><td colspan="5">${esc(d.hol)}</td></tr>`);continue}
-    ss.forEach((s,i)=>rows.push(`<tr data-d="${date}" data-i="${i}"><td>${i===0?md(date):''}</td><td>${esc(s.st)}~${esc(s.en)}</td><td>${fmtH(dur(s))}</td><td>${mTag(mOf(s,date))}${esc(srT(s))}${s.memo?`<div class="sub">${esc(s.memo)}</div>`:''}</td><td><span class="tag" style="--c:${colOf(s)}">${esc(fLabel(s))}</span></td><td>${i===0?esc(d.mode||''):''}</td></tr>`));
+    ss.forEach((s,i)=>rows.push(`<tr data-d="${date}" data-i="${i}"><td>${i===0?md(date):''}</td><td>${esc(s.st)}~${esc(s.en)}</td><td>${fmtH(dur(s))}</td><td>${mTag(mOf(s,date))}${esc(srT(s))}${bmT(s)?`<div class="sub">${esc(bmT(s))}</div>`:''}</td><td><span class="tag" style="--c:${colOf(s)}">${esc(fLabel(s))}</span></td><td>${i===0?esc(d.mode||''):''}</td></tr>`));
   }
   $('#lb').innerHTML=rows.join('')||'<tr><td colspan="6" class="sub">해당 없음</td></tr>';
 }
@@ -571,9 +585,9 @@ function renderLec(){
     if(Q&&![x.id,x.f,x.a,x.t,x.y,x.tc,x.k,x.memo].join(' ').toLowerCase().includes(Q))return '';
     const ds=[...(dts[x.id]||[])].sort();const when=ds.length?ds.map(d=>{const a=new Date(d+'T00:00:00');return (a.getMonth()+1)+'/'+a.getDate()}).join(', '):'<span class="sub">미편성</span>';
     return `<tr data-i="${i}"><td><b>${esc(x.id)}</b><div class="sub">${fmtH(hrs[x.id]||0)}h</div></td>
-<td><select data-k="f">${fopt(x.f)}</select><input type="text" data-k="a" value="${esc(x.a)}" placeholder="교육내용" style="margin-top:4px"></td>
-<td><input type="text" data-k="t" value="${esc(x.t)}" placeholder="강의명"><input type="text" data-k="tc" value="${esc(x.tc)}" placeholder="추천강사" style="margin-top:4px"><input type="text" data-k="m" list="lecM" value="${esc(x.m)}" placeholder="수업방법" style="margin-top:4px"></td>
-<td><textarea data-k="y" placeholder="교수요목(줄마다 한 항목)">${esc(x.y)}</textarea></td>
+<td><select data-k="f">${fopt(x.f)}</select><textarea data-k="a" placeholder="세부강좌명(줄마다 1차시)" style="margin-top:4px;min-height:40px">${esc(x.a)}</textarea></td>
+<td><input type="text" data-k="t" value="${esc(x.t)}" placeholder="강좌명"><textarea data-k="tc" placeholder="추천강사(줄마다 1~3순위, 각 10자 이내)" style="margin-top:4px;min-height:40px">${esc(x.tc)}</textarea><input type="text" data-k="m" list="lecM" value="${esc(x.m)}" placeholder="수업방법" style="margin-top:4px"></td>
+<td><textarea data-k="y" placeholder="교수요목(15자 이내 2줄)">${esc(x.y)}</textarea>${lecWarn(x)?`<div class="sub" style="color:#c2410c;margin-top:3px">${esc(lecWarn(x))}</div>`:''}</td>
 <td><textarea data-k="memo" placeholder="메모" style="min-height:40px">${esc(x.memo)}</textarea><div class="sub" style="margin-top:3px">편성일: ${when}</div></td>
 <td><button class="btn sm" data-fill="${i}" title="강좌 사전에서 교수요목·강사·수업방법을 이 강의에 채웁니다" style="margin-bottom:4px">사전</button><button class="btn sm" data-del="${i}" title="강의 삭제(연결된 교시는 제목만 남고 연결이 풀림)">삭제</button></td></tr>`}).join('');
   const tot=Object.values(hrs).reduce((a,b)=>a+b,0);
@@ -581,9 +595,9 @@ function renderLec(){
 <button class="btn" id="lecAdd">+ 강의 추가</button><button class="btn" id="lecCat">강좌 사전에서 가져오기</button><div class="sp"></div>
 <span class="sub">${G}기 강의 ${LE.length}개 · 연결된 교시 ${fmtH(tot)}h${LDirty?' · <b style="color:#c2410c">저장 안 됨</b>':''}</span>
 <button class="btn" id="lecUndo"${LDirty?'':' disabled'}>되돌리기</button><button class="btn pri" id="lecSave"${LDirty?'':' disabled'}>저장</button></div>
-<div class="sub" style="margin:4px 0 8px">교육분야·강의명을 고치고 저장하면 이 강의에 연결된 모든 교시(타임라인 막대)에 함께 반영됩니다. 교육분야는 2027 운영계획(안)의 역량군 › 교육분야 9개 중에서 고릅니다.</div>
+<div class="sub" style="margin:4px 0 8px">강좌명·교육분야·세부강좌명을 고치고 저장하면 이 강좌의 모든 차시(타임라인 막대)에 함께 반영됩니다. 세부강좌명은 줄마다 1차시, 교수요목은 15자 이내 2줄, 추천강사는 3순위까지 각 10자 이내(화면·문서에는 1순위만), 다른 기수 이력은 메모에 적습니다. 교육분야는 2027 운영계획(안)의 역량군 › 교육분야 9개 중에서 고릅니다.</div>
 <datalist id="lecM">${meths.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-<div class="scroll"><table class="lect"><thead><tr><th style="width:56px">코드·시수</th><th style="width:130px">분야·교육내용</th><th style="width:220px">강의명·강사·방법</th><th>교수요목</th><th style="width:170px">메모·편성일</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="sub">강의가 없습니다</td></tr>'}</tbody></table></div>`;
+<div class="scroll"><table class="lect"><thead><tr><th style="width:56px">코드·시수</th><th style="width:190px">분야·세부강좌명</th><th style="width:220px">강좌명·추천강사·방법</th><th style="width:190px">교수요목</th><th>메모(이력)·편성일</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="sub">강의가 없습니다</td></tr>'}</tbody></table></div>`;
 }
 function lecDirty(){if(!LDirty){LDirty=true;const b=$('#lecSave'),u=$('#lecUndo');if(b)b.disabled=false;if(u)u.disabled=false}}
 $('#lecV').addEventListener('input',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const x=LE[+tr.dataset.i];const k=e.target.dataset.k;
@@ -592,10 +606,10 @@ $('#lecV').addEventListener('change',e=>{if(e.target.id==='lecF'){LF=e.target.va
 $('#lecV').addEventListener('click',e=>{
   if(e.target.id==='lecCat'){openCat();return}
   if(e.target.dataset.fill!=null){openCat(+e.target.dataset.fill);return}
-  if(e.target.id==='lecAdd'){LE.unshift({id:nextLecId(LE),f:LF||(fields()[0]||{}).f||'',a:'',t:'새 강의',y:'',tc:'섭외',m:'강의',k:'',memo:''});lecDirty();renderLec();return}
+  if(e.target.id==='lecAdd'){LE.unshift({id:nextLecId(LE),f:LF||(fields()[0]||{}).f||'',a:'',t:'새 강좌',y:'',tc:'',m:'강의',k:'',memo:''});lecDirty();renderLec();return}
   if(e.target.id==='lecUndo'){if(!confirm('저장하지 않은 강의 목록 수정을 모두 되돌릴까요?'))return;LE=null;LDirty=false;renderLec();return}
   if(e.target.id==='lecSave'){saveLec();return}
-  const di=e.target.dataset.del;if(di!=null){const x=LE[+di];const h=lecHours(G)[x.id]||0;if(!confirm(`${x.id} ${x.t} 강의를 삭제할까요?`+(h?`\n연결된 교시 ${fmtH(h)}h는 제목만 남고 연결이 풀립니다.`:'')))return;LE.splice(+di,1);lecDirty();renderLec()}
+  const di=e.target.dataset.del;if(di!=null){const x=LE[+di];const h=lecHours(G)[x.id]||0;if(h){setSt(`${x.id} ${x.t}: 편성된 교시(${fmtH(h)}h)가 있어 지울 수 없습니다. 타임라인에서 먼저 빼 주세요.`,true);return}if(!confirm(`${x.id} ${x.t} 강의를 삭제할까요?`+(h?`\n연결된 교시 ${fmtH(h)}h는 제목만 남고 연결이 풀립니다.`:'')))return;LE.splice(+di,1);lecDirty();renderLec()}
 });
 
 // ---------- 강좌 사전(12~14기 운영 강좌 + 2027 추천 강좌)에서 강의 목록으로 가져오기 ----------
@@ -640,9 +654,9 @@ async function saveLec(){
     if(!n){delete t.id;ch=true;return t}
     if(n.f!==o.f||s.f!==n.f){t.f=n.f;ch=true}
     if(n.k!==o.k||s.k!==n.k){t.k=n.k;t.c=grpOfK(n.k)||s.c;ch=true}
-    if(n.t!==o.t&&seriesOf(s.t).key===seriesOf(o.t).key&&!seriesOf(s.t).nat){t.t=n.t;ch=true}
+    if(s.t!==n.t){t.t=n.t;ch=true}
     return t});if(ch)patch[date]={...d,s:ss}}
-  Object.assign(patch,withRenumber(patch));
+  {const keep=lec[G];lec[G]=LE;try{Object.assign(patch,syncCourse(patch,null,G))}finally{lec[G]=keep;LECNEW=null}}
   const sum=[nAdd&&`추가 ${nAdd}`,nEdit&&`수정 ${nEdit}`,nDel&&`삭제 ${nDel}`].filter(Boolean).join(', ')+(Object.keys(patch).length?` · 교시 반영 ${Object.keys(patch).length}일`:'');
   const ok=await call('apiSaveLectures',G,JSON.stringify(LE),Object.keys(patch).length?JSON.stringify(patch):'',sum||'수정',me,'강의 목록 저장됨');
   if(ok){LE=null;LDirty=false;render()}
@@ -814,60 +828,32 @@ async function call(fn,...args){
 }
 let PRE=null; // 처음 열 때 로그인 확인과 동시에 미리 받아 두는 데이터
 async function reload(){try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES)return;load(r);render()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true)}}
-// (12.2) 묶음 스토리라인 고정: 묶음 교시를 옮겨 날짜·시간 순서가 바뀌면, 차시 내용(소제목·교수요목·메모·강의코드·분야)은
-// 원래 순서(1차시 내용 → 2차시 내용 …) 그대로 두고 앞선 자리부터 차례로 다시 채웁니다. 자리(날짜·시간·방식·점심·실)는 그대로.
-// 바구니로 뺐다가 다시 넣은 차시는 뺄 때의 순번(_sq)을 기억해 그 순서 자리로 돌아갑니다(새로고침 전까지). Ctrl 복사처럼 차시 수가 늘거나 줄면 손대지 않습니다.
-const SR_C=['t','y','memo','id','c','k','f','auto'];
-const srSig=x=>(x.t||'')+'\u0001'+(x.y||'');
-const srCont=x=>{const c={};SR_C.forEach(f=>{if(x[f]!==undefined)c[f]=x[f]});return c};
-const srSub=(a,b)=>{const m={};b.forEach(c=>{const k=srSig(c);m[k]=(m[k]||0)+1});return a.every(c=>{const k=srSig(c);return m[k]-->0})};
-function srMem(g){try{return JSON.parse(localStorage.getItem('mirae_srm_'+g)||'{}')}catch(e){return {}}}
-function srMemSave(g,m){try{localStorage.setItem('mirae_srm_'+g,JSON.stringify(m))}catch(e){}}
-function srSeq(g,base){const out={};const days={};for(const [date,d] of allDays(g))days[date]=d;Object.assign(days,base||{});
-  for(const date of Object.keys(days).sort()){const d=days[date];if(!d||d.hol||cohortOf(date)!==g)continue;
-    [...(d.s||[])].sort((a,b)=>(mins(a.st)??0)-(mins(b.st)??0)).forEach(x=>{if(x.sr)(out[x.sr]=out[x.sr]||[]).push({date,x})})}
-  return out}
-function srKeep(changes,pool,isUndo){
-  if(isUndo)return changes;const dates=Object.keys(changes);if(!dates.length&&!pool)return changes;
-  const g=dates.length?cohortOf(dates[0]):(pool&&pool.g);if(!g)return changes;
-  const before=srSeq(g),bx=new Set();Object.values(before).forEach(a=>a.forEach(o=>bx.add(o.x)));
-  // 묶음의 원래 순서를 기억(삭제했다가 다른 날에 새로 넣어도 순서를 되찾도록, 브라우저에 저장)
-  const mem=srMem(g),ms=a=>a.map(srSig).sort().join('\u0002');
-  for(const [sr,a] of Object.entries(before)){const m=mem[sr],cur=a.map(o=>srCont(o.x));
-    if(!m||cur.length>=m.length||!srSub(cur,m))mem[sr]=cur}
-  srMemSave(g,mem);
-  // 바구니로 나가는 묶음 차시: 나가기 전 순번 기억
-  if(pool)for(const it of pool.items||[]){if(!it.sr||it._sq||!it.from||(pools[pool.g]||[]).includes(it))continue;
-    const a=before[it.sr]||[],k=a.findIndex(o=>o.date===it.from&&srSig(o.x)===srSig(it));if(k>=0)it._sq=k+1}
-  const after=srSeq(g,changes),out={...changes};
-  for(const [sr,aa] of Object.entries(after)){const bb=before[sr]||[];
-    const seq=bb.map(o=>o.x);
-    // 새로 들어온 차시(바구니에서 돌아온 것): 기억한 순번 자리에 끼워 넣음
-    let ok=true;for(const o of aa){if(bx.has(o.x))continue;const inBefore=seq.find(y=>srSig(y)===srSig(o.x)&&!aa.some(z=>z.x===y));
-      if(inBefore)continue; // 같은 날 옮김(복제본)
-      const m=mem[sr],k=m?m.findIndex(c=>srSig(c)===srSig(o.x)):-1;
-      if(!o.x._sq){if(k<0||aa.some(z=>z!==o&&srSig(z.x)===srSig(o.x))){ok=false;break}o.x._sq=k+1} // 복사본(같은 내용이 이미 있음)은 제외
-      if(k>=0)SR_C.forEach(f=>{if(o.x[f]===undefined&&m[k][f]!==undefined)o.x[f]=m[k][f]}); // 바구니·삭제로 빠진 메모 등 되살림
-      seq.splice(Math.min(o.x._sq-1,seq.length),0,o.x)}
-    let cont=null;
-    if(ok&&seq.length===aa.length&&ms(seq)===ms(aa.map(o=>o.x)))cont=seq.map(srCont);
-    else{const m=mem[sr];if(m&&m.length===aa.length&&ms(m)===ms(aa.map(o=>o.x)))cont=m.map(c=>clone(c))} // 기억해 둔 원래 순서로
-    if(!cont)continue;
-    aa.forEach((o,i)=>{if(srSig(o.x)===srSig(cont[i]))return;
-      if(!out[o.date])out[o.date]=clone(getDay(o.date));
-      const day=out[o.date];const tgt=day.s.find(y=>y===o.x)||day.s.find(y=>y.sr===sr&&y.st===o.x.st&&y.en===o.x.en&&srSig(y)===srSig(o.x));if(!tgt)return;
-      SR_C.forEach(f=>delete tgt[f]);Object.assign(tgt,clone(cont[i]))});
-  }
-  for(const d of Object.values(out))(d.s||[]).forEach(x=>delete x._sq);
+// (12.2) 저장 직전 정리: ① 강의코드 없는 교시는 같은 이름 강좌에 잇고, 없으면 강의 목록에 새 강좌로 등록 ② 모든 교시의 강좌명·세부강좌명을
+// 강좌와 차시 순서(날짜·시간순)에 맞춤. 교시를 옮기거나 복사·삭제하면 차시가 다시 매겨지고 세부강좌명이 따라갑니다.
+let LECNEW=null;
+function syncCourse(changes,pool,gg){
+  const dates=Object.keys(changes);const g=gg||(dates.length?cohortOf(dates[0]):(pool&&pool.g));if(!g)return changes;
+  const out={...changes},L=lec[g]||(lec[g]=[]);
+  for(const d of Object.values(out))(d.s||[]).forEach(x=>{delete x._sq;if(!x.t)return;x.t=x.t.replace(NUM_RE,'').trim();
+    if(x.id&&L.some(l=>l.id===x.id)){delete x.y;return}
+    let c=L.find(l=>l.t===x.t);
+    if(!c){c={id:nextLecId(L),f:x.f||'',a:'',t:x.t,y:x.y||'',tc:'',m:'',k:x.k||'',memo:''};L.push(c);(LECNEW=LECNEW||{})[g]=1}
+    x.id=c.id;if(!x.f&&c.f)x.f=c.f;delete x.y});
+  for(const a of Object.values(crsSeq(g,out))){const c=a[0].x.id&&L.find(l=>l.id===a[0].x.id);if(!c)continue;const sb=subsOf(c);
+    a.forEach((o,n)=>{const sr=sb[n]||'';if(o.x.t===c.t&&(o.x.sr||'')===sr)return;
+      if(!out[o.date])out[o.date]=clone(getDay(o.date));const tgt=out[o.date].s[o.i];if(!tgt)return;tgt.t=c.t;if(sr)tgt.sr=sr;else delete tgt.sr})}
   return out}
 async function commitDays(changes,sum,logDate,pool,isUndo){
-  changes=withRenumber(srKeep(changes,pool,isUndo));
+  changes=syncCourse(changes,pool);
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
   for(const d of Object.values(changes))(d.s||[]).forEach(fAuto);if(pool)(pool.items||[]).forEach(fAuto);
   for(const [date,d] of Object.entries(changes)){const g=cohortOf(date);const id=g+'-'+date.slice(0,7);if(months[id])months[id].days[date]=d}
   if(pool)pools[pool.g]=pool.items;
   if(!drag)render();
-  return call('apiSaveDays',JSON.stringify(changes),sum,me,pool?JSON.stringify(pool):'',logDate,'저장됨');
+  const job=call('apiSaveDays',JSON.stringify(changes),sum,me,pool?JSON.stringify(pool):'',logDate,'저장됨');
+  // 새로 등록했거나 상세 창에서 고친 강좌 정보는 강의 목록에도 저장(같은 줄에 세워 차례로 보냄)
+  const lg=Object.keys(LECNEW||{});LECNEW=null;if(!lg.length||RO)return job;
+  return Promise.all([job,...lg.map(g=>call('apiSaveLectures',g,JSON.stringify(lec[g]||[]),'','강좌 정보 반영',me,'저장됨'))]).then(a=>a.every(Boolean));
 }
 
 // 시간표는 하나: keep(새로 넣거나 옮긴 교시)와 시간이 겹치는 다른 교시는 그날에서 빼서 재배치 대기 항목으로 돌려줍니다.
@@ -932,7 +918,7 @@ $('#bask').addEventListener('pointerdown',e=>{
 function drawPick(){
   const ul=$('#pkL');if(!ul)return;const q=PKQ.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=t=>q.every(w=>t.toLowerCase().includes(w));
   if(!CAT&&!PKLD)pickLoad();
-  const a=(lec[G]||[]).filter(L=>hit(L.t+' '+(L.tc||'')+' '+L.id)).map(L=>({t:L.t,c:grpOfK(L.k),k:L.k||'',f:L.f,id:L.id,y:L.y||'',h:2,src:'강의 목록',col:'#2563eb',sub:[L.id,L.tc].filter(Boolean).join(' · ')}));
+  const a=(lec[G]||[]).filter(L=>hit(L.t+' '+(L.tc||'')+' '+L.id)).map(L=>({t:L.t,c:grpOfK(L.k),k:L.k||'',f:L.f,id:L.id,h:2,src:'강의 목록',col:'#2563eb',sub:[L.id,linesOf(L.tc)[0]].filter(Boolean).join(' · ')}));
   const m=new Map();for(const r of CAT||[]){if(!hit(r[1]+' '+r[6]+' '+r[0]+' '+r[2]))continue;const o=m.get(r[1]);if(o){o.set.add(r[0]);if(!o.y&&r[5])o.y=r[5];if((parseInt(r[0])||0)>(parseInt(o.r[0])||0))o.r=r}else m.set(r[1],{r,y:r[5]||'',set:new Set([r[0]])})}
   const b=[...m.values()].map(({r,set,y})=>{const src=pickSrc(set);return {t:r[1],c:'',k:'',y:r[5]||y||'',f:(fields().find(x=>x.name===r[2]||x.f===r[2])||{}).f,h:pickH(r[3]),memo:[src,r[6],r[4],(String(r[8]||'').match(/장소 [^/]+/)||[''])[0].trim()].filter(Boolean).join(' / '),src,col:/운영/.test(src)?'#16a34a':'#d97706',sub:r[6]||''}});
   PK=a.slice(0,30).concat(b.slice(0,60));
@@ -1028,7 +1014,7 @@ document.addEventListener('pointerup',async e=>{
     if(t.date===d.date){src.s.push(s);const o=bumpOv(src,s,d.date);await commitDays({[d.date]:sortS(src)},cpT+`'${short(s.t)}' ${was.split(' ')[1]}→${s.st}`+bumpMsg(o),d.date,bumpPool(o))}
     else{const dst=clone(getDay(t.date));dst.s=(dst.s||[]).concat(s);const o=bumpOv(dst,s,t.date);await commitDays({[d.date]:src,[t.date]:sortS(dst)},cpT+`'${short(s.t)}' ${was} → ${md(t.date)} ${s.st}`+bumpMsg(o),t.date,bumpPool(o))}
   }else{
-    const x=d.item;const dst=clone(getDay(t.date));const s={st:hhmm(t.st),en:hhmm(t.en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;if(x._sq)s._sq=x._sq;
+    const x=d.item;const dst=clone(getDay(t.date));const s={st:hhmm(t.st),en:hhmm(t.en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;
     dst.s=(dst.s||[]).concat(s);const o=bumpOv(dst,s,t.date);
     const items=(pools[G]||[]).filter((_,i)=>i!==d.pi).concat(o);pools[G]=items;
     await commitDays({[t.date]:sortS(dst)},(d.pi<0?`강좌 '${short(x.t)}' 넣기 ${s.st}`:`${inBask(x)?'바구니':'빠진 교시'} '${short(x.t)}' 배치 ${s.st}`)+bumpMsg(o),t.date,d.pi<0&&!o.length?undefined:{g:G,items});
@@ -1044,7 +1030,7 @@ function kSelect(s){
   for(const g of groups()){o+=`<optgroup label="${esc(g.g)}">`;for(const it of g.items)o+=`<option value="${esc(it.n)}"${s.k===it.n?' selected':''}>${it.lv.includes('6')?'★ ':''}${esc(it.n)} · ${esc(it.lv)}</option>`;o+='</optgroup>'}
   return `<select class="k">${o}</select>`;
 }
-function lidSelect(s){const L=(lec[edit?edit.g:G]||[]);let o='<option value="">(없음 — 강의 목록에 없는 교시)</option>';for(const x of fields()){const xs=L.filter(l=>l.f===x.f);if(!xs.length)continue;o+=`<optgroup label="${esc(x.name)}">`+xs.map(l=>`<option value="${esc(l.id)}"${s.id===l.id?' selected':''}>${esc(l.id)} · ${esc(l.t)}</option>`).join('')+'</optgroup>'}const rest=L.filter(l=>!fInfo(l.f));if(rest.length)o+='<optgroup label="분야 없음">'+rest.map(l=>`<option value="${esc(l.id)}"${s.id===l.id?' selected':''}>${esc(l.id)} · ${esc(l.t)}</option>`).join('')+'</optgroup>';return `<select class="lid" style="flex:1">${o}</select>`}
+function lidSelect(s){const L=(lec[edit?edit.g:G]||[]);let o='<option value="">(새 강좌 — 위에 적은 강좌명으로 등록)</option>';for(const x of fields()){const xs=L.filter(l=>l.f===x.f);if(!xs.length)continue;o+=`<optgroup label="${esc(x.name)}">`+xs.map(l=>`<option value="${esc(l.id)}"${s.id===l.id?' selected':''}>${esc(l.id)} · ${esc(l.t)}</option>`).join('')+'</optgroup>'}const rest=L.filter(l=>!fInfo(l.f));if(rest.length)o+='<optgroup label="분야 없음">'+rest.map(l=>`<option value="${esc(l.id)}"${s.id===l.id?' selected':''}>${esc(l.id)} · ${esc(l.t)}</option>`).join('')+'</optgroup>';return `<select class="lid" style="flex:1">${o}</select>`}
 function fSelect(s){return `<select class="f"><option value="">(교육분야 고르기)</option>${[...new Set(fields().map(x=>x.grp))].map(g=>`<optgroup label="${esc(GRPN(g))}">`+fields().filter(x=>x.grp===g).map(x=>`<option value="${esc(x.f)}"${s.f===x.f?' selected':''}>${esc(fLabel(x))}</option>`).join('')+'</optgroup>').join('')}</select>`}
 function catInfo(t){
   if(!CAT||!t)return '';const n=t.replace(NUM_RE,'').trim(),rs=CAT.filter(r=>r[1]===n);if(!rs.length)return '';
@@ -1067,26 +1053,30 @@ function openDay(date,focus=null,newAt=null){
   drawEditor();$('#dr').classList.remove('bulk');$('#ov').classList.add('on');$('#dr').classList.add('on');
   const f=document.querySelector('#drB .sed.focus');if(f){f.scrollIntoView({block:'center'});if(newAt!=null)f.querySelector('.t').focus()}
 }
-// (11.30) 묶음 전체 고치기: 묶음에 든 아무 교시나 열면 전체 제목(묶음 이름)과 다른 날 차시의 소제목을 한꺼번에 고칩니다.
-const srOrig=sr=>{const R=(edit&&edit.srRen)||{};for(const k in R)if(R[k]===sr)return k;return sr};
-function srRows(orig){const out=[];for(const [date,d0] of allDays(edit.g)){const here=date===edit.date,day=here?edit.data:d0;if(day.hol)continue;
-  (day.s||[]).map((s,i)=>({s,i})).sort((a,b)=>(mins(a.s.st)??0)-(mins(b.s.st)??0)).forEach(({s,i})=>{if(s.sr&&(here?srOrig(s.sr)===orig:s.sr===orig))out.push({date,i,s,here})})}return out}
-function srPanel(s,i){if(!s.sr)return '';const orig=srOrig(s.sr),ss=edit.data.s,mine=j=>ss[j]&&ss[j].sr&&srOrig(ss[j].sr)===orig;
-  const host=edit.focus!=null&&mine(edit.focus)?edit.focus:ss.findIndex((x,j)=>mine(j));if(i!==host)return '';
-  const rows=srRows(orig);if(rows.length<2)return '';const T=edit.srT||{};
-  const open=edit.srOpen?edit.srOpen.has(orig):i===edit.focus;
-  return `<details class="full srx" data-o="${esc(orig)}"${open?' open':''}><summary>묶음 전체 고치기 · ${rows.length}차시 (전체 제목·차시별 소제목)</summary>
-   <div class="srr"><span>전체 제목</span><input type="text" class="srn" value="${esc(s.sr)}"></div>`+rows.map((r,n)=>r.here?`<div class="srr"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><i>${esc(r.s.t||'(제목 없음)')} — 위 과목명 칸에서 고칩니다</i></div>`:`<div class="srr"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="srt" data-k="${r.date}|${r.i}" value="${esc((T[r.date+'|'+r.i]||{}).t??r.s.t??'')}"></div>`).join('')+'</details>'}
-function srPull(){const d=edit.data;edit.srRen=edit.srRen||{};edit.srT=edit.srT||{};const open=new Set();
-  document.querySelectorAll('#drB .srx').forEach(x=>{const o=x.dataset.o;if(x.open)open.add(o);const nv=x.querySelector('.srn').value.trim(),cur=edit.srRen[o]||o;
-    if(nv&&nv!==cur){d.s.forEach(s=>{if(s.sr===cur)s.sr=nv});if(nv===o)delete edit.srRen[o];else edit.srRen[o]=nv}
-    x.querySelectorAll('.srt').forEach(inp=>{const k=inp.dataset.k,[date,i]=k.split('|'),s0=((getDay(date)||{}).s||[])[+i];if(!s0)return;const v=inp.value.trim();if(v&&v!==s0.t)edit.srT[k]={o,t0:s0.t,t:v};else delete edit.srT[k]})});
-  edit.srOpen=open}
-// 저장할 때: 묶음 이름 바꿈·다른 날 소제목 고침을 다른 날짜에도 적용한 변경분을 만듭니다.
-function srExtra(date,data){const extra={},ren=[];let n=0;const R=edit.srRen||{},T=edit.srT||{};
-  for(const o of new Set((data.s||[]).filter(s=>s.sr).map(s=>srOrig(s.sr)))){const nn=R[o];if(nn)ren.push(`'${o}'→'${nn}'`);
-    for(const [dt,d0] of allDays(edit.g)){if(dt===date)continue;let c=null;(d0.s||[]).forEach((s,i)=>{if(s.sr!==o)return;const tt=T[dt+'|'+i],nt=tt&&tt.o===o&&tt.t0===s.t?tt.t:null;if(!nn&&nt==null)return;c=c||clone(d0);if(nn)c.s[i].sr=nn;if(nt!=null)c.s[i].t=nt;n++});if(c)extra[dt]=c}}
-  return {extra,n,ren}}
+// (12.2) 강좌 상세: 교시를 열면 그 강좌의 추천강사(1~3순위)와 차시별 세부강좌명을 고칩니다. 고친 내용은 강의 목록과 이 강좌의 모든 차시에 반영됩니다.
+function crsRows(id){const out=[];for(const [date,d0] of allDays(edit.g)){const here=date===edit.date,day=here?edit.data:d0;if(day.hol)continue;
+  (day.s||[]).map((s,i)=>({s,i})).sort((a,b)=>(mins(a.s.st)??0)-(mins(b.s.st)??0)).forEach(({s,i})=>{if(s.id===id)out.push({date,i,s,here})})}return out}
+function crsPanel(s,i){const L=lecById(s.id,edit.g);
+  let h=`<div class="full row" style="margin:0"><label title="강의 목록의 강좌. 같은 강좌를 여러 번 넣으면 차시가 자동으로 늘어납니다">강좌</label>${lidSelect(s)}</div>`;
+  if(!L)return h;
+  const ss=edit.data.s,host=edit.focus!=null&&ss[edit.focus]&&ss[edit.focus].id===s.id?edit.focus:ss.findIndex(x=>x.id===s.id);if(i!==host)return h;
+  const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||'');
+  const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
+  return h+`<div class="full row" style="margin:0;align-items:flex-start"><label title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><textarea class="ctc" data-id="${esc(L.id)}" placeholder="1순위&#10;2순위&#10;3순위 (각 10자 이내)" style="flex:1;min-height:52px;font-size:12.5px">${esc(tc)}</textarea></div>
+   <details class="full srx" data-id="${esc(L.id)}"${open?' open':''}><summary>세부강좌명 · ${rows.length}차시 (차시 순서대로. 일정을 옮기면 차시에 맞게 따라갑니다)</summary>`+rows.map((r,n)=>`<div class="srr"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}${r.here?' · 이날':''}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}"></div>`).join('')+`</details>
+   <div class="full sub" style="font-size:11px">강좌명·교수요목·추천강사·세부강좌명을 고치면 이 강좌의 모든 차시에 반영됩니다. 다른 강좌로 바꾸려면 위 '강좌'에서 고르세요.</div>`}
+function crsPull(){edit.subs=edit.subs||{};edit.tcs=edit.tcs||{};const open=new Set();
+  document.querySelectorAll('#drB .srx').forEach(x=>{const id=x.dataset.id;if(x.open)open.add(id);edit.subs[id]=[...x.querySelectorAll('.cs')].map(i=>i.value.trim())});
+  document.querySelectorAll('#drB .ctc').forEach(x=>{edit.tcs[x.dataset.id]=x.value});
+  edit.csOpen=open}
+// 저장할 때: 상세 창에서 고친 강좌 정보(이름·교수요목·추천강사·세부강좌명)를 강의 목록에 적용. 바뀐 것이 있으면 개수를 돌려줍니다.
+function crsApply(){const g=edit.g,Lg=lec[g]||[];let n=0;
+  const put=(id,f,v)=>{const L=Lg.find(l=>l.id===id);if(L&&(L[f]||'')!==v){L[f]=v;n++}};
+  for(const [id,a] of Object.entries(edit.subs||{})){const L=Lg.find(l=>l.id===id);if(!L)continue;const cur=subsOf(L),v=a.slice();for(let k=v.length;k<cur.length;k++)v[k]=cur[k];while(v.length&&!v[v.length-1])v.pop();put(id,'a',v.map(x=>x||'-').join('\n'))}
+  for(const [id,v] of Object.entries(edit.tcs||{}))put(id,'tc',linesOf(v).join('\n'));
+  for(const [id,v] of Object.entries(edit.ys||{}))put(id,'y',linesOf(v).join('\n'));
+  for(const [id,v] of Object.entries(edit.ren||{}))if(v)put(id,'t',v);
+  if(n)(LECNEW=LECNEW||{})[g]=1;return n}
 function drawEditor(){
   const d=edit.data,ss=d.s||[];
   let h=`<div class="row"><label>쉬는 날 이름</label><input type="text" id="e_hol" list="e_holL" value="${esc(d.hol||'')}" placeholder="비우면 교육일 (예: 공휴일, 인계인수·입소 준비)" style="flex:1"><datalist id="e_holL"><option value="인계인수·입소 준비"><option value="공휴일"><option value="휴식"><option value="재량휴업"></datalist><label>방식</label><input type="text" id="e_mode" value="${esc(d.mode||'')}" placeholder="집합/비대면 등" style="width:110px"></div>`;
@@ -1096,21 +1086,18 @@ function drawEditor(){
   if(edit.isNew)h+='<div class="sub" style="margin-bottom:6px"><b>맨 위 칸이 새로 넣는 교시입니다.</b> 그 아래는 이날 이미 있는 교시입니다.</div>';
   ss.forEach((s,i)=>{h+=`<div class="sed${edit.focus===i?' focus':''}" style="--c:${colOf(s)}" data-i="${i}">
    <input type="time" step="600" min="08:00" max="22:00" class="st" value="${esc(s.st)}"><input type="time" step="600" min="08:00" max="22:00" class="en" value="${esc(s.en)}">
-   <span class="h">${fmtH(dur(s))}h${lunSkip(mins(s.st),mins(s.en),s)?' (점심 제외)':''}</span>
-   <textarea class="t full" placeholder="과목명">${esc(s.t)}</textarea>
-   <textarea class="y full" placeholder="교수요목 (이 교시에서 다루는 내용을 직접 적습니다)" style="min-height:52px;font-size:12.5px">${esc(s.y||yBase(s,edit.g))}</textarea>
+   <span class="h">${fmtH(dur(s))}h${lunSkip(mins(s.st),mins(s.en),s)?' (점심 제외)':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span>
+   <textarea class="t full" placeholder="강좌명 (강의 목록에 없는 이름이면 새 강좌로 등록됩니다)">${esc(s.t)}</textarea>
+   <textarea class="y full" placeholder="교수요목 (강좌 공통, 15자 이내 2줄)" style="min-height:44px;font-size:12.5px">${esc(s.id&&edit.ys&&edit.ys[s.id]!=null?edit.ys[s.id]:(s.y||yBase(s,edit.g)))}</textarea>
    <div class="full row" style="margin:0"><label title="2027 상반기 운영계획(안)(행정역량과-7393) 교육과정 편성현황의 역량군 › 교육분야">역량군 › 교육분야</label>${fSelect(s)}</div>
    <div class="full row" style="margin:0"><label>방식</label><select class="m">${(()=>{const cur=mOf(s,edit.date)||'대면';return ['대면','비대면'].map(x=>`<option${cur===x?' selected':''}>${x}</option>`).join('')})()}</select>${(()=>{const v=s.ln||'',c=/~/.test(v),L=LUN(s)||[720,780];return `<label style="margin-left:10px" title="점심을 걸친 교시(예: 09:00~17:00)는 점심시간을 빼고 시수를 셉니다">점심</label><select class="lnm"><option value=""${!v?' selected':''}>기본 12:00~13:00</option><option value="c"${c?' selected':''}>직접</option><option value="없음"${v==='없음'?' selected':''}>없음(빼지 않음)</option></select>${c?`<input type="time" step="600" class="ln1" value="${hhmm(L[0])}">~<input type="time" step="600" class="ln2" value="${hhmm(L[1])}">`:''}`})()}</div>
-   <input type="hidden" class="lid" value="${esc(s.id||'')}">
    <div class="full row" style="margin:0"><label title="공유설비예약 강의실 이름. 여러 곳이면 쉼표로(예: 바람방, 별빛방). 비대면은 원격강의실을 적습니다">실</label><input type="text" class="rm" list="rmL" value="${esc(s.rm||'')}" placeholder="${mOf(s,edit.date)==='비대면'?'원격강의실 (예: 원격강의1실)':'강의실 (예: 배움누리 / 분임은 바람방, 별빛방)'}" style="flex:1"></div>
-   <div class="full row" style="margin:0"><label>묶음</label><input type="text" class="sr" list="srL" value="${esc(s.sr||'')}" placeholder="예: AI — 같은 묶음끼리 차시 번호가 하나로 이어집니다" style="flex:1"></div>
-   ${srPanel(s,i)}
+   ${crsPanel(s,i)}
    <div class="full">${defBox(s)}</div>
-   <div class="full row" style="margin:0"><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="강사·장소 메모" style="flex:1">
+   <div class="full row" style="margin:0"><input type="text" class="memo" value="${esc(s.memo||'')}" placeholder="이 날만의 메모 (강사는 위 추천강사 1순위가 표시됩니다)" style="flex:1">
    <button class="btn sm danger" data-act="del">삭제</button></div></div>`});
   h+='<div class="sub" style="font-size:11px;margin-top:4px">창이 뜬 직후 Del 키 = 타임라인에서 빼기(바구니로) · Enter = 저장(교수요목 칸에서는 줄바꿈) · Ctrl+C = 이 교시 복사(타임라인 빈 시간에 마우스를 두고 Ctrl+V)</div>';
   h+='<datalist id="rmL">'+ROOMS.map(v=>`<option value="${esc(v)}">`).join('')+'</datalist>';
-  h+='<datalist id="srL">'+[...new Set(allDays(edit.g).flatMap(([,x])=>(x.s||[]).map(z=>z.sr).filter(Boolean)))].map(v=>`<option value="${esc(v)}">`).join('')+'</datalist>';
   {const B=$('#drB'),sy=B.scrollTop,kp=B.querySelector('.kms[open] .kpanel'),ky=kp?kp.scrollTop:0;B.innerHTML=h;B.scrollTop=sy;const k2=B.querySelector('.kms[open] .kpanel');if(k2)k2.scrollTop=ky} // 역량을 체크해 다시 그려도 보던 자리 그대로
 }
 function pullEditor(){
@@ -1122,15 +1109,20 @@ function pullEditor(){
     const fv=r.querySelector('.f').value;if(fv)s.f=fv;
     {const mv=(r.querySelector('.m')||{}).value;if(mv&&(prev.m||mv!==(mOf({},edit.date)||'대면')))s.m=mv} // 그날 방식과 같으면 따로 저장하지 않음(날 방식을 바꾸면 따라감)
     {const lm=(r.querySelector('.lnm')||{}).value;if(lm==='없음')s.ln='없음';else if(lm==='c'){const a1=(r.querySelector('.ln1')||{}).value,a2=(r.querySelector('.ln2')||{}).value;s.ln=mins(a1)!=null&&mins(a2)>mins(a1)?a1+'~'+a2:(/~/.test(prev.ln||'')?prev.ln:'12:00~13:00')}else if(lm==null&&prev.ln)s.ln=prev.ln} // 점심: 비우면 기본 12~13
-    {const yv=r.querySelector('.y').value.trim(),by=yBase(prev,edit.g);if(yv&&(prev.y||yv!==by.trim()))s.y=yv}
+    const yv=r.querySelector('.y').value.trim();
     {const rv=((r.querySelector('.rm')||{}).value||'').trim();if(rv)s.rm=rv.split(/\s*[,·\/]\s*/).filter(Boolean).join(', ')}
-    const srv=r.querySelector('.sr').value.trim();if(srv){s.sr=srv;if(!prev.sr)s.t=s.t.replace(NUM_RE,'')}
+    if(prev.sr)s.sr=prev.sr;
     const lid=r.querySelector('.lid').value;if(lid)s.id=lid;
+    // 강좌가 그대로인데 강좌명을 고쳤으면: 같은 이름의 다른 강좌가 있으면 그 강좌로 잇고, 없으면 이 강좌 이름을 바꿉니다(모든 차시).
+    if(lid&&lid===prev.id){const L=lecById(lid,edit.g);edit.ren=edit.ren||{};edit.ys=edit.ys||{};
+      if(L&&s.t&&s.t!==L.t){const o=(lec[edit.g]||[]).find(l=>l.t===s.t);if(o){s.id=o.id;s.f=o.f||s.f}else edit.ren[lid]=s.t}else delete edit.ren[lid];
+      if(s.id===lid){if(yv!==String(L&&L.y||'').trim())edit.ys[lid]=yv;else delete edit.ys[lid]}}
+    else if(!lid&&yv)s.y=yv;
     if(lid&&lid!==prev.id){const L=lecById(lid,edit.g),P=lecById(prev.id,edit.g);if(L){s.f=L.f||s.f;s.k=L.k;s.c=grpOfK(L.k);if(!s.t||(P&&s.t===P.t)||s.t===prev.t&&!prev.id)s.t=L.t}}
     if(prev.auto&&s.k===prev.k&&s.c===prev.c)s.auto=true;
     if(prev.old)s.old=prev.old;
     if(!s.memo)delete s.memo;return s});
-  srPull();
+  crsPull();
 }
 $('#drB').addEventListener('change',e=>{if(!edit)return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
 $('#drB').addEventListener('click',e=>{
@@ -1231,7 +1223,7 @@ $('#holBtn').onclick=openHol;
 $('#save').onclick=async()=>{
   if(!edit)return;pullEditor();
   const {date,data}=edit;const before=getDay(date);
-  sortS(data);const SX=srExtra(date,data);
+  sortS(data);const nL=crsApply();
   // 새로 넣거나 시간을 바꾼 교시가 이깁니다: 그대로 둔 교시와 겹치면 그대로 둔 쪽이 대기로 빠집니다.
   const key=s=>[s.st,s.en,s.t].join('|'),bk=new Set((before.s||[]).map(key));
   const neu=data.s.filter(s=>!bk.has(key(s))),oldS=new Set(data.s.filter(s=>bk.has(key(s))));
@@ -1241,11 +1233,11 @@ $('#save').onclick=async()=>{
   if(data.hol&&data.s.length){hp=data.s.filter(s=>s.t).map(s=>poolItem(s,date));data.s=[]}
   else for(const s of neu)o=o.concat(bumpOv(data,s,date,oldS));
   let sum=diffSum(before,data);
-  {const srCh=SX.ren.length||SX.n;if(srCh)sum=[sum,'묶음 '+(SX.ren.join(', ')||'소제목')+' 고침'+(SX.n?`(다른 날 ${SX.n}개)`:'')].filter(Boolean).join(' · ')}
+  if(nL)sum=[sum,'강좌 정보 고침'].filter(Boolean).join(' · ');
   if(!sum){close();return}
   const pg=cohortOf(date);const mv=o.concat(hp);
   // 저장을 누르면 창은 바로 닫고, 서버 저장은 뒤에서 마칩니다(실패하면 위쪽에 '저장 실패'가 뜨고 서버 내용으로 되돌아갑니다).
-  const job=commitDays({[date]:data,...SX.extra},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 바구니로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();await job
+  const job=commitDays({[date]:data},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 바구니로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();await job
 };
 function diffSum(a,b){
   const out=[];if((a.hol||'')!==(b.hol||''))out.push(b.hol?'휴무 지정: '+b.hol:'휴무 해제');
@@ -1257,7 +1249,6 @@ function diffSum(a,b){
   for(let i=0;i<n;i++){const x=sa[i],y=sb[i];
     if(x.st!==y.st||x.en!==y.en)out.push(`${x.st}~${x.en}→${y.st}~${y.en}`);
     if(x.t!==y.t)out.push(`과목 '${short(y.t)}'`);
-    if((x.sr||'')!==(y.sr||''))out.push(y.sr?`묶음 ${y.sr}`:'묶음 해제');
     if((x.y||'')!==(y.y||''))out.push(`'${short(y.t)}' 교수요목 수정`);
     if((x.k||x.c||'')!==(y.k||y.c||'')||(x.auto&&!y.auto))out.push(`역량 ${y.k||y.c||UNC}`);
     if((x.f||'')!==(y.f||''))out.push('교육분야 '+fLabel(y));
