@@ -259,8 +259,6 @@ function renderHome(){
   ${mainBtn()}
   <div class="two">${halfCard('오전')}${halfCard('오후')}</div>
   ${qr?`<div style="margin-top:14px">${qr}</div>`:''}
-  <h2>📅 오늘 일정</h2>
-  ${s.holiday?`<p class="empty">${esc(s.holiday)}</p>`:s.items.length?tlItems(s.items,true):'<p class="empty">오늘은 일정이 없습니다.</p>'}
   ${(H.hwTodo||[]).length?`<h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}`:''}
   ${nts.length?`<h2>📢 공지</h2>${nts.map(noticeCard).join('')}${(H.notices||[]).length>2?'<button class="btn ghost sm" data-go="notice">공지 모두 보기</button>':''}`:''}
   <p class="stamp">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
@@ -342,6 +340,14 @@ function openSubmit(id){
 function showTab(t){TAB=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);
   if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+/* 옆으로 쓸어 넘기기: 하단 메뉴 순서대로 */
+(()=>{let x0=0,y0=0,t0=0,on=false;const pg=$('#pg');
+  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.scroll')){on=false;return}on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  pg.addEventListener('touchend',e=>{if(!on||!$('#sheet').hidden)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-t0>800)return;
+    const L=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.t),i=L.indexOf(TAB)+(dx<0?1:-1);
+    if(i>=0&&i<L.length)showTab(L[i])},{passive:true});
+})();
 $('#pg').addEventListener('click',async e=>{
   if(e.target.id==='out'){e.preventDefault();logout();return}
   const go=e.target.closest('[data-go]');if(go){showTab(go.dataset.go);return}
@@ -472,7 +478,7 @@ async function aDay(quiet){
   $('#aDayIn').innerHTML=`<div class="grid2"><div class="scroll" style="max-height:calc(100vh - 230px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>역할</th><th>오전</th><th>오후</th><th>비고</th></tr></thead><tbody>
    ${DAY.list.length?DAY.list.map(p=>`<tr data-e="${esc(p.email)}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${p.role&&p.role!=='연수생'?esc(p.role):''}</td>
    ${['오전','오후'].map(k=>S[k]?`<td class="cell" data-h="${k}">${cellTxt(p[k],pre(k))}</td>`:'<td class="muted">—</td>').join('')}
-   <td class="small">${['오전','오후'].map(k=>p[k]&&(p[k].memo||p[k].how==='QR 띄움'||p[k].how==='수정')?`${k} ${p[k].how==='QR 띄움'?'QR 띄움':p[k].how==='수정'?'수정('+esc(p[k].by)+')':''} <span class="${/거리|위치/.test(p[k].memo)?'l':''}">${esc(p[k].memo||'')}</span>`:'').filter(Boolean).join(' · ')}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">명단이 없습니다. [명단·대표 지정]에서 붙여 넣어 주세요.</td></tr>'}
+   <td class="small">${['오전','오후'].map(k=>p[k]&&(p[k].memo||p[k].how==='QR 띄움'||p[k].how==='수정')?`${k} ${p[k].how==='QR 띄움'?'QR 띄움':p[k].how==='수정'?'수정('+esc(p[k].by)+')':''} <span class="${/거리 약|확인 안 됨|위치 없음/.test(p[k].memo)?'l':''}">${esc(p[k].memo||'')}</span>`:'').filter(Boolean).join(' · ')}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">명단이 없습니다. [명단·대표 지정]에서 붙여 넣어 주세요.</td></tr>'}
    </tbody></table></div><div class="side">${side}<div class="card"><b>${fmtD(DAY.date)} 일정</b>${sched}</div><p class="small muted">칸을 누르면 상태를 고칠 수 있어요. 이 화면은 15초마다 새로 고칩니다.</p></div></div>`;
   $('#aUpd').textContent=DAY.hm+' 기준';
   $('#aDayIn').querySelectorAll('td.cell').forEach(td=>td.onclick=e=>{const tr=td.closest('tr');editPop(td,DAY.date,td.dataset.h,tr.dataset.e,DAY.list.find(p=>p.email===tr.dataset.e)[td.dataset.h],()=>aDay(true))});
