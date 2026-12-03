@@ -104,7 +104,7 @@ const fmtD=d=>{const[,m,dd]=d.split('-').map(Number);return m+'. '+dd+'.('+dow(d
 const fmtF=d=>{const[y,m,dd]=d.split('-').map(Number);return y+'. '+m+'. '+dd+'.('+dow(d)+')'};
 const ymTxt=ym=>{const[y,m]=ym.split('-').map(Number);return y+'년 '+m+'월'};
 const ymAdd=(ym,n)=>{const[y,m]=ym.split('-').map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-const ROLE_TXT={'총괄':'총괄','담당':'담당(내부·외부·품의)','영양':'급식실(내부 식수·예산)'};
+const ROLE_TXT={'총괄':'총괄','담당':'부담당(모든 화면 보기)','영양':'급식실(내부 식수·예산)'};
 function korWon(n){n=Math.round(n);if(!n)return'영';const d='영일이삼사오육칠팔구'.split(''),u=['','십','백','천'],big=['','만','억','조'];let s='',i=0;
   while(n>0){const c=n%10000;if(c){let p='';String(c).padStart(4,'0').split('').forEach((x,j)=>{x=+x;if(x)p+=d[x]+u[3-j]});s=p+big[i]+s}n=Math.floor(n/10000);i++}return s}
 
@@ -124,7 +124,7 @@ async function login(msg){
 function logout(){LS.del('stu_sess');LS.del('meal_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
 
 /* ---------- 화면 틀 ---------- */
-const TABS=()=>[...(ME.meal==='영양'?[['guide','이용 안내']]:[]),['board','식수표'],['kitchen','급식실 통보'],...(ME.meal!=='영양'?[['pumui','품의 서식']]:[]),['hist','고친 기록'],...(ME.meal==='총괄'?[['staff','권한'],['cfg','단가·설정']]:[]),...(ME.meal!=='영양'?[['guide','급식실 안내(미리보기)']]:[])];
+const TABS=()=>[...(ME.meal==='영양'?[['guide','이용 안내']]:[]),['board','식수표'],['kitchen','급식실 통보'],...(ME.meal!=='영양'?[['pumui','품의 서식']]:[]),['hist','고친 기록'],...(ME.meal==='총괄'||ME.meal==='담당'?[['staff','권한'],['cfg','단가·설정']]:[]),...(ME.meal!=='영양'?[['guide','급식실 안내(미리보기)']]:[])];
 function start(){
   if(!ME.meal){$('#gate').hidden=false;$('#app').hidden=true;$('#gate').innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>급식 식수</h1><p style="margin:12px 0">이 화면은 급식 담당자용이에요. 식사 체크는 연수생 앱에서 합니다.</p><a class="b2 pri" href="../../student/test/">연수생 앱 열기</a> <a href="#" id="out" class="small">다른 계정으로</a>`;$('#out').onclick=e=>{e.preventDefault();logout()};return}
   $('#gate').hidden=true;const a=$('#app');a.hidden=false;
@@ -349,13 +349,20 @@ async function vHist(){
 
 /* ---------- 권한(총괄) ---------- */
 async function vStaff(){
-  $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let L;
-  try{L=await api('apiMealStaff')}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
-  const draw=()=>{$('#body').innerHTML=`<div class="grid"><div><div class="scroll"><table><thead><tr><th>구글 계정(이메일)</th><th>이름</th><th>역할</th><th>메모</th><th></th></tr></thead><tbody>
-   ${L.map((p,i)=>`<tr><td><input class="in" data-i="${i}" data-f="email" value="${esc(p.email)}" style="width:100%"></td><td><input class="in" data-i="${i}" data-f="name" value="${esc(p.name)}"></td><td><select class="in" data-i="${i}" data-f="role"><option value="담당" ${p.role==='담당'?'selected':''}>담당(내부·외부·품의)</option><option value="영양" ${p.role==='영양'?'selected':''}>급식실(내부 식수·예산)</option></select></td><td><input class="in" data-i="${i}" data-f="memo" value="${esc(p.memo)}"></td><td><button class="b2 mini" data-del="${i}">빼기</button></td></tr>`).join('')}
-   </tbody></table></div><div class="tools" style="margin-top:10px"><button class="b2" id="sAdd">+ 사람 추가</button><button class="b2 pri" id="sSave">저장</button></div></div>
-   <div class="side"><div class="card small"><h3>누가 무엇을 보나요</h3><p><b>총괄</b> 모든 화면, 식사 계획 고치기, 권한·단가</p><p><b>담당</b> 내부·외부 식수, 품의 서식·본문, 고친 기록</p><p><b>급식실</b> 연수원 급식(내부) 식수·금액, 고친 기록</p><p><b>대표·부대표</b> 연수생 앱에서 기수 전체 일괄 고치기(연수생 앱 명단에서 지정)</p><p><b>연수생</b> 연수생 앱 '식사'에서 자기 끼니만</p><p class="muted">구글 계정이어야 로그인됩니다(gmail 등).</p></div></div></div>`};
-  draw();
+  $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let D,L;const ed=ME.meal==='총괄';
+  try{D=await api('apiMealStaff2');L=D.local}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  const roleSel=(p,i)=>ed?`<select class="in" data-i="${i}" data-f="role"><option value="담당" ${p.role==='담당'?'selected':''}>${ROLE_TXT['담당']}</option><option value="영양" ${p.role==='영양'?'selected':''}>${ROLE_TXT['영양']}</option></select>`:esc(ROLE_TXT[p.role]||p.role);
+  const draw=()=>{$('#body').innerHTML=`<div class="grid"><div>
+   <h3 style="margin-bottom:6px">율곡FEVER! 권한 <span class="small muted">· FEVER! 관리 › 사용자·권한 › [앱 권한]에서 바꿉니다</span></h3>
+   <div class="scroll"><table><thead><tr><th>구글 계정</th><th>이름</th><th>급식 권한</th></tr></thead><tbody>${D.hub.map(p=>`<tr><td>${esc(p.email)}</td><td>${esc(p.name)}</td><td>${esc(ROLE_TXT[p.role]||p.role)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">없음</td></tr>'}</tbody></table></div>
+   ${ed?'<p class="small" style="margin:6px 0 0"><a href="../../" target="_blank" rel="noopener">율곡FEVER! 관리 열기</a></p>':''}
+   <h3 style="margin:18px 0 6px">FEVER! 가입 안 한 사람 <span class="small muted">· 급식실 등 여기서만 등록</span></h3>
+   <div class="scroll"><table><thead><tr><th>구글 계정(이메일)</th><th>이름</th><th>역할</th><th>메모</th>${ed?'<th></th>':''}</tr></thead><tbody>
+   ${L.map((p,i)=>ed?`<tr><td><input class="in" data-i="${i}" data-f="email" value="${esc(p.email)}" style="width:100%"></td><td><input class="in" data-i="${i}" data-f="name" value="${esc(p.name)}"></td><td>${roleSel(p,i)}</td><td><input class="in" data-i="${i}" data-f="memo" value="${esc(p.memo)}"></td><td><button class="b2 mini" data-del="${i}">빼기</button></td></tr>`
+     :`<tr><td>${esc(p.email)}</td><td>${esc(p.name)}</td><td>${roleSel(p,i)}</td><td>${esc(p.memo)}</td></tr>`).join('')||`<tr><td colspan="5" class="muted">없음</td></tr>`}
+   </tbody></table></div>${ed?'<div class="tools" style="margin-top:10px"><button class="b2" id="sAdd">+ 사람 추가</button><button class="b2 pri" id="sSave">저장</button></div>':'<p class="small muted" style="margin-top:8px">보기만 됩니다. 바꾸려면 총괄에게 말씀해 주세요.</p>'}</div>
+   <div class="side"><div class="card small"><h3>누가 무엇을 하나요</h3><p><b>총괄</b> 모든 화면, 식사 계획·식수 고치기, 권한·단가</p><p><b>부담당</b> 모든 화면(품의 포함) 보기만, 고치기는 안 됨</p><p><b>급식실</b> 연수원 급식(내부) 식수·금액, 고친 기록, 이용 안내</p><p><b>대표·부대표</b> 연수생 앱에서 기수 전체 일괄 고치기</p><p><b>연수생</b> 연수생 앱 '식사'에서 자기 끼니만</p><p class="muted">FEVER! 회원은 FEVER! 권한이 먼저 적용됩니다. FEVER! 편집 회원은 급식 권한을 따로 줘야 보입니다.</p></div></div></div>`};
+  draw();if(!ed)return;
   $('#body').oninput=e=>{const x=e.target.closest('[data-i]');if(x)L[+x.dataset.i][x.dataset.f]=x.value};
   $('#body').onchange=$('#body').oninput;
   $('#body').onclick=async e=>{if(e.target.id==='sAdd'){L.push({email:'',name:'',role:'영양',memo:''});draw()}
@@ -367,10 +374,11 @@ async function vStaff(){
 const CFG_KEYS=['고정시각','내부단가','외부단가','급식인원','내부장소','과정명','품의_관련','예산과목','급식 주의'];
 async function vCfg(){
   $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let C;
-  try{C=await api('apiCfg')}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  const ed=ME.meal==='총괄';
+  try{C=await api('apiMealCfg')}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   const R=C.rows.filter(r=>CFG_KEYS.includes(r.k));
-  $('#body').innerHTML=`<div class="scroll" style="max-width:1100px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.k)}</td><td><input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}"></td><td class="small muted">${esc(r.d)}</td><td><button class="b2 mini" data-save="${esc(r.k)}">저장</button></td></tr>`).join('')}</tbody></table></div>`;
-  $('#body').onclick=async e=>{const k=e.target.dataset.save;if(!k)return;const v=document.querySelector(`[data-k="${CSS.escape(k)}"]`).value;e.target.disabled=true;try{await api('apiSaveCfg',k,v);B=null;toast('저장했어요')}catch(err){toast(err.message)}e.target.disabled=false};
+  $('#body').innerHTML=`<div class="scroll" style="max-width:1100px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.k)}</td><td>${ed?`<input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}">`:esc(r.v)}</td><td class="small muted">${esc(r.d)}</td><td>${ed?`<button class="b2 mini" data-save="${esc(r.k)}">저장</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#body').onclick=async e=>{const k=e.target.dataset.save;if(!k)return;const v=document.querySelector(`[data-k="${CSS.escape(k)}"]`).value;e.target.disabled=true;try{await api('apiMealCfgSave',k,v);B=null;toast('저장했어요')}catch(err){toast(err.message)}e.target.disabled=false};
 }
 
 /* ---------- 시작 ---------- */
