@@ -145,6 +145,22 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .files{list-style:none;margin:6px 0 0;font-size:.9rem}
 .cfg td:first-child{white-space:nowrap;font-weight:700}
 .cfg input{width:100%}
+.mnote{background:var(--acc-t);border-color:var(--acc-t);font-size:.95rem}
+.mtodo{display:flex;justify-content:space-between;align-items:center;gap:12px}.mtodo .b2{flex:none}
+.mwk{font-size:1.2rem;margin:22px 0 2px}.mwkd{margin-bottom:8px}
+.mday{border-top:1px solid var(--line);padding:10px 0}.mday.past{opacity:.45}
+.mdh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.mdh .small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mdh .b2{margin-left:auto}
+.mchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mchip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;border-radius:10px;border:2px solid var(--acc);background:var(--acc);color:var(--on-acc);font-weight:800;font-size:1rem;line-height:1.25;padding:4px}
+.mchip small{font-size:.78rem;font-weight:600;opacity:.92}.mchip em{font-style:normal;font-size:.74rem;font-weight:700;opacity:.9}
+.mchip.off{background:transparent;color:var(--muted);border-color:var(--line);text-decoration:none}
+.mchip.chg{outline:3px dashed var(--warn);outline-offset:1px}
+.mchip.none{border:1px dashed var(--line);background:transparent;color:var(--muted);font-weight:600;opacity:.6}
+.mchip:disabled{opacity:.55;cursor:default}
+.mpicks{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mpick{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-weight:700}
+.msave{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.15);width:min(92vw,26rem);justify-content:space-between;font-weight:700}
+.msave .btn{width:auto;min-height:44px}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}.adm{padding:16px}}
 </style>
 </head>
@@ -155,6 +171,7 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
   <nav class="bottom" id="nav">
     <button data-t="home" class="on"><i>📍</i>출석</button>
     <button data-t="sched"><i>📅</i>일정</button>
+    <button data-t="meal"><i>🍚</i>식사</button>
     <button data-t="notice"><i>📢</i>공지</button>
     <button data-t="hw"><i>📝</i>과제</button>
     <button data-t="guide"><i>📖</i>안내·자료</button>
@@ -337,8 +354,73 @@ function openSubmit(id){
       if(HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);renderHw()}
     catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'다시 내기':'제출하기'}};
 }
-function showTab(t){TAB=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);
-  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else renderGuide()}
+/* ---------- 연수생: 식사(식수 체크) ---------- */
+let MEAL=null,MEAL_CH={};
+const MEALS=['조식','중식','석식'];
+const wkLabel=mon=>{const[y,m,d]=mon.split('-').map(Number),f=new Date(y,m-1,d+4);return fmtD(mon)+' ~ '+fmtD(f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0'))};
+async function renderMeal(quiet){
+  const head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>🍚 식사</h1>`;
+  if(!quiet||!MEAL)$('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  try{MEAL=await api('apiMealMine',ADM_GEN||'');MEAL_CH={}}catch(e){if(TAB==='meal')$('#pg').innerHTML=head+`<p class="empty c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='meal')return;drawMeal();
+}
+function mealPending(){return Object.keys(MEAL_CH).length}
+function drawMeal(){
+  const M=MEAL,t=M.today,T=M.todo,rep=M.rep;
+  const todo=(k,lbl,sub)=>{const x=T[k];if(!x.has)return'';
+    const late=t>x.due&&!x.done;
+    return `<div class="card mtodo"><div><b>${lbl}</b><br><span class="small ${late?'c-no':'muted'}">${sub} · ${fmtD(x.due)}까지${late?' · 마감 지남':''}</span></div>
+      ${x.done?`<span class="tag">✓ ${esc(x.done.slice(5,16).replace('-','.'))} 확인</span>`:`<button class="b2 pri" data-msub="${k}">확인 완료</button>`}</div>`};
+  const weeks={};M.days.forEach(d=>{(weeks[d.dues.mon]=weeks[d.dues.mon]||[]).push(d)});Object.keys(weeks).forEach(k=>{if(!weeks[k].some(d=>MEALS.some(m=>d.meals[m].k)))delete weeks[k]});
+  const chip=(d,m)=>{const x=d.meals[m];if(!x.k)return`<span class="mchip none">${m}<small>없음</small></span>`;
+    const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,lock=!ME.admin&&d.date<=t;
+    return `<button class="mchip ${eat?'on':'off'}${key in MEAL_CH?' chg':''}" data-mk="${key}" ${lock?'disabled':''} aria-pressed="${eat}">${m}<small>${eat?(x.k==='외부'?'외부 식사':'먹어요'):'안 먹어요'}</small>${rep&&x.n!=null?`<em>${x.n}명</em>`:''}</button>`};
+  const body=Object.keys(weeks).sort().map(mon=>{const L=weeks[mon],du=L[0].dues;
+    return `<h2 class="mwk">${wkLabel(mon)}</h2><p class="small muted mwkd">${t>du.week?'확정된 주예요. 바꿔야 하면 대표·부대표에게 알려 주세요.':fmtD(du.week)+'까지 다시 확인해 주세요.'}</p>
+    ${L.map(d=>`<div class="mday${d.date<t?' past':''}"><div class="mdh"><b>${fmtD(d.date)}</b>${d.date===t?'<span class="tag new">오늘</span>':''}<span class="small muted">${esc(d.holiday||d.titles.slice(0,2).join(' · '))}</span>
+      ${rep&&!d.holiday&&d.date>=t?`<button class="b2 mini" data-bulk="${d.date}">일괄</button>`:''}</div>
+      ${d.holiday?'':`<div class="mchips">${MEALS.map(m=>chip(d,m)).join('')}</div>`}${MEALS.some(m=>d.meals[m].bulk)?`<p class="small muted" style="margin:4px 0 0">${MEALS.filter(m=>d.meals[m].bulk).map(m=>m+': '+esc(d.meals[m].bulk)).join(' / ')}</p>`:''}</div>`).join('')}`}).join('');
+  $('#pg').innerHTML=`${prevBar()}<p class="org">미래인재 ${esc(M.gen)}</p><h1>🍚 식사</h1>
+   <p>먹는 끼니는 모두 <b>먹어요</b>로 되어 있어요. 안 먹는 끼니만 눌러서 바꾸고 저장해 주세요.</p>
+   ${M.note?`<div class="card mnote">⚠️ ${esc(M.note)}</div>`:''}
+   ${todo('month',fmtYM(T.month.target)+' 식사 확인','다음 달 식수')}${todo('week',wkLabel(T.week.target)+' 확인','다다음 주 식수')}
+   ${body||'<p class="empty">앞으로 잡힌 식사가 없습니다.</p>'}
+   <p class="small muted" style="margin-top:14px">이미 지난 끼니와 오늘 끼니는 고칠 수 없어요. 갑자기 회식 등으로 바뀌면 대표·부대표가 한꺼번에 고칩니다. 고친 내용은 모두 기록돼 담당자가 봅니다.</p>
+   <p class="stamp">${STAMP}</p><div id="msave" class="msave" hidden><span id="mcnt"></span><button class="btn sm" id="mGo">저장</button></div>`;
+  mealBar();
+}
+const fmtYM=ym=>{const[y,m]=ym.split('-').map(Number);return y+'년 '+m+'월'};
+function mealBar(){const n=mealPending(),b=$('#msave');if(!b)return;b.hidden=!n;$('#mcnt').textContent=n+'곳 바꿈'}
+$('#pg').addEventListener('click',async e=>{
+  if(TAB!=='meal'||!MEAL)return;
+  const c=e.target.closest('[data-mk]');
+  if(c){if(!ME.st){toast('미리보기에서는 바꿀 수 없어요');return}const k=c.dataset.mk,[d,m]=k.split('|'),x=MEAL.days.find(y=>y.date===d).meals[m],cur=k in MEAL_CH?MEAL_CH[k]:x.eat;
+    if(!cur===x.eat)delete MEAL_CH[k];else MEAL_CH[k]=!cur;const y=scrollY;drawMeal();scrollTo(0,y);return}
+  if(e.target.id==='mGo'){const b=e.target;b.disabled=true;b.textContent='저장 중…';
+    try{const L=Object.entries(MEAL_CH).map(([k,v])=>{const[date,meal]=k.split('|');return{date,meal,eat:v}});
+      await api('apiMealSet',L);L.forEach(x=>{MEAL.days.find(d=>d.date===x.date).meals[x.meal].eat=x.eat});MEAL_CH={};const y=scrollY;drawMeal();scrollTo(0,y);toast('저장했어요')}
+    catch(err){toast(err.message,4000);b.disabled=false;b.textContent='저장'}return}
+  const s=e.target.closest('[data-msub]');
+  if(s){if(!ME.st){toast('미리보기에서는 제출되지 않아요');return}if(mealPending()){toast('바꾼 내용을 먼저 저장해 주세요');return}
+    const k=s.dataset.msub,x=MEAL.todo[k];s.disabled=true;
+    try{x.done=await api('apiMealSubmit',k==='month'?'월':'주',x.target);drawMeal();toast('확인했어요. 고마워요!')}catch(err){toast(err.message);s.disabled=false}return}
+  const bk=e.target.closest('[data-bulk]');if(bk)openBulk(bk.dataset.bulk);
+});
+function openBulk(date){
+  const d=MEAL.days.find(x=>x.date===date),ms=MEALS.filter(m=>d.meals[m].k);
+  sheet(`<p class="org">대표·부대표 일괄 고치기</p><h1>${fmtD(date)}</h1><p class="muted">우리 기수 ${MEAL.total}명 전원의 식사를 한꺼번에 바꿉니다. 누가 언제 고쳤는지 기록에 남아요.</p>
+   <div class="card"><b>끼니</b><div class="mpicks">${ms.map(m=>`<label class="mpick"><input type="checkbox" value="${m}" ${m==='석식'?'checked':''}> ${m}${d.meals[m].n!=null?` <span class="small muted">(지금 ${d.meals[m].n}명)</span>`:''}</label>`).join('')}</div>
+   <b style="display:block;margin-top:12px">바꿀 내용</b><div class="mpicks"><label class="mpick"><input type="radio" name="bEat" value="0" checked> 모두 안 먹어요</label><label class="mpick"><input type="radio" name="bEat" value="1"> 모두 먹어요</label></div>
+   <b style="display:block;margin-top:12px">사유</b><input class="in" id="bWhy" maxlength="60" placeholder="예: 분임 회식, 일정 변경" style="width:100%;margin-top:6px"></div>
+   <button class="btn" id="bGo">한꺼번에 바꾸기</button><button class="btn ghost" id="close">닫기</button>`);
+  $('#close').onclick=closeSheet;
+  $('#bGo').onclick=async e=>{const meals=[...document.querySelectorAll('.mpick input[type=checkbox]:checked')].map(x=>x.value),eat=document.querySelector('[name=bEat]:checked').value==='1',why=$('#bWhy').value.trim();
+    if(!meals.length){toast('끼니를 골라 주세요');return}if(!why){toast('사유를 적어 주세요');return}
+    const b=e.currentTarget;b.disabled=true;b.textContent='바꾸는 중…';
+    try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
+}
+function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;MEAL_CH={};TAB=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);
+  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 /* 옆으로 쓸어 넘기기: 하단 메뉴 순서대로 */
 (()=>{let x0=0,y0=0,t0=0,on=false;const pg=$('#pg');
