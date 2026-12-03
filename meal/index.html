@@ -172,7 +172,7 @@ async function vBoard(){
     <div class="card"><h3>연수생 확인</h3><p>${ymTxt(YM)} 식사 · ${dueTxt} · <b>${B.month.done}/${B.total}명</b></p>
      ${B.month.missing.length&&B.month.missing.length<B.total?`<p class="small muted">미확인: ${esc(B.month.missing.join(', '))}</p>`:''}
      ${B.weeks.map(w=>`<p class="small">${fmtD(w.mon)} 주 · ${fmtD(w.due)}까지 · <b>${w.done}/${B.total}</b>${w.missing.length&&w.missing.length<B.total?' <span class="muted">('+esc(w.missing.slice(0,8).join(', '))+(w.missing.length>8?' 외 '+(w.missing.length-8)+'명':'')+')</span>':''}</p>`).join('')}</div>
-    <div class="card small muted">식사 계획은 일정 시트의 방식·장소로 짐작해요. 합숙 = 중·석식(다음 날 조식), 월요일 입소 = 조식 없음, 금요일 = 석식 없음, 외부·국외 장소 = 외부 식사, 국외연수·비대면·휴일 = 없음.</div></div></div>`;
+    <div class="card small muted">식사 계획은 일정 시트의 방식·장소로 짐작해요. 합숙 = 중·석식(다음 날 조식), 월요일 입소 = 조식 없음, 금요일 = 석식 없음, 외부 일정(탐방 등)은 종일 = 조·중·석 없음, 오후만 = 조·중, 오전만 = 석. 합숙인데 장소가 연수원 밖이면 외부 식사(9,000원). 국외연수·비대면·휴일 = 없음.</div></div></div>`;
   $('#body').onclick=e=>{const c=e.target.closest('td.ed');if(c)planPop(c,c.dataset.c)};
 }
 function hidePop(){$('#pop').hidden=true}
