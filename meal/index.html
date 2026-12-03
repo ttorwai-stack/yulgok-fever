@@ -223,27 +223,39 @@ async function vPumui(){
   const L=KINDS.map(k=>{const t=MEALS.reduce((s,m)=>s+B.sum[k][m].times,0);return{k,t,per:MEALS.map(m=>B.sum[k][m].times),food:t*n,price:P[k],amt:t*n*P[k]}}).filter(x=>x.t);
   const total=L.reduce((s,x)=>s+x.amt,0),md=B.days.filter(d=>MEALS.some(m=>d.meals[m]&&d.meals[m].k));
   const from=md[0]&&md[0].date,to=md.length&&md[md.length-1].date;
-  const text=`${C.course} ${G} ${M}월 급량비 지출
-
-1. 관련: ${C.rel||'                    '}
-2. 「${C.course}」 ${G} 연수생 ${M}월 급량비를 다음과 같이 지출하고자 합니다.
-  가. 기간: ${from?fmtF(from)+' ~ '+fmtF(to)+' (급식일 '+md.length+'일)':'(이 달 식사 없음)'}
-  나. 대상: ${G} 연수생 ${n}명
-  다. 소요 예산: 금${won(total)}원(금${korWon(total)}원)
-${L.map(x=>`    - ${x.k==='내부'?'연수원 급식':'외부 식사'}: ${x.t}끼 × ${n}명 × ${won(x.price)}원 = ${won(x.amt)}원`).join('\n')}
-  라. 예산 과목: ${C.budget||'                    '}
-
-붙임  ${M}월 급량비 산출 내역 1부.  끝.`;
+  // 에듀파인 지난 급량비 품의(14기 11월) 형식 그대로
+  const c0=String(C.course||'6급 미래인재 성장과정').replace(/^\d{4}년?\s*/,''),course=/\d+기/.test(c0)?c0.replace(/(^|\s)(\d+기)/,'$1제$2').replace(/제제/,'제'):`제${G} ${c0}`;
+  const title=`[품의] ${course} ${M}월 급량비`;
+  const md2=d=>{const[,m,dd]=d.split('-').map(Number);return m+'/'+dd};
+  const ITEMS=[];KINDS.forEach(k=>MEALS.forEach(m=>md.forEach(d=>{const x=d.meals[m];if(x&&x.k===k)ITEMS.push({k,m,d:d.date})})));
+  const sec=(k,i,lab)=>{const its=ITEMS.filter(x=>x.k===k);if(!its.length)return'';return`    ${i}) ${lab} 총${its.length}식\n`+MEALS.map(m=>{const ds=its.filter(x=>x.m===m).map(x=>md2(x.d));return ds.length?`      - ${m}: ${ds.join(', ')} (${ds.length}식)\n`:''}).join('')};
+  const kin=sec('내부',1,'내부식(본원)'),kex=sec('외부',kin?2:1,'외부식(별도)');
+  const act=B.days.filter(d=>!d.holiday&&(d.titles||[]).length);const p0=act[0]&&act[0].date,p1=act.length&&act[act.length-1].date;
+  const per=(a,b)=>{const[y,m,d]=a.split('-').map(Number),[,m2,d2]=b.split('-').map(Number);return`${y}. ${m}. ${d}.(${dow(a)}) ~ ${m2}. ${d2}.(${dow(b)})`};
+  const text=`1. 관련 : ${C.rel||'                    '}
+2. 「${course}」 ${M}월 급량비를 다음과 같이 품의합니다.
+  가. 연수명: ${course}
+  나. 기간: ${p0?per(p0,p1):'(이 달 일정 없음)'}
+  다. 급량비 내역
+${kin}${kex}  라. 대상인원: ${n}명
+  마. 소요액: 금${won(total)}원(금${korWon(total)}원)
+  바. 예산과목: ${C.budget||'지방공무원역량강화연수>급량비'}.  끝.`;
   const tr=x=>`<tr><td>${x.k==='내부'?'연수원 급식':'외부 식사'}</td>${x.per.map(v=>`<td class="num">${v}</td>`).join('')}<td class="num">${x.t}</td><td class="num">${won(x.food)}</td><td class="num">${won(x.price)}</td><td class="num">${won(x.amt)}</td></tr>`;
   const det=md.map(d=>`<tr><td style="white-space:nowrap">${fmtD(d.date)}</td>${MEALS.map(m=>{const x=d.meals[m];return`<td class="ctr">${x&&x.k?`<span class="k ${x.k==="외부"?"kex":"kin"}">${x.k}</span>`:'<span class="dash">—</span>'}</td>`}).join('')}<td class="small muted">${esc(d.titles.slice(0,2).join(' · '))}</td></tr>`).join('');
-  $('#body').innerHTML=`<div class="tools"><button class="b2 pri" id="pCopy">본문 복사</button><button class="b2" id="pXls">산출 내역 엑셀</button><button class="b2" id="pPrint">인쇄</button>
+  $('#body').innerHTML=`<div class="tools"><button class="b2" id="pTitle">제목 복사</button><button class="b2 pri" id="pCopy">본문 복사</button><button class="b2 pri" id="pUp">에듀파인 내역 업로드 엑셀</button><button class="b2" id="pXls">산출 내역 엑셀</button><button class="b2" id="pPrint">인쇄</button>
     <span class="small muted">품의는 연수생 실제 체크와 관계없이 끼니 횟수 × ${n}명(${B.total===n?'명단 인원':'설정한 급식인원'})으로 셉니다.${!C.rel||!C.budget?' 관련 문서·예산 과목은 [단가·설정]에서 넣으면 자동으로 들어가요.':''}</span></div>
-   <div class="grid"><div><div class="doc"><pre id="pText">${esc(text)}</pre></div>
+   <div class="grid"><div><p class="small muted" style="margin:0 0 4px">제목</p><div class="doc" style="margin-bottom:10px"><pre>${esc(title)}</pre></div><p class="small muted" style="margin:0 0 4px">내용 · 에듀파인 내역 ${ITEMS.length}줄(예산순번 1, 수량 ${n}명, 지불구분 일반, 학교급 직속기관)</p><div class="doc"><pre id="pText">${esc(text)}</pre></div>
     <h2 style="font-family:var(--serif);font-size:1.1rem;margin:18px 0 8px">붙임 ${M}월 급량비 산출 내역</h2>
     <div class="scroll"><table><thead><tr><th>구분</th><th class="num">조식</th><th class="num">중식</th><th class="num">석식</th><th class="num">끼니 계</th><th class="num">총 식수(끼니×${n}명)</th><th class="num">단가(원)</th><th class="num">금액(원)</th></tr></thead>
      <tbody>${L.map(tr).join('')||'<tr><td colspan="8" class="muted">이 달 식사가 없습니다.</td></tr>'}<tr><td><b>합계</b></td>${MEALS.map((_,i)=>`<td class="num"><b>${L.reduce((s,x)=>s+x.per[i],0)}</b></td>`).join('')}<td class="num"><b>${L.reduce((s,x)=>s+x.t,0)}</b></td><td class="num"><b>${won(L.reduce((s,x)=>s+x.food,0))}</b></td><td></td><td class="num"><b>${won(total)}</b></td></tr></tbody></table></div></div>
    <div class="side"><div class="card"><h3>날짜별 끼니</h3><div class="scroll" style="max-height:calc(100vh - 260px);border:0"><table class="sum"><thead><tr><th>날짜</th><th class="ctr">조</th><th class="ctr">중</th><th class="ctr">석</th><th>일정</th></tr></thead><tbody>${det}</tbody></table></div></div></div></div>`;
   $('#pCopy').onclick=()=>navigator.clipboard.writeText(text).then(()=>toast('본문을 복사했어요'),()=>toast('복사하지 못했어요'));
+  $('#pTitle').onclick=()=>navigator.clipboard.writeText(title).then(()=>toast('제목을 복사했어요'),()=>toast('복사하지 못했어요'));
+  $('#pUp').onclick=()=>{ // 에듀파인 품의 > 일반 탭 [업로드양식]과 같은 열, 2행부터 내역(에듀파인에서 저장 없이 형식 시험 통과)
+    if(!window.XLSX){toast('엑셀 도구를 불러오지 못했어요');return}
+    const H=['예산순번','* 품명','* 수량','단위','* 단가','금액','공제액','실지급액','* 지불구분','채권자명','실거래처명','학교급','직책급','금융기관(채권자기준)','계좌번호(채권자기준)','예금주명(채권자기준)','채권자 주민등록번호 혹은 사업자등록번호','대지급처 주민등록번호 혹은 사업자등록번호'];
+    const A=[H];ITEMS.forEach(x=>{const u=P[x.k],a=u*n;A.push([1,`${x.k==='내부'?'내부':'별도'}(${x.m}) ${md2(x.d)}`,n,'명',u,a,0,a,'일반','','','직속기관','','','','','',''])});
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=H.map((_,i)=>({wch:i===1?18:10}));XLSX.utils.book_append_sheet(wb,ws,'업로드양식');XLSX.writeFile(wb,`급량비_에듀파인업로드_${G}_${YM}.xlsx`)};
   $('#pPrint').onclick=()=>print();
   $('#pXls').onclick=()=>{const A=[[`${C.course} ${G} ${M}월 급량비 산출 내역`],[],['구분','조식','중식','석식','끼니 계','총 식수','단가','금액']];
     L.forEach(x=>A.push([x.k==='내부'?'연수원 급식':'외부 식사',...x.per,x.t,x.food,x.price,x.amt]));A.push(['합계',...MEALS.map((_,i)=>L.reduce((s,x)=>s+x.per[i],0)),L.reduce((s,x)=>s+x.t,0),L.reduce((s,x)=>s+x.food,0),'',total]);
