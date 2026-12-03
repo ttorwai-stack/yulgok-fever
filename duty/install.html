@@ -6,77 +6,83 @@
 <meta name="theme-color" content="#14213d">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
-<title>나이스 복무 달력 설치</title>
+<title>율곡복무 설치 안내</title>
 <link rel="icon" href="favicon.png">
 <style>
-:root{--bg:#f4f5f8;--card:#fff;--line:#e3e6ed;--ink:#18223a;--sub:#5d6678;--main:#14213d;--main2:#14213d;--mainbg:#f6efdd}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1524;--card:#161e31;--line:#26304a;--ink:#e7eaf2;--sub:#a3abbd;--main:#d4b36e;--main2:#c9a45c;--mainbg:#2a2516}}
+:root{--bg:#f4f5f8;--ink:#18223a;--sub:#5d6678;--mute:#8b93a3;--line:#e3e6ed;--navy:#14213d;--pri:#1f3a68;--gold:#c9a45c;--gold-ink:#8a6417;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1524;--ink:#e7eaf2;--sub:#a3abbd;--mute:#7a8296;--line:#26304a;--navy:#0b1120;--pri:#9db7f0;--gold:#d4b36e;--gold-ink:#e2c487;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:28px 16px 40px}
-.hd{display:flex;align-items:center;gap:14px}
-.hd img{width:52px;height:52px;border-radius:12px}
-h1{margin:0;font-family:"Noto Serif KR",serif;font-size:23px;letter-spacing:-.4px;color:var(--main)}
-.ver{color:var(--sub);font-size:13px}
-p.lead{color:#4a5570;margin:16px 0 20px}
-.dl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--mainbg);border-radius:16px;padding:18px}
-.dl a{background:#14213d;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 22px}
-.dl small{color:var(--sub)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px 14px;margin-top:16px}
-h2{font-size:16px;color:var(--main);margin:12px 0 6px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.01em}
+header{background:var(--navy);color:#fff}
+.hd{max-width:760px;margin:0 auto;padding:22px 20px;display:flex;align-items:center;gap:14px}
+.hd img{width:54px;height:54px}
+h1{margin:0;font:700 23px/1.25 "Noto Serif KR",serif;letter-spacing:-.02em}
+h1 b{color:var(--gold)}
+.ver{color:#aeb7cc;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:8px 20px 40px}
+.lead{color:var(--sub);margin:20px 0}
+.dl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dl small{color:var(--mute)}
+.dl a{border:1px solid var(--gold);color:var(--gold-ink);text-decoration:none;font-weight:700;border-radius:999px;padding:9px 22px}
+section{padding:6px 0 10px;border-bottom:1px solid var(--line)}
+h2{font-size:17px;color:var(--pri);margin:20px 0 6px}
+h2 small{font-size:13px;color:var(--mute);font-weight:500;margin-left:6px}
 ol{margin:0;padding-left:22px}
 li{margin:5px 0}
-code{background:var(--mainbg);border-radius:6px;padding:1px 7px;font-size:13px;color:var(--main);word-break:break-all}
-.note{background:#fff7e6;border-left:4px solid #ffb020;padding:10px 14px;border-radius:0 10px 10px 0;color:#6b5a2e;font-size:14px;margin:12px 0 4px}
-a{color:var(--main2)}
-footer{margin-top:40px;text-align:center;color:var(--sub);font-size:12px}
+.tip{color:var(--sub);font-size:14px;margin:8px 0 4px}
+.tip b{color:var(--gold-ink)}
+code{font-size:13.5px;color:var(--gold-ink);word-break:break-all}
+a{color:var(--pri)}
+footer{margin-top:36px;text-align:center;color:var(--mute);font-size:12px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hd"><img src="icon-192.png" alt=""><div><h1>나이스 복무 달력</h1><div class="ver" id="ver">크롬·엣지 확장 · 최신본</div></div></div>
-  <p class="lead">나이스에서 일일근무상황조회를 한 번만 해 두면, 우리 부서의 승인완료 복무(출장·연가 등)를 이번 달·다음 달 달력으로 모아 보여 줍니다. 율곡FEVER! 권한이 있으면 폰에서도 볼 수 있어요.</p>
+<header><div class="hd"><img src="icon-192.png" alt=""><div><h1>율곡<b>복무</b></h1><div class="ver" id="ver">나이스 복무 달력 확장 · 최신본</div></div></div></header>
+<main>
+  <p class="lead">나이스에서 우리 부서의 승인완료 복무(출장·연가 등)를 이번 달·다음 달치 모아 달력으로 보여 줍니다. 누구나 쓸 수 있어요. PC에 확장만 깔면 되고, 원하면 폰에서도 볼 수 있어요.</p>
 
   <div class="dl"><div><b>설치 파일 (zip)</b><br><small>항상 최신본이 올라가 있어요</small></div><a href="nice-duty-calendar.zip" download>내려받기</a></div>
 
-  <div class="card"><h2>처음 설치</h2>
+  <section><h2>1. PC에 설치</h2>
   <ol>
-    <li>위 <b>내려받기</b>로 zip 파일을 받습니다.</li>
-    <li>압축을 풀어 PC 안의 폴더에 둡니다. 예: <code>D:\업무도구\나이스복무달력</code></li>
-    <li>크롬 주소창에 <code>chrome://extensions</code> 입력 (엣지는 <code>edge://extensions</code>)</li>
-    <li>오른쪽 위 <b>개발자 모드</b>를 켭니다.</li>
-    <li><b>압축해제된 확장 프로그램 로드</b>를 누르고, 2번에서 압축 푼 폴더를 고릅니다.</li>
+    <li>위 <b>내려받기</b>로 zip 파일을 받아 PC 안의 폴더에 압축을 풉니다. 예: <code>D:\업무도구\나이스복무달력</code></li>
+    <li>크롬 주소창에 <code>chrome://extensions</code> (엣지는 <code>edge://extensions</code>)를 엽니다.</li>
+    <li>오른쪽 위 <b>개발자 모드</b>를 켜고, <b>압축해제된 확장 프로그램 로드</b>에서 압축 푼 폴더를 고릅니다.</li>
     <li>퍼즐 모양 아이콘에서 '나이스 복무 달력' 옆 핀을 눌러 툴바에 고정해 두면 편해요.</li>
   </ol>
-  <div class="note">구글 드라이브(G:) 같은 동기화 폴더 안에 두면 크롬이 불러오지 못해요. 꼭 PC 안의 일반 폴더에 두세요. 설치한 뒤에는 그 폴더를 지우거나 옮기면 안 돼요.</div>
-  </div>
-  <div class="card"><h2>처음 한 번만 할 일</h2>
+  <p class="tip"><b>주의</b> 구글 드라이브 같은 동기화 폴더에 두면 크롬이 못 불러와요. 설치한 뒤에는 그 폴더를 지우거나 옮기지 마세요.</p>
+  </section>
+
+  <section><h2>2. 처음 한 번만</h2>
   <ol>
     <li>나이스에 로그인합니다. 이미 열려 있던 나이스 탭은 새로고침(F5)해 주세요.</li>
-    <li><b>복무 → 일일근무상황조회</b>에 들어가 <b>[조회]</b>를 한 번 누릅니다.</li>
-    <li>1분쯤 뒤 툴바의 확장 아이콘을 누르고 <b>[복무 달력 열기]</b>를 누르면 달력이 보입니다.</li>
+    <li><b>복무 → 일일근무상황조회</b>에서 <b>[조회]</b>를 한 번 누릅니다.</li>
+    <li>1분쯤 지나면 나이스 첫 화면 <b>월간일정</b> 달력에 이름이 보이고, 툴바의 확장 아이콘 → <b>[복무 달력 열기]</b>로 큰 달력도 볼 수 있어요.</li>
   </ol>
-  <div class="note">그 뒤로는 나이스 탭이 열려 있는 동안 1시간마다 저절로 새로 모읍니다. 보이는 범위는 각자 나이스 권한(보통 내 부서)과 같아요.</div>
-  </div>
-  <div class="card"><h2>폰에서 보기 (율곡FEVER! 권한이 있는 분)</h2>
+  <p class="tip">그다음부터는 나이스에 로그인만 하면 저절로 모으고, 나이스가 켜져 있는 동안 1시간마다 새로 모아요. 보이는 범위는 각자 나이스 권한(보통 내 부서)과 같아요.</p>
+  </section>
+
+  <section><h2>3. 폰에서도 보기 <small>원하는 분만</small></h2>
   <ol>
-    <li>PC 크롬에서 율곡FEVER! → <b>율곡복무</b>를 엽니다.</li>
-    <li>화면 아래 <b>PC 확장 연결 코드</b>를 열고 <b>[이 PC 확장에 바로 연결]</b>을 누릅니다.</li>
-    <li>폰에서 율곡FEVER! → 율곡복무를 열고, 브라우저 메뉴의 <b>홈 화면에 추가</b>를 누릅니다.</li>
+    <li>PC 크롬에서 <a href="./">율곡복무</a>를 열고 구글 계정으로 로그인합니다.</li>
+    <li>화면 아래 <b>이 PC의 복무 달력 확장과 연결</b>을 누릅니다.</li>
+    <li>폰에서 같은 주소 <code>ttorwai-stack.github.io/yulgok-fever/duty/</code>를 열고 <b>같은 구글 계정</b>으로 로그인합니다.</li>
+    <li>브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</li>
   </ol>
-  </div>
-  <div class="card"><h2>새 버전으로 바꾸기</h2>
+  <p class="tip">폰으로 보려면 모은 복무(날짜·이름·종류·기간·장소)가 율곡복무 서버에 올라가요. 각자 자기 자료만 볼 수 있고, 지난달 자료는 저절로 지워져요. PC에서만 쓰면 아무것도 올라가지 않아요.</p>
+  </section>
+
+  <section><h2>새 버전으로 바꾸기</h2>
   <ol>
     <li>이 페이지에서 zip을 다시 받아, 예전에 설치한 폴더에 압축을 풀어 덮어씁니다.</li>
-    <li><code>chrome://extensions</code>에서 '나이스 복무 달력'의 새로고침(↻) 버튼을 누릅니다.</li>
-    <li>열려 있던 나이스 탭도 새로고침(F5)합니다.</li>
+    <li><code>chrome://extensions</code>에서 '나이스 복무 달력'의 새로고침(↻)을 누르고, 열려 있던 나이스 탭도 F5를 누릅니다.</li>
   </ol>
-  </div>
+  </section>
   <footer>Prompted by kidsreturn_79</footer>
-</div>
+</main>
 <script>
 fetch('ext-version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
-  document.getElementById('ver').textContent='크롬·엣지 확장 · 최신 v'+v.version+' ('+v.date+')';}).catch(function(){});
+  document.getElementById('ver').textContent='나이스 복무 달력 확장 · 최신 v'+v.version+' ('+v.date+')';}).catch(function(){});
 </script>
 </body>
 </html>
