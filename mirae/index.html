@@ -627,7 +627,7 @@ function resvAtH(){if(!RESVAT)return '';const ms=(G==='15'?[1,2,3,4,5,6]:[7,8,9,
   const got=ms.map(m=>[m,RESVAT['2027-'+String(m).padStart(2,'0')]||'']),has=got.filter(x=>x[1]),none=got.filter(x=>!x[1]).map(x=>x[0]+'월');
   if(!has.length)return '<div class="note" style="color:var(--bad);margin:2px 0 6px">에듀파인 예약을 아직 가져오지 않았습니다. 아래 대조는 믿을 수 없습니다.</div>';
   const ts=has.map(x=>x[1]).sort(),old=ts[0],nw=ts[ts.length-1],stale=has.filter(x=>Date.now()-tm(x[1])>864e5);
-  let h=`<div class="sub" style="margin:2px 0 6px">에듀파인 예약 현황 <b>${f(nw)}</b> 기준${old.slice(0,16)!==nw.slice(0,16)?` (가장 오래된 달 ${f(old)})`:''}`;
+  let h=`<div class="sub" style="margin:2px 0 6px">에듀파인 예약 현황 <b>${f(nw)}</b> 기준${tm(nw)-tm(old)>36e5?` (가장 오래된 달 ${f(old)})`:''}`;
   if(stale.length)h+=`<br><span style="color:var(--bad)">하루 넘게 안 가져온 달: ${stale.map(x=>`${x[0]}월(${f(x[1])})`).join(', ')}</span>`;
   if(none.length)h+=`<br><span style="color:var(--bad)">예약 자료가 없는 달: ${none.join(', ')}</span> <span title="그 달을 아직 안 가져왔거나, 가져왔는데 예약이 하나도 없는 달입니다">ⓘ</span>`;
   return h+'</div>'}
