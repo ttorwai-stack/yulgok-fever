@@ -685,7 +685,7 @@ async function setU(b,st){
   const tr=b.closest('tr'),e=tr.dataset.e,role=tr.querySelector('[data-k=role]').value,status=st||tr.querySelector('[data-k=status]').value;
   try{drawUsers(await api('apiSetUser',e,role,status));toast('저장했습니다')}catch(x){fail(x)}
 }
-const PD={'관리':'전부 + 삭제','총괄':'전부 + 삭제','편집':'일정 고치기','보기':'보기만','담당':'자기 것만','팀 예산 담당':'자기 팀 예산 조정','사용':'사용','없음':'못 엶'};
+const PD={'영양':'급식실(내부 식수)','관리':'전부 + 삭제','총괄':'전부 + 삭제','편집':'일정 고치기','보기':'보기만','담당':'자기 것만','팀 예산 담당':'자기 팀 예산 조정','사용':'사용','없음':'못 엶'};
 async function permU(email){
   modal('<div class="spin" style="margin:30px auto"></div>');
   try{
