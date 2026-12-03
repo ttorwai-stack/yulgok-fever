@@ -411,7 +411,8 @@ function roomCheck(){const out=[];for(const [d,day] of allDays(G)){if(!day||day.
   const rmt=[];ss.forEach((s,i)=>{const rms=String(s.rm||'').split(/\s*[,·\/]\s*/).filter(Boolean);rms.forEach(x=>(need[x]=need[x]||[]).push(i));if(mOf(s,d)==='비대면'&&!rms.some(x=>/원격/.test(x)))rmt.push(i)});
   if(rmt.length)out.push({d,k:'원격실없음',rm:'',i:rmt[0],t:`비대면 ${rmt.length}교시`}); // 날마다 한 줄
   if(!Object.keys(need).length)continue;const all=RESV[d]||[],mine=all.filter(x=>x[5]);
-  for(const rm of Object.keys(need)){const my=mine.filter(x=>x[0]===rm),ot=all.filter(x=>!x[5]&&x[0]===rm),i=need[rm][0];
+  for(const rm of Object.keys(need)){if(ROOMS.length&&!ROOMS.includes(rm))continue; // 공유설비가 아닌 외부 장소(현충원 등)는 예약 대상이 아니라 대조에서 뺍니다
+    const my=mine.filter(x=>x[0]===rm),ot=all.filter(x=>!x[5]&&x[0]===rm),i=need[rm][0];
     if(ot.length)out.push({d,k:'타과정예약',rm,i,t:ot.map(x=>x[4]).join(', ')});else if(!my.length)out.push({d,k:'미예약',rm,i,t:''});
     if(new Set(my.map(x=>x[6]||x[1])).size>1)out.push({d,k:'중복예약',rm,i,t:my.length+'건'})}
   for(const rm of new Set(mine.map(x=>x[0])))if(!need[rm])out.push({d,k:'남은예약',rm,i:null,t:'이날 이 실을 쓰는 교시 없음(장소 바뀜?)'})}
