@@ -155,6 +155,7 @@ function weekOf(mon){return B.weeks.find(w=>w.mon===mon)}
 /* ---------- 이용 안내(급식실·영양 주무관님용) ---------- */
 async function vGuide(){
   try{await board()}catch(e){B=null}
+  if(TAB!=='guide')return;
   const LT=(B&&B.cfg&&B.cfg.lock)||'17:00',P=B?won(B.price['내부']):'7,000',N=B?B.base:40,me=ME.meal==='영양';
   $('#body').innerHTML=`<div class="guide">
    ${me?'':'<p class="small c-w">총괄·담당 미리보기: 영양 주무관님이 로그인하면 이 안내가 첫 화면으로 보입니다.</p>'}
@@ -216,6 +217,7 @@ function totals(){const s={won:{내부:0,외부:0},n:{내부:0,외부:0},t:{내�
   B.days.forEach(d=>MEALS.forEach(m=>{const x=d.meals[m];if(!x||!x.k)return;s.won[x.k]+=x.won;s.n[x.k]+=x.now;s.t[x.k]++}));return s}
 async function vBoard(){
   try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='board')return;
   const ed=ME.meal==='총괄',T=totals(),P=B.price;let lastMon='';
   const cell=(d,m)=>{const x=d.meals[m];if(!x||!x.k)return`<td class="meal${ed&&!d.holiday?' ed':''}" data-c="${d.date}|${m}"><span class="dash">—</span>${x&&x.over?'<span class="ov" title="총괄이 고침">*</span>':''}</td>`;
     const off=x.off&&x.off.length;
@@ -261,6 +263,7 @@ function planPop(td,key){
 /* ---------- 급식실 통보 ---------- */
 async function vKitchen(){
   try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='kitchen')return;
   const WK=vKitchen.wk&&B.weeks.some(w=>w.mon===vKitchen.wk)?vKitchen.wk:'',wk=WK&&weekOf(WK);
   const days=B.days.filter(d=>(!WK||d.dues.mon===WK)&&MEALS.some(m=>d.meals[m]&&d.meals[m].k==='내부')),P=B.price['내부'];
   const cntT=m=>days.filter(d=>d.meals[m]&&d.meals[m].k==='내부').length;
