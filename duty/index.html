@@ -13,24 +13,27 @@
 <meta name="apple-mobile-web-app-title" content="율곡복무">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="view.css?v=148">
+<link rel="stylesheet" href="view.css?v=149">
 </head>
 <body>
 <div id="app"><div id="gate"><p>불러오는 중…</p></div></div>
 <p id="pclink" hidden style="margin:0 16px 8px;text-align:center;font-size:14px"><button id="klink" style="border:0;background:none;color:var(--pri);padding:4px 0;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">이 PC의 복무 달력 확장과 연결</button></p>
 <p id="inst" hidden style="margin:0 16px 16px;text-align:center"><a href="install.html" style="color:var(--gold2)">PC 확장 설치 방법 · 최신 설치 파일</a></p>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="view.js?v=148"></script>
+<script src="view.js?v=149"></script>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
 var SK='duty_sess', SESS=null;
-try{var o=JSON.parse(localStorage.getItem(SK)||'null');if(o&&o.exp>Date.now())SESS=o.s;}catch(e){}
+try{var o=JSON.parse(localStorage.getItem(SK)||'null');if(o&&o.s)SESS=o.s;}catch(e){}
+// 오늘 날짜는 서버·저장본이 아니라 폰 시계(한국 시간)로
+function kst(){return new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ');}
+function today(d){if(d){var k=kst();d.today=k.slice(0,10);d.now=k;}return d;}
 function post(body){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
-  .then(function(r){return r.json();}).then(function(o){if(!o.ok){var e=new Error(o.err||'서버 오류');e.relogin=!!o.relogin;throw e;}return o.data;});}
+  .then(function(r){return r.text();}).then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('서버 연결이 잠깐 안 돼요. 잠시 뒤 다시 열어 주세요.');}}).then(function(o){if(!o.ok){var e=new Error(o.err||'서버 오류');e.relogin=!!o.relogin;throw e;}return o.data;});}
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercontent.com';
 function gate(msg,keep){
-  if(!keep){try{localStorage.removeItem(SK);localStorage.removeItem('duty_cache');}catch(e){}SHOWN=false;}
+  if(!keep){try{localStorage.removeItem(SK);}catch(e){}SESS=null;SHOWN=false;}
   document.getElementById('pclink').hidden=true;document.getElementById('inst').hidden=true;
   document.getElementById('app').innerHTML='<div id="gate"><h2>율곡복무</h2><p>구글 계정으로 로그인하면<br>내 PC의 \'나이스 복무 달력\' 확장이 모은 복무를 폰에서도 볼 수 있어요.</p>'+
     (msg?'<p class="msg">'+esc(msg)+'</p>':'')+'<div id="gbtn"></div><p class="sm"><a href="install.html">PC 확장 설치 방법 · 파일 받기</a></p></div><footer>Prompted by kidsreturn_79</footer>';
@@ -41,14 +44,18 @@ function gsi(){(function t(){if(!(window.google&&google.accounts&&google.account
     post({fn:'glogin',cred:r.credential}).then(begin).catch(function(e){gate(e.message);});}});
   var g=document.getElementById('gbtn');if(g)google.accounts.id.renderButton(g,{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});})();}
 function begin(d){fresh(d);}
-function fail(e){if(e&&e.relogin)return gate(e.message);alert(e&&e.message||e);}
+function fail(e){if(e&&e.relogin)return SHOWN?expired():gate(e.message);if(SHOWN)return note('연결 안 됨 · 저장된 자료');alert(e&&e.message||e);}
+function note(t){var s=document.getElementById('sync');if(s){s.textContent=t;s.className='stale';}}
 var CK='duty_cache', SHOWN=false;
 function save(d){try{if(d&&d.sess){SESS=d.sess;localStorage.setItem(SK,JSON.stringify({s:d.sess,exp:Date.now()+(d.days||1)*864e5-6e4}));}var c=Object.assign({},d);delete c.sess;localStorage.setItem(CK,JSON.stringify(c));}catch(e){}return d;}
 function cached(){try{return JSON.parse(localStorage.getItem(CK)||'null');}catch(e){return null;}}
-function fresh(d){save(d);if(SHOWN)DutyView.update(d);else show(d);}
-function expired(){var s=document.getElementById('sync');if(s){s.innerHTML='로그인이 끝났어요 · <a href="#" style="color:#f0c674">다시 로그인</a>';s.className='stale';s.querySelector('a').onclick=function(ev){ev.preventDefault();SHOWN=false;gate('',true);};}}
-function show(d){SHOWN=true;
-  DutyView.mount(document.getElementById('app'),d,{onReload:function(){return post({sess:SESS,fn:'data'}).then(save).catch(function(e){if(e.relogin)return expired();fail(e);});},onError:fail});
+function fresh(d){save(d);today(d);if(SHOWN)DutyView.update(d);else show(d);}
+var SILENT=false;
+function expired(){if(!SILENT&&window.google&&google.accounts&&google.accounts.id){SILENT=true;try{google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:function(r){post({fn:'glogin',cred:r.credential}).then(fresh).catch(function(){showExpired();});}});google.accounts.id.prompt();}catch(e){}}
+  showExpired();}
+function showExpired(){var s=document.getElementById('sync');if(s){s.innerHTML='로그인이 끝났어요 · <a href="#" style="color:#f0c674">다시 로그인</a>';s.className='stale';s.querySelector('a').onclick=function(ev){ev.preventDefault();SHOWN=false;gate('',true);};}}
+function show(d){SHOWN=true;today(d);
+  DutyView.mount(document.getElementById('app'),d,{onReload:function(){if(!SESS)return expired();return post({sess:SESS,fn:'data'}).then(function(d){return today(save(d));}).catch(function(e){if(e.relogin)return expired();fail(e);});},onError:fail});
   var f=document.querySelector('#app footer');var pl=document.getElementById('pclink');pl.hidden=document.documentElement.dataset.ndpExt!=='1';if(f)f.parentNode.insertBefore(pl,f);var ins=document.getElementById('inst');ins.hidden=false;if(f)f.parentNode.insertBefore(ins,f);
 }
 document.getElementById('klink').onclick=function(){var b=this;
@@ -62,15 +69,19 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&SES
     history.replaceState(null,'',location.pathname);
     var c0=cached();if(c0)show(c0);
     return post({fn:'login',pass:yp}).then(begin)
-      .catch(function(e){gate(e.message);});
+      .catch(function(e){if(SESS)return withSess(c0);if(c0)return note('연결 안 됨 · 저장된 자료');gate(e.message);});
   }
   var c=cached();
   if(!SESS){if(c){show(c);return expired();}return gate('');}
   if(c)show(c);
-  post({sess:SESS,fn:'data'}).then(fresh).catch(function(e){
-    if(c){if(e.relogin)expired();return;}
-    gate(e.relogin?'다시 로그인해 주세요.':e.message);});
+  withSess(c);
 })();
+function withSess(c){
+  post({sess:SESS,fn:'data'}).then(fresh).catch(function(e){
+    if(c){if(e.relogin)expired();else note('연결 안 됨 · 저장된 자료');return;}
+    if(e.relogin)return gate('다시 로그인해 주세요.');
+    document.getElementById('app').innerHTML='<div id="gate"><p class="msg">'+esc(e.message)+'</p><p><a href="">다시 열기</a></p></div>';});
+}
 </script>
 </body>
 </html>
