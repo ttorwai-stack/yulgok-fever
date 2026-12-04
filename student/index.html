@@ -373,10 +373,10 @@ function drawMeal(){
       ${x.done?`<span class="tag">✓ ${esc(x.done.slice(5,16).replace('-','.'))} 확인</span>`:`<button class="b2 pri" data-msub="${k}">확인 완료</button>`}</div>`};
   const weeks={};M.days.forEach(d=>{(weeks[d.dues.mon]=weeks[d.dues.mon]||[]).push(d)});Object.keys(weeks).forEach(k=>{if(!weeks[k].some(d=>MEALS.some(m=>d.meals[m].k)))delete weeks[k]});
   const chip=(d,m)=>{const x=d.meals[m];if(!x.k)return`<span class="mchip none">${m}<small>없음</small></span>`;
-    const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,lock=!ME.admin&&d.date<=t;
-    return `<button class="mchip ${eat?'on':'off'}${key in MEAL_CH?' chg':''}" data-mk="${key}" ${lock?'disabled':''} aria-pressed="${eat}">${m}<small>${eat?(x.k==='외부'?'외부 식사':'먹어요'):'안 먹어요'}</small>${rep&&x.n!=null?`<em>${x.n}명</em>`:''}</button>`};
+    const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,fix=!ME.admin&&d.locked&&!x.eat,lock=!ME.admin&&d.date<=t||fix;
+    return `<button class="mchip ${eat?'on':'off'}${key in MEAL_CH?' chg':''}" data-mk="${key}" ${lock?'disabled':''} aria-pressed="${eat}">${m}<small>${eat?(x.k==='외부'?'외부 식사':'먹어요'):'안 먹어요'}${fix?' 🔒':''}</small>${rep&&x.n!=null?`<em>${x.n}명</em>`:''}</button>`};
   const body=Object.keys(weeks).sort().map(mon=>{const L=weeks[mon],du=L[0].dues;
-    return `<h2 class="mwk">${wkLabel(mon)}</h2><p class="small muted mwkd">${t>du.week?'확정된 주예요. 바꿔야 하면 대표·부대표에게 알려 주세요.':fmtD(du.week)+'까지 다시 확인해 주세요.'}</p>
+    return `<h2 class="mwk">${wkLabel(mon)}</h2><p class="small muted mwkd">${L[0].locked?'🔒 식수가 고정된 주예요. "안 먹어요"로만 바꿀 수 있어요.':fmtD(du.week)+' '+(M.lockTime||'17:00')+'에 고정돼요. 그 전에 다시 확인해 주세요.'}</p>
     ${L.map(d=>`<div class="mday${d.date<t?' past':''}"><div class="mdh"><b>${fmtD(d.date)}</b>${d.date===t?'<span class="tag new">오늘</span>':''}<span class="small muted">${esc(d.holiday||d.titles.slice(0,2).join(' · '))}</span>
       ${rep&&!d.holiday&&d.date>=t?`<button class="b2 mini" data-bulk="${d.date}">일괄</button>`:''}</div>
       ${d.holiday?'':`<div class="mchips">${MEALS.map(m=>chip(d,m)).join('')}</div>`}${MEALS.some(m=>d.meals[m].bulk)?`<p class="small muted" style="margin:4px 0 0">${MEALS.filter(m=>d.meals[m].bulk).map(m=>m+': '+esc(d.meals[m].bulk)).join(' / ')}</p>`:''}</div>`).join('')}`}).join('');
@@ -385,7 +385,7 @@ function drawMeal(){
    ${M.note?`<div class="card mnote">⚠️ ${esc(M.note)}</div>`:''}
    ${todo('month',fmtYM(T.month.target)+' 식사 확인','다음 달 식수')}${todo('week',wkLabel(T.week.target)+' 확인','다다음 주 식수')}
    ${body||'<p class="empty">앞으로 잡힌 식사가 없습니다.</p>'}
-   <p class="small muted" style="margin-top:14px">이미 지난 끼니와 오늘 끼니는 고칠 수 없어요. 갑자기 회식 등으로 바뀌면 대표·부대표가 한꺼번에 고칩니다. 고친 내용은 모두 기록돼 담당자가 봅니다.</p>
+   <p class="small muted" style="margin-top:14px">매주 금요일 ${M.lockTime||'17:00'}에 다음 2주 식수가 고정돼요. 고정된 끼니는 "안 먹어요"로만 바꿀 수 있고, 한번 빼면 다시 "먹어요"로 돌릴 수 없어요(급식실에 이미 알린 인원이라서요). 꼭 드셔야 하면 연수 담당자에게 알려 주세요. 이미 지난 끼니와 오늘 끼니는 고칠 수 없어요. 갑자기 회식 등으로 바뀌면 대표·부대표가 한꺼번에 고칩니다. 고친 내용은 모두 기록돼 담당자가 봅니다.</p>
    <p class="stamp">${STAMP}</p><div id="msave" class="msave" hidden><span id="mcnt"></span><button class="btn sm" id="mGo">저장</button></div>`;
   mealBar();
 }
@@ -396,7 +396,10 @@ $('#pg').addEventListener('click',async e=>{
   const c=e.target.closest('[data-mk]');
   if(c){if(!ME.st){toast('미리보기에서는 바꿀 수 없어요');return}const k=c.dataset.mk,[d,m]=k.split('|'),x=MEAL.days.find(y=>y.date===d).meals[m],cur=k in MEAL_CH?MEAL_CH[k]:x.eat;
     if(!cur===x.eat)delete MEAL_CH[k];else MEAL_CH[k]=!cur;const y=scrollY;drawMeal();scrollTo(0,y);return}
-  if(e.target.id==='mGo'){const b=e.target;b.disabled=true;b.textContent='저장 중…';
+  if(e.target.id==='mGo'){const b=e.target;
+    const fx=ME.admin?[]:Object.entries(MEAL_CH).filter(([k,v])=>!v&&MEAL.days.find(d=>d.date===k.split('|')[0]).locked).map(([k])=>{const[d,m]=k.split('|');return fmtD(d)+' '+m});
+    if(fx.length&&!confirm('🔒 고정된 끼니를 "안 먹어요"로 바꿉니다.\n'+fx.join(', ')+'\n\n저장하면 다시 "먹어요"로 돌릴 수 없어요. 그래도 저장할까요?'))return;
+    b.disabled=true;b.textContent='저장 중…';
     try{const L=Object.entries(MEAL_CH).map(([k,v])=>{const[date,meal]=k.split('|');return{date,meal,eat:v}});
       await api('apiMealSet',L);L.forEach(x=>{MEAL.days.find(d=>d.date===x.date).meals[x.meal].eat=x.eat});MEAL_CH={};const y=scrollY;drawMeal();scrollTo(0,y);toast('저장했어요')}
     catch(err){toast(err.message,4000);b.disabled=false;b.textContent='저장'}return}
@@ -410,12 +413,13 @@ function openBulk(date){
   const d=MEAL.days.find(x=>x.date===date),ms=MEALS.filter(m=>d.meals[m].k);
   sheet(`<p class="org">대표·부대표 일괄 고치기</p><h1>${fmtD(date)}</h1><p class="muted">우리 기수 ${MEAL.total}명 전원의 식사를 한꺼번에 바꿉니다. 누가 언제 고쳤는지 기록에 남아요.</p>
    <div class="card"><b>끼니</b><div class="mpicks">${ms.map(m=>`<label class="mpick"><input type="checkbox" value="${m}" ${m==='석식'?'checked':''}> ${m}${d.meals[m].n!=null?` <span class="small muted">(지금 ${d.meals[m].n}명)</span>`:''}</label>`).join('')}</div>
-   <b style="display:block;margin-top:12px">바꿀 내용</b><div class="mpicks"><label class="mpick"><input type="radio" name="bEat" value="0" checked> 모두 안 먹어요</label><label class="mpick"><input type="radio" name="bEat" value="1"> 모두 먹어요</label></div>
+   <b style="display:block;margin-top:12px">바꿀 내용</b><div class="mpicks"><label class="mpick"><input type="radio" name="bEat" value="0" checked> 모두 안 먹어요</label><label class="mpick"><input type="radio" name="bEat" value="1" ${d.locked&&!ME.admin?'disabled':''}> 모두 먹어요${d.locked&&!ME.admin?' <span class="small muted">(🔒 고정된 날이라 안 돼요)</span>':''}</label></div>
    <b style="display:block;margin-top:12px">사유</b><input class="in" id="bWhy" maxlength="60" placeholder="예: 분임 회식, 일정 변경" style="width:100%;margin-top:6px"></div>
    <button class="btn" id="bGo">한꺼번에 바꾸기</button><button class="btn ghost" id="close">닫기</button>`);
   $('#close').onclick=closeSheet;
   $('#bGo').onclick=async e=>{const meals=[...document.querySelectorAll('.mpick input[type=checkbox]:checked')].map(x=>x.value),eat=document.querySelector('[name=bEat]:checked').value==='1',why=$('#bWhy').value.trim();
     if(!meals.length){toast('끼니를 골라 주세요');return}if(!why){toast('사유를 적어 주세요');return}
+    if(!eat&&d.locked&&!ME.admin&&!confirm('🔒 고정된 날이에요. 안 먹음으로 바꾸면 다시 먹음으로 돌릴 수 없어요. 그래도 바꿀까요?'))return;
     const b=e.currentTarget;b.disabled=true;b.textContent='바꾸는 중…';
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
