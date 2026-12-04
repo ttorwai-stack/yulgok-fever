@@ -162,6 +162,25 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .mpick{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-weight:700}
 .msave{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.15);width:min(92vw,26rem);justify-content:space-between;font-weight:700}
 .msave .btn{width:auto;min-height:44px}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+.toc a{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);cursor:pointer}
+.toc a i{font-style:normal;font-size:1.5rem;line-height:1.2}
+.toc a b{font-size:1.02rem;line-height:1.4}.toc a span{font-size:.8rem;color:var(--muted);line-height:1.4}
+.gback{display:inline-block;font-weight:700;text-decoration:none;margin-bottom:6px;cursor:pointer}
+.gb h3{font-family:var(--serif);font-size:1.2rem;margin:20px 0 8px}
+.gb ul{margin:0 0 12px 1.2em}.gb li{margin-bottom:4px}
+.gb .btn{margin:8px 0 12px}
+.gb img{display:block;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:8px 0 12px;min-height:60px;background:var(--acc-t)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+.pn a{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:.9rem;cursor:pointer;background:var(--card)}
+.pn a.r{text-align:right;grid-column:2}
+.pn a small{display:block;color:var(--muted);font-size:.75rem}
+.gtab td{vertical-align:top}.gtab tr.hid td{opacity:.5}
+.gtab tr.on td{background:var(--acc-t)}
+.mk{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;line-height:1.6;min-height:300px}
+.gprev{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:14px 16px;font-size:16px;max-height:520px;overflow:auto}
+.gprev .gb img{max-height:240px}
+.gwide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}.adm{padding:16px}}
 </style>
 </head>
@@ -306,15 +325,39 @@ function saveBlob(o){const b=atob(o.b64),u=new Uint8Array(b.length);for(let i=0;
 async function getFile(id,btn){const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='받는 중…'}
   try{saveBlob(await api('apiGetFile',id))}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
 function fileCard(f){return `<div class="card fl"><div><b>${esc(f.title)}</b><br><span class="small muted">${esc(f.cat)} · ${esc(f.name)} · ${kb(f.size)} · ${esc(f.at.slice(0,10))}</span>${f.desc?`<p class="small" style="margin:4px 0 0">${esc(f.desc)}</p>`:''}</div><button class="b2" data-file="${esc(f.id)}">받기</button></div>`}
+/* 안내 본문 표기: ## 소제목, - 목록, **굵게**, [이름](https://주소), [버튼: 이름](https://주소), [사진:ID] */
+function gmark(src){
+  const inl=t=>t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out=[];let para=[],list=[];
+  const flush=()=>{if(para.length){out.push('<p>'+para.map(inl).join('<br>')+'</p>');para=[]}if(list.length){out.push('<ul>'+list.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ul>');list=[]}};
+  esc(src||'').split(/\r?\n/).forEach(l=>{const t=l.trim();let m;
+    if(!t){flush();return}
+    if((m=t.match(/^#{2,3}\s+(.+)$/))){flush();out.push('<h3>'+inl(m[1])+'</h3>');return}
+    if((m=t.match(/^\[버튼:\s*([^\]]+)\]\((https:\/\/[^\s)]+)\)$/))){flush();out.push(`<a class="btn sm" href="${m[2]}" target="_blank" rel="noopener">${m[1]}</a>`);return}
+    if((m=t.match(/^\[사진:([\w-]+)\]$/))){flush();out.push(`<img data-gimg="${m[1]}" alt="안내 사진">`);return}
+    if((m=t.match(/^[-·•]\s+(.+)$/))){if(para.length){out.push('<p>'+para.map(inl).join('<br>')+'</p>');para=[]}list.push(m[1]);return}
+    if(list.length)flush();para.push(t)});
+  flush();return '<div class="gb">'+out.join('')+'</div>';
+}
+const GIMG={};
+function loadImgs(root){(root||document).querySelectorAll('img[data-gimg]:not([src])').forEach(async im=>{const id=im.dataset.gimg;
+  try{if(!GIMG[id])GIMG[id]=api('apiGuideImg',id).then(o=>'data:'+o.mime+';base64,'+o.b64);im.src=await GIMG[id]}catch(e){delete GIMG[id];im.alt='사진을 불러오지 못했어요'}})}
+let GUIDES=null,GFILES=null,GSEC='';
 async function renderGuide(){
-  const u=HOME&&HOME.guide,head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📖 안내·자료</h1>
-  <p>생활관·식사·셔틀버스·배치도 같은 안내는 연수 안내 페이지에 모아 두었습니다.</p>
-  ${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">연수 안내 페이지 열기</a>`:'<span class="btn off" aria-disabled="true">연수 안내 페이지 · 추후 안내 예정</span>'}
-  <h2>📎 자료</h2>`;
-  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
-  let L=[];try{L=await api('apiFiles',ADM_GEN||'')}catch(e){return}
+  const u=HOME&&HOME.guide,org=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p>`;
+  if(!GUIDES)$('#pg').innerHTML=org+'<h1>📖 안내·자료</h1><p class="empty">불러오는 중…</p>';
+  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||'')])}catch(e){if(!GUIDES)return}
   if(TAB!=='guide')return;
-  $('#pg').innerHTML=head+(L.length?L.map(fileCard).join(''):'<p class="empty">올라온 자료가 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`;
+  const i=GUIDES.findIndex(g=>g.id===GSEC);
+  if(i>=0){const g=GUIDES[i],p=GUIDES[i-1],n=GUIDES[i+1];
+    $('#pg').innerHTML=`${org}<a class="gback" data-gsec="">‹ 안내 목차</a><h1>${esc(g.icon||'')} ${esc(g.title)}</h1>${gmark(g.body)}
+    <div class="pn">${p?`<a data-gsec="${esc(p.id)}"><small>‹ 이전</small>${esc(p.title)}</a>`:''}${n?`<a class="r" data-gsec="${esc(n.id)}"><small>다음 ›</small>${esc(n.title)}</a>`:''}</div><p class="stamp">${STAMP}</p>`;
+    loadImgs($('#pg'));return}
+  GSEC='';
+  $('#pg').innerHTML=`${org}<h1>📖 안내·자료</h1>
+  ${GUIDES.length?`<div class="toc">${GUIDES.map(g=>`<a data-gsec="${esc(g.id)}"><i>${esc(g.icon||'📄')}</i><b>${esc(g.title)}</b>${g.sum?`<span>${esc(g.sum)}</span>`:''}</a>`).join('')}</div>`:'<p class="empty">안내 항목이 아직 없습니다.</p>'}
+  ${u?`<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener" style="margin-top:10px">연수 안내 페이지 열기</a>`:''}
+  <h2>📎 자료</h2>${GFILES.length?GFILES.map(fileCard).join(''):'<p class="empty">올라온 자료가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
 }
 let HW=[];
 function hwCard(h){
@@ -438,6 +481,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 $('#pg').addEventListener('click',async e=>{
   if(e.target.id==='out'){e.preventDefault();logout();return}
   const go=e.target.closest('[data-go]');if(go){showTab(go.dataset.go);return}
+  const gs=e.target.closest('[data-gsec]');if(gs){GSEC=gs.dataset.gsec;scrollTo(0,0);renderGuide();return}
   const fb=e.target.closest('[data-file]');if(fb){getFile(fb.dataset.file,fb);return}
   const hb=e.target.closest('[data-hw]');if(hb){openSubmit(hb.dataset.hw);return}
   if(e.target.id==='toAdm'){FORCE_STU=false;LS.del('stu_view');$('#stu').hidden=true;showAdmin();return}
@@ -537,7 +581,7 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2" id="aStu">📱 연수생 화면 보기</button><button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
@@ -549,8 +593,8 @@ function showAdmin(){
 function admTab(t){
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,hw:aHw,file:aFile,dev:aDev,cfg:aCfg})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -653,6 +697,46 @@ async function aNotice(){
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{NOTICES=await api('apiDelNotice',b.dataset.del);ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     if($('#nCancel'))$('#nCancel').onclick=()=>{ed=null;draw()};
     $('#nSave').onclick=async()=>{try{NOTICES=await api('apiSaveNotice',{id:ed&&ed.id,gen:$('#nGen').value,title:$('#nTitle').value,body:$('#nBody').value,pin:$('#nPin').checked});ed=null;draw();toast('게시했습니다')}catch(e){toast(e.message)}};
+  };draw();
+}
+async function aGuide(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+  try{L=await api('apiGuidesAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let ed=null;
+  const blank=()=>({gen:'전체',icon:'',title:'',sum:'',body:'',show:true});
+  const draw=()=>{const g=ed||blank();
+    B.innerHTML=`<div class="grid2 gwide"><div><div class="scroll"><table class="gtab"><thead><tr><th style="width:70px">순서</th><th>항목</th><th>기수</th><th>보임</th><th></th></tr></thead><tbody>
+    ${L.length?L.map((x,i)=>`<tr class="${x.show?'':'hid'} ${ed&&ed.id===x.id?'on':''}"><td style="white-space:nowrap"><button class="b2 mini" data-up="${i}" ${i?'':'disabled'} title="위로">▲</button> <button class="b2 mini" data-dn="${i}" ${i<L.length-1?'':'disabled'} title="아래로">▼</button></td>
+     <td><b>${esc(x.icon||'📄')} ${esc(x.title)}</b>${x.sum?`<br><span class="small muted">${esc(x.sum)}</span>`:''}<br><span class="small muted">${esc(x.at)} ${esc(x.by)}</span></td><td class="small">${esc(x.gen)}</td>
+     <td><button class="b2 mini" data-sh="${esc(x.id)}">${x.show?'보임':'숨김'}</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">안내 항목이 없습니다. 오른쪽에서 새 항목을 써 주세요.</td></tr>'}
+    </tbody></table></div><p class="small muted" style="margin-top:8px">연수생 앱 [안내·자료] 탭에 이 순서대로 칸이 뜹니다. 숨김은 연수생에게 안 보이고 내용은 남습니다.</p>
+    <p class="small"><b>쓰는 법</b> · <code>## 소제목</code> · <code>- 목록</code> · <code>**굵게**</code> · <code>[버튼: 이름](https://주소)</code> · 글 속 링크 <code>[이름](https://주소)</code> · 사진은 [사진 넣기] 단추로 · 빈 줄 = 문단 나눔</p></div>
+    <div class="side"><div class="card"><b>${ed?'안내 고치기':'새 안내 항목'}</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="gGen">${['전체'].concat(ME.gens).map(x=>`<option ${x===g.gen?'selected':''}>${esc(x)}</option>`).join('')}</select>
+     <input class="in" id="gIcon" placeholder="아이콘" style="width:80px;text-align:center" value="${esc(g.icon)}" title="이모지 하나(예: 🛏️)"><label class="small"><input type="checkbox" id="gShow" ${g.show?'checked':''}> 연수생에게 보임</label></div>
+    <input class="in" id="gTitle" placeholder="제목(예: 생활관)" style="width:100%;margin-bottom:8px" value="${esc(g.title)}">
+    <input class="in" id="gSum" placeholder="한 줄 요약(목차 칸에 작게 보임)" style="width:100%;margin-bottom:8px" value="${esc(g.sum)}">
+    <textarea class="in mk" id="gBody" placeholder="본문">${esc(g.body)}</textarea>
+    <div class="tools" style="margin-top:8px"><button class="b2" id="gImg">🖼️ 사진 넣기</button><input type="file" accept="image/*" id="gImgF" hidden><span class="small muted" id="gImgS"></span>
+     <span style="flex:1"></span>${ed?'<button class="b2" id="gCancel">취소</button>':''}<button class="b2 pri" id="gSave">저장</button></div>
+    <p class="small muted" style="margin:10px 0 4px">미리보기(연수생 화면)</p><div class="gprev" id="gPrev"></div></div></div></div>`;
+    const prev=()=>{$('#gPrev').innerHTML=`<h1 style="font-size:1.5rem">${esc($('#gIcon').value)} ${esc($('#gTitle').value||'제목')}</h1>`+gmark($('#gBody').value);loadImgs($('#gPrev'))};
+    let pt=0;['gIcon','gTitle','gBody'].forEach(id=>$('#'+id).oninput=()=>{clearTimeout(pt);pt=setTimeout(prev,250)});prev();
+    const move=async(i,d)=>{const ids=L.map(x=>x.id),t=ids[i];ids[i]=ids[i+d];ids[i+d]=t;try{L=await api('apiMoveGuide',ids);draw()}catch(e){toast(e.message)}};
+    B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
+    B.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>move(+b.dataset.dn,1));
+    B.querySelectorAll('[data-sh]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.sh);try{L=await api('apiShowGuide',x.id,!x.show);if(ed&&ed.id===x.id)ed=L.find(y=>y.id===x.id);draw()}catch(e){toast(e.message)}});
+    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(`「${x.title}」 항목을 지울까요? 숨기기만 하려면 [보임]을 누르세요.`))return;try{L=await api('apiDelGuide',x.id);if(ed&&ed.id===x.id)ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    if($('#gCancel'))$('#gCancel').onclick=()=>{ed=null;draw()};
+    $('#gImg').onclick=()=>$('#gImgF').click();
+    $('#gImgF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>MAXF){toast('15MB를 넘는 사진은 넣을 수 없어요');return}
+      $('#gImgS').textContent='사진 올리는 중…';
+      try{const id=await api('apiGuideImgUp',{gen:$('#gGen').value,name:f.name,mime:f.type},await toB64(f));GIMG[id]=Promise.resolve(URL.createObjectURL(f));
+        const t=$('#gBody'),p=t.selectionStart||t.value.length,ins=(p&&t.value[p-1]!=='\n'?'\n':'')+'[사진:'+id+']\n';t.value=t.value.slice(0,p)+ins+t.value.slice(p);t.focus();t.selectionStart=t.selectionEnd=p+ins.length;prev();
+        $('#gImgS').textContent='넣었어요. 저장해야 연수생에게 보입니다'}catch(err){$('#gImgS').textContent='';toast(err.message,4000)}};
+    $('#gSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+      try{L=await api('apiSaveGuide',{id:ed&&ed.id,gen:$('#gGen').value,icon:$('#gIcon').value,title:$('#gTitle').value,sum:$('#gSum').value,body:$('#gBody').value,show:$('#gShow').checked});ed=null;GUIDES=null;draw();toast('저장했습니다')}catch(err){toast(err.message);b.disabled=false}};
   };draw();
 }
 async function aHw(){
