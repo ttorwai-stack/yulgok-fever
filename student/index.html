@@ -259,9 +259,9 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function mainBtn(){
   const A=halfState('오전'),P=halfState('오후');
   const open=[['오전',A],['오후',P]].find(x=>x[1].st==='open');
-  if(open)return `<button class="btn big" id="scanBtn">${open[0]} 출석하기<small>${open[1].w.from}~${open[1].w.to} · ${open[1].w.lateAt} 넘으면 지각 · 대표님 QR을 찍어 주세요</small></button>`;
+  if(open)return `<button class="btn big" id="scanBtn">${open[0]} 출석하기${open[1].w.subj?`<small>${esc(open[1].w.subj)}${open[1].w.room?' · '+esc(open[1].w.room):''}</small>`:''}<small>${open[1].w.from}~${open[1].w.to} · ${open[1].w.lateAt} 넘으면 지각 · 대표님 QR을 찍어 주세요</small></button>`;
   const next=[['오전',A],['오후',P]].find(x=>x[1].st==='before');
-  if(next)return `<span class="btn big off">${next[0]} 출석은 ${next[1].w.from}부터 열려요<small>대면 교시 ${next[1].w.start} 시작 30분 전</small></span>`;
+  if(next)return `<span class="btn big off">${next[0]} 출석은 ${next[1].w.from}부터 열려요${next[1].w.subj?`<small>${esc(next[1].w.subj)}</small>`:''}<small>대면 교시 ${next[1].w.start} 시작 30분 전</small></span>`;
   if(HOME.sess&&HOME.sess.holiday)return `<span class="btn big off">오늘은 쉬는 날이에요<small>${esc(HOME.sess.holiday)}</small></span>`;
   if(!HOME.sess||(!HOME.sess['오전']&&!HOME.sess['오후']))return `<span class="btn big off">오늘은 대면 출석이 없어요<small>${HOME.sess&&HOME.sess.mode==='비대면'?'비대면 연수일 · 원격 출석은 담당자가 확인합니다':'연수 일정이 없는 날'}</small></span>`;
   const done=[A,P].every(x=>x.st==='done'||x.st==='none');
@@ -562,7 +562,7 @@ async function refreshQr(){
   if(r.closed){$('#qrHead').textContent='미래인재 '+r.gen;$('#qrTitle').textContent='🔳 출석 QR';
     const S=r.sess||{},nx=['오전','오후'].map(k=>S[k]?`${k} ${S[k].from}~${S[k].to}`:'').filter(Boolean).join(' · ');
     $('#qrImg').innerHTML=`<p class="muted" style="padding:30px 6px">${esc(r.msg)}<br>${esc(nx||'오늘은 대면 출석이 없습니다')}</p>`;$('#qrLeft').innerHTML='&nbsp;';$('#qrCnt').innerHTML='';QR_T=setTimeout(refreshQr,30000);return}
-  $('#qrHead').textContent=`미래인재 ${r.gen} · ${r.w.from}~${r.w.to}`;$('#qrTitle').textContent=`🔳 ${r.half} 출석 QR`;
+  $('#qrHead').textContent=`미래인재 ${r.gen} · ${r.w.from}~${r.w.to}${r.w.subj?' · '+r.w.subj:''}`;$('#qrTitle').textContent=`🔳 ${r.half} 출석 QR`;
   const q=qrcode(0,'M');q.addData(r.code);q.make();$('#qrImg').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});
   $('#qrCnt').innerHTML=`<div><b>${r.counts.ok}</b><span>출석</span></div><div><b>${r.counts.late}</b><span>지각</span></div><div><b>${r.counts.none}</b><span>미출석</span></div>`;
   let left=r.left;const bar=$('#qrBar'),lt=$('#qrLeft');
@@ -604,7 +604,7 @@ async function aDay(quiet){
   try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){$('#aDayIn').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   if(ADM_TAB!=='day')return;
   const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return{o,l,n}};
-  const side=['오전','오후'].map(k=>S[k]?(c=>`<div class="card"><b>${k} 출석</b> <span class="small muted">${S[k].from}~${S[k].to} · ${S[k].lateAt}부터 지각</span><div class="cnt"><div><b>${c.o}</b><span>출석</span></div><div><b>${c.l}</b><span>지각</span></div><div><b>${c.n}</b><span>미출석</span></div></div></div>`)(cnt(k)):`<div class="card"><b>${k}</b> <span class="small muted">대면 출석 없음</span></div>`).join('');
+  const side=['오전','오후'].map(k=>S[k]?(c=>`<div class="card"><b>${k} 출석</b> <span class="small muted">${S[k].from}~${S[k].to} · ${S[k].lateAt}부터 지각${S[k].subj?'<br>'+esc(S[k].subj):''}</span><div class="cnt"><div><b>${c.o}</b><span>출석</span></div><div><b>${c.l}</b><span>지각</span></div><div><b>${c.n}</b><span>미출석</span></div></div></div>`)(cnt(k)):`<div class="card"><b>${k}</b> <span class="small muted">대면 출석 없음</span></div>`).join('');
   const sc2=DAY.sched,sched=sc2.holiday?`<p class="small muted">${esc(sc2.holiday)}</p>`:sc2.items.length?`<ul class="small" style="list-style:none">${sc2.items.map(x=>`<li>${esc(x.s)}~${esc(x.e)} ${esc(x.subj||x.title)}${x.f2f?'':' <span class="tag">비대면</span>'}</li>`).join('')}</ul>`:'<p class="small muted">일정 없음</p>';
   $('#aDayIn').innerHTML=`<div class="grid2"><div class="scroll" style="max-height:calc(100vh - 230px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>역할</th><th>오전</th><th>오후</th><th>비고</th></tr></thead><tbody>
    ${DAY.list.length?DAY.list.map(p=>`<tr data-e="${esc(p.email)}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${p.role&&p.role!=='연수생'?esc(p.role):''}</td>
