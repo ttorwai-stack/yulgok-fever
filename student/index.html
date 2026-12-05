@@ -809,6 +809,13 @@ async function aCfg(){
    ${C.rows.map(r=>`<tr><td>${esc(r.k)}</td><td><input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}"></td><td class="small muted">${esc(r.d)}</td><td><button class="b2 mini" data-save="${esc(r.k)}">저장</button></td></tr>`).join('')}
    </tbody></table></div>${ME.owner!==false?`<p class="small muted" style="margin-top:10px"><a href="${esc(C.sheet)}" target="_blank" rel="noopener">출석 시트 열기</a> · 출석 시간은 「2027 미래인재 일정」의 대면 교시(방식이 비대면이 아니고 교시방식도 비대면이 아닌 교시)를 따릅니다.</p>`:''}`;
   B.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save;try{await api('apiSaveCfg',k,B.querySelector(`[data-k="${CSS.escape(k)}"]`).value);toast('저장했습니다');if(k==='운영기수'){loadHome(true)}}catch(e){toast(e.message)}});
+  B.insertAdjacentHTML('beforeend',`<div class="card" style="max-width:1000px;margin-top:16px"><b>🧪 시험 운영(99기 가상 데이터)</b>
+   <p class="small" style="margin:6px 0 10px">실제 「2027 미래인재 일정」은 건드리지 않고, 출석 시트의 '시험일정' 탭에 12월 가상 일정을 만들어 99기로 돌립니다. 본인 계정이 99기 대표로 들어가고, 가상 연수생 24명의 지난 출석이 채워집니다. 주말은 13:00~22:00 오후 출석이 열려 바로 찍어 볼 수 있어요. 지우면 99기 명단·출석·공지·안내·과제·식수가 모두 사라집니다.</p>
+   <div class="tools" style="margin:0"><button class="b2 pri" id="tMake">시험 데이터 만들기(다시 만들기)</button><button class="b2 dang" id="tClear">시험 데이터 모두 지우기</button><span class="small muted" id="tMsg"></span></div></div>`);
+  const tRun=async(act,b)=>{if(act==='clear'&&!confirm('99기 시험 데이터를 모두 지울까요?'))return;b.disabled=true;$('#tMsg').textContent='처리 중…(10~30초)';
+    try{const r=await api('apiTestData',act);ME.gens=r.gens;ADM_GEN=r.gens[0]||'';$('#tMsg').textContent=act==='clear'?'지웠습니다':`만들었습니다: 일정 ${r.sched}교시, 명단 ${r.roster}명, 출석 ${r.att}건`;
+      setTimeout(()=>location.reload(),1500)}catch(e){$('#tMsg').textContent='';toast(e.message,4000);b.disabled=false}};
+  $('#tMake').onclick=e=>tRun('make',e.currentTarget);$('#tClear').onclick=e=>tRun('clear',e.currentTarget);
 }
 
 /* ---------- 시작 ---------- */
