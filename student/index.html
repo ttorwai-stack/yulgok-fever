@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#f6f7f8">
+<meta name="theme-color" content="#fbf7ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1340" media="(prefers-color-scheme: dark)">
 <title>율곡FEVER! 연수생</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,17 +20,18 @@
 <style>
 /* 5급 승진예정자 연수 안내 페이지(yeonsu-guide-page)와 같은 글꼴·색·글자 크기 */
 :root{
-  --ink:#1f2933; --paper:#f6f7f8; --card:#fff; --line:#dde2e6; --muted:#5f6b76;
-  --acc:#1f4e6b; --acc-t:#e8eff4; --on-acc:#fff;
-  --ok:#2f6f4e; --warn:#9a5b13; --no:#a3302a;
+  /* 보름달 톤: 밤하늘 남색 + 달빛 금색(15기 아이콘에서 뽑은 색) */
+  --ink:#171c3f; --paper:#fbf7ea; --card:#fffdf7; --line:#eadfbf; --muted:#615f75;
+  --acc:#1c2a7a; --acc-t:#fcefc2; --on-acc:#ffe696; --moon:#f2c94c;
+  --ok:#2c6b4a; --warn:#99560f; --no:#a3302a;
   --serif:"Noto Serif KR","Nanum Myeongjo",serif;
   --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --bot:64px;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --ink:#e8edf0; --paper:#13181c; --card:#1b2227; --line:#303b43; --muted:#a2afb9;
-    --acc:#8fbad6; --acc-t:#1f2f3b; --on-acc:#10202b; --ok:#7cc49a; --warn:#e0a85a; --no:#f08a80;
+    --ink:#f4eed6; --paper:#0b1340; --card:#121d55; --line:#26336f; --muted:#b4b6cf;
+    --acc:#f2cf5b; --acc-t:#1c2a6a; --on-acc:#0b1340; --moon:#f2cf5b; --ok:#86d1a4; --warn:#f0b866; --no:#f59a90;
   }
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -88,7 +89,7 @@ p{margin-bottom:10px}
 /* 전체 화면 창(스캐너·QR) */
 .sheet{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto}
 .sheet .page{padding-bottom:30px}
-.cam{position:relative;width:100%;aspect-ratio:1/1;max-height:62vh;background:#1a1f23;border-radius:14px;overflow:hidden;margin-bottom:16px}
+.cam{position:relative;width:100%;aspect-ratio:1/1;max-height:62vh;background:#0b1340;border-radius:14px;overflow:hidden;margin-bottom:16px}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
 .cam .frame{position:absolute;inset:16%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .cam p{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:.9rem;margin:0}
