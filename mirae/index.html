@@ -30,9 +30,8 @@ h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 .card h2{font-size:14px;margin:0 0 8px}
 .hidden{display:none!important}
-#dr.bulk .dft{display:none}
 #drB select,#drB input[type=text]{width:100%;margin:2px 0 8px}
-body.ro #bulkBtn,body.ro #save,body.ro #addS,body.ro #defT,body.ro #lecSave,body.ro #lecAdd,body.ro #lecCat,body.ro #lecUndo,body.ro #lecV [data-del],body.ro #lecV [data-fill],body.ro #cfgV button{display:none!important}
+body.ro #save,body.ro #addS,body.ro #defT,body.ro #lecSave,body.ro #lecAdd,body.ro #lecCat,body.ro #lecUndo,body.ro #lecV [data-del],body.ro #lecV [data-fill],body.ro #cfgV button{display:none!important}
 body.ro #holBtn{display:none!important}
 body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .gate{max-width:460px;margin:12vh auto;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff)}
@@ -92,6 +91,8 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .bar.drag{cursor:grabbing;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 .bar .hl,.bar .hr{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
 .bar .hl{left:0}.bar .hr{right:0}
+.bar.sel{box-shadow:0 0 0 2px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent);z-index:3}
+#bkL li.sel{border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .bar.cp{outline:2px dashed var(--acc);outline-offset:1px;opacity:.92}
 .bar.cp::after{content:'+';position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:var(--accInk);font:700 15px/18px sans-serif;text-align:center;z-index:3}
 body.cpy,body.cpy *{cursor:copy!important}
@@ -234,11 +235,11 @@ main{grid-row:1/3}
 .qbar{display:flex;gap:4px;align-items:center;margin:0;flex:none}
 .qbar input{width:200px;min-width:0;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .qbar .qn{min-width:36px;text-align:center;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
-.qbar .btn{padding:6px 9px}.qbar input:focus{outline:none;border-color:var(--acc)}.qbar #bulkBtn{margin-left:6px}
+.qbar .btn{padding:6px 9px}.qbar input:focus{outline:none;border-color:var(--acc)}
 .bar.cur{box-shadow:0 0 0 3px var(--bad)!important;z-index:4}
 #pubNote{display:none}
 body.pub #pubNote{display:inline-flex;gap:8px;align-items:center}
-body.pub header .sub,body.pub #pick,body.pub #bask,body.pub .side2 .log,body.pub #bulkBtn,body.pub #holBtn,body.pub #csvBtn,body.pub #who,body.pub [data-v="cfg"],body.pub [data-v="usr"]{display:none!important}
+body.pub header .sub,body.pub #pick,body.pub #bask,body.pub .side2 .log,body.pub #holBtn,body.pub #csvBtn,body.pub #who,body.pub [data-v="cfg"],body.pub [data-v="usr"]{display:none!important}
 body.pub aside.side:not(.side2){display:none!important}
 body.pub .layout{grid-template-columns:minmax(0,1fr) 300px!important;grid-template-rows:none!important}
 body.pub main{grid-row:auto!important}
@@ -335,7 +336,7 @@ body.flat main{padding:4px 14px 0}
     <div class="seg" id="gSeg"><button data-g="15" class="on">15기</button><button data-g="16">16기</button></div>
     <div class="seg" id="vSeg"><button data-v="tl" class="on">타임라인</button><button data-v="list">목록</button><button data-v="lec">강의 목록</button><button data-v="cfg">설정</button><button data-v="usr">사용자 관리</button></div>
     <input class="search" id="q" type="text" placeholder="과목·교육분야 검색">
-    <div class="qbar" id="qbar"><input type="text" id="q2" placeholder="강좌 검색" title="과목·교육분야·교수요목·강사로 찾기 — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button><button class="btn" id="bulkBtn" title="조건(과목·분야·달)에 맞는 교시를 골라 원하는 요일로 한꺼번에 옮깁니다">요일 한꺼번에 옮기기</button></div>
+    <div class="qbar" id="qbar"><input type="text" id="q2" placeholder="강좌 검색" title="과목·교육분야·교수요목·강사로 찾기 — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button></div>
     <button class="btn" id="autoBtn" title="자동 매핑된 교시만 강조" style="display:none">자동 매핑 검토</button>
   </div>
 </header>
@@ -347,7 +348,7 @@ body.flat main{padding:4px 14px 0}
     <li><b>복사</b> Ctrl을 누른 채 끌면 복사됩니다. 같은 과목은 순서대로 번호가 붙습니다.</li>
     <li><b>바구니</b> 막대를 누른 뒤 Del 키를 누르거나 바구니로 끌면 잠깐 빼 둘 수 있습니다.</li>
     <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
-    <li><b>요일 옮기기</b> 검색 칸 오른쪽 단추. 조건에 맞는 교시를 골라 원하는 요일로 한꺼번에 옮깁니다.</li>
+    <li><b>묶음</b> Ctrl을 누른 채 막대를 하나씩 누르면 묶음이 됩니다. 묶음 중 하나를 끌면 같은 간격으로 함께 옮겨지고, 바구니로 끌거나 Del 키를 누르면 한꺼번에 빠집니다. 바구니 안에서도 Ctrl로 여러 개를 골라 타임라인에 끌어다 놓으면 놓은 자리부터 차례로 들어갑니다. Esc로 풉니다.</li>
     <li><b>설정</b> 휴일·준비 기간, 기본 시간, 역량 체계를 모아 두었습니다.</li>
     <li><b>창 배치</b> 각 창 오른쪽 위 ⠿를 끌면 자리가 바뀌고, ⚙로 크기·접기를 바꿉니다. '내 계정에 저장'을 누르면 다른 PC에서도 같게 보입니다.</li>
     <li><b>자동 반영</b> 다른 사람이나 시트에서 내용이 바뀌면 20초 안에 화면이 스스로 새로 불러옵니다.</li>
@@ -531,7 +532,7 @@ function barHTML(s,i,date,ov,lane){
   const a=mins(s.st),b=mins(s.en);if(a==null||b==null)return '';
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
   const rb=rmBad(s,date);
-  const cls=['bar','',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
+  const cls=['bar',SELK.has(sKey(date,s))?'sel':'',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
   return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
@@ -828,61 +829,6 @@ function withRenumber(changes){
   return all;
 }
 
-// ---------- 일괄 요일 이동 ----------
-const mondayOf=date=>{const x=new Date(date+'T00:00:00');const w=x.getDay();x.setDate(x.getDate()-((w+6)%7));return x};
-const isoOf=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-function bulkPlan(q,f,ym,wd){
-  q=(q||'').trim().toLowerCase();
-  const pick=x=>(!f||x.f===f)&&(!q||[x.t,x.id,x.k,x.f].join(' ').toLowerCase().includes(q));
-  const work={};const get=date=>{if(!(date in work)){const d=getDay(date);work[date]=d?clone(d):null}return work[date]};
-  const sel=[];for(const [date,d] of allDays(G)){if(ym&&!date.startsWith(ym))continue;(d.s||[]).forEach(x=>{if(x.t&&pick(x))sel.push({date,x})})}
-  const rows=[];
-  for(const {date,x} of sel){
-    const m=mondayOf(date);m.setDate(m.getDate()+wd-1);const to=isoOf(m);const lab=`${md(date)} ${x.st}~${x.en} ${x.t}`;
-    if(to===date){rows.push({lab,to,st:'그대로',ok:false});continue}
-    const src=get(date),dst=get(to);
-    if(!dst||dst.hol){rows.push({lab,to,st:dst&&dst.hol?`${dst.hol}(휴일)`:'교육일 아님',ok:false});continue}
-    const i=src.s.findIndex(z=>z.st===x.st&&z.en===x.en&&z.t===x.t);if(i<0){rows.push({lab,to,st:'이미 옮겨짐',ok:false});continue}
-    const a=mins(x.st),b=mins(x.en);
-    const ov=dst.s.map((z,j)=>({z,j})).filter(({z})=>mins(z.st)<b&&mins(z.en)>a);
-    if(ov.some(({z})=>mins(z.st)<a||mins(z.en)>b)){rows.push({lab,to,st:'시간이 걸쳐서 불가',ok:false});continue}
-    if(ov.some(({z})=>pick(z))){rows.push({lab,to,st:'같은 대상과 겹쳐 불가',ok:false});continue}
-    const s0=src.s.splice(i,1)[0];
-    const back=ov.map(({z})=>z);dst.s=dst.s.filter(z=>!back.includes(z));dst.s.push(s0);sortS(dst);
-    src.s.push(...back);sortS(src);
-    rows.push({lab,to,st:back.length?`맞바꿈: ${back.map(z=>z.t).join(', ')}`:'이동',ok:true});
-  }
-  const changes={};for(const [d,v] of Object.entries(work))if(v&&JSON.stringify(v)!==JSON.stringify(getDay(d)))changes[d]=v;
-  return {rows,changes};
-}
-let BULK=null;
-function openBulk(){
-  const fo=fields().map(x=>`<option value="${esc(x.f)}">${esc(x.name)}</option>`).join('');
-  const mo=MONTHS[G].map(ym=>`<option value="${ym}">${+ym.slice(5)}월</option>`).join('');
-  $('#drT').textContent='일괄 요일 이동';
-  $('#drB').innerHTML=`<p class="sub">조건에 맞는 교시를 같은 주의 원하는 요일, 같은 시간으로 옮깁니다. 그 자리에 다른 교시가 있으면 서로 맞바꿉니다. 미리보기를 확인한 뒤 적용하세요. 옮긴 뒤 회차 번호는 자동으로 다시 매겨집니다.</p>
-<label class="sub">과목·코드·분야 검색어</label><input type="text" id="bkQ" placeholder="예: AI 기초, L72, 디지털">
-<label class="sub">분야</label><select id="bkF"><option value="">전체</option>${fo}</select>
-<label class="sub">기간</label><select id="bkM"><option value="">${G}기 전체</option>${mo}</select>
-<label class="sub">옮길 요일</label><select id="bkW">${[1,2,3,4,5].map(w=>`<option value="${w}"${w===4?' selected':''}>${DOW[w]}요일</option>`).join('')}</select>
-<div style="margin:10px 0"><button class="btn" id="bkPrev">미리보기</button> <button class="btn pri" id="bkGo" disabled>적용</button></div><div id="bkOut"></div>`;
-  $('#ov').classList.add('on');$('#dr').classList.add('on');$('#dr').classList.add('bulk');BULK={};
-}
-document.addEventListener('click',async e=>{
-  if(e.target.id==='bulkBtn'){if(RO){setSt('열람 권한이라 수정할 수 없습니다',true);return}openBulk();return}
-  if(e.target.id==='bkPrev'){
-    BULK=bulkPlan($('#bkQ').value,$('#bkF').value,$('#bkM').value,+$('#bkW').value);
-    const n=BULK.rows.filter(r=>r.ok).length;
-    $('#bkOut').innerHTML=`<p><b>옮길 교시 ${n}개</b> / 대상 ${BULK.rows.length}개</p><table class="list"><tr><th>교시</th><th>→</th><th>결과</th></tr>${BULK.rows.map(r=>`<tr${r.ok?'':' style="opacity:.55"'}><td>${esc(r.lab)}</td><td>${md(r.to)}</td><td>${esc(r.st)}</td></tr>`).join('')}</table>`;
-    $('#bkGo').disabled=!n;return}
-  if(e.target.id==='bkGo'&&BULK&&BULK.changes){
-    const n=BULK.rows.filter(r=>r.ok).length,wd=+$('#bkW').value,q=$('#bkQ').value||$('#bkF').value||'선택';
-    const ch=BULK.changes;BULK=null;closeBulk();
-    await commitDays(ch,`일괄 이동: '${q}' ${n}개 → ${DOW[wd]}요일`,Object.keys(ch).sort()[0]);setSt(`${n}개 교시를 ${DOW[wd]}요일로 옮겼습니다`);
-  }
-});
-function closeBulk(){$('#dr').classList.remove('bulk');$('#ov').classList.remove('on');$('#dr').classList.remove('on')}
-
 // ---------- server ----------
 // 접속 방식 두 가지: (1) 앱스크립트 화면(google.script.run) (2) GitHub Pages 화면(데이터 서버에 바로 fetch, 율곡FEVER! 통행증으로 받은 세션)
 const GAS=!!(window.google&&google.script&&google.script.run);
@@ -934,6 +880,7 @@ function syncCourse(changes,pool,gg){
       if(!out[o.date])out[o.date]=clone(getDay(o.date));const tgt=out[o.date].s[o.i];if(!tgt)return;tgt.t=c.t;if(sr)tgt.sr=sr;else delete tgt.sr})}
   return out}
 async function commitDays(changes,sum,logDate,pool,isUndo){
+  SELK.clear();SELP.clear();
   changes=syncCourse(changes,pool);
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
   for(const d of Object.values(changes))(d.s||[]).forEach(fAuto);if(pool)(pool.items||[]).forEach(fAuto);
@@ -952,6 +899,54 @@ function bumpOv(day,keep,date,only){const a=mins(keep.st),b=mins(keep.en),out=[]
     const p={t:s.t,c:s.c||'',k:s.k||'',from:date,h:Math.round(eduM(x,y,s)/60*100)/100};if(s.f)p.f=s.f;if(s.id)p.id=s.id;if(s.auto)p.auto=true;if(s.sr)p.sr=s.sr;if(s.y)p.y=s.y;if(s.m)p.m=s.m;if(s.ln)p.ln=s.ln;if(s.rm)p.rm=s.rm;out.push(p);return false});return out}
 const bumpMsg=o=>o.length?` · 겹친 ${o.length}개(${o.map(x=>"'"+short(x.t)+"'").join(', ')})는 바구니로`:'';
 const bumpPool=(o,base)=>o.length?{g:G,items:(base||pools[G]||[]).concat(o)}:undefined;
+// ---------- 묶음(Ctrl+클릭) ----------
+// 타임라인 교시는 내용 열쇠(SELK), 바구니 항목은 번호(SELP)로 기억합니다. 저장이 한 번 일어나면 묶음은 풀립니다.
+const SELK=new Set(),SELP=new Set();
+const sKey=(date,s)=>date+'|'+s.st+'|'+s.en+'|'+(s.id||'')+'|'+(s.t||'');
+const sessLocked=(s,date)=>false; // 강사 초빙 잠금 자리: 잠긴 교시는 묶음 이동·빼기에서 제외하고 몇 건인지 알림
+function selList(){const out=[];for(const [date,d] of allDays(G))(d.s||[]).forEach(s=>{if(SELK.has(sKey(date,s)))out.push({date,s})});return out}
+function selSay(){const n=SELK.size+SELP.size;if(n)setSt(`묶음 ${n}개 · 끌어서 한꺼번에 옮기기 · `+(SELK.size?'Del 바구니로 · ':'')+'Esc 풀기')}
+function selClear(quiet){if(!SELK.size&&!SELP.size)return false;SELK.clear();SELP.clear();document.querySelectorAll('#tl .bar.sel,#bkL li.sel').forEach(b=>b.classList.remove('sel'));if(!quiet)setSt('묶음을 풀었습니다');return true}
+function selToggle(date,i,el){const s=((getDay(date)||{}).s||[])[i];if(!s)return;const k=sKey(date,s);if(SELK.has(k))SELK.delete(k);else{SELK.add(k);SELP.clear();document.querySelectorAll('#bkL li.sel').forEach(b=>b.classList.remove('sel'))}
+  document.querySelectorAll('#tl .bar').forEach(b=>{const x=((getDay(b.dataset.d)||{}).s||[])[+b.dataset.i];b.classList.toggle('sel',!!x&&SELK.has(sKey(b.dataset.d,x)))});if(SELK.size)selSay();else setSt('묶음을 풀었습니다')}
+function selTogglePool(pi){if(SELP.has(pi))SELP.delete(pi);else{SELP.add(pi);if(SELK.size){SELK.clear();document.querySelectorAll('#tl .bar.sel').forEach(b=>b.classList.remove('sel'))}}drawBask();if(SELP.size)selSay();else setSt('묶음을 풀었습니다')}
+const lockMsg=n=>n?` · 잠긴 ${n}개는 그대로 둠`:'';
+// 묶음 → 바구니
+async function selToBask(){
+  const all=selList(),L=all.filter(o=>!sessLocked(o.s,o.date)),nl=all.length-L.length;if(!L.length){setSt('옮길 수 있는 교시가 없습니다'+lockMsg(nl),true);return}
+  const work={},items=[];for(const {date,s} of L){const day=work[date]||(work[date]=clone(getDay(date)));const i=day.s.findIndex(z=>sKey(date,z)===sKey(date,s));if(i<0)continue;const x=day.s.splice(i,1)[0];if(x.t)items.push(poolItem(x,date))}
+  const first=Object.keys(work).sort()[0];selClear(true);
+  await commitDays(work,`묶음 ${L.length}개 → 바구니`+lockMsg(nl),first,items.length?{g:G,items:(pools[G]||[]).concat(items)}:undefined);setSt(`${L.length}개를 바구니로 뺐습니다`+lockMsg(nl));render()}
+// 묶음 옮기기: 잡은 교시가 간 만큼(교육일 수·시간) 나머지도 같이 갑니다. 하나라도 갈 자리가 없으면 아무것도 옮기지 않습니다.
+async function selMove(fromDate,fromSt,t){
+  const all=selList(),L=all.filter(o=>!sessLocked(o.s,o.date)),nl=all.length-L.length;if(!L.length){setSt('옮길 수 있는 교시가 없습니다'+lockMsg(nl),true);return}
+  const E=allDays(G).filter(([,d])=>!d.hol).map(([d])=>d),dd=E.indexOf(t.date)-E.indexOf(fromDate),dt=t.st-fromSt,[A,B]=axis();
+  if(E.indexOf(t.date)<0||E.indexOf(fromDate)<0){setSt('여기로는 묶음을 옮길 수 없습니다',true);return}
+  const plan=[];for(const o of L){const j=E.indexOf(o.date)+dd,a=mins(o.s.st)+dt,b=mins(o.s.en)+dt;if(j<0||j>=E.length||a<A||b>B){setSt(`묶음을 옮길 수 없습니다: '${short(o.s.t)}'의 자리가 ${j<0||j>=E.length?'교육 기간 밖':'하루 시간표 밖'}입니다`,true);return}plan.push({o,to:E[j],a,b})}
+  if(!dd&&!dt)return;
+  const work={},get=d=>work[d]||(work[d]=clone(getDay(d))),moved=[];
+  for(const {o} of plan){const day=get(o.date);const i=day.s.findIndex(z=>sKey(o.date,z)===sKey(o.date,o.s));moved.push(i<0?null:day.s.splice(i,1)[0])}
+  const keep=new Set();plan.forEach((p,k)=>{const x=moved[k];if(!x)return;x.st=hhmm(p.a);x.en=hhmm(p.b);get(p.to).s.push(x);keep.add(x)});
+  let out=[];plan.forEach((p,k)=>{const x=moved[k];if(!x)return;const day=get(p.to);const only=new Set(day.s.filter(z=>!keep.has(z)));out=out.concat(bumpOv(day,x,p.to,only))});
+  for(const d of Object.keys(work))sortS(work[d]);
+  selClear(true);
+  await commitDays(work,`묶음 ${plan.length}개 옮김: ${md(fromDate)} → ${md(t.date)}`+(dt?` ${dt>0?'+':''}${dt}분`:'')+bumpMsg(out)+lockMsg(nl),t.date,bumpPool(out));setSt(`${plan.length}개를 함께 옮겼습니다`+bumpMsg(out)+lockMsg(nl));render()}
+// 바구니 묶음 넣기: 놓은 자리부터 차례로 붙여 넣고, 그날이 차면 다음 교육일 아침으로 넘어갑니다.
+async function selPlace(t){
+  const P=pools[G]||[],idx=[...SELP].filter(i=>P[i]&&inBask(P[i])).sort((a,b)=>a-b);if(!idx.length)return;
+  const E=allDays(G).filter(([,d])=>!d.hol).map(([d])=>d),[A,B]=axis();let j=E.indexOf(t.date),cur=t.st;if(j<0)return;
+  const work={},get=d=>work[d]||(work[d]=clone(getDay(d))),keep=new Set(),done=new Set(),put=[];let first=true; // 처음 것은 놓은 자리 그대로, 다음 것부터는 그날 기본 종료 시각을 넘으면 다음 교육일로
+  for(const i of idx){const x=P[i],len=Math.round((x.h||2)*60);let st,en;
+    for(;;){st=cur;const L=LUN(x);if(L&&st>=L[0]&&st<L[1])st=L[1];en=st+len;if(L&&st<L[0]&&en>L[0])en+=L[1]-L[0];const lim=first?B:Math.min(B,mins(defTimes(E[j])[1][1])||B);if(en<=lim)break;first=false;j++;if(j>=E.length)break;cur=Math.max(A,mins(defTimes(E[j])[0][0])||540);if(cur+len>B){j=E.length;break}}
+    if(j>=E.length)break;
+    const s={st:hhmm(st),en:hhmm(en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;
+    get(E[j]).s.push(s);keep.add(s);put.push({s,d:E[j]});done.add(i);cur=en;first=false}
+  if(!put.length){setSt('놓을 자리가 없습니다',true);return}
+  let out=[];for(const {s,d} of put){const day=get(d);out=out.concat(bumpOv(day,s,d,new Set(day.s.filter(z=>!keep.has(z)))))}
+  for(const d of Object.keys(work))sortS(work[d]);
+  const items=P.filter((_,i)=>!done.has(i)).concat(out),rest=idx.length-put.length;selClear(true);
+  await commitDays(work,`바구니 묶음 ${put.length}개 배치: ${md(put[0].d)} ${put[0].s.st}부터`+bumpMsg(out),put[0].d,{g:G,items});setSt(`${put.length}개를 넣었습니다`+(rest?` · ${rest}개는 자리가 없어 바구니에 남김`:'')+bumpMsg(out),!!rest);render()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!edit&&!drag&&(SELK.size||SELP.size)){selClear()}});
 // ---------- drag & drop ----------
 const SNAP=10;
 const tip=document.createElement('div');tip.className='tip hidden';document.body.appendChild(tip);
@@ -974,6 +969,7 @@ $('#tl').addEventListener('pointerdown',e=>{
   if(bar){
     const date=bar.dataset.d,i=+bar.dataset.i,s=getDay(date).s[i];
     drag={kind:'ses',mode:e.target.classList.contains('hl')?'l':e.target.classList.contains('hr')?'r':'move',date,i,el:bar,x0:e.clientX,y0:e.clientY,st:mins(s.st),en:mins(s.en),moved:false,grab:minAt(bar.parentElement,e.clientX)-mins(s.st),copy:e.ctrlKey||e.metaKey};
+    if(drag.mode==='move'&&SELK.size>1&&SELK.has(sKey(date,s))){drag.group=true;drag.copy=false}
     bar.setPointerCapture(e.pointerId);e.preventDefault();
   }else if(trk&&trk.dataset.d&&!trk.closest('.hol')){
     drag={kind:'new',date:trk.dataset.d,x0:e.clientX,y0:e.clientY,at:Math.min(Math.floor(minAt(trk,e.clientX)/30)*30,axis()[1]-60),moved:false};
@@ -994,7 +990,7 @@ function drawBask(){
   const ul=$('#bkL');if(!ul)return;const B=(pools[G]||[]).map((x,i)=>({x,i})).filter(o=>inBask(o.x));
   {const hd=$('#bkH');if(hd)hd.textContent='바구니'+(B.length?' ('+B.length+')':'')}
   {const b=$('#bkClr');if(b)b.disabled=!B.length}
-  ul.innerHTML=B.map(({x,i})=>`<li data-pi="${i}"><span class="bt0"><span class="tag" style="--c:${colOf(x)}">${esc(fLabel(x))}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${fromD(x)?' · '+md(fromD(x))+'에서':''}</span></span><button class="bx" data-bx="${i}" title="강좌 목록으로 돌려보내기">✕</button></li>`).join('');
+  ul.innerHTML=B.map(({x,i})=>`<li data-pi="${i}"${SELP.has(i)?' class="sel"':''}><span class="bt0"><span class="tag" style="--c:${colOf(x)}">${esc(fLabel(x))}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${fromD(x)?' · '+md(fromD(x))+'에서':''}</span></span><button class="bx" data-bx="${i}" title="강좌 목록으로 돌려보내기">✕</button></li>`).join('');
 }
 async function baskToList(idx,sum){const s0=new Set(idx);const items=(pools[G]||[]).map((x,i)=>s0.has(i)?toList(x):x);await commitDays({},sum,gDate(),{g:G,items});render()}
 $('#bkClr').onclick=async()=>{if(RO)return;const idx=(pools[G]||[]).map((x,i)=>inBask(x)?i:-1).filter(i=>i>=0);if(!idx.length)return;await baskToList(idx,`바구니 비움: ${idx.length}개 → 강좌 목록`)};
@@ -1004,7 +1000,7 @@ $('#bask').addEventListener('pointerdown',e=>{
   const li=e.target.closest('li[data-pi]');if(!li)return;
   const pi=+li.dataset.pi,x=(pools[G]||[])[pi];if(!x)return;
   const el=document.createElement('div');el.className='bar drag';el.style.setProperty('--c',colOf(x));el.innerHTML=`<span class="bt">${esc(x.t)}</span>`;
-  drag={kind:'pool',pi,item:x,el,x0:e.clientX,y0:e.clientY,len:Math.round(x.h*60),moved:false,placed:null};
+  drag={kind:'pool',pi,item:x,el,x0:e.clientX,y0:e.clientY,len:Math.round(x.h*60),moved:false,placed:null,ctrl:e.ctrlKey||e.metaKey,group:SELP.size>1&&SELP.has(pi)};
   li.setPointerCapture(e.pointerId);e.preventDefault();
 });
 function drawPick(){
@@ -1048,13 +1044,13 @@ function dragMove(e){
   // move (session or pool)
   if(drag.kind==='ses'){
     if(!drag.home)drag.home={p:drag.el.parentElement,next:drag.el.nextSibling,style:drag.el.getAttribute('style')};
-    const cp=drag.copy||e.ctrlKey||e.metaKey;
+    const cp=!drag.group&&(drag.copy||e.ctrlKey||e.metaKey);
     if(cp&&!drag.orig){const o=drag.el,g=o.cloneNode(true);o.classList.remove('drag');o.setAttribute('style',drag.home.style);drag.home.p.insertBefore(o,drag.home.next);g.classList.add('cp');drag.orig=o;drag.el=g;document.body.classList.add('cpy')} // 복사: 원본은 제자리, 따라오는 건 + 표시 사본
     else if(!cp&&drag.orig){drag.el.remove();drag.el=drag.orig;drag.orig=null;document.body.classList.remove('cpy')}
   }
   drag.el.classList.add('drag');
   {const h=document.elementFromPoint(e.clientX,e.clientY),bk=h&&h.closest&&h.closest('#bask');
-   if(bk){clearDropMarks();const same=drag.kind==='pool'&&drag.pi>=0&&inBask(drag.item);if(!same)bk.classList.add('dropin');if(drag.kind==='pool'&&drag.el.parentElement)drag.el.remove();drag.target=same?null:{bask:1};showTip(e.clientX,e.clientY,same?'이미 바구니에 있음':'바구니에 담기'+(drag.kind==='ses'&&(drag.copy||e.ctrlKey||e.metaKey)?'(복사)':''));return}}
+   if(bk){clearDropMarks();const same=drag.kind==='pool'&&drag.pi>=0&&inBask(drag.item);if(!same)bk.classList.add('dropin');if(drag.kind==='pool'&&drag.el.parentElement)drag.el.remove();drag.target=same?null:{bask:1};showTip(e.clientX,e.clientY,same?'이미 바구니에 있음':(drag.group?`묶음 ${SELK.size}개 `:'')+'바구니에 담기'+(drag.kind==='ses'&&(drag.copy||e.ctrlKey||e.metaKey)?'(복사)':''));return}}
   const tr=trackAt(e.clientX,e.clientY);clearDropMarks();
   if(!tr){drag.target=null;tip.classList.add('hidden');return}
   const trk=tr.querySelector('.trk');const date=tr.dataset.d;
@@ -1067,13 +1063,15 @@ function dragMove(e){
   if(drag.el.parentElement!==trk)trk.appendChild(drag.el);
   drag.el.style.left=pct(st)+'%';drag.el.style.width=(pct(en)-pct(st))+'%';
   drag.target=ok?{date,st,en}:null;
-  showTip(e.clientX,e.clientY,ok?(drag.kind==='ses'&&(drag.copy||e.ctrlKey||e.metaKey)?'복사 → ':'')+`${md(date)} ${hhmm(st)}~${hhmm(en)}`:'여기에는 놓을 수 없음');
+  showTip(e.clientX,e.clientY,ok?(drag.group?`묶음 ${drag.kind==='ses'?SELK.size:SELP.size}개 → `:drag.kind==='ses'&&(drag.copy||e.ctrlKey||e.metaKey)?'복사 → ':'')+`${md(date)} ${hhmm(st)}~${hhmm(en)}`:'여기에는 놓을 수 없음');
 }
 document.addEventListener('pointerup',async e=>{
   if(!drag)return;const d=drag;drag=null;document.body.classList.remove('cpy');clearInterval(autoScr);tip.classList.add('hidden');clearDropMarks();
   if(!d.moved){
-    if(d.kind==='ses'){openDay(d.date,d.i);}
-    else if(d.kind==='new'){openDay(d.date,null,d.at)}
+    if(d.kind==='ses'&&(d.copy||e.ctrlKey||e.metaKey)&&d.mode==='move'){selToggle(d.date,d.i)}
+    else if(d.kind==='pool'&&d.pi>=0&&d.ctrl&&inBask(d.item)){selTogglePool(d.pi)}
+    else if(d.kind==='ses'){selClear(true);openDay(d.date,d.i);}
+    else if(d.kind==='new'){if(!selClear())openDay(d.date,null,d.at)}
     if(pendingRender){pendingRender=false;render()}
     return;
   }
@@ -1086,6 +1084,7 @@ document.addEventListener('pointerup',async e=>{
   if(d.kind==='pool'&&d.el.parentElement)d.el.remove();
   if(!d.target){pendingRender=false;render();return}
   const t=d.target;
+  if(d.group){pendingRender=false;if(d.kind==='ses'){if(t.bask)await selToBask();else await selMove(d.date,d.st,t)}else if(!t.bask)await selPlace(t);render();return}
   if(t.bask){
     if(d.kind==='ses'){
       const cp=d.copy||e.ctrlKey||e.metaKey;const day=clone(getDay(d.date));const s=day.s[d.i];if(!s){render();return}
@@ -1142,7 +1141,7 @@ function openDay(date,focus=null,newAt=null){
   edit={g,date,data:clone(d),focus};
   if(newAt!=null&&!d.hol){const st=Math.max(axis()[0],newAt);edit.data.s.unshift({st:hhmm(st),en:hhmm(Math.min(st+60,axis()[1])),t:'',c:'',k:''});edit.focus=0;edit.isNew=true}
   $('#drT').textContent=`${g}기 · ${md(date)}`+(edit.isNew?` · 새 교시 ${edit.data.s[0].st}~`:'');
-  drawEditor();$('#dr').classList.remove('bulk');$('#ov').classList.add('on');$('#dr').classList.add('on');
+  drawEditor();$('#ov').classList.add('on');$('#dr').classList.add('on');
   const f=document.querySelector('#drB .sed.focus');if(f){f.scrollIntoView({block:'center'});if(newAt!=null)f.querySelector('.t').focus()}
 }
 // (12.2) 강좌 상세: 교시를 열면 그 강좌의 추천강사(1~3순위)와 차시별 세부강좌명을 고칩니다. 고친 내용은 강의 목록과 이 강좌의 모든 차시에 반영됩니다.
@@ -1238,7 +1237,7 @@ $('#drB').addEventListener('click',e=>{
 });
 $('#addS').onclick=()=>{pullEditor();const ss=edit.data.s;const a=ss.length?mins(ss[ss.length-1].en)||540:mins(defTimes(edit.date)[0][0]);ss.push({st:hhmm(a),en:hhmm(Math.min(a+60,23*60)),t:'',c:'',k:''});edit.focus=ss.length-1;drawEditor()};
 $('#defT').onclick=()=>{pullEditor();const dt=defTimes(edit.date);const ss=edit.data.s;if(ss.length===2){ss[0].st=dt[0][0];ss[0].en=dt[0][1];ss[1].st=dt[1][0];ss[1].en=dt[1][1]}else if(ss.length===1){ss[0].st=dt[0][0];ss[0].en=dt[1][1]}else setSt('교시가 2개일 때만 자동 적용됩니다');drawEditor()};
-function close(){$('#ov').classList.remove('on');$('#dr').classList.remove('on');$('#dr').classList.remove('bulk');edit=null;BULK=null}
+function close(){$('#ov').classList.remove('on');$('#dr').classList.remove('on');edit=null}
 $('#drX').onclick=close;$('#ov').onclick=close;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&edit)close()});
 // 상세 창에서 Enter = 저장(교수요목 칸에서는 줄바꿈, Shift+Enter도 줄바꿈, Ctrl+Enter는 어디서든 저장)
@@ -1249,15 +1248,16 @@ $('#rooms').addEventListener('click',e=>{const x=e.target.closest('.rcki');if(!x
 document.addEventListener('keydown',async e=>{
   if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key!=='z'&&e.key!=='Z'&&e.keyCode!==90))return;
   if(e.target&&e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=hidden]),textarea,select,[contenteditable]'))return;
-  if(RO||drag||BULK)return;e.preventDefault();
+  if(RO||drag)return;e.preventDefault();
   if(edit)close();
   const u=UNDO.pop();if(!u){setSt('되돌릴 변경이 없습니다');return}
   const ok=await commitDays(u.days,'되돌리기: '+u.sum,u.date,u.pool||undefined,true);
   if(ok!==false){setSt('되돌림: '+u.sum);render()}
 });
 document.addEventListener('keydown',async e=>{
-  if((e.key!=='Delete'&&e.key!=='Del'&&e.keyCode!==46)||BULK||e.ctrlKey||e.metaKey||e.altKey)return;
+  if((e.key!=='Delete'&&e.key!=='Del'&&e.keyCode!==46)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target&&e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=hidden]),textarea,[contenteditable]'))return;
+  if(!edit&&SELK.size){if(RO)return;e.preventDefault();await selToBask();return}
   if(!edit){let hb=HOV&&HOV.bar;if(!hb&&MXY){const el=document.elementFromPoint(MXY[0],MXY[1]),b=el&&el.closest&&el.closest('#tl .bar');if(b)hb={date:b.dataset.d,i:+b.dataset.i}} // 끌기 직후처럼 마우스를 안 움직였어도 아래 교시를 찾음
     if(RO||!hb)return;e.preventDefault();openDay(hb.date,hb.i)} // 창을 안 열고 교시에 마우스를 올린 채 Del 해도 대기로
   const {date,focus,isNew}=edit;if(focus==null)return;
@@ -1277,9 +1277,9 @@ document.addEventListener('keydown',async e=>{
   if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;const k=(e.key||'').toLowerCase();if(k!=='c'&&k!=='v'&&e.code!=='KeyC'&&e.code!=='KeyV')return;const isC=k==='c'||e.code==='KeyC';
   if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;
   if(isC){const sel=getSelection();if(sel&&String(sel).trim())return;
-    let src=null;if(edit&&!BULK&&edit.focus!=null&&!edit.isNew){pullEditor();src=(edit.data.s||[])[edit.focus]}else if(!edit&&HOV&&HOV.bar){const d=getDay(HOV.bar.date);src=d&&(d.s||[])[HOV.bar.i]}
+    let src=null;if(edit&&edit.focus!=null&&!edit.isNew){pullEditor();src=(edit.data.s||[])[edit.focus]}else if(!edit&&HOV&&HOV.bar){const d=getDay(HOV.bar.date);src=d&&(d.s||[])[HOV.bar.i]}
     if(!src)return;e.preventDefault();CLIP=clone(src);setSt(`'${short(CLIP.t)||'교시'}' 복사함 · 붙일 날짜 줄의 빈 시간에 마우스를 두고 Ctrl+V`);return}
-  if(!CLIP||edit||BULK||!HOV)return;
+  if(!CLIP||edit||!HOV)return;
   if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   e.preventDefault();
   const [A,B]=axis(),len=Math.max(10,(mins(CLIP.en)??0)-(mins(CLIP.st)??0)||60);let date,st;
