@@ -58,7 +58,7 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .mh b{font-size:14px}
 .lc{position:sticky;left:0;z-index:2;background:var(--panel);padding:4px 6px 4px 10px;font-size:12.5px;border-right:1px solid var(--grid);display:flex;flex-direction:column;justify-content:center;cursor:pointer;min-width:0}
 .lc small{color:var(--sub);font-size:11px}
-.bar .rw{color:var(--bad);font-weight:600;cursor:pointer;pointer-events:auto}.bar .rw:hover{text-decoration:underline}
+.bar .wk{color:var(--gold,#b8891f);font-weight:600}.bar .rw{color:var(--bad);font-weight:600;cursor:pointer;pointer-events:auto}.bar .rw:hover{text-decoration:underline}
 #busM textarea{width:100%;box-sizing:border-box;font:13px/1.55 ui-monospace,'D2Coding','Malgun Gothic',monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}#busM .bl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#busM .bl button.on{border-color:var(--acc);color:var(--acc);font-weight:600}.lc small.bus{cursor:pointer}.lc small.bus:hover{text-decoration:underline}
 #rpM label.rp{display:flex;gap:8px;align-items:baseline;padding:4px 2px;border-bottom:1px solid var(--grid);cursor:pointer}#rpM label.rp.off{color:var(--sub);cursor:default}#rpM label.rp span.s{margin-left:auto;font-size:12px;color:var(--sub);text-align:right}#rpM label.rp span.s.no{color:var(--bad)}#rpM label.rp span.s.ok{color:var(--okInk)}#rpM h3{font-size:12px;color:var(--sub);margin:10px 0 2px;font-weight:600}
 .lc small.nt{color:var(--sub);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -489,6 +489,10 @@ function srBuild(){SRM=new WeakMap();for(const a of Object.values(crsSeq(G))){co
 const subT=s=>{const m=SRM.get(s);return m?m.sub:(s.sr||'')};
 const srT=s=>{const m=SRM.get(s);return (m&&m.N>1?`[${m.n}/${m.N}차시] `:'')+(s.t||'')+(subT(s)?' - '+subT(s):'')};
 // 추천강사는 1순위(첫 줄)만 보여 줍니다(타임라인·목록·일정표, 문서로 뽑을 때도 1순위만).
+let WORK={}; // 워크스페이스 일 묶음: {기수:{강의코드:{id,open,n}}}
+const WORK_URL='https://ttorwai-stack.github.io/yulgok-fever/work/';
+const wkOf=(id,g)=>id&&WORK[g||G]&&WORK[g||G][id]||null;
+const wkH=s=>{if(PUB)return '';const w=wkOf(s.id);return w&&w.open?` <b class="wk" title="워크스페이스에 남은 할 일">할 일 ${w.open}</b>`:''};
 const noInv=L=>!!L&&L.inv==='불필요'; // 강사를 부르지 않는 강좌(강의목록 '강사초빙' 칸 = 불필요)
 const tc1=s=>{const L=lecById(s.id,G);return L&&!noInv(L)?(linesOf(L.tc)[0]||''):''};
 const bmT=s=>[tc1(s),s.memo].filter(Boolean).join(' · ');
@@ -535,7 +539,7 @@ function barHTML(s,i,date,ov,lane){
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
   const rb=rmBad(s,date);
   const cls=['bar',SELK.has(sKey(date,s))?'sel':'',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
-  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
+  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}${wkH(s)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}${wkH(s)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
@@ -843,7 +847,7 @@ const WRITES={apiSaveDays:1,apiSaveLectures:1,apiSaveConfig:1};
 function load(json){
   const o=typeof json==='string'?JSON.parse(json):json;
   if(!load.noCache)try{localStorage.setItem(PUB?'mirae_pub':'mirae_all',typeof json==='string'?json:JSON.stringify(o))}catch(e){} // 다음에 열 때 바로 보여 주기용
-  cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.resvAt)RESVAT=o.resvAt;if(o.rooms)ROOMS=[...o.rooms.filter(x=>!/원격/.test(x)),...o.rooms.filter(x=>/원격/.test(x))]; // 실 목록: 강의실 먼저, 원격강의실은 맨 아래
+  cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.resvAt)RESVAT=o.resvAt;if(o.work)WORK=o.work;if(o.rooms)ROOMS=[...o.rooms.filter(x=>!/원격/.test(x)),...o.rooms.filter(x=>/원격/.test(x))]; // 실 목록: 강의실 먼저, 원격강의실은 맨 아래
   
   const m={};
   for(const g of ['15','16'])for(const ym of MONTHS[g])m[g+'-'+ym]={g,ym,days:{}};
@@ -1159,6 +1163,7 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
   return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" style="width:100%" placeholder="${ni?'강사 초빙 없음':'1순위&#10;2순위&#10;3순위 (각 10자 이내)'}"${ni?' disabled':''}>${esc(tc)}</textarea></div>
    <label class="fl" title="차시 순서대로. 오른쪽 ⠿를 끌면 순서가 바뀝니다">세부강좌명</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}">${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
+   <label class="fl" title="이 일정에 딸린 할 일·지시·자료를 여럿이 같이 챙길 때만 켭니다">같이 할 일</label><div class="inl">${(()=>{const w=wkOf(L.id,edit.g);return w?`<a class="btn sm" href="${WORK_URL}?b=${encodeURIComponent(w.id)}" target="_blank" rel="noopener">워크스페이스에서 열기</a><span class="sub">남은 할 일 ${w.open||0} · 모두 ${w.n||0}</span>`:`<button type="button" class="btn sm wkmk" data-id="${esc(L.id)}">워크스페이스에 일 묶음 만들기</button><span class="sub">필요한 일정만 켜세요</span>`})()}</div>
    <label class="fl" title="수강 안내·이력·근거">강좌 메모</label><details class="srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>${mm?esc(mm.split('\n')[0].slice(0,40)):'없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>`}
 // 세부강좌명 순서 바꾸기: ⠿ 손잡이를 끌면 그 이름이 옮겨 가고 사이의 이름들이 한 칸씩 밀립니다(차시 날짜는 그대로).
 document.addEventListener('pointerdown',e=>{const hd=e.target.closest&&e.target.closest('.srr .dh');if(!hd)return;const box=hd.closest('.srx');if(!box)return;e.preventDefault();
@@ -1233,6 +1238,7 @@ function pullEditor(){
 }
 $('#drB').addEventListener('change',e=>{if(!edit)return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
 $('#drB').addEventListener('click',e=>{
+  {const wk=e.target.closest('.wkmk');if(wk){if(!edit)return;const g=edit.g,id=wk.dataset.id;wk.disabled=true;wk.textContent='만드는 중…';api('apiWorkMake',g,id).then(w=>{WORK=w||WORK;if(edit){pullEditor();drawEditor()}render();setSt('워크스페이스에 일 묶음을 만들었습니다')}).catch(err=>{wk.disabled=false;wk.textContent='워크스페이스에 일 묶음 만들기';setSt(err.message||'만들지 못했습니다',true)});return}}
   if(e.target.id==='e_bus'){if(edit)openBus(edit.date);return}
   const act=e.target.dataset.act;if(!act)return;
   pullEditor();const i=+e.target.closest('.sed').dataset.i;const s=edit.data.s[i];
