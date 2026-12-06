@@ -91,6 +91,7 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .bar.drag{cursor:grabbing;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 .bar .hl,.bar .hr{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
 .bar .hl{left:0}.bar .hr{right:0}
+#lecV textarea:disabled,#drB .ctc:disabled{opacity:.45;cursor:not-allowed}
 .bar.sel{box-shadow:0 0 0 2px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent);z-index:3}
 #bkL li.sel{border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .bar.cp{outline:2px dashed var(--acc);outline-offset:1px;opacity:.92}
@@ -488,7 +489,8 @@ function srBuild(){SRM=new WeakMap();for(const a of Object.values(crsSeq(G))){co
 const subT=s=>{const m=SRM.get(s);return m?m.sub:(s.sr||'')};
 const srT=s=>{const m=SRM.get(s);return (m&&m.N>1?`[${m.n}/${m.N}차시] `:'')+(s.t||'')+(subT(s)?' - '+subT(s):'')};
 // 추천강사는 1순위(첫 줄)만 보여 줍니다(타임라인·목록·일정표, 문서로 뽑을 때도 1순위만).
-const tc1=s=>{const L=lecById(s.id,G);return L?(linesOf(L.tc)[0]||''):''};
+const noInv=L=>!!L&&L.inv==='불필요'; // 강사를 부르지 않는 강좌(강의목록 '강사초빙' 칸 = 불필요)
+const tc1=s=>{const L=lecById(s.id,G);return L&&!noInv(L)?(linesOf(L.tc)[0]||''):''};
 const bmT=s=>[tc1(s),s.memo].filter(Boolean).join(' · ');
 // 강좌 목록 작성 규칙: 교수요목 15자 이내 2줄, 추천강사 3순위까지 각 10자 이내
 function lecWarn(x){const w=[],y=linesOf(x.y),t=linesOf(x.tc);if(y.length>2)w.push('교수요목 2줄 넘음');if(y.some(l=>l.length>15))w.push('교수요목 15자 넘음');if(t.length>3)w.push('강사 3순위 넘음');if(t.some(l=>l.length>10))w.push('강사 10자 넘음');return w.join(' · ')}
@@ -716,7 +718,7 @@ function renderLec(){
     const ds=[...(dts[x.id]||[])].sort();const when=ds.length?ds.map(d=>{const a=new Date(d+'T00:00:00');return (a.getMonth()+1)+'/'+a.getDate()}).join(', '):'<span class="sub">미편성</span>';
     return `<tr data-i="${i}"><td><b>${esc(x.id)}</b><div class="sub">${fmtH(hrs[x.id]||0)}h</div></td>
 <td><select data-k="f">${fopt(x.f)}</select><textarea data-k="a" placeholder="세부강좌명(줄마다 1차시)" style="margin-top:4px;min-height:40px">${esc(x.a)}</textarea></td>
-<td><input type="text" data-k="t" value="${esc(x.t)}" placeholder="강좌명"><textarea data-k="tc" placeholder="추천강사(줄마다 1~3순위, 각 10자 이내)" style="margin-top:4px;min-height:40px">${esc(x.tc)}</textarea><input type="text" data-k="m" list="lecM" value="${esc(x.m)}" placeholder="수업방법" style="margin-top:4px"></td>
+<td><input type="text" data-k="t" value="${esc(x.t)}" placeholder="강좌명"><textarea data-k="tc" placeholder="${noInv(x)?'강사 초빙 없음':'추천강사(줄마다 1~3순위, 각 10자 이내)'}" style="margin-top:4px;min-height:40px"${noInv(x)?' disabled':''}>${esc(x.tc)}</textarea><label class="sub" style="display:block;margin-top:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌(자치회·자기주도 등)로 보고 강사 칸을 막습니다"><input type="checkbox" data-k="inv"${noInv(x)?'':' checked'}> 강사 초빙</label><input type="text" data-k="m" list="lecM" value="${esc(x.m)}" placeholder="수업방법" style="margin-top:4px"></td>
 <td><textarea data-k="y" placeholder="교수요목(15자 이내 2줄)">${esc(x.y)}</textarea>${lecWarn(x)?`<div class="sub" style="color:var(--warn);margin-top:3px">${esc(lecWarn(x))}</div>`:''}</td>
 <td><textarea data-k="memo" placeholder="메모" style="min-height:40px">${esc(x.memo)}</textarea><div class="sub" style="margin-top:3px">편성일: ${when}</div></td>
 <td><button class="btn sm" data-fill="${i}" title="강좌 사전에서 교수요목·강사·수업방법을 이 강의에 채웁니다" style="margin-bottom:4px">사전</button><button class="btn sm" data-del="${i}" title="강의 삭제(연결된 교시는 제목만 남고 연결이 풀림)">삭제</button></td></tr>`}).join('');
@@ -731,12 +733,13 @@ function renderLec(){
 }
 function lecDirty(){if(!LDirty){LDirty=true;const b=$('#lecSave'),u=$('#lecUndo');if(b)b.disabled=false;if(u)u.disabled=false}}
 $('#lecV').addEventListener('input',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const x=LE[+tr.dataset.i];const k=e.target.dataset.k;
+  if(k==='inv'){x.inv=e.target.checked?'':'불필요';lecDirty();renderLec();return}
   if(k){x[k]=e.target.value;lecDirty()}else if(e.target.closest('.kms')){x.k=kRead(tr);tr.querySelector('.kms summary').innerHTML=kChips(x.k);lecDirty()}});
 $('#lecV').addEventListener('change',e=>{if(e.target.id==='lecF'){LF=e.target.value;renderLec();return}const tr=e.target.closest('tr[data-i]');if(tr&&e.target.dataset.k==='f'){LE[+tr.dataset.i].f=e.target.value;lecDirty()}});
 $('#lecV').addEventListener('click',e=>{
   if(e.target.id==='lecCat'){openCat();return}
   if(e.target.dataset.fill!=null){openCat(+e.target.dataset.fill);return}
-  if(e.target.id==='lecAdd'){LE.unshift({id:nextLecId(LE),f:LF||(fields()[0]||{}).f||'',a:'',t:'새 강좌',y:'',tc:'',m:'강의',k:'',memo:''});lecDirty();renderLec();return}
+  if(e.target.id==='lecAdd'){LE.unshift({id:nextLecId(LE),f:LF||(fields()[0]||{}).f||'',a:'',t:'새 강좌',y:'',tc:'',m:'강의',k:'',memo:'',inv:''});lecDirty();renderLec();return}
   if(e.target.id==='lecUndo'){if(!confirm('저장하지 않은 강의 목록 수정을 모두 되돌릴까요?'))return;LE=null;LDirty=false;renderLec();return}
   if(e.target.id==='lecSave'){saveLec();return}
   const di=e.target.dataset.del;if(di!=null){const x=LE[+di];const h=lecHours(G)[x.id]||0;if(h){setSt(`${x.id} ${x.t}: 편성된 교시(${fmtH(h)}h)가 있어 지울 수 없습니다. 타임라인에서 먼저 빼 주세요.`,true);return}if(!confirm(`${x.id} ${x.t} 강의를 삭제할까요?`+(h?`\n연결된 교시 ${fmtH(h)}h는 제목만 남고 연결이 풀립니다.`:'')))return;LE.splice(+di,1);lecDirty();renderLec()}
@@ -1151,10 +1154,10 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   let h=`<label class="fl" title="강의 목록의 어느 강좌인지. 같은 강좌를 여러 번 넣으면 차시가 자동으로 늘어납니다. 다른 강좌로 바꾸려면 여기서 고르세요">강의 목록</label>${lidSelect(s)}`;
   if(!L)return h;
   const ss=edit.data.s,host=edit.focus!=null&&ss[edit.focus]&&ss[edit.focus].id===s.id?edit.focus:ss.findIndex(x=>x.id===s.id);if(i!==host)return h;
-  const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||'');
+  const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||''),ni=edit.invs&&edit.invs[L.id]!=null?edit.invs[L.id]==='불필요':noInv(L);
   const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
-  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" placeholder="1순위&#10;2순위&#10;3순위 (각 10자 이내)">${esc(tc)}</textarea>
+  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" style="width:100%" placeholder="${ni?'강사 초빙 없음':'1순위&#10;2순위&#10;3순위 (각 10자 이내)'}"${ni?' disabled':''}>${esc(tc)}</textarea></div>
    <label class="fl" title="차시 순서대로. 오른쪽 ⠿를 끌면 순서가 바뀝니다">세부강좌명</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}">${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
    <label class="fl" title="수강 안내·이력·근거">강좌 메모</label><details class="srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>${mm?esc(mm.split('\n')[0].slice(0,40)):'없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>`}
 // 세부강좌명 순서 바꾸기: ⠿ 손잡이를 끌면 그 이름이 옮겨 가고 사이의 이름들이 한 칸씩 밀립니다(차시 날짜는 그대로).
@@ -1169,6 +1172,7 @@ function crsPull(){edit.subs=edit.subs||{};edit.tcs=edit.tcs||{};const open=new 
   document.querySelectorAll('#drB .srx:not(.cmx)').forEach(x=>{const id=x.dataset.id;if(x.open)open.add(id);edit.subs[id]=[...x.querySelectorAll('.cs')].map(i=>i.value.trim())});
   edit.mms=edit.mms||{};const mo=new Set();document.querySelectorAll('#drB .cmx').forEach(x=>{if(x.open)mo.add(x.dataset.id);edit.mms[x.dataset.id]=x.querySelector('.cmm').value});edit.mmOpen=mo;
   document.querySelectorAll('#drB .ctc').forEach(x=>{edit.tcs[x.dataset.id]=x.value});
+  edit.invs=edit.invs||{};document.querySelectorAll('#drB .cinv').forEach(x=>{edit.invs[x.dataset.id]=x.checked?'':'불필요'});
   edit.csOpen=open}
 // 저장할 때: 상세 창에서 고친 강좌 정보(이름·교수요목·추천강사·세부강좌명)를 강의 목록에 적용. 바뀐 것이 있으면 개수를 돌려줍니다.
 function crsApply(){const g=edit.g,Lg=lec[g]||[];let n=0;
@@ -1176,6 +1180,7 @@ function crsApply(){const g=edit.g,Lg=lec[g]||[];let n=0;
   for(const [id,a] of Object.entries(edit.subs||{})){const L=Lg.find(l=>l.id===id);if(!L)continue;const cur=subsOf(L),v=a.slice();for(let k=v.length;k<cur.length;k++)v[k]=cur[k];while(v.length&&!v[v.length-1])v.pop();put(id,'a',v.map(x=>x||'-').join('\n'))}
   for(const [id,v] of Object.entries(edit.tcs||{}))put(id,'tc',linesOf(v).join('\n'));
   for(const [id,v] of Object.entries(edit.mms||{}))put(id,'memo',String(v).trim());
+  for(const [id,v] of Object.entries(edit.invs||{}))put(id,'inv',v);
   for(const [id,v] of Object.entries(edit.ys||{}))put(id,'y',linesOf(v).join('\n'));
   for(const [id,v] of Object.entries(edit.ren||{}))if(v)put(id,'t',v);
   if(n)(LECNEW=LECNEW||{})[g]=1;return n}
