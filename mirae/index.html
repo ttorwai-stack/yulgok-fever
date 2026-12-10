@@ -777,10 +777,9 @@ function drawCat(){
    '<table class="lect"><thead><tr><th style="width:74px">구분</th><th style="width:250px">강의명·분야·시수</th><th>교수요목</th><th style="width:210px">강사·수업방법</th><th style="width:64px"></th></tr></thead><tbody>'+
    r.slice(0,150).map(([x,i])=>`<tr><td><b>${esc(x[0])}</b></td><td><b>${esc(x[1])}</b><div class="sub">${esc([x[2],x[3]&&x[3]+'h'].filter(Boolean).join(' · '))}</div></td><td style="white-space:pre-wrap">${esc(x[5])||'<span class="sub">교수요목 없음</span>'}${x[8]?`<div class="sub" style="margin-top:3px">${esc(x[8])}</div>`:''}</td><td>${esc(x[6])}<div class="sub">${esc(x[4])}</div><div class="sub">${esc(x[7])}</div></td><td><button class="btn sm" data-cat="${i}"${have.has(x[1])?' title="같은 이름의 강의가 이미 목록에 있습니다"':''}>${CROW!=null?'이 행에 채우기':have.has(x[1])?'또 담기':'담기'}</button></td></tr>`).join('')+'</tbody></table>';
 }
-// 강의 목록은 두 기수가 같이 씁니다: 한쪽을 고치면 다른 기수 목록도 같은 내용으로 저장합니다(세부강좌명만 기수별로 둠).
+// 강의 목록은 두 기수가 같이 씁니다: 한쪽을 고치면 다른 기수 목록도 똑같은 내용으로 저장합니다. 기수마다 달라야 하는 수업은 강좌를 따로 만듭니다.
 function otherG(g){return g==='15'?'16':'15'}
-function lecShare(g,list){const g2=otherG(g),o2=Object.fromEntries((lec[g2]||[]).map(x=>[x.id,x]));
-  return list.map(x=>({...x,t:String(x.t||'').split(g+'기').join(g2+'기'),a:o2[x.id]?(o2[x.id].a||''):(x.a||'')}))}
+function lecShare(g,list){return list.map(x=>({...x}))}
 function lecPatch(g,LN){
   const old=Object.fromEntries((lec[g]||[]).map(x=>[x.id,x])),neu=Object.fromEntries(LN.map(x=>[x.id,x])),patch={};
   for(const [date,d] of allDays(g)){let ch=false;const ss=(d.s||[]).map(s=>{
