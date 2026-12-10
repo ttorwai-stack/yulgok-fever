@@ -777,23 +777,35 @@ function drawCat(){
    '<table class="lect"><thead><tr><th style="width:74px">구분</th><th style="width:250px">강의명·분야·시수</th><th>교수요목</th><th style="width:210px">강사·수업방법</th><th style="width:64px"></th></tr></thead><tbody>'+
    r.slice(0,150).map(([x,i])=>`<tr><td><b>${esc(x[0])}</b></td><td><b>${esc(x[1])}</b><div class="sub">${esc([x[2],x[3]&&x[3]+'h'].filter(Boolean).join(' · '))}</div></td><td style="white-space:pre-wrap">${esc(x[5])||'<span class="sub">교수요목 없음</span>'}${x[8]?`<div class="sub" style="margin-top:3px">${esc(x[8])}</div>`:''}</td><td>${esc(x[6])}<div class="sub">${esc(x[4])}</div><div class="sub">${esc(x[7])}</div></td><td><button class="btn sm" data-cat="${i}"${have.has(x[1])?' title="같은 이름의 강의가 이미 목록에 있습니다"':''}>${CROW!=null?'이 행에 채우기':have.has(x[1])?'또 담기':'담기'}</button></td></tr>`).join('')+'</tbody></table>';
 }
-async function saveLec(){
-  const old=Object.fromEntries((lec[G]||[]).map(x=>[x.id,x])),neu=Object.fromEntries(LE.map(x=>[x.id,x]));
-  const ids=LE.map(x=>x.id);if(new Set(ids).size!==ids.length){setSt('강의 코드가 겹칩니다',true);return}
-  const patch={};let nEdit=0,nDel=0,nAdd=0;
-  for(const id of Object.keys(neu)){if(!old[id])nAdd++;else if(JSON.stringify(old[id])!==JSON.stringify(neu[id]))nEdit++}
-  for(const id of Object.keys(old))if(!neu[id])nDel++;
-  for(const [date,d] of allDays(G)){let ch=false;const ss=(d.s||[]).map(s=>{
+// 강의 목록은 두 기수가 같이 씁니다: 한쪽을 고치면 다른 기수 목록도 같은 내용으로 저장합니다(세부강좌명만 기수별로 둠).
+function otherG(g){return g==='15'?'16':'15'}
+function lecShare(g,list){const g2=otherG(g),o2=Object.fromEntries((lec[g2]||[]).map(x=>[x.id,x]));
+  return list.map(x=>({...x,t:String(x.t||'').split(g+'기').join(g2+'기'),a:o2[x.id]?(o2[x.id].a||''):(x.a||'')}))}
+function lecPatch(g,LN){
+  const old=Object.fromEntries((lec[g]||[]).map(x=>[x.id,x])),neu=Object.fromEntries(LN.map(x=>[x.id,x])),patch={};
+  for(const [date,d] of allDays(g)){let ch=false;const ss=(d.s||[]).map(s=>{
     if(!s.id||!old[s.id])return s;const o=old[s.id],n=neu[s.id],t={...s};
     if(!n){delete t.id;ch=true;return t}
     if(n.f!==o.f||s.f!==n.f){t.f=n.f;ch=true}
     if(n.k!==o.k||s.k!==n.k){t.k=n.k;t.c=grpOfK(n.k)||s.c;ch=true}
     if(s.t!==n.t){t.t=n.t;ch=true}
     return t});if(ch)patch[date]={...d,s:ss}}
-  {const keep=lec[G];lec[G]=LE;try{Object.assign(patch,syncCourse(patch,null,G))}finally{lec[G]=keep;LECNEW=null}}
+  {const keep=lec[g];lec[g]=LN;try{Object.assign(patch,syncCourse(patch,null,g))}finally{lec[g]=keep}}
+  return patch}
+async function saveLec(){
+  const old=Object.fromEntries((lec[G]||[]).map(x=>[x.id,x])),neu=Object.fromEntries(LE.map(x=>[x.id,x]));
+  const ids=LE.map(x=>x.id);if(new Set(ids).size!==ids.length){setSt('강의 코드가 겹칩니다',true);return}
+  let nEdit=0,nDel=0,nAdd=0;
+  for(const id of Object.keys(neu)){if(!old[id])nAdd++;else if(JSON.stringify(old[id])!==JSON.stringify(neu[id]))nEdit++}
+  for(const id of Object.keys(old))if(!neu[id])nDel++;
+  const patch=lecPatch(G,LE);LECNEW=null;
+  const g2=otherG(G),L2=lecShare(G,LE),patch2=lecPatch(g2,L2);
   const sum=[nAdd&&`추가 ${nAdd}`,nEdit&&`수정 ${nEdit}`,nDel&&`삭제 ${nDel}`].filter(Boolean).join(', ')+(Object.keys(patch).length?` · 교시 반영 ${Object.keys(patch).length}일`:'');
   const ok=await call('apiSaveLectures',G,JSON.stringify(LE),Object.keys(patch).length?JSON.stringify(patch):'',sum||'수정',me,'강의 목록 저장됨');
-  if(ok){LE=null;LDirty=false;render()}
+  if(!ok)return;
+  const ok2=await call('apiSaveLectures',g2,JSON.stringify(L2),Object.keys(patch2).length?JSON.stringify(patch2):'',`${G}기 목록과 같게 맞춤`+(Object.keys(patch2).length?` · 교시 반영 ${Object.keys(patch2).length}일`:''),me,`강의 목록 저장됨 (${g2}기에도 반영)`);
+  if(!ok2)setSt(`${g2}기 목록에는 반영하지 못했습니다. 다시 저장해 주세요.`,true);
+  LE=null;LDirty=false;render()
 }
 
 // ---------- 13기 서식 일정표 ----------
@@ -894,7 +906,10 @@ async function commitDays(changes,sum,logDate,pool,isUndo){
   const job=call('apiSaveDays',JSON.stringify(changes),sum,me,pool?JSON.stringify(pool):'',logDate,'저장됨');
   // 새로 등록했거나 상세 창에서 고친 강좌 정보는 강의 목록에도 저장(같은 줄에 세워 차례로 보냄)
   const lg=Object.keys(LECNEW||{});LECNEW=null;if(!lg.length||RO)return job;
-  return Promise.all([job,...lg.map(g=>call('apiSaveLectures',g,JSON.stringify(lec[g]||[]),'','강좌 정보 반영',me,'저장됨'))]).then(a=>a.every(Boolean));
+  const jobs=[job];for(const g of lg){jobs.push(call('apiSaveLectures',g,JSON.stringify(lec[g]||[]),'','강좌 정보 반영',me,'저장됨'));
+    const g2=otherG(g);if(lg.includes(g2))continue;const L2=lecShare(g,lec[g]||[]),p2=lecPatch(g2,L2);
+    jobs.push(call('apiSaveLectures',g2,JSON.stringify(L2),Object.keys(p2).length?JSON.stringify(p2):'',`${g}기 강좌 정보 같이 반영`,me,'저장됨'))}
+  return Promise.all(jobs).then(a=>a.every(Boolean));
 }
 
 // 시간표는 하나: keep(새로 넣거나 옮긴 교시)와 시간이 겹치는 다른 교시는 그날에서 빼서 재배치 대기 항목으로 돌려줍니다.
