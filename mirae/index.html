@@ -238,6 +238,13 @@ main{grid-row:1/3}
 .qbar .btn{padding:6px 9px}.qbar input:focus{outline:none;border-color:var(--acc)}
 .bar.cur{box-shadow:0 0 0 3px var(--bad)!important;z-index:4}
 #pubNote{display:none}
+.bar .cmb{color:var(--acc);font-weight:600;cursor:pointer;pointer-events:auto}.bar .cmb:hover{text-decoration:underline}
+#cmM{position:fixed;inset:0;z-index:62;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center}
+#cmM .cmw{background:var(--panel);color:var(--ink);border-radius:10px;padding:16px;width:min(560px,94vw);max-height:90vh;overflow:auto;font-size:14px}
+#cmM h3{margin:0 0 2px;font-size:16px}#cmM .cmL{margin:12px 0;border-top:1px solid var(--line)}
+#cmM .cmI{padding:8px 0;border-bottom:1px solid var(--line)}#cmM .cmI p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#cmM input,#cmM textarea{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#cmM textarea{min-height:80px;resize:vertical;margin-top:6px}
 body.pub #pubNote{display:inline-flex;gap:8px;align-items:center}
 body.pub header .sub,body.pub #pick,body.pub #bask,body.pub .side2 .log,body.pub #holBtn,body.pub #csvBtn,body.pub #who,body.pub [data-v="cfg"],body.pub [data-v="usr"]{display:none!important}
 body.pub aside.side:not(.side2){display:none!important}
@@ -328,7 +335,7 @@ body.flat main{padding:4px 14px 0}
     <a class="btn sm" href="../meal/" target="_blank" rel="noopener" title="이 일정에서 끼니를 짐작해 식수·급량비를 계산하는 급식 관리 화면">🍚 급식 식수</a>
     <span class="mgrip" id="mainGrip" title="일정 창을 끌어 옆 창들과 자리를 바꿉니다">⠿</span>
     <span class="sp"></span>
-    <span id="pubNote"><span class="sub">보기 전용</span><a class="btn" target="_top" href="https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a">편집하려면 율곡FEVER!로</a></span>
+    <span id="pubNote"><span class="sub">보기 전용 · 교시를 누르면 댓글을 쓸 수 있습니다</span><a class="btn" target="_top" href="https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a">편집하려면 율곡FEVER!로</a></span>
     <span class="status" id="st">불러오는 중…</span>
     <span class="who" id="who" title="지금 접속한 사람과 이 앱에서의 권한"></span>
   </div>
@@ -435,6 +442,36 @@ const fmtH=h=>(Math.round(h*100)/100).toString();
 const wd=d=>new Date(d+'T00:00:00').getDay();
 const md=d=>{const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'.'+x.getDate()+'.('+DOW[x.getDay()]+')'};
 const clone=o=>JSON.parse(JSON.stringify(o));
+// ---------- 댓글 (12.11) ----------
+// 링크로 들어온 사람도 교시마다 댓글을 쓸 수 있습니다. 댓글은 날짜·시작 시각·강의코드로 교시에 붙습니다(서버 '댓글' 탭).
+let CM=[],CMO=null;
+const cmMatch=(c,date,s)=>c.d===date&&c.st===s.st&&(c.id&&s.id?c.id===s.id:c.t===s.t);
+const cmOf=(date,s)=>CM.filter(c=>cmMatch(c,date,s));
+function cmH(date,s){const n=cmOf(date,s).length;return n?`<b class="cmb" title="댓글 보기·쓰기">댓글 ${n}</b> · `:''}
+async function cmLoad(){try{const r=await api('apiCmList');const a=JSON.parse(r)||[];const ch=JSON.stringify(a)!==JSON.stringify(CM);CM=a;if(ch){if(!drag)render();if(CMO)cmDraw()}}catch(e){}}
+function openCm(date,i,so){const d=getDay(date),s=so||(d&&(d.s||[])[i]);if(!s)return;CMO={date,s:clone(s)};
+  let m=$('#cmM');if(!m){m=document.createElement('div');m.id='cmM';m.innerHTML='<div class="cmw" role="dialog" aria-modal="true"></div>';document.body.appendChild(m);
+    m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-cmx]')){m.style.display='none';CMO=null;return}
+      const h=e.target.closest('[data-cmh]');if(h){cmHide(+h.dataset.cmh);return}
+      if(e.target.closest('[data-cms]'))cmSend()});
+    m.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){m.style.display='none';CMO=null}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();cmSend()}})}
+  m.style.display='flex';cmDraw();const t=$('#cm_tx');if(t&&matchMedia('(pointer:fine)').matches)t.focus();cmLoad()}
+function cmDraw(){const m=$('#cmM');if(!m||!CMO)return;const {date,s}=CMO,a=cmOf(date,s),w=m.querySelector('.cmw');
+  const tx=$('#cm_tx')?$('#cm_tx').value:'';let nm='';try{nm=localStorage.getItem('mirae_cmnm')||''}catch(e){}if(!nm&&ME&&ME.name)nm=ME.name;if($('#cm_nm'))nm=$('#cm_nm').value;
+  const canHide=!PUB&&!RO;
+  w.innerHTML=`<h3>${esc(md(date))} ${esc(s.st)}~${esc(s.en)}</h3><div class="sub">${esc(srT(s))}</div>
+  <div class="cmL">${a.length?a.map(c=>`<div class="cmI"><b>${esc(c.nm)}</b> <span class="sub">${esc(c.at)}</span>${canHide?` <button class="btn sm" data-cmh="${c.n}" title="이 댓글을 숨깁니다(시트 '댓글' 탭에 남음)">숨기기</button>`:''}<p>${esc(c.tx)}</p></div>`).join(''):'<div class="sub" style="padding:8px 0">아직 댓글이 없습니다.</div>'}</div>
+  <input type="text" id="cm_nm" maxlength="20" placeholder="이름 (예: 홍길동, 15기 1분임)" value="${esc(nm)}">
+  <textarea id="cm_tx" maxlength="500" placeholder="이 교시에 대한 의견을 적어 주세요 (500자 이내)">${esc(tx)}</textarea>
+  <div class="row" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="sub" id="cm_st" style="flex:1">링크를 받은 사람 누구나 볼 수 있습니다 · Ctrl+Enter = 등록</span><button class="btn" data-cmx>닫기</button><button class="btn pri" data-cms>등록</button></div>`}
+let CMBUSY=false;
+async function cmSend(){if(CMBUSY||!CMO)return;const nm=$('#cm_nm').value.trim(),tx=$('#cm_tx').value.trim(),st=$('#cm_st');
+  if(!nm){st.textContent='이름을 적어 주세요.';$('#cm_nm').focus();return}if(!tx){st.textContent='내용을 적어 주세요.';$('#cm_tx').focus();return}
+  CMBUSY=true;st.textContent='등록 중…';const {date,s}=CMO;
+  try{const r=await api('apiCmAdd',JSON.stringify({d:date,st:s.st,id:s.id||'',t:s.t||'',sr:s.sr||'',nm,tx}));try{localStorage.setItem('mirae_cmnm',nm)}catch(e){}
+    CM=JSON.parse(r)||[];$('#cm_tx').value='';cmDraw();render();$('#cm_st').textContent='등록했습니다.'}
+  catch(e){st.textContent='등록 실패: '+(e&&e.message||e)}finally{CMBUSY=false}}
+async function cmHide(n){try{const r=await api('apiCmHide',n);CM=JSON.parse(r)||[];cmDraw();render()}catch(e){const st=$('#cm_st');if(st)st.textContent='숨기기 실패: '+(e&&e.message||e)}}
 function setSt(t,err){const e=$('#st');e.textContent=t;e.className='status'+(err?' err':'')}
 function groups(){return (cfg&&cfg.model)||[]}
 function fields(){return (cfg&&cfg.fields)||[]}
@@ -537,7 +574,7 @@ function barHTML(s,i,date,ov,lane){
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
   const rb=rmBad(s,date);
   const cls=['bar',SELK.has(sKey(date,s))?'sel':'',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':''].join(' ');
-  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
+  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:''))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${cmH(date,s)}${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${cmH(date,s)}${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
@@ -850,7 +887,7 @@ const GAS=!!(window.google&&google.script&&google.script.run);
 const API_URL='https://script.google.com/macros/s/AKfycbwXqRMaXli8l0NCgIjOeR6aSbnSwdOueuuqVUXiFhrY_n1Jc2Xd-XVBbgR7xAtb6lkL/exec';
 let SESS=null,PUB=false;try{const o=JSON.parse(localStorage.getItem('mirae_sess')||'null');if(o&&o.exp>Date.now())SESS=o.s}catch(e){}
 async function post_(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');if(o.relogin)e.relogin=true;throw e}return o.data}
-function api(fn,...args){if(PUB){if(fn==='apiGetAll')return post_({fn:'apiPublic'});return Promise.reject(new Error('보기 전용'))}if(GAS)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(fn,JSON.stringify(args))});return post_({sess:SESS,fn,args})}
+function api(fn,...args){if(PUB){if(fn==='apiGetAll')return post_({fn:'apiPublic'});if(fn==='apiCmList'||fn==='apiCmAdd')return post_({fn,args});return Promise.reject(new Error('보기 전용'))}if(GAS)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(fn,JSON.stringify(args))});return post_({sess:SESS,fn,args})}
 const WRITES={apiSaveDays:1,apiSaveLectures:1,apiSaveConfig:1};
 function load(json){
   const o=typeof json==='string'?JSON.parse(json):json;
@@ -979,6 +1016,7 @@ function showTip(x,y,t){tip.textContent=t;tip.style.left=(x+12)+'px';tip.style.t
 $('#tl').addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
   {const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!(a.closest&&a.closest('#dr')))a.blur()} // 검색칸 등에 커서가 남아 있으면 Del·Ctrl+C가 글자칸으로 가서 안 먹던 문제
+  {const cb=e.target.closest('.cmb'),bb=e.target.closest('.bar');if(cb||(RO&&bb)){const b=cb?cb.closest('.bar'):bb;e.preventDefault();openCm(b.dataset.d,+b.dataset.i);return}} // 댓글: 배지를 누르거나, 보기 전용이면 교시를 눌러 엽니다
   if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   {const rw=e.target.closest('.rw'),rb=rw&&rw.closest('.bar');if(rb){e.preventDefault();openRoomPick(rb.dataset.d,+rb.dataset.i);return}}
   {const bz=e.target.closest('.lc small.bus');if(bz){e.preventDefault();openBus(bz.closest('.lc').dataset.d,bz.dataset.bus===''?null:+bz.dataset.bus);return}}
@@ -1206,7 +1244,7 @@ function drawEditor(){
   if(edit.isNew)h+='<div class="sub" style="margin-bottom:6px"><b>맨 위 칸이 새로 넣는 교시입니다.</b> 그 아래는 이날 이미 있는 교시입니다.</div>';
   ss.forEach((s,i)=>{h+=`<div class="sed${edit.focus===i?' focus':''}" style="--c:${colOf(s)}" data-i="${i}">
    <div class="full shd"><input type="time" step="600" min="08:00" max="22:00" class="st" value="${esc(s.st)}">~<input type="time" step="600" min="08:00" max="22:00" class="en" value="${esc(s.en)}">
-   <span class="hb" title="이 교시 시수">${fmtH(dur(s))}h</span><span class="h">${lunSkip(mins(s.st),mins(s.en),s)?'점심 제외':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span><span class="sp"></span><button class="btn sm danger" data-act="del">삭제</button></div>
+   <span class="hb" title="이 교시 시수">${fmtH(dur(s))}h</span><span class="h">${lunSkip(mins(s.st),mins(s.en),s)?'점심 제외':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span><span class="sp"></span>${edit.isNew&&i===0?'':`<button class="btn sm" type="button" data-cmo="${i}" title="이 교시의 댓글 보기·쓰기">댓글${cmOf(edit.date,s).length?' '+cmOf(edit.date,s).length:''}</button>`}<button class="btn sm danger" data-act="del">삭제</button></div>
    <label class="fl" title="강의 목록에 없는 이름이면 새 강좌로 등록됩니다">강좌명</label><textarea class="t" rows="1" placeholder="강좌명 (강의 목록에 없는 이름이면 새 강좌로 등록됩니다)">${esc(s.t)}</textarea>
    <label class="fl" title="강좌 공통, 15자 이내 2줄">교수요목</label><textarea class="y" rows="2" placeholder="15자 이내 2줄">${esc(s.id&&edit.ys&&edit.ys[s.id]!=null?edit.ys[s.id]:(s.y||yBase(s,edit.g)))}</textarea>
    <label class="fl" title="2027 상반기 운영계획(안)(행정역량과-7393) 교육과정 편성현황의 역량군 › 교육분야">교육분야</label><div class="inl">${fSelect(s)}<label class="fl">방식</label><select class="m">${(()=>{const cur=mOf(s,edit.date)||'대면';return ['대면','비대면'].map(x=>`<option${cur===x?' selected':''}>${x}</option>`).join('')})()}</select></div>
@@ -1247,6 +1285,7 @@ function pullEditor(){
 $('#drB').addEventListener('change',e=>{if(!edit)return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
 $('#drB').addEventListener('click',e=>{
   if(e.target.id==='e_bus'){if(edit)openBus(edit.date);return}
+  {const c=e.target.closest('[data-cmo]');if(c&&edit){const x=edit.data.s[+c.dataset.cmo];if(x)openCm(edit.date,null,x);return}}
   const act=e.target.dataset.act;if(!act)return;
   pullEditor();const i=+e.target.closest('.sed').dataset.i;const s=edit.data.s[i];
   if(act==='del')edit.data.s.splice(i,1);
@@ -1467,7 +1506,7 @@ $('#gSeg').onclick=e=>{const g=e.target.dataset.g;if(g){G=g;render()}};
 $('#vSeg').onclick=e=>{const v=e.target.dataset.v;if(v){V=v;render()}};
 $('#autoBtn').onclick=()=>{AUTO=!AUTO;render()};
 $('#lsSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;LS=b.dataset.s;try{localStorage.setItem('mirae_ls',LS)}catch(_){}renderList()};
-$('#lb').onclick=e=>{const r=e.target.closest('[data-d]');if(r)openDay(r.dataset.d,r.dataset.i!=null?+r.dataset.i:null)};
+$('#lb').onclick=e=>{const r=e.target.closest('[data-d]');if(r&&RO&&r.dataset.i!=null){openCm(r.dataset.d,+r.dataset.i);return}if(r)openDay(r.dataset.d,r.dataset.i!=null?+r.dataset.i:null)};
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim().toLowerCase();render()},150)};
 // (11.30) 편성된 강좌 검색: 찾은 교시로 스크롤, n/N, ‹ › 이동, ✕ 지우기
 let QI=0;
@@ -1630,7 +1669,7 @@ function showGate(msg){
   async function goPub(msg){ // 링크만 받은 사람(또는 접속 시간이 지난 사람): 보기 전용(일정·강의만)
       PUB=true;document.body.classList.add('pub','ro');RO=true;let pc=null;try{pc=localStorage.getItem('mirae_pub')}catch(e){}
       if(pc){try{load.noCache=true;load(pc);load.noCache=false;$('#app').style.visibility='visible';render()}catch(e){load.noCache=false}}
-      $('#app').style.visibility='visible';setSt('불러오는 중…');await reload();if(gotData)setSt(msg?'보기 전용으로 보는 중 ('+msg+')':'최신 상태')}
+      $('#app').style.visibility='visible';setSt('불러오는 중…');await reload();cmLoad();setInterval(()=>{if(!document.hidden)cmLoad()},30000);if(gotData)setSt(msg?'보기 전용으로 보는 중 ('+msg+')':'최신 상태')}
   if(ME.status!=='승인'){if(!GAS){await goPub();return}showGate();return}
   me=ME.name||ME.email;layApply();
   $('#who').textContent=me===ME.role?`${ME.role} 권한`:`${me} (${ME.role} 권한)`;$('#app').style.visibility='visible';
@@ -1639,6 +1678,7 @@ function showGate(msg){
   RO=!(ME.role==='편집'||ME.role==='관리자');
   document.body.classList.toggle('ro',RO);document.body.classList.toggle('adm',ME.role==='관리자');render();
   if(gotData)setSt('최신 상태');
+  cmLoad();setInterval(()=>{if(!document.hidden&&!drag)cmLoad()},30000);
   setInterval(async()=>{
     if(drag||edit||LDirty||SAVES||document.hidden)return;
     try{const v=await api('apiVer');if(v&&v!==VER){await reload();setSt('바뀐 내용을 새로 불러왔습니다')}}catch(e){}
