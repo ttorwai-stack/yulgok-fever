@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14213d">
 <meta name="robots" content="noindex">
-<title>율곡복무</title>
+<title>누구어디</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="율곡복무">
+<meta name="apple-mobile-web-app-title" content="누구어디">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="view.css?v=160">
+<link rel="stylesheet" href="view.css?v=161">
 </head>
 <body>
 <div id="app"><div id="gate"><p>불러오는 중…</p></div></div>
@@ -28,7 +28,7 @@
 #extbar .ok{color:#15803d;font-weight:700}
 </style>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="view.js?v=160"></script>
+<script src="view.js?v=161"></script>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
 var SK='duty_sess', SESS=null;
@@ -43,7 +43,7 @@ var CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercont
 function gate(msg,keep){
   if(!keep){try{localStorage.removeItem(SK);}catch(e){}SESS=null;SHOWN=false;}
   var eb=document.getElementById('extbar');if(eb){eb.hidden=true;document.body.appendChild(eb);}
-  document.getElementById('app').innerHTML='<div id="gate"><h2>율곡복무</h2><p>구글 계정으로 로그인하면<br>내 PC의 \'나이스 복무 달력\' 확장이 모은 복무를 폰에서도 볼 수 있어요.</p>'+
+  document.getElementById('app').innerHTML='<div id="gate"><h2>누구어디</h2><p>구글 계정으로 로그인하면<br>내 PC의 \'나이스 복무 달력\' 확장이 모은 복무를 폰에서도 볼 수 있어요.</p>'+
     (msg?'<p class="msg">'+esc(msg)+'</p>':'')+'<div id="gbtn"></div><p class="sm"><a href="install.html">PC 확장 설치 방법 · 파일 받기</a></p></div><footer>Prompted by kidsreturn_79</footer>';
   gsi();}
 function gsi(){(function t(){if(!(window.google&&google.accounts&&google.accounts.id))return setTimeout(t,100);

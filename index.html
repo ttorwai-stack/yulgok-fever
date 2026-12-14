@@ -582,9 +582,9 @@ function extPillHtml(){const x=extInfo();
   return `<span class="extp ${x.has&&!x.old?'on':''}" role="button" tabindex="0" onclick="return extPill(event)">🧩 ${t}</span>`}
 function extPill(e){e.preventDefault();e.stopPropagation();const x=extInfo(),L=x.L;
   const st=!x.has?'이 PC 크롬에는 아직 설치되지 않았어요.'
-    :`이 PC에 설치됨 · ${x.ver?'v'+esc(x.ver):'v1.5 이하'}${x.old?` → <b>새 버전 v${esc(L)}</b>으로 바꿔 주세요`:' (최신)'}${x.linked?' · 율곡복무와 연결됨 ✓':' · 아직 율곡복무와 연결 전'}`;
+    :`이 PC에 설치됨 · ${x.ver?'v'+esc(x.ver):'v1.5 이하'}${x.old?` → <b>새 버전 v${esc(L)}</b>으로 바꿔 주세요`:' (최신)'}${x.linked?' · 누구어디와 연결됨 ✓':' · 아직 누구어디와 연결 전'}`;
   modal(`<h3 style="margin:0 0 6px">🧩 나이스 복무 달력 (PC 크롬 확장)</h3>
-  <p style="margin:0 0 14px;color:var(--mute);font-size:14px">나이스 일일근무상황에서 부서 복무를 모아 달력으로 보여 주고, 율곡복무(폰)로 보내는 확장이에요.</p>
+  <p style="margin:0 0 14px;color:var(--mute);font-size:14px">나이스 일일근무상황에서 부서 복무를 모아 달력으로 보여 주고, 누구어디(폰)로 보내는 확장이에요.</p>
   <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px">${st}</div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
     <a class="btn pri" href="duty/nice-duty-calendar.zip" download="nice-duty-calendar${L?'_v'+esc(L):''}.zip">확장 내려받기${L?' v'+esc(L):''} (zip)</a>
@@ -592,7 +592,7 @@ function extPill(e){e.preventDefault();e.stopPropagation();const x=extInfo(),L=x
   <ol style="margin:0 0 6px;padding-left:20px;font-size:14px;line-height:1.75">
     <li>받은 zip을 PC 안 폴더에 압축 풀기 (드라이브 폴더 X, 예: <code>D:\\율곡업무도구\\나이스복무달력</code>). 새 버전은 같은 폴더에 덮어쓰기.</li>
     <li>크롬 주소창에 <code>chrome://extensions</code> → 오른쪽 위 <b>개발자 모드</b> 켜기 → <b>압축해제된 확장 프로그램 로드</b> → 그 폴더 선택. 새 버전이면 확장 칸의 ↻(새로고침)만 누르기.</li>
-    <li>여기서 <b>율곡복무</b>를 한 번 열면 이 PC 확장과 <b>자동으로 연결</b>돼요. 그다음 나이스를 열어 두면 복무가 모여요.</li></ol>
+    <li>여기서 <b>누구어디</b>를 한 번 열면 이 PC 확장과 <b>자동으로 연결</b>돼요. 그다음 나이스를 열어 두면 복무가 모여요.</li></ol>
   <div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeM()">닫기</button></div>`);
   return false}
 
