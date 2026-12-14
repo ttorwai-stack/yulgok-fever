@@ -205,6 +205,30 @@ nav.tabs button.on{background:none;color:#fff;box-shadow:inset 0 -3px 0 var(--go
 .btn.pri:hover{background:#16305a}
 .sheet{border-radius:14px}
 @media(max-width:700px){nav.tabs button{padding:12px 12px 11px}}
+/* 미래인재 한눈에 (12.14) — PC 넓은 화면 기준, 장식 없이 선으로만 */
+main.wide{max-width:1480px}
+.mtop{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mlinks{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.mstrip{display:flex;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:14px}
+.mk{flex:1;padding:12px 16px;border-left:1px solid var(--line)}.mk:first-child{border-left:0}
+.mk1{font-weight:700}.mk2{font-size:18px;margin:2px 0}.mk3{font-size:12.5px;color:var(--mute)}
+.mg{display:inline-block;font-size:11.5px;font-weight:700;padding:0 6px;border:1px solid var(--line);border-radius:6px;color:var(--sub)}
+.mg.g15{color:#1f4e9c;border-color:#bcd0f0}.mg.g16{color:#8a5a12;border-color:#ead4ad}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start}
+.mcol{display:flex;flex-direction:column;gap:14px}
+.mgrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.mp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.mh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mh h3{margin:0;font-size:15px}
+.mh .lk{margin-left:auto;font-size:12.5px;color:var(--sub);font-weight:600;cursor:pointer}.mh .lk:hover{color:var(--pri)}.mh .sm{margin-left:auto;font-size:12px}
+.mp table.mt td{padding:6px 8px;font-size:13.5px}.mp table.mt td:nth-child(3){width:50%}.mp table.mt tr.dh td{background:#fafbfd;border-top:1px solid var(--line)}
+.ml{list-style:none;margin:0;padding:0}.ml li{padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}.ml li:first-child{border-top:0}
+.ml.dim li{color:var(--sub)}
+.nums{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-bottom:6px}.nums b{color:var(--ink)}
+.sub2{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 2px}
+.mp .empty.sm{padding:14px;font-size:13px}
+.mu{color:var(--mute)}.nw{white-space:nowrap}.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+@media(max-width:1100px){.mgrid{grid-template-columns:1fr}.mgrid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.mgrid4{grid-template-columns:1fr}.mstrip{flex-direction:column}.mk{border-left:0;border-top:1px solid var(--line)}.mk:first-child{border-top:0}}
 /* 저작권 표시는 화면 맨 아래 */
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 main{flex:1 0 auto;width:100%}
@@ -217,6 +241,7 @@ footer{flex-shrink:0;padding:18px 20px 22px}
     <div class="brand" onclick="go('home')"><span class="seal">栗</span><span class="bn">율곡<b>FEVER!</b></span> <small>율곡연수원 업무 도구함</small></div>
     <nav class="tabs hidden" id="tabs">
       <button data-t="home" onclick="go('home')">도구함</button>
+      <button data-t="mirae" onclick="go('mirae')" class="hidden" id="tab-mirae">미래인재</button>
       <button data-t="files" onclick="go('files')">양식 자료실</button>
       <button data-t="board" onclick="go('board')">게시판</button>
       <button data-t="admin" onclick="go('admin')" class="hidden" id="tab-admin">관리</button>
@@ -335,8 +360,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!
 function start(){
   $('#tabs').classList.remove('hidden');
   $('#tab-admin').classList.toggle('hidden',!isEd());
+  $('#tab-mirae').classList.toggle('hidden',!canMirae());
   const h=(location.hash||'').slice(1);
-  render(['home','files','board','admin','equip'].includes(h)?h:'home');
+  render(['home','mirae','files','board','admin','equip'].includes(h)?h:'home');
 }
 function who(){
   const m=S.me;if(!m)return;
@@ -366,12 +392,76 @@ function go(t){if(!S.data)return;render(t)}
 function render(t){
   if(t)S.tab=t;
   if(S.tab==='admin'&&!isEd())S.tab='home';
+  if(S.tab==='mirae'&&!canMirae())S.tab='home';
+  $('#app').classList.toggle('wide',S.tab==='mirae');
   history.replaceState(null,'','#'+S.tab);
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   const pd=S.data.pending||0;const ta=$('#tab-admin');ta.innerHTML='관리'+(isAdm()&&pd?`<span class="dot">${pd}</span>`:'');
   who();
-  ({home:vHome,files:vFiles,board:vBoard,admin:vAdmin,equip:vEquip})[S.tab]();
+  ({home:vHome,mirae:vMirae,files:vFiles,board:vBoard,admin:vAdmin,equip:vEquip})[S.tab]();
   window.scrollTo(0,0);
+}
+
+/* ---------- 미래인재 한눈에 (12.14): 일정·할 일·강사 초빙·실·버스·출결·과제·식수를 한 화면에. 고치는 일은 각 앱에서 ---------- */
+const MA={sch:'8c556f0b4a',wrk:'fa11ad05fa',ins:'860bc44b7b',att:'7d2e5a91c3',meal:'6b1f3d8e27',bud:'62ca4420e8',eq:'5e9b2c7a41'};
+const canMirae=()=>isAdm()||((S.data&&S.data.apps)||[]).some(a=>a.id===MA.sch&&a.perm!=='없음');
+function mLink(id,txt,cls){const a=((S.data&&S.data.apps)||[]).find(x=>x.id===id);if(!a||!a.url||a.perm==='없음')return '';return `<a class="${cls||'btn sm'}" href="${esc(a.url)}" data-app="${esc(id)}" onclick="return openApp(event,this)" target="_blank" rel="noopener">${txt||esc(a.name)}</a>`}
+const mdw=d=>{if(!d)return '';const x=new Date(d.slice(0,10)+'T00:00:00');return `${x.getMonth()+1}.${x.getDate()}.(${WD[x.getDay()]})`};
+const dleft=d=>{const t=new Date(S.mr.today+'T00:00:00'),x=new Date(d+'T00:00:00');return Math.round((x-t)/864e5)};
+const gtag=g=>`<span class="mg g${esc(g)}">${esc(g)}기</span>`;
+async function vMirae(fresh){
+  if(!S.mr||fresh){
+    if(!S.mr)$('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">미래인재 현황을 모으는 중…</p></div>';
+    try{S.mr=await api('apiMirae',!!fresh)}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
+  }
+  if(S.tab!=='mirae')return;
+  const M=S.mr,P=M.perm||{};
+  const gens=Object.keys(M.gens||{}).filter(g=>g!=='99').sort();
+  const strip=gens.map(g=>{const G=M.gens[g],a=dleft(G.first),b=dleft(G.last);
+    const st=a>0?`시작까지 <b>D-${a}</b>`:b>=0?`진행 중 · 수료까지 <b>D-${b}</b>`:'수료';
+    return `<div class="mk"><div class="mk1">${gtag(g)} ${mdw(G.first)} ~ ${mdw(G.last)}</div><div class="mk2">${st}</div><div class="mk3">교육일 ${G.days}일 · 남은 ${G.left}일 · ${Math.round(G.h)}h</div></div>`}).join('');
+  const links=[mLink(MA.sch,'🗓️ 일정'),mLink(MA.wrk,'🗂️ 워크스페이스'),mLink(MA.ins,'🎤 강사 초빙'),mLink(MA.att,'📋 출결'),mLink(MA.meal,'🍚 급식 식수'),mLink(MA.bud,'🌰 예산'),isEd()?`<a class="btn sm" onclick="go('equip')">🏫 공유설비</a>`:''].join('');
+
+  // 다음 교육일
+  const byD={};(M.days||[]).forEach(D=>{(byD[D.d]=byD[D.d]||[]).push(D)});
+  const rmBad=s=>!s.rm?'실 미정':'';
+  const daysH=Object.keys(byD).sort().map(d=>{const n=dleft(d);
+    return `<tr class="dh"><td colspan="5"><b>${mdw(d)}</b> <span class="mu">${n===0?'오늘':n===1?'내일':n+'일 뒤'}</span></td></tr>`+byD[d].map(D=>D.s.map((s,i)=>`<tr><td class="nw">${i?'':gtag(D.g)}</td><td class="nw mu">${esc(s.st)}~${esc(s.en)}</td><td>${esc(s.t)}</td><td class="nw">${esc(s.m||'')}</td><td class="nw">${s.rm?esc(s.rm):'<span class="bad">실 미정</span>'}</td></tr>`).join('')).join('')}).join('');
+  const days=`<div class="mp wide"><div class="mh"><h3>다음 교육일</h3>${mLink(MA.sch,'일정 열기','lk')}</div>${daysH?`<table class="t mt">${daysH}</table>`:'<div class="empty">앞으로 잡힌 교육일이 없습니다</div>'}</div>`;
+
+  // 내 할 일
+  let todo='';
+  if(M.todos){const T=M.todos,li=t=>`<li><span class="${t.due&&t.due<M.today?'bad':'mu'} nw">${t.due?mdw(t.due):'기한 없음'}</span> ${gtag(t.g)} ${esc(t.t)}${t.bn?` <span class="mu">· ${esc(t.bn)}</span>`:''}${t.st==='하는 중'?' <span class="ok">하는 중</span>':''}</li>`;
+    todo=`<div class="mp"><div class="mh"><h3>내 할 일 <span class="mu">${T.mine.length}</span></h3>${mLink(MA.wrk,'워크스페이스','lk')}</div>${T.mine.length?`<ul class="ml">${T.mine.map(li).join('')}</ul>`:'<div class="empty sm">맡은 할 일이 없습니다</div>'}${T.open.length?`<div class="sub2">다른 사람 할 일 ${T.all-T.mine.length}건</div><ul class="ml dim">${T.open.slice(0,5).map(t=>li(t).replace('</li>',` <span class="mu">· ${esc((t.who||'').split('@')[0])}</span></li>`)).join('')}</ul>`:''}</div>`}
+
+  // 강사 초빙
+  let ins='';
+  if(M.ins){const C=M.ins.cnt||{},cn=k=>C[k]||0;
+    ins=`<div class="mp"><div class="mh"><h3>강사 초빙</h3>${mLink(MA.ins,'포털 열기','lk')}</div><div class="nums"><span>제안 <b>${cn('proposed')}</b></span><span>수락 <b>${cn('accepted')}</b></span><span>서류 요청 <b>${cn('docs_requested')}</b></span><span>서류 제출 <b>${cn('docs_submitted')}</b></span><span>확정 <b>${cn('confirmed')}</b></span>${cn('declined')?`<span class="bad">불가 <b>${cn('declined')}</b></span>`:''}</div>${M.ins.list.length?`<ul class="ml">${M.ins.list.slice(0,8).map(r=>`<li><span class="mu nw">${r.d?mdw(r.d):'일정 없음'}</span> ${esc(r.c)}${r.n?` <span class="mu">· ${esc(r.n)}</span>`:''} <span class="${r.k==='docs_submitted'?'ok':r.k==='docs_requested'?'warn':'mu'}">${esc(r.st)}</span></li>`).join('')}</ul>`:'<div class="empty sm">진행 중인 초빙이 없습니다</div>'}</div>`}
+
+  // 실 예약 점검
+  let rooms='';
+  if(M.rooms){const R=M.rooms,ks=Object.keys(R.cnt||{});
+    rooms=`<div class="mp"><div class="mh"><h3>실 예약 점검</h3><span class="mu sm">${R.at?'대조 '+esc(R.at.slice(5)):''}</span></div>${ks.length?`<div class="nums">${ks.map(k=>`<span class="${k==='미예약'||k==='중복예약'?'bad':''}">${esc(k)} <b>${R.cnt[k]}</b></span>`).join('')}</div><ul class="ml">${R.list.slice(0,8).map(r=>`<li><span class="mu nw">${mdw(r.d)}</span> ${esc(r.rm)}${r.ext?' <span class="mu">(외부)</span>':''} <span class="${r.j==='미예약'?'bad':'warn'}">${esc(r.j)}</span></li>`).join('')}</ul>`:'<div class="empty sm">걸리는 실이 없습니다</div>'}</div>`}
+
+  // 버스
+  let bus='';
+  if(M.bus){bus=`<div class="mp"><div class="mh"><h3>버스 배차</h3>${mLink(MA.sch,'일정에서 고치기','lk')}</div>${M.bus.length?`<ul class="ml">${M.bus.slice(0,8).map(b=>`<li><span class="mu nw">${mdw(b.d)}</span> ${b.g?gtag(b.g):''} ${b.sj?esc(b.b+'~'+b.e):'외부 일정'} <span class="${b.st==='승인'?'ok':b.st==='승인 대기'?'warn':'bad'}">${esc(b.st)}</span></li>`).join('')}</ul>`:'<div class="empty sm">앞으로 잡힌 배차가 없습니다</div>'}</div>`}
+
+  // 출결·과제
+  let att='';
+  if(M.att){const A=M.att,ro=A.roster||{};
+    const todayH=A.today.length?A.today.map(o=>{const c=o.c||{},n=o.n||0,got=Object.values(c).reduce((x,y)=>x+y,0);return `<li>${gtag(o.g)} ${esc(o.p)} <b>${c['출석']||0}</b><span class="mu">/${n}</span>${c['지각']?` <span class="warn">지각 ${c['지각']}</span>`:''}${n-got>0?` <span class="bad">미확인 ${n-got}</span>`:''}</li>`}).join(''):'';
+    att=`<div class="mp"><div class="mh"><h3>출결·과제</h3>${mLink(MA.att,'출결 열기','lk')}</div><div class="nums">${Object.keys(ro).sort().map(g=>`<span>${esc(g)}기 명단 <b>${ro[g]}</b></span>`).join('')||'<span class="mu">명단 없음</span>'}</div>${todayH?`<div class="sub2">오늘 출결</div><ul class="ml">${todayH}</ul>`:'<div class="sub2">오늘 출결 기록 없음</div>'}${(M.hw||[]).length?`<div class="sub2">과제 제출</div><ul class="ml">${M.hw.map(h=>`<li>${gtag(h.g)} ${esc(h.t)} <b>${h.done}</b><span class="mu">/${h.n}</span> <span class="${h.due&&h.due.slice(0,10)<M.today?'mu':'warn'} nw">마감 ${mdw(h.due)}</span></li>`).join('')}</ul>`:''}</div>`}
+
+  // 식수
+  let meal='';
+  if(M.meal){meal=`<div class="mp"><div class="mh"><h3>식수 · 안 먹음 신청</h3>${mLink(MA.meal,'급식 열기','lk')}</div>${M.meal.length?`<ul class="ml">${M.meal.map(o=>`<li><span class="mu nw">${mdw(o.d)}</span> ${gtag(o.g)} ${Object.keys(o.off).map(k=>`${esc(k)} <b>${o.off[k]}</b>명`).join(' · ')} <span class="mu">/ 명단 ${o.n}</span></li>`).join('')}</ul>`:'<div class="empty sm">앞으로 안 먹음 신청이 없습니다</div>'}<div class="sub2 mu">끼니별 확정 인원·급식실 통보는 급식 앱에서 봅니다</div></div>`}
+
+  $('#app').innerHTML=`<div class="mtop"><div><h2>미래인재 한눈에</h2><p class="lead" style="margin:0">${esc(M.at)} 기준 · 고치는 일은 각 앱에서 합니다</p></div><div class="mlinks">${links}<button class="btn sm" onclick="vMirae(true)">새로고침</button></div></div>
+  <div class="mstrip">${strip||'<div class="mu">기수 일정이 없습니다</div>'}</div>
+  <div class="mgrid">${days}<div class="mcol">${todo}${ins}</div></div>
+  <div class="mgrid4">${rooms}${bus}${att}${meal}</div>`;
 }
 
 /* ---------- 공유설비 예약 현황 (시트를 서버가 읽어 보여 줌, 시트 공유 없음) ---------- */
