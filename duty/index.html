@@ -88,8 +88,11 @@ function extBar(){
   var dl='<a class="b" href="nice-duty-calendar.zip" download="nice-duty-calendar'+(L?'_v'+L:'')+'.zip">확장 내려받기'+(L?' v'+L:'')+'</a>';
   var how='<a class="l" href="install.html" target="_blank" rel="noopener">설치 방법</a>';
   if(!has){
-    if(!isPC()){place(0);eb.hidden=false;eb.innerHTML='<div class="t">PC 확장 ‘나이스 복무 달력’은 PC 크롬에 설치해요.</div>'+how;return;}
-    place(1);eb.hidden=false;eb.innerHTML='<div class="t"><b>이 PC에는 ‘나이스 복무 달력’ 확장이 없어요</b><small>설치하면 나이스에서 모은 복무가 여기와 폰에 자동으로 올라와요.</small></div>'+dl+how;return;}
+    var skip=false;try{skip=localStorage.getItem('ndp_noext')==='1';}catch(e){}
+    if(!isPC()||skip){place(0);eb.hidden=false;eb.innerHTML='<div class="t">'+(isPC()?'이 PC에서는 확장 없이 보는 중이에요.':'PC 확장 ‘나이스 복무 달력’은 나이스를 쓰는 PC 크롬에 설치해요.')+'<small>복무는 확장을 설치한 다른 PC에서 올린 자료가 보여요.</small></div>'+(isPC()?dl.replace('class="b"','class="l"'):'')+how+(skip?'<a class="l" href="#" id="extshow">안내 다시 보기</a>':'');
+      var es=document.getElementById('extshow');if(es)es.onclick=function(e){e.preventDefault();try{localStorage.removeItem('ndp_noext');}catch(x){}extBar();};return;}
+    place(1);eb.hidden=false;eb.innerHTML='<div class="t"><b>이 PC에는 ‘나이스 복무 달력’ 확장이 없어요</b><small>나이스를 쓰는 PC라면 설치해 주세요. 다른 PC에 이미 설치했다면 여기엔 안 깔아도 돼요.</small></div>'+dl+how+'<a class="l" href="#" id="extskip">이 PC에서는 안 씀</a>';
+    document.getElementById('extskip').onclick=function(e){e.preventDefault();try{localStorage.setItem('ndp_noext','1');}catch(x){}extBar();};return;}
   if(SESS&&!EXT.tried)return extLink();
   var old=L&&(!ver||vnum(ver)<vnum(L));
   var st=EXT.state==='ing'?'이 PC 확장과 연결하는 중…':EXT.state==='fail'?'이 PC 확장과 연결하지 못했어요':'<span class="ok">이 PC 확장과 연결됨 ✓</span>';
