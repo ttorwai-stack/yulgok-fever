@@ -201,7 +201,7 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
   body{font-size:16px}
   .bottom{display:none}
   .page{max-width:1240px;padding:26px 28px 40px}
-  .page[data-t=notice],.page[data-t=hw],.page[data-t=guide],.page[data-t=board],.page[data-t=meal]{max-width:940px}
+  .page[data-t=notice],.page[data-t=hw],.page[data-t=guide],.page[data-t=board]{max-width:940px}
   h1{font-size:1.75rem}
   h2{font-size:1.2rem;margin:0 0 12px}
   .toast{bottom:28px}
@@ -242,6 +242,36 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .wd small{display:block;color:var(--muted);font-size:.78rem}
 .wkh{font-weight:800;color:var(--muted);font-size:.9rem;margin:0 0 8px}
 @media (max-width:760px){.wk,.wk.w7{grid-template-columns:1fr}.wd.none{display:none}.wd{min-height:0}}
+/* 일정 달력(12.15) */
+.calh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.calh h1{margin:0}
+.b3:disabled{opacity:.35;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--card)}
+.cw{padding:6px 8px;font-weight:800;font-size:.85rem;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper)}
+.cd{min-height:112px;padding:6px 7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.8rem;line-height:1.35;min-width:0}
+.cd.out{background:var(--paper)}.cd.off{background:var(--paper)}.cd.off .cn b{opacity:.5}
+.cd .cn{display:flex;gap:6px;align-items:baseline;margin:0 0 4px}.cd .cn b{font-size:.95rem}.cd .cn span{font-size:.75rem;font-weight:700}
+.cw.sun,.cd.sun .cn{color:#c0392b}.cw.sat,.cd.sat .cn{color:#2456b5}
+.cd.today{box-shadow:inset 0 0 0 2px var(--acc)}
+.cd ul{list-style:none}.cd li{padding:2px 4px;margin-bottom:3px;border-radius:5px;background:var(--acc-t);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cd li.rm{background:transparent;border:1px dashed var(--line)}
+.cd time{font-weight:800;color:var(--acc);margin-right:4px;font-variant-numeric:tabular-nums}
+.calm{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cw.sun,:root:not([data-theme="light"]) .cd.sun .cn{color:#ff8a80}:root:not([data-theme="light"]) .cw.sat,:root:not([data-theme="light"]) .cd.sat .cn{color:#8ab4ff}}
+@media (max-width:760px){.cal{display:none}.calm{display:block}.calm .wd{margin-bottom:10px;min-height:0}}
+/* 식사 표(12.15, PC) */
+.mtbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:.92rem}
+.mtbl th,.mtbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+.mtbl thead th{background:var(--paper);font-size:.82rem;color:var(--muted)}
+.mtbl tr.wkr td{background:var(--paper);font-weight:800;padding:9px 8px}.mtbl tr.wkr small{font-weight:600;color:var(--muted);margin-left:8px}
+.mtbl td.dt{white-space:nowrap;font-weight:800;width:110px}.mtbl td.tt{color:var(--muted);font-size:.85rem}
+.mtbl td.mc{width:120px;text-align:center}.mtbl tr.past td{opacity:.45}
+.mtbl .sun{color:#c0392b}.mtbl .sat{color:#2456b5}
+.mb{width:100%;border:1px solid var(--acc);border-radius:8px;padding:3px 6px;font-weight:800;font-size:.85rem;background:var(--acc);color:var(--on-acc);line-height:1.3}
+.mb.off{background:transparent;color:var(--muted);border-color:var(--line)}.mb.chg{outline:2px solid var(--moon)}
+.mb:disabled{opacity:.55;cursor:default}.mb em{font-style:normal;font-weight:600;font-size:.75rem;margin-left:4px;opacity:.85}
+.mb.none{border:1px dashed var(--line);background:transparent;color:var(--muted);font-weight:600}
+.mwrapM{display:none}
+@media (max-width:760px){.mtbl{display:none}.mwrapM{display:block}}
 /* 게시판 */
 .bdtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px;font-size:.9rem;font-weight:700;color:var(--muted)}
@@ -396,24 +426,29 @@ function renderHome(){
 }
 function prevBar(){return ME&&ME.admin?`<div class="card prev"><span class="small"><b>관리자 미리보기</b> · 연수생에게 보이는 화면이에요</span><button class="b2 mini" id="toAdm">관리자 화면으로</button></div>`:''}
 function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}${ME&&ME.st&&n.read===false?'<span class="tag new">새 글</span>':''}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
+/* (12.15) 일정 = 월 달력. 일요일·공휴일 빨강, 토요일 파랑, 연수 기간 밖은 흐리게. 폰은 날짜 목록 */
+let CALYM='';
 async function renderSched(){
   tbUser();
-  const head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>📅 연수 일정</h1><p class="muted">2주씩 보여 드려요 · 대면 교시만 출석이 열립니다.</p>`;
-  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
-  let L=[];try{L=await api('apiSched',14,ADM_GEN||'')}catch(e){return}
-  const today=todayStr();
-  if(!L.length){$('#pg').innerHTML=head+'<p class="empty">2주 안에 일정이 없습니다.</p><p class="stamp">'+STAMP+'</p>';return}
-  const iso=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
-  const ymd=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-  const by={};L.forEach(d=>by[d.date]=d);
-  const weeks=[...new Set(L.map(d=>ymd(iso(d.date))))].sort();
-  const html=weeks.map(w=>{const m=new Date(w+'T00:00:00'),ds=[...Array(7)].map((_,i)=>{const x=new Date(m);x.setDate(m.getDate()+i);return ymd(x)});
-    const we=ds.slice(5).some(d=>by[d]&&by[d].items.length),cols=we?ds:ds.slice(0,5);
-    return `<p class="wkh">${fmtD(ds[0]).replace(/\(.\)/,'')} 주</p><div class="wk${we?' w7':''}">${cols.map(d=>{const x=by[d];
-      if(!x||(!x.items.length&&!x.holiday))return `<div class="wd none${d===today?' today':''}"><p class="dh">${fmtD(d)}</p><p class="small muted">일정 없음</p></div>`;
-      return `<div class="wd${d===today?' today':''}"><p class="dh">${fmtD(d)}${d===today?' · 오늘':''}</p>${x.holiday?`<p class="small muted">${esc(x.holiday)}</p>`:`<ul>${x.items.map(i=>`<li><time>${esc(i.s)}~${esc(i.e||'')}</time>${esc(i.subj||i.title)}${i.f2f?'':'<span class="tag">비대면</span>'}${i.sub&&i.sub!==i.subj?`<small>${esc(i.sub)}</small>`:''}${i.room&&i.f2f?`<small>${esc(i.room)}</small>`:''}</li>`).join('')}</ul>`}</div>`}).join('')}</div>`}).join('');
-  $('#pg').innerHTML=head+html+`<p class="stamp">${STAMP}</p>`;
+  const head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p>`;
+  if(!$('#cal'))$('#pg').innerHTML=head+'<h1>📅 연수 일정</h1><p class="empty">불러오는 중…</p>';
+  let R;try{R=await api('apiSchedMonth',CALYM,ADM_GEN||'')}catch(e){$('#pg').innerHTML=head+`<h1>📅 연수 일정</h1><p class="empty c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='sched')return;
+  CALYM=R.ym;const[y,m]=R.ym.split('-').map(Number),today=todayStr(),by={};R.days.forEach(d=>by[d.date]=d);
+  const ym=(yy,mm)=>yy+'-'+String(mm).padStart(2,'0'),prev=m===1?ym(y-1,12):ym(y,m-1),next=m===12?ym(y+1,1):ym(y,m+1);
+  const canP=!R.first||prev>=R.first.slice(0,7),canN=!R.last||next<=R.last.slice(0,7);
+  const n=new Date(y,m,0).getDate(),lead=new Date(y,m-1,1).getDay(),cells=[];
+  for(let i=0;i<lead;i++)cells.push('<div class="cd out"></div>');
+  for(let i=1;i<=n;i++){const ds=ym(y,m)+'-'+String(i).padStart(2,'0'),w=(lead+i-1)%7,x=by[ds],hol=x&&x.holiday,inP=(!R.first||ds>=R.first)&&(!R.last||ds<=R.last);
+    cells.push(`<div class="cd${w===0||hol?' sun':w===6?' sat':''}${ds===today?' today':''}${inP?'':' off'}"><p class="cn"><b>${i}</b>${hol?`<span>${esc(hol)}</span>`:''}</p>${x&&x.items.length?`<ul>${x.items.map(it=>`<li class="${it.f2f?'':'rm'}"><time>${esc(it.s)}</time>${esc(it.subj||it.title)}</li>`).join('')}</ul>`:''}</div>`)}
+  while(cells.length%7)cells.push('<div class="cd out"></div>');
+  const list=R.days.filter(d=>d.items.length||d.holiday).map(d=>`<div class="wd${d.date===today?' today':''}"><p class="dh">${fmtD(d.date)}${d.date===today?' · 오늘':''}</p>${d.holiday?`<p class="small c-no">${esc(d.holiday)}</p>`:`<ul>${d.items.map(i=>`<li><time>${esc(i.s)}~${esc(i.e||'')}</time>${esc(i.subj||i.title)}${i.f2f?'':'<span class="tag">비대면</span>'}${i.room&&i.f2f?`<small>${esc(i.room)}</small>`:''}</li>`).join('')}</ul>`}</div>`).join('');
+  $('#pg').innerHTML=head+`<div class="calh"><h1>📅 ${y}년 ${m}월</h1><span class="small muted">${R.first?'연수 기간 '+fmtD(R.first)+' ~ '+fmtD(R.last):''}</span><span style="flex:1"></span><button class="b3 gh" data-cal="${prev}" ${canP?'':'disabled'}>‹ 지난달</button><button class="b3 gh" data-cal="${today.slice(0,7)}">이번 달</button><button class="b3 gh" data-cal="${next}" ${canN?'':'disabled'}>다음 달 ›</button></div>
+  <div class="cal" id="cal"><div class="cw sun">일</div><div class="cw">월</div><div class="cw">화</div><div class="cw">수</div><div class="cw">목</div><div class="cw">금</div><div class="cw sat">토</div>${cells.join('')}</div>
+  <div class="calm">${list||'<p class="empty">이 달에는 일정이 없어요.</p>'}</div>
+  <p class="small muted" style="margin-top:10px">테두리 점선 일정은 비대면이에요. 대면 교시만 출석이 열립니다.</p><p class="stamp">${STAMP}</p>`;
 }
+$('#pg').addEventListener('click',e=>{if(TAB!=='sched')return;const b=e.target.closest('[data-cal]');if(b&&!b.disabled){CALYM=b.dataset.cal;renderSched()}});
 function renderNotice(){
   const L=(HOME&&HOME.notices)||[];
   const un=L.filter(n=>n.read===false).map(n=>n.id);
@@ -532,10 +567,19 @@ function drawMeal(){
    <p>먹는 끼니는 모두 <b>먹어요</b>로 되어 있어요. 안 먹는 끼니만 눌러서 바꾸고 저장해 주세요.</p>
    ${M.note?`<div class="card mnote">⚠️ ${esc(M.note)}</div>`:''}
    ${todo('month',fmtYM(T.month.target)+' 식사 확인','다음 달 식수')}${todo('week',wkLabel(T.week.target)+' 확인','다다음 주 식수')}
-   ${body||'<p class="empty">앞으로 잡힌 식사가 없습니다.</p>'}
+   ${body?mealTable(weeks)+`<div class="mwrapM">${body}</div>`:'<p class="empty">앞으로 잡힌 식사가 없습니다.</p>'}
    <p class="small muted" style="margin-top:14px">매주 금요일 ${M.lockTime||'17:00'}에 다음 2주 식수가 고정돼요. 고정된 끼니는 "안 먹어요"로만 바꿀 수 있고, 한번 빼면 다시 "먹어요"로 돌릴 수 없어요(급식실에 이미 알린 인원이라서요). 꼭 드셔야 하면 연수 담당자에게 알려 주세요. 이미 지난 끼니와 오늘 끼니는 고칠 수 없어요. 갑자기 회식 등으로 바뀌면 대표·부대표가 한꺼번에 고칩니다. 고친 내용은 모두 기록돼 담당자가 봅니다.</p>
    <p class="stamp">${STAMP}</p><div id="msave" class="msave" hidden><span id="mcnt"></span><button class="btn sm" id="mGo">저장</button></div>`;
   mealBar();
+}
+function mealTable(weeks){
+  const M=MEAL,t=M.today,rep=M.rep;
+  const cell=(d,m)=>{const x=d.meals[m];if(d.holiday)return '';if(!x.k)return '<span class="mb none">없음</span>';
+    const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,fix=!ME.admin&&d.locked&&!x.eat,lock=!ME.admin&&d.date<=t||fix;
+    return `<button class="mb ${eat?'on':'off'}${key in MEAL_CH?' chg':''}" data-mk="${key}" ${lock?'disabled':''} aria-pressed="${eat}">${eat?(x.k==='외부'?'외부':'먹어요'):'안 먹어요'}${fix?' 🔒':''}${rep&&x.n!=null?`<em>${x.n}명</em>`:''}</button>`};
+  return `<table class="mtbl"><thead><tr><th>날짜</th><th>그날 일정</th>${MEALS.map(m=>`<th style="text-align:center">${m}</th>`).join('')}${rep?'<th></th>':''}</tr></thead><tbody>${Object.keys(weeks).sort().map(mon=>{const L=weeks[mon],du=L[0].dues;
+    return `<tr class="wkr"><td colspan="${rep?6:5}">${wkLabel(mon)}<small>${L[0].locked?'🔒 고정된 주 · "안 먹어요"로만 바꿀 수 있어요':fmtD(du.week)+' '+(M.lockTime||'17:00')+'에 고정돼요'}</small></td></tr>`+L.map(d=>{const w=new Date(d.date+'T00:00:00').getDay();
+      return `<tr class="${d.date<t?'past':''}"><td class="dt ${w===0||d.holiday?'sun':w===6?'sat':''}">${fmtD(d.date)}${d.date===t?' <span class="tag new">오늘</span>':''}</td><td class="tt">${esc(d.holiday||d.titles.slice(0,3).join(' · '))}${MEALS.some(m=>d.meals[m].bulk)?`<br><small>${MEALS.filter(m=>d.meals[m].bulk).map(m=>m+': '+esc(d.meals[m].bulk)).join(' / ')}</small>`:''}</td>${MEALS.map(m=>`<td class="mc">${cell(d,m)}</td>`).join('')}${rep?`<td>${!d.holiday&&d.date>=t?`<button class="b2 mini" data-bulk="${d.date}">일괄</button>`:''}</td>`:''}</tr>`}).join('')}).join('')}</tbody></table>`;
 }
 const fmtYM=ym=>{const[y,m]=ym.split('-').map(Number);return y+'년 '+m+'월'};
 function mealBar(){const n=mealPending(),b=$('#msave');if(!b)return;b.hidden=!n;$('#mcnt').textContent=n+'곳 바꿈'}
