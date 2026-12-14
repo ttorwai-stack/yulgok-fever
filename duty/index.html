@@ -13,14 +13,22 @@
 <meta name="apple-mobile-web-app-title" content="율곡복무">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="view.css?v=149">
+<link rel="stylesheet" href="view.css?v=160">
 </head>
 <body>
 <div id="app"><div id="gate"><p>불러오는 중…</p></div></div>
-<p id="pclink" hidden style="margin:0 16px 8px;text-align:center;font-size:14px"><button id="klink" style="border:0;background:none;color:var(--pri);padding:4px 0;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">이 PC의 복무 달력 확장과 연결</button></p>
-<p id="inst" hidden style="margin:0 16px 16px;text-align:center"><a href="install.html" style="color:var(--gold2)">PC 확장 설치 방법 · 최신 설치 파일</a></p>
+<div id="extbar" hidden></div>
+<style>
+#extbar{margin:0 16px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--ink)}
+#extbar .t{flex:1;min-width:220px}
+#extbar .t small{display:block;color:var(--mute);font-size:12px}
+#extbar a.b,#extbar button.b{border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap}
+#extbar a.l{color:var(--pri);font-size:13px;white-space:nowrap}
+#extbar.top{margin:12px 16px 4px;border-color:var(--gold);background:var(--card)}
+#extbar .ok{color:#15803d;font-weight:700}
+</style>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="view.js?v=149"></script>
+<script src="view.js?v=160"></script>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
 var SK='duty_sess', SESS=null;
@@ -34,7 +42,7 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'
 var CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercontent.com';
 function gate(msg,keep){
   if(!keep){try{localStorage.removeItem(SK);}catch(e){}SESS=null;SHOWN=false;}
-  document.getElementById('pclink').hidden=true;document.getElementById('inst').hidden=true;
+  var eb=document.getElementById('extbar');if(eb){eb.hidden=true;document.body.appendChild(eb);}
   document.getElementById('app').innerHTML='<div id="gate"><h2>율곡복무</h2><p>구글 계정으로 로그인하면<br>내 PC의 \'나이스 복무 달력\' 확장이 모은 복무를 폰에서도 볼 수 있어요.</p>'+
     (msg?'<p class="msg">'+esc(msg)+'</p>':'')+'<div id="gbtn"></div><p class="sm"><a href="install.html">PC 확장 설치 방법 · 파일 받기</a></p></div><footer>Prompted by kidsreturn_79</footer>';
   gsi();}
@@ -56,12 +64,41 @@ function expired(){if(!SILENT&&window.google&&google.accounts&&google.accounts.i
 function showExpired(){var s=document.getElementById('sync');if(s){s.innerHTML='로그인이 끝났어요 · <a href="#" style="color:#f0c674">다시 로그인</a>';s.className='stale';s.querySelector('a').onclick=function(ev){ev.preventDefault();SHOWN=false;gate('',true);};}}
 function show(d){SHOWN=true;today(d);
   DutyView.mount(document.getElementById('app'),d,{onReload:function(){if(!SESS)return expired();return post({sess:SESS,fn:'data'}).then(function(d){return today(save(d));}).catch(function(e){if(e.relogin)return expired();fail(e);});},onError:fail});
-  var f=document.querySelector('#app footer');var pl=document.getElementById('pclink');pl.hidden=document.documentElement.dataset.ndpExt!=='1';if(f)f.parentNode.insertBefore(pl,f);var ins=document.getElementById('inst');ins.hidden=false;if(f)f.parentNode.insertBefore(ins,f);
+  var f=document.querySelector('#app footer');var eb=document.getElementById('extbar');if(f)f.parentNode.insertBefore(eb,f);extBar();
 }
-document.getElementById('klink').onclick=function(){var b=this;
-  post({sess:SESS,fn:'mykey'}).then(function(k){window.postMessage({source:'NDP_PAGE',type:'key',key:k.key},location.origin);}).catch(fail);
-  window.addEventListener('message',function h(ev){if(ev.source!==window||!ev.data||ev.data.source!=='NDP_EXT')return;window.removeEventListener('message',h);
-    b.textContent=ev.data.ok?'연결됨 ✓':'연결 실패';});};
+/* ---- PC 확장 '나이스 복무 달력': 받기·버전 확인·자동 연결 ---- */
+var EXT={latest:null,state:'',tried:false};
+fetch('ext-version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){EXT.latest=v.version;extBar();}).catch(function(){});
+function vnum(v){return String(v||'0').split('.').map(function(x){return ('000'+(parseInt(x,10)||0)).slice(-3);}).join('.');}
+function isPC(){return innerWidth>760&&!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);}
+function hm(t){var d=new Date(+t+9*36e5);return (d.getUTCMonth()+1)+'.'+d.getUTCDate()+'. '+('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2);}
+function extLink(){
+  if(!SESS||EXT.tried)return;EXT.tried=true;EXT.state='ing';extBar();
+  var to=setTimeout(function(){EXT.state='fail';extBar();},6000);
+  window.addEventListener('message',function h(ev){if(ev.source!==window||!ev.data||ev.data.source!=='NDP_EXT'||!('ok' in ev.data))return;
+    window.removeEventListener('message',h);clearTimeout(to);EXT.state=ev.data.ok?'ok':'fail';extBar();});
+  post({sess:SESS,fn:'mykey'}).then(function(k){window.postMessage({source:'NDP_PAGE',type:'key',key:k.key},location.origin);})
+    .catch(function(){clearTimeout(to);EXT.state='fail';extBar();});
+}
+window.addEventListener('message',function(ev){if(ev.source===window&&ev.data&&ev.data.source==='NDP_EXT'&&ev.data.type==='state')extBar();});
+function extBar(){
+  var eb=document.getElementById('extbar');if(!eb||!SHOWN)return;
+  function place(top){var h=document.querySelector('#app .dv-h'),f=document.querySelector('#app footer');if(top&&h)h.parentNode.insertBefore(eb,h.nextSibling);else if(f)f.parentNode.insertBefore(eb,f);eb.classList.toggle('top',!!top);}
+  var ds=document.documentElement.dataset,has=ds.ndpExt==='1',ver=ds.ndpVer||'',L=EXT.latest;
+  var dl='<a class="b" href="nice-duty-calendar.zip" download="nice-duty-calendar'+(L?'_v'+L:'')+'.zip">확장 내려받기'+(L?' v'+L:'')+'</a>';
+  var how='<a class="l" href="install.html" target="_blank" rel="noopener">설치 방법</a>';
+  if(!has){
+    if(!isPC()){place(0);eb.hidden=false;eb.innerHTML='<div class="t">PC 확장 ‘나이스 복무 달력’은 PC 크롬에 설치해요.</div>'+how;return;}
+    place(1);eb.hidden=false;eb.innerHTML='<div class="t"><b>이 PC에는 ‘나이스 복무 달력’ 확장이 없어요</b><small>설치하면 나이스에서 모은 복무가 여기와 폰에 자동으로 올라와요.</small></div>'+dl+how;return;}
+  if(SESS&&!EXT.tried)return extLink();
+  var old=L&&(!ver||vnum(ver)<vnum(L));
+  var st=EXT.state==='ing'?'이 PC 확장과 연결하는 중…':EXT.state==='fail'?'이 PC 확장과 연결하지 못했어요':'<span class="ok">이 PC 확장과 연결됨 ✓</span>';
+  var sub=[];sub.push('설치된 확장 '+(ver?'v'+ver:'v1.5 이하'));if(ds.ndpLast)sub.push('나이스 마지막 확인 '+hm(ds.ndpLast));
+  place(old||EXT.state!=='ok');eb.hidden=false;
+  eb.innerHTML='<div class="t"><b>'+st+'</b><small>'+sub.join(' · ')+(old?' · <b style="color:#b45309">새 버전 v'+L+' 있어요</b>':'')+'</small></div>'+
+    (EXT.state==='fail'?'<button class="b" id="relink">다시 연결</button>':'')+(old?dl:'')+how;
+  var rl=document.getElementById('relink');if(rl)rl.onclick=function(){EXT.tried=false;extLink();};
+}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&SESS&&document.getElementById('reload'))document.getElementById('reload').click();});
 (function boot(){
   var q=new URLSearchParams(location.search), yp=q.get('yp');
