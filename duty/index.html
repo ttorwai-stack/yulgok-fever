@@ -145,7 +145,7 @@ function showRelogin(){var s=document.getElementById('sync');if(s){s.innerHTML='
 var OLD_API='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
 function oldSess(){try{var o=JSON.parse(lget('duty_sess')||'null');return o&&o.s;}catch(e){return null;}}
 function oldCache(){try{var c=JSON.parse(lget('duty_cache')||'null');return c&&c.rows?c:null;}catch(e){return null;}}
-function hasOld(){return !!(oldSess()||oldCache()||sget('ne_idt'))&&!lget('ne_migrated');}
+function hasOld(){return !!(oldSess()||oldCache())&&!lget('ne_migrated');}
 function oldPost(b){return fetch(OLD_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();}).then(function(o){return o&&o.ok&&o.data&&o.data.rows?o.data:null;}).catch(function(){return null;});}
 function oldData(){var s=oldSess(),idt=sget('ne_idt');
   return (s?oldPost({sess:s,fn:'data'}):Promise.resolve(null)).then(function(d){
@@ -161,7 +161,8 @@ function upload(box){var t=tok();var meta={name:'누구어디_복무자료(암�
     .then(function(r){if(!r.ok)throw new Error('드라이브에 저장하지 못했어요('+r.status+')');return r.json();});}
 function oldOffer(){
   plain('<h2>예전 누구어디 자료를 옮길까요?</h2><p>이 기기에 예전 방식(v1)으로 보던 내 복무 자료가 있어요.<br>새 열쇠를 만들어 <b>암호화</b>한 뒤 <b>내 구글 드라이브</b>('+esc(lget(LS.email)||'')+')에 저장할게요.</p>'+
-   '<button class="btn" id="mg">예전 자료 옮기기</button><p class="sm" style="font-size:13px">회사 PC에 새 확장(v2)을 설치해 드라이브를 연결하면 그때부터는 확장이 새로 모은 자료로 바뀌고, 폰은 PC의 폰 연결 QR을 한 번 다시 찍으면 돼요.</p><p class="sm"><a href="install.html">PC 확장 설치 방법</a></p>'+PRIV);
+   '<button class="btn" id="mg">예전 자료 옮기기</button><p class="sm" style="font-size:13px">회사 PC에 새 확장(v2)을 설치해 드라이브를 연결하면 그때부터는 확장이 새로 모은 자료로 바뀌고, 폰은 PC의 폰 연결 QR을 한 번 다시 찍으면 돼요.</p><p class="sm"><a href="install.html">PC 확장 설치 방법</a> · <a href="#" id="mgskip">안 옮기고 새로 시작</a></p>'+PRIV);
+  document.getElementById('mgskip').onclick=function(e){e.preventDefault();lset('ne_migrated','skip');noFile();};
   document.getElementById('mg').onclick=function(){var b=this;b.disabled=true;b.textContent='옮기는 중…';migrate().catch(function(e){alert(e.message);b.disabled=false;b.textContent='예전 자료 옮기기';});};}
 function migrate(){return oldData().then(function(d){
     if(!d||!d.rows||!d.rows.length)throw new Error('이 계정('+(lget(LS.email)||'')+')으로 저장된 예전 자료가 없어요. 예전에 다른 구글 계정으로 보셨다면 [다른 계정으로 로그인]을 눌러 주세요.');
