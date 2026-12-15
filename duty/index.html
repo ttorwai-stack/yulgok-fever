@@ -80,7 +80,7 @@ function extV2(){var v=document.documentElement.dataset.ndpVer||'';return vnum(v
 function tok(){var t=sget(SS.tok);return t&&t.exp>Date.now()+60000?t.t:null;}
 function login(silent){
   var st=b64u(crypto.getRandomValues(new Uint8Array(12)));sset('ne_state',st);
-  var p={client_id:CLIENT_ID,redirect_uri:REDIR,response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st,prompt:silent?'none':'select_account'};
+  var p={client_id:CLIENT_ID,redirect_uri:REDIR,response_type:'token id_token',nonce:b64u(crypto.getRandomValues(new Uint8Array(12))),scope:SCOPE,include_granted_scopes:'true',state:st,prompt:silent?'none':'select_account'};
   var em=lget(LS.email);if(em)p.login_hint=em;
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(p).toString();}
 function gapi(url){var t=tok();if(!t)return Promise.reject(Object.assign(new Error('로그인 필요'),{relogin:true}));
@@ -144,11 +144,13 @@ function showRelogin(){var s=document.getElementById('sync');if(s){s.innerHTML='
 var OLD_API='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
 function oldSess(){try{var o=JSON.parse(lget('duty_sess')||'null');return o&&o.s;}catch(e){return null;}}
 function oldCache(){try{var c=JSON.parse(lget('duty_cache')||'null');return c&&c.rows?c:null;}catch(e){return null;}}
-function hasOld(){return !!(oldSess()||oldCache());}
-function oldData(){var s=oldSess();
-  if(!s)return Promise.resolve(oldCache());
-  return fetch(OLD_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sess:s,fn:'data'})}).then(function(r){return r.json();})
-    .then(function(o){return o&&o.ok&&o.data&&o.data.rows?o.data:oldCache();}).catch(function(){return oldCache();});}
+function hasOld(){return !!(oldSess()||oldCache()||sget('ne_idt'))&&!lget('ne_migrated');}
+function oldPost(b){return fetch(OLD_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();}).then(function(o){return o&&o.ok&&o.data&&o.data.rows?o.data:null;}).catch(function(){return null;});}
+function oldData(){var s=oldSess(),idt=sget('ne_idt');
+  return (s?oldPost({sess:s,fn:'data'}):Promise.resolve(null)).then(function(d){
+    if(d&&d.rows.length)return d;
+    if(idt)return oldPost({fn:'glogin',cred:idt}).then(function(g){return g&&g.rows.length?g:(d||oldCache());});
+    return d||oldCache();});}
 function seal(k,obj){return crypto.subtle.importKey('raw',unb64u(k),'AES-GCM',false,['encrypt']).then(function(key){var iv=crypto.getRandomValues(new Uint8Array(12));
   return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(JSON.stringify(obj))).then(function(ct){return kidOf(k).then(function(kid){return {app:'nugu-eodi',v:2,kid:kid,iv:b64u(iv),ct:b64u(ct)};});});});}
 function upload(box){var t=tok();var meta={name:'누구어디_복무자료(암호화).json',mimeType:'application/json',appProperties:{nuguEodi:'1'},description:'누구어디(나이스 복무 달력) 자료. 열쇠로 잠겨 있어 열어도 읽을 수 없어요. 지우면 폰 보기만 멈춰요.'};
@@ -161,7 +163,7 @@ function oldOffer(){
    '<button class="btn" id="mg">예전 자료 옮기기</button><p class="sm" style="font-size:13px">회사 PC에 새 확장(v2)을 설치해 드라이브를 연결하면 그때부터는 확장이 새로 모은 자료로 바뀌고, 폰은 PC의 폰 연결 QR을 한 번 다시 찍으면 돼요.</p><p class="sm"><a href="install.html">PC 확장 설치 방법</a></p>'+PRIV);
   document.getElementById('mg').onclick=function(){var b=this;b.disabled=true;b.textContent='옮기는 중…';migrate().catch(function(e){alert(e.message);b.disabled=false;b.textContent='예전 자료 옮기기';});};}
 function migrate(){return oldData().then(function(d){
-    if(!d||!d.rows)throw new Error('예전 자료를 찾지 못했어요');
+    if(!d||!d.rows||!d.rows.length)throw new Error('이 계정('+(lget(LS.email)||'')+')으로 저장된 예전 자료가 없어요. 예전에 다른 구글 계정으로 보셨다면 [다른 계정으로 로그인]을 눌러 주세요.');
     var k=b64u(crypto.getRandomValues(new Uint8Array(32)));
     return seal(k,{rows:d.rows,months:[],lastSync:d.lastSync||'',from:'v1'}).then(upload).then(function(){lset(LS.key,k);lset('ne_migrated',String(Date.now()));driveMode();});});}
 /* ---------- 폰 연결 QR(이 PC 확장 열쇠) ---------- */
@@ -238,7 +240,7 @@ window.addEventListener('hashchange',function(){var k=new URLSearchParams(locati
   var h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
   if(h.get('k')&&okKey(h.get('k'))){lset(LS.key,h.get('k'));}
   if(h.get('access_token')){var st=sget('ne_state');
-    if(st&&st===h.get('state')&&/drive\.file/.test(h.get('scope')||'')){sset(SS.tok,{t:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000});sset(SS.auto,null);}
+    if(st&&st===h.get('state')&&/drive\.file/.test(h.get('scope')||'')){sset(SS.tok,{t:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000});sset(SS.auto,null);if(h.get('id_token'))sset('ne_idt',h.get('id_token'));}
     else if(st===h.get('state')){history.replaceState(null,'',location.pathname);return gate('드라이브 권한(누구어디가 만든 파일 보기)에 체크해야 볼 수 있어요.');}}
   if(h.get('error')){history.replaceState(null,'',location.pathname);if(h.get('error')==='interaction_required'||h.get('error')==='login_required'||h.get('error')==='consent_required')return gate('');return gate('로그인하지 못했어요('+h.get('error')+')');}
   if(location.hash||q.get('yp'))history.replaceState(null,'',location.pathname+(q.get('pair')?'?pair=1':''));
