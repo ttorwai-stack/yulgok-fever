@@ -146,7 +146,7 @@ table.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:
 table.t tr:last-child td{border-bottom:0}
 table.t tr.drag{opacity:.4}
 table.t .hd{cursor:grab;color:var(--mute);user-select:none;font-size:18px;width:28px}
-.ic-s{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;overflow:hidden}
+.ic-s{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;overflow:hidden}
 .ic-s img{width:100%;height:100%;object-fit:cover}
 .tbl-wrap{overflow-x:auto}
 .st{font-size:12px;font-weight:700}
@@ -813,9 +813,9 @@ async function permU(email){
   try{
     const P=await api('apiPerms'),u=P.users.find(x=>x.email===email);if(!u)throw new Error('없는 사용자입니다.');
     modal(`<h3 style="margin:0 0 4px">${esc(u.name)} · 앱 권한</h3><p class="hint" style="margin:0 0 14px">${esc(u.email)}</p>
-    <div class="tbl-wrap"><table class="t" id="ptb"><tbody>${P.apps.map(a=>{const c=u.perms[a.id]||{};return `<tr data-a="${a.id}"><td style="white-space:nowrap">${esc(a.icon||'')} ${esc(a.name)}</td>
-    <td><select class="in" style="padding:5px 8px;width:auto" data-k="perm">${a.levels.map(l=>`<option value="${esc(l)}" ${l===c.perm?'selected':''}>${esc(l)}${l===a.bear?' (기본)':''}${PD[l]&&PD[l]!==l?' · '+PD[l]:''}</option>`).join('')}</select>
-    ${a.team?`<input class="in" data-k="team" placeholder="팀 이름" value="${esc(c.team||'')}" style="width:110px;padding:5px 8px;margin-left:4px">`:''}</td></tr>`}).join('')}</tbody></table></div>
+    <div><table class="t" id="ptb" style="table-layout:fixed"><colgroup><col style="width:44%"><col></colgroup><tbody>${P.apps.map(a=>{const c=u.perms[a.id]||{};return `<tr data-a="${a.id}"><td><div style="display:flex;align-items:center;gap:8px;min-width:0">${icon(a,'ic-s')}<span style="min-width:0;overflow-wrap:anywhere">${esc(a.name)}</span></div></td>
+    <td><select class="in" style="padding:5px 8px;width:100%;max-width:100%" data-k="perm">${a.levels.map(l=>`<option value="${esc(l)}" ${l===c.perm?'selected':''}>${esc(l)}${l===a.bear?' (기본)':''}${PD[l]&&PD[l]!==l?' · '+PD[l]:''}</option>`).join('')}</select>
+    ${a.team?`<input class="in" data-k="team" placeholder="팀 이름" value="${esc(c.team||'')}" style="width:100%;padding:5px 8px;margin-top:4px">`:''}</td></tr>`}).join('')}</tbody></table></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeM()">닫기</button><button class="btn pri" onclick="savePerm('${esc(email)}')">저장</button></div>`);
   }catch(e){closeM();fail(e)}
 }
