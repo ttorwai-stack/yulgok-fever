@@ -2,7 +2,7 @@
 (function(){
 var D=null, OPT={};
 var WD = ['일','월','화','수','목','금','토'];
-var calMonth = null, selDate = null, STALE=' · PC 나이스가 꺼져 있으면 갱신이 멈춰요';
+var calMonth = null, selDate = null, STALE=' · PC 나이스에서 일일근무상황조회 [조회]를 눌러 주세요';
 
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var KINDS=[['k-trip','출장',/출장/],['k-leave','연가',/연가|학습/],['k-sick','병가',/병/],['k-care','육아·돌봄',/육아|돌봄|특별|출산|모성/],
@@ -29,7 +29,7 @@ function list(rows){return rows&&rows.length?'<div class="list">'+rows.map(rowHt
 
 function renderSync(){
   var el=document.getElementById('sync');
-  if(!D.lastSync){el.textContent='아직 받은 자료 없음 · PC에서 나이스에 로그인해 두세요';el.className='stale';return;}
+  if(!D.lastSync){el.textContent='아직 받은 자료 없음 · PC 나이스에서 일일근무상황조회 [조회]를 눌러 주세요';el.className='stale';return;}
   var mins=Math.round((parse(D.now.slice(0,10)).getTime()+toMin(D.now)*60000-(parse(D.lastSync.slice(0,10)).getTime()+toMin(D.lastSync)*60000))/60000);
   var ago=mins<1?'방금':mins<60?mins+'분 전':mins<1440?Math.floor(mins/60)+'시간 전':Math.floor(mins/1440)+'일 전';
   el.textContent='나이스 기준 '+D.lastSync.slice(5).replace('-','.')+' ('+ago+')';

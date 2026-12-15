@@ -23,6 +23,7 @@
 #extbar{margin:0 16px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--ink)}
 #extbar .t{flex:1;min-width:220px}
 #extbar .t small{display:block;color:var(--mute);font-size:12px}
+#extbar .t small.tip{margin-top:4px;color:var(--ink)}
 #extbar a.b,#extbar button.b{border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap}
 #extbar a.l{color:var(--pri);font-size:13px;white-space:nowrap}
 #extbar.top{margin:12px 16px 4px;border-color:var(--gold);background:var(--card)}
@@ -42,7 +43,7 @@
 .gbtn svg{width:18px;height:18px}
 .privacy{font-size:12.5px;line-height:1.6;margin-top:22px;text-align:left;border-top:1px solid var(--line);padding-top:14px}
 </style>
-<script src="view.js?v=200"></script>
+<script src="view.js?v=201"></script>
 <script src="lib/qrcode.js"></script>
 <script>
 /* 누구어디 v2 — 자료는 각자의 구글 드라이브에만, PC 확장이 만든 열쇠로 잠가서 저장. 이 화면은 내 드라이브에서 읽어 이 기기 안에서 풀어 보여 준다(만든 사람 서버 없음). */
@@ -219,7 +220,7 @@ function extBar(){
   function wireLo(){var lo=document.getElementById('lo');if(lo)lo.onclick=function(e){e.preventDefault();sset(SS.tok,null);lset(LS.email,null);lset(LS.cache,null);location.reload();};}
   if(!has){
     var skip=lget(LS.noext)==='1';
-    if(!isPC()||skip){place(0);eb.hidden=false;eb.innerHTML='<div class="t">'+(isPC()?'이 PC에서는 확장 없이 보는 중이에요.':'복무는 확장을 설치한 PC가 내 드라이브에 잠가 둔 자료예요.')+'<small>PC 확장 ‘나이스 복무 달력’은 나이스를 쓰는 PC 크롬에 설치해요.</small></div>'+acct+(isPC()?dl.replace('class="b"','class="l"'):'')+how+(skip?'<a class="l" href="#" id="extshow">안내 다시 보기</a>':'');
+    if(!isPC()||skip){place(0);eb.hidden=false;eb.innerHTML='<div class="t">'+(isPC()?'이 PC에서는 확장 없이 보는 중이에요.':'복무는 확장을 설치한 PC가 내 드라이브에 잠가 둔 자료예요.')+'<small>PC 확장 ‘나이스 복무 달력’은 나이스를 쓰는 PC 크롬에 설치해요.</small><small class="tip">새 복무는 PC 나이스에서 <b>복무 → 일일근무상황조회 [조회]</b>를 눌러야 내 드라이브로 전송돼요. 나이스 탭이 열려 있는 동안 1시간마다 다시 보내요.</small></div>'+acct+(isPC()?dl.replace('class="b"','class="l"'):'')+how+(skip?'<a class="l" href="#" id="extshow">안내 다시 보기</a>':'');
       var es=document.getElementById('extshow');if(es)es.onclick=function(e){e.preventDefault();lset(LS.noext,null);extBar();};wireLo();return;}
     place(1);eb.hidden=false;eb.innerHTML='<div class="t"><b>이 PC에는 ‘나이스 복무 달력’ 확장이 없어요</b><small>나이스를 쓰는 PC라면 설치해 주세요. 다른 PC에 이미 설치했다면 여기엔 안 깔아도 돼요.</small></div>'+acct+dl+how+'<a class="l" href="#" id="extskip">이 PC에서는 안 씀</a>';
     document.getElementById('extskip').onclick=function(e){e.preventDefault();lset(LS.noext,'1');extBar();};wireLo();return;}
@@ -228,7 +229,7 @@ function extBar(){
   var linked=ds.ndpLinked==='1';
   var sub=['확장 v'+ver];if(ds.ndpLast)sub.push('나이스 마지막 확인 '+hm(ds.ndpLast));
   place(old||!linked);eb.hidden=false;
-  eb.innerHTML='<div class="t"><b>'+(linked?'<span class="ok">이 PC 확장 ✓</span> 내 드라이브('+esc(ds.ndpAcct||'')+')에 잠가서 저장 중':'이 PC 자료만 보는 중 · 폰에서도 보려면 내 구글 드라이브를 연결하세요')+'</b><small>'+sub.join(' · ')+(old?' · <b style="color:#b45309">새 버전 v'+L+' 있어요</b>':'')+'</small></div>'+
+  eb.innerHTML='<div class="t"><b>'+(linked?'<span class="ok">이 PC 확장 ✓</span> 내 드라이브('+esc(ds.ndpAcct||'')+')에 잠가서 저장 중':'이 PC 자료만 보는 중 · 폰에서도 보려면 내 구글 드라이브를 연결하세요')+'</b><small>'+sub.join(' · ')+(old?' · <b style="color:#b45309">새 버전 v'+L+' 있어요</b>':'')+'</small><small class="tip">새 복무는 PC 나이스에서 <b>복무 → 일일근무상황조회 [조회]</b>를 눌러야 내 드라이브로 전송돼요. 나이스 탭이 열려 있는 동안 1시간마다 다시 보내요.</small></div>'+
     (linked?'<a class="b" href="?pair=1">폰 연결 QR</a>':'<button class="b" id="cn">내 구글 드라이브 연결</button>')+(old?dl:'')+how;
   var cn=document.getElementById('cn');if(cn)cn.onclick=function(){cn.disabled=true;cn.textContent='구글 창에서 허용해 주세요…';ext('connect').then(function(){extBar();}).catch(function(e){alert(e.message);extBar();});};
 }
