@@ -791,7 +791,7 @@ async function aUsers(){
 function drawUsers(us){
   us.sort((a,b)=>(a.status==='대기'?0:1)-(b.status==='대기'?0:1)||b.req.localeCompare(a.req));
   S.data.pending=us.filter(u=>u.status==='대기').length;
-  $('#adm').innerHTML=`<p class="hint" style="margin:0 0 12px">신청자는 [승인]을 누르면 ${rl('편집')}가 됩니다(승인 전에 권한 칸에서 바꿀 수 있음). 등급은 권한 칸을 바꾸고 [저장]. · ${rl('관리자')} = 사용자 승인·권한까지 전부 · ${rl('편집')} = 담당자: 도구 사용·앱 등재·자료·공지 · ${rl('열람')} = 연수생: 게시판·양식 보기만(도구 막힘) · ${rl('대기')} = 승인 대기<br>앱별 권한: ${rl("관리자")}는 모든 앱 최고 단계, ${rl('열람')}·${rl('대기')}는 모든 앱 없음. ${rl('편집')}는 앱마다 기본값(일정 편집·설문 담당·예산 담당·강사 담당·공유설비 보기)이고 [앱 권한]에서 바꿉니다. 따로 로그인·비밀번호 없이 구글 계정으로만 들어갑니다.</p>
+  $('#adm').innerHTML=`<p class="hint" style="margin:0 0 12px">신청자는 [승인]을 누르면 ${rl('편집')}가 됩니다(승인 전에 권한 칸에서 바꿀 수 있음). 등급은 권한 칸을 바꾸고 [저장]. · ${rl('관리자')} = 사용자 승인·권한까지 전부 · ${rl('편집')} = 담당자: 도구 사용·앱 등재·자료·공지 · ${rl('열람')} = 연수생: 게시판·양식 보기만(도구 막힘) · ${rl('대기')} = 승인 대기<br>앱별 권한: ${rl("관리자")}는 모든 앱 최고 단계, ${rl('열람')}·${rl('대기')}는 모든 앱 없음. ${rl('편집')}는 처음부터 모든 앱 '담당'이고, 사람마다 [앱 권한]에서 총괄·담당·보기·없음으로 바꿉니다. 따로 로그인·비밀번호 없이 구글 계정으로만 들어갑니다.</p>
   <div class="box tbl-wrap"><table class="t"><thead><tr><th>이름</th><th>계정</th><th class="hide-m">소속·메모</th><th>권한</th><th>상태</th><th class="hide-m">요청</th><th></th></tr></thead><tbody>
   ${us.map(u=>u.owner?`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td class="hide-m">${esc(u.memo)}</td><td>${OWNER}</td><td><span class="st 승인">승인</span></td><td class="hide-m"></td><td></td></tr>`:
   `<tr data-e="${esc(u.email)}"><td><b>${esc(u.name)}</b></td><td style="word-break:break-all">${esc(u.email)}</td><td class="hide-m">${esc(u.memo)}</td>
@@ -807,14 +807,35 @@ async function setU(b,st){
   const tr=b.closest('tr'),e=tr.dataset.e,role=tr.querySelector('[data-k=role]').value,status=st||tr.querySelector('[data-k=status]').value;
   try{drawUsers(await api('apiSetUser',e,role,status));toast('저장했습니다')}catch(x){fail(x)}
 }
-const PD={'영양':'급식실(내부 식수)','관리':'전부 + 삭제','총괄':'전부 + 삭제','편집':'일정 고치기','보기':'보기만','담당':'자기 것만','팀 예산 담당':'자기 팀 예산 조정','사용':'사용','없음':'못 엶'};
+// 앱 권한: 단계 이름을 총괄·담당·보기로 통일해 보여 줌(시트에 저장되는 값은 앱마다 그대로)
+const TIER={'관리':'총괄','총괄':'총괄','편집':'담당','담당':'담당','팀 예산 담당':'팀 담당','보기':'보기','영양':'급식실','사용':'담당','없음':'없음'};
+const tierOf=(a,l)=>a.open&&l==='사용'?'사용':(TIER[l]||l);
+const PDESC={
+  '8c556f0b4a':{'관리':'일정·강의목록 고치기, 설정·삭제까지 전부','편집':'일정·강의목록 고치기','보기':'일정 보기만'},
+  '030d68e52b':{'관리':'모든 설문 보기·고치기·삭제','담당':'내가 만든 설문만 만들고 고치기(삭제는 총괄만)'},
+  'c5e8389cc2':{'총괄':'과 전체 예산 보기·조정·설정','팀 예산 담당':'자기 팀 예산 조정','담당':'예산 집행 현황 보기·내 품의 챙기기'},
+  '860bc44b7b':{'총괄':'모든 초빙방 보기, 삭제·강사료 기준·보관기간 설정','담당':'내가 만든 초빙방만 열고 관리'},
+  '62ca4420e8':{'총괄':'지출계획·품의 연결 전부, 설정까지','담당':'지출계획 고치기·품의 연결','보기':'예산 보기만'},
+  '6b1f3d8e27':{'총괄':'식수 확정·급식실 통보·품의 서식','담당':'부담당: 모든 화면 보기만','영양':'급식실: 통보 받은 식수 보기'},
+  'fa11ad05fa':{'총괄':'모든 할 일 고치기·지우기','담당':'할 일 만들기·맡기·완료 체크','보기':'할 일 보기만'},
+  '7d2e5a91c3':{'관리':'출결·명단·공지·과제 전부, 설정까지','사용':'출결 현황·출석부 보기, 공지·과제 올리기'},
+  '5e9b2c7a41':{'보기':'공유설비 예약 현황 보기'},
+  'a3d91f6c2e':{'보기':'부서 복무 달력 보기'},
+  'b46e1c9f2a':{'사용':'구내식당 식단 보기(누구나)'}
+};
+const pdesc=(a,l)=>l==='없음'?'타일이 안 보이고 열 수 없음':((PDESC[a.id]||{})[l]||(TIER[l]==='총괄'?'전부 + 삭제·설정':'앱 사용'));
+function permHint(sel){const a=PAPPS[sel.closest('tr').dataset.a];sel.nextElementSibling.textContent=pdesc(a,sel.value)}
+let PAPPS={};
 async function permU(email){
   modal('<div class="spin" style="margin:30px auto"></div>');
   try{
     const P=await api('apiPerms'),u=P.users.find(x=>x.email===email);if(!u)throw new Error('없는 사용자입니다.');
-    modal(`<h3 style="margin:0 0 4px">${esc(u.name)} · 앱 권한</h3><p class="hint" style="margin:0 0 14px">${esc(u.email)}</p>
-    <div><table class="t" id="ptb" style="table-layout:fixed"><colgroup><col style="width:44%"><col></colgroup><tbody>${P.apps.map(a=>{const c=u.perms[a.id]||{};return `<tr data-a="${a.id}"><td><div style="display:flex;align-items:center;gap:8px;min-width:0">${icon(a,'ic-s')}<span style="min-width:0;overflow-wrap:anywhere">${esc(a.name)}</span></div></td>
-    <td><select class="in" style="padding:5px 8px;width:100%;max-width:100%" data-k="perm">${a.levels.map(l=>`<option value="${esc(l)}" ${l===c.perm?'selected':''}>${esc(l)}${l===a.bear?' (기본)':''}${PD[l]&&PD[l]!==l?' · '+PD[l]:''}</option>`).join('')}</select>
+    const live=new Set(((S.data&&S.data.apps)||[]).filter(x=>x.status!=='준비중'&&x.status!=='보관').map(x=>x.id));
+    const apps=P.apps.filter(a=>!live.size||live.has(a.id));PAPPS={};apps.forEach(a=>{const o=((S.data&&S.data.apps)||[]).find(x=>x.id===a.id);a.open=!!(o&&o.scope==='모두');PAPPS[a.id]=a});
+    modal(`<h3 style="margin:0 0 4px">${esc(u.name)} · 앱 권한</h3><p class="hint" style="margin:0 0 10px">${esc(u.email)}</p>
+    <p class="hint" style="margin:0 0 12px">${rl('편집')}는 처음부터 모든 앱 <b>담당</b>입니다. 단계: <b>총괄</b> 전부+삭제·설정 · <b>담당</b> 자기 일 하기 · <b>보기</b> 보기만 · <b>없음</b> 못 엶</p>
+    <div><table class="t" id="ptb" style="table-layout:fixed"><colgroup><col style="width:40%"><col></colgroup><tbody>${apps.map(a=>{const c=u.perms[a.id]||{};return `<tr data-a="${a.id}"><td><div style="display:flex;align-items:center;gap:8px;min-width:0">${icon(a,'ic-s')}<span style="min-width:0;overflow-wrap:anywhere">${esc(a.name)}</span></div></td>
+    <td><select class="in" style="padding:5px 8px;width:100%;max-width:100%" data-k="perm" onchange="permHint(this)">${a.levels.map(l=>`<option value="${esc(l)}" ${l===c.perm?'selected':''}>${esc(tierOf(a,l))}${l===a.bear?' (기본)':''}</option>`).join('')}</select><div class="hint" style="margin:4px 0 0;font-size:12.5px">${esc(pdesc(a,c.perm||a.bear))}</div>
     ${a.team?`<input class="in" data-k="team" placeholder="팀 이름" value="${esc(c.team||'')}" style="width:100%;padding:5px 8px;margin-top:4px">`:''}</td></tr>`}).join('')}</tbody></table></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeM()">닫기</button><button class="btn pri" onclick="savePerm('${esc(email)}')">저장</button></div>`);
   }catch(e){closeM();fail(e)}
