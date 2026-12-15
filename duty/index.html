@@ -86,7 +86,7 @@ function login(silent){
 function gapi(url){var t=tok();if(!t)return Promise.reject(Object.assign(new Error('로그인 필요'),{relogin:true}));
   return fetch(url,{headers:{Authorization:'Bearer '+t}}).then(function(r){
     if(r.status===401){sset(SS.tok,null);throw Object.assign(new Error('로그인이 끝났어요'),{relogin:true});}
-    if(!r.ok)throw new Error('드라이브 오류 '+r.status);return r.json();});}
+    if(!r.ok)return r.json().catch(function(){return {};}).then(function(j){var m=(j.error&&j.error.message)||'';throw new Error(r.status===403?'구글 드라이브에 접근하지 못했어요. 잠시 뒤 다시 열어 주세요.'+(m?' ('+m.slice(0,80)+')':''):'드라이브 오류 '+r.status);});return r.json();});}
 function loadDrive(){
   var q="appProperties has { key='nuguEodi' and value='1' } and trashed=false";
   return gapi('https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime desc&fields=files(id,modifiedTime)&q='+encodeURIComponent(q)).then(function(o){
