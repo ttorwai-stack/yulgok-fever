@@ -48,7 +48,7 @@
 <script>
 /* 누구어디 v2 — 자료는 각자의 구글 드라이브에만, PC 확장이 만든 열쇠로 잠가서 저장. 이 화면은 내 드라이브에서 읽어 이 기기 안에서 풀어 보여 준다(만든 사람 서버 없음). */
 var CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercontent.com';
-var SCOPE='https://www.googleapis.com/auth/drive.file openid email';
+var SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata openid email';
 var REDIR=location.origin+location.pathname;
 var LS={key:'ne_key',email:'ne_email',cache:'ne_cache',noext:'ndp_noext'}, SS={tok:'ne_tok',auto:'ne_auto'};
 function lget(k){try{return localStorage.getItem(k);}catch(e){return null;}}
@@ -66,7 +66,7 @@ function open_(k,box){return crypto.subtle.importKey('raw',unb64u(k),'AES-GCM',f
   return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(box.iv)},key,unb64u(box.ct));}).then(function(p){return JSON.parse(new TextDecoder().decode(p));});}
 var app=function(){return document.getElementById('app');};
 var FOOT='<footer>Prompted by kidsreturn_79</footer>';
-var PRIV='<div class="privacy">🔒 복무 자료는 <b>내 구글 드라이브</b>에만, 내 PC 확장이 만든 열쇠로 <b>잠겨서</b> 저장돼요. 누구어디를 만든 사람도, 구글도 내용을 볼 수 없어요. 부서 복무 정보이니 드라이브 파일과 열쇠(QR) 관리는 <b>본인 책임</b>이에요. 남에게 QR을 보여 주지 마세요.</div>';
+var PRIV='<div class="privacy">🔒 복무 자료는 <b>내 구글 드라이브</b>에만 <b>잠겨서</b> 저장돼요. 열쇠는 구글 계정 하나에 하나로, 내 드라이브의 숨김 공간(누구어디만 열 수 있음)에 있어서 같은 구글 계정으로 로그인한 PC·폰만 열 수 있어요. 누구어디를 만든 사람은 볼 수 없어요. 부서 복무 정보이니 구글 계정과 드라이브 파일 관리는 <b>본인 책임</b>이에요.</div>';
 
 /* ---------- 확장(이 PC) ---------- */
 var HAS_EXT=document.documentElement.dataset.ndpExt==='1', MID=0;
@@ -78,7 +78,7 @@ function ext(type){return new Promise(function(res,rej){var id='p'+(++MID)+Date.
 function extV2(){var v=document.documentElement.dataset.ndpVer||'';return vnum(v)>=vnum('2.0.0');}
 
 /* ---------- 구글 로그인(내 드라이브 읽기) ---------- */
-function tok(){var t=sget(SS.tok);return t&&t.exp>Date.now()+60000?t.t:null;}
+function tok(){var t=sget(SS.tok);return t&&t.sc===2&&t.exp>Date.now()+60000?t.t:null;}
 function login(silent){
   var st=b64u(crypto.getRandomValues(new Uint8Array(12)));sset('ne_state',st);
   var p={client_id:CLIENT_ID,redirect_uri:REDIR,response_type:'token id_token',nonce:b64u(crypto.getRandomValues(new Uint8Array(12))),scope:SCOPE,include_granted_scopes:'true',state:st,prompt:silent?'none':'select_account'};
@@ -95,9 +95,27 @@ function loadDrive(){
     return gapi('https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media');
   }).then(function(box){
     if(!box||box.app!=='nugu-eodi'||!box.ct)throw new Error('누구어디 파일 형식이 아니에요');
-    var k=lget(LS.key);if(!okKey(k))throw Object.assign(new Error('nokey'),{nokey:true,kid:box.kid});
-    return kidOf(k).then(function(kid){if(kid!==box.kid)throw Object.assign(new Error('badkey'),{nokey:true,bad:true,kid:box.kid});return open_(k,box);});
+    function tryKey(k){return okKey(k)?kidOf(k).then(function(kid){return kid===box.kid;}):Promise.resolve(false);}
+    var k=lget(LS.key);
+    return tryKey(k).then(function(ok){if(ok)return open_(k,box);
+      /* 이 기기 열쇠가 없거나 다르면 → 내 구글 계정에 보관된 열쇠를 받아 씀 */
+      return acctKeyGet().then(function(a){return tryKey(a).then(function(ok2){
+        if(!ok2)throw Object.assign(new Error('nokey'),{nokey:true,bad:okKey(k),kid:box.kid});
+        lset(LS.key,a);return open_(a,box);});});});
   }).then(function(d){var out={rows:d.rows||[],lastSync:d.lastSync||''};lset(LS.cache,JSON.stringify(out));return today(out);});}
+/* 계정 열쇠: 구글 계정 하나에 하나, 내 드라이브 숨김 공간(appDataFolder)에 보관 */
+var KEY_NAME='nugu-eodi-key.json';
+function keyFileId(){var q="name='"+KEY_NAME+"' and trashed=false";
+  return gapi('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(q)).then(function(o){return o.files&&o.files[0]?o.files[0].id:null;});}
+function acctKeyGet(){return keyFileId().then(function(id){if(!id)return null;
+  return gapi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media').then(function(j){return j&&okKey(j.key)?j.key:null;});});}
+function acctKeyPut(k){return Promise.all([keyFileId(),kidOf(k)]).then(function(a){var id=a[0],t=tok();
+  var data=JSON.stringify({app:'nugu-eodi',key:k,kid:a[1],at:kst()});
+  if(id)return fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:data});
+  var bd='ndk'+Math.random().toString(36).slice(2),meta={name:KEY_NAME,parents:['appDataFolder'],mimeType:'application/json'};
+  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'multipart/related; boundary='+bd},
+    body:'--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+bd+'--'});
+}).then(function(r){if(!r.ok)throw new Error('열쇠를 계정에 저장하지 못했어요('+r.status+')');});}
 function cached(){try{return JSON.parse(lget(LS.cache)||'null');}catch(e){return null;}}
 
 /* ---------- 화면 ---------- */
@@ -110,13 +128,13 @@ function gate(msg){SHOWN=false;hideBar();
   document.getElementById('glog').onclick=function(){login(false);};}
 function plain(html){SHOWN=false;hideBar();app().innerHTML='<div id="gate">'+html+'</div>'+FOOT;}
 function noFile(){if(hasOld())return oldOffer();plain('<h2>아직 내 드라이브에 자료가 없어요</h2><p>자료는 <b>나이스를 쓰는 PC</b>의 확장이 모아서 내 드라이브로 보내요. PC에서 이렇게 해 주세요.</p>'+
-   '<ol style="text-align:left;line-height:1.7;margin:10px auto;max-width:360px"><li>크롬에 ‘나이스 복무 달력’ 확장 v2 설치</li><li>나이스 <b>복무 → 일일근무상황조회</b>에서 <b>[조회]</b>를 한 번 누르기 <small>(이걸 눌러야 모으기 시작해요)</small></li><li>확장 아이콘 → <b>내 구글 드라이브 연결</b> ('+esc(lget(LS.email)||'이 계정')+'과 같은 계정)</li><li>PC 누구어디의 <b>폰 연결 QR</b>을 이 폰으로 찍기</li></ol>'+
+   '<ol style="text-align:left;line-height:1.7;margin:10px auto;max-width:360px"><li>크롬에 ‘나이스 복무 달력’ 확장 v2 설치</li><li>나이스 <b>복무 → 일일근무상황조회</b>에서 <b>[조회]</b>를 한 번 누르기 <small>(이걸 눌러야 모으기 시작해요)</small></li><li>확장 아이콘 → <b>내 구글 드라이브 연결</b> ('+esc(lget(LS.email)||'이 계정')+'과 같은 계정)</li><li>이 화면을 새로고침(열쇠는 같은 구글 계정이면 저절로 받아요)</li></ol>'+
    '<p class="sm"><a href="install.html">설치 방법</a> · <a href="#" id="other">다른 계정으로 로그인</a></p>'+PRIV);
   document.getElementById('other').onclick=function(e){e.preventDefault();lset(LS.email,null);sset(SS.tok,null);login(false);};}
 function keyScreen(bad){
-  plain('<h2>'+(bad?'열쇠가 맞지 않아요':'이 기기에 열쇠가 필요해요')+'</h2><p>'+(bad?'PC에서 열쇠를 새로 만들었나 봐요. ':'')+'복무 자료는 잠겨 있어서 열쇠가 있어야 볼 수 있어요.<br>확장을 설치한 PC에서 누구어디를 열고 <b>폰 연결 QR</b>을 띄운 뒤, 아래 [QR 찍기]로 찍어 주세요.<br><small>PC 확장은 나이스 <b>복무 → 일일근무상황조회 [조회]</b>를 한 번 눌러야 모으기 시작해요.</small></p>'+
-   '<button class="btn" id="scanb">QR 찍기</button><p class="sm">카메라를 못 쓰면 PC 화면의 ‘열쇠 글자 복사’로 받은 글자를 붙여넣기<input class="k" id="kin" placeholder="열쇠 43글자" autocomplete="off" spellcheck="false"><button class="btn sub" id="kok">확인</button></p>'+PRIV);
-  document.getElementById('scanb').onclick=scan;
+  plain('<h2>'+(bad?'열쇠가 맞지 않아요':'아직 열쇠를 못 받았어요')+'</h2><p>복무 자료는 잠겨 있어서 열쇠가 있어야 볼 수 있어요. 열쇠는 PC 확장이 내 구글 계정에 맡겨 두면 같은 계정으로 로그인한 기기가 저절로 받아요.<br><b>PC 확장을 v2.1 이상으로 바꾸고</b> 확장 아이콘 → <b>드라이브 다시 연결</b>을 한 번 눌러 준 뒤, 이 화면을 새로고침해 주세요.<br><small>PC 확장은 나이스 <b>복무 → 일일근무상황조회 [조회]</b>를 한 번 눌러야 모으기 시작해요.</small></p>'+
+   '<button class="btn" id="rl">새로고침</button><p class="sm">예전 확장(v2.0)이면 PC 누구어디의 QR을 <a href="#" id="scanb">QR 찍기</a>로 찍거나, ‘열쇠 글자 복사’로 받은 글자를 붙여넣기<input class="k" id="kin" placeholder="열쇠 43글자" autocomplete="off" spellcheck="false"><button class="btn sub" id="kok">확인</button></p>'+PRIV);
+  document.getElementById('scanb').onclick=function(e){e.preventDefault();scan();};document.getElementById('rl').onclick=function(){location.reload();};
   document.getElementById('kok').onclick=function(){var v=document.getElementById('kin').value.trim().replace(/^.*#k=/,'');if(!okKey(v))return alert('열쇠 글자가 아니에요. 43글자를 그대로 붙여넣어 주세요.');lset(LS.key,v);driveMode();};}
 function show(d){var first=!SHOWN;SHOWN=true;today(d);
   if(first)DutyView.mount(app(),d,{onReload:reload,onError:function(e){note(e.message);}});else DutyView.update(d);
@@ -161,29 +179,33 @@ function upload(box){var t=tok();var meta={name:'누구어디_복무자료(암�
     .then(function(r){if(!r.ok)throw new Error('드라이브에 저장하지 못했어요('+r.status+')');return r.json();});}
 function oldOffer(){
   plain('<h2>예전 누구어디 자료를 옮길까요?</h2><p>이 기기에 예전 방식(v1)으로 보던 내 복무 자료가 있어요.<br>새 열쇠를 만들어 <b>암호화</b>한 뒤 <b>내 구글 드라이브</b>('+esc(lget(LS.email)||'')+')에 저장할게요.</p>'+
-   '<button class="btn" id="mg">예전 자료 옮기기</button><p class="sm" style="font-size:13px">회사 PC에 새 확장(v2)을 설치해 드라이브를 연결하면 그때부터는 확장이 새로 모은 자료로 바뀌고, 폰은 PC의 폰 연결 QR을 한 번 다시 찍으면 돼요.</p><p class="sm"><a href="install.html">PC 확장 설치 방법</a> · <a href="#" id="mgskip">안 옮기고 새로 시작</a></p>'+PRIV);
+   '<button class="btn" id="mg">예전 자료 옮기기</button><p class="sm" style="font-size:13px">회사 PC에 새 확장(v2)을 설치해 드라이브를 연결하면 그때부터는 확장이 새로 모은 자료로 바뀌어요. 열쇠는 구글 계정에 보관돼서 다른 기기는 로그인만 하면 돼요.</p><p class="sm"><a href="install.html">PC 확장 설치 방법</a> · <a href="#" id="mgskip">안 옮기고 새로 시작</a></p>'+PRIV);
   document.getElementById('mgskip').onclick=function(e){e.preventDefault();lset('ne_migrated','skip');noFile();};
   document.getElementById('mg').onclick=function(){var b=this;b.disabled=true;b.textContent='옮기는 중…';migrate().catch(function(e){alert(e.message);b.disabled=false;b.textContent='예전 자료 옮기기';});};}
 function migrate(){return oldData().then(function(d){
     if(!d||!d.rows||!d.rows.length)throw new Error('이 계정('+(lget(LS.email)||'')+')으로 저장된 예전 자료가 없어요. 예전에 다른 구글 계정으로 보셨다면 [다른 계정으로 로그인]을 눌러 주세요.');
-    var k=b64u(crypto.getRandomValues(new Uint8Array(32)));
-    return seal(k,{rows:d.rows,months:[],lastSync:d.lastSync||'',from:'v1'}).then(upload).then(function(){lset(LS.key,k);lset('ne_migrated',String(Date.now()));driveMode();});});}
-/* ---------- 폰 연결 QR(이 PC 확장 열쇠) ---------- */
+    return acctKeyGet().then(function(a){var k=a||b64u(crypto.getRandomValues(new Uint8Array(32)));
+    return (a?Promise.resolve():acctKeyPut(k)).then(function(){return seal(k,{rows:d.rows,months:[],lastSync:d.lastSync||'',from:'v1'}).then(upload).then(function(){lset(LS.key,k);lset('ne_migrated',String(Date.now()));driveMode();});});});});}
+/* ---------- 폰·다른 PC 연결 안내(열쇠는 구글 계정에) ---------- */
 function pairScreen(){SHOWN=false;hideBar();
-  if((!HAS_EXT||!extV2())&&okKey(lget(LS.key)))return showQR({key:lget(LS.key)},lget(LS.email)||'',true);
-  if(!HAS_EXT||!extV2()){app().innerHTML='<div id="pairbox"><h2>폰 연결 QR</h2><p>이 PC에 ‘나이스 복무 달력’ 확장 v2 이상이 있어야 해요.</p><p><a class="btn" href="install.html">설치 방법</a></p></div>'+FOOT;return;}
+  if(!HAS_EXT||!extV2()){app().innerHTML='<div id="pairbox"><h2>폰·다른 PC 연결</h2><p>열쇠는 구글 계정 하나에 하나예요. QR은 필요 없어요.<br>폰이나 다른 PC에서 누구어디를 열고 같은 구글 계정으로 로그인만 하면 돼요.</p><p><a class="btn" href="./">달력으로</a></p></div>'+FOOT;return;}
   var ds=document.documentElement.dataset;
   if(ds.ndpLinked!=='1'){app().innerHTML='<div id="pairbox"><h2>먼저 내 구글 드라이브를 연결해요</h2><p>복무를 내 드라이브에 잠가서 저장해야 폰에서 볼 수 있어요.<br>구글 드라이브를 쓰는 계정으로 연결해 주세요.</p><button class="btn" id="cn">내 구글 드라이브 연결</button><p class="sm"><a href="./">달력으로</a></p>'+PRIV.replace('privacy','privacy" style="text-align:left')+'</div>'+FOOT;
     document.getElementById('cn').onclick=function(){this.disabled=true;this.textContent='구글 창에서 계정을 고르고 허용해 주세요…';ext('connect').then(pairScreen).catch(function(e){alert(e.message);pairScreen();});};return;}
-  ext('pair').then(function(o){showQR(o,ds.ndpAcct||'',false);}).catch(function(e){app().innerHTML='<div id="pairbox"><p class="msg">'+esc(e.message)+'</p></div>'+FOOT;});}
+  ext('pair').then(function(o){pairHow(o,ds.ndpAcct||'');}).catch(function(e){app().innerHTML='<div id="pairbox"><p class="msg">'+esc(e.message)+'</p></div>'+FOOT;});}
+function pairHow(o,acct){
+  app().innerHTML='<div id="pairbox"><h2>폰·다른 PC 연결</h2><p>열쇠는 구글 계정 하나에 하나예요. QR은 필요 없어요.<br>폰이나 다른 PC에서 이 주소를 열고 <b>'+esc(acct)+'</b> 계정으로 로그인만 하면 같은 열쇠를 저절로 받아요.</p>'+
+    '<p style="margin:14px 0"><b style="color:var(--ink);font-size:15px">ttorwai-stack.github.io/yulgok-fever/duty/</b></p>'+
+    '<p><button class="btn sub" id="nk">열쇠 새로 만들기</button><a class="btn" href="./">달력으로</a></p>'+
+    '<p class="sm" style="font-size:12.5px">폰을 잃어버렸으면 구글 계정에서 그 폰을 로그아웃시키고 [열쇠 새로 만들기]를 누르세요. 다른 PC·폰은 다음에 열 때 새 열쇠를 저절로 받아요.<br><a href="#" id="oldqr">예전 확장(v2.0)을 쓰는 기기용 QR 보기</a></p></div>'+FOOT;
+  document.getElementById('nk').onclick=function(){if(!confirm('열쇠를 새로 만들까요? 같은 구글 계정의 PC·폰은 새 열쇠를 저절로 받아요.'))return;ext('newkey').then(pairScreen).catch(function(e){alert(e.message);});};
+  document.getElementById('oldqr').onclick=function(e){e.preventDefault();showQR(o,acct,false);};}
 function showQR(o,acct,local){var url=REDIR+'#k='+o.key;var q=qrcode(0,'M');q.addData(url);q.make();
     app().innerHTML='<div id="pairbox"><h2>폰 연결 QR</h2><p>폰 카메라나 누구어디의 [QR 찍기]로 찍으면 '+(local?'이 기기':'이 PC')+'의 열쇠가 폰에 저장돼요.<br>폰에서는 <b>'+esc(acct)+'</b> 계정으로 로그인하세요.</p>'+
     '<div class="qr"><img alt="폰 연결 QR" src="'+q.createDataURL(8,0)+'"></div>'+
     '<p class="warn">⚠ 이 QR이 열쇠예요. 남에게 보여 주거나 찍어서 보내지 마세요.</p>'+
-    '<p><button class="btn sub" id="cp">열쇠 글자 복사</button>'+(local?'':'<button class="btn sub" id="nk">열쇠 새로 만들기</button>')+'<a class="btn" href="./">달력으로</a></p>'+
-    '<p class="sm" style="font-size:12.5px">폰을 잃어버렸거나 열쇠가 새 나간 것 같으면 [열쇠 새로 만들기]를 누르세요. 예전 열쇠로는 더 이상 못 열어요(쓰던 폰은 QR을 다시 찍어야 해요).</p></div>'+FOOT;
+    '<p><button class="btn sub" id="cp">열쇠 글자 복사</button><a class="btn" href="./">달력으로</a></p></div>'+FOOT;
     document.getElementById('cp').onclick=function(){navigator.clipboard.writeText(o.key).then(function(){alert('열쇠를 복사했어요. 쓰고 나면 다른 글자를 복사해 지워 두세요.');});};
-    var nk=document.getElementById('nk');if(nk)nk.onclick=function(){if(!confirm('열쇠를 새로 만들까요? 연결해 둔 폰은 QR을 다시 찍어야 해요.'))return;ext('newkey').then(pairScreen).catch(function(e){alert(e.message);});};
 }
 
 /* ---------- QR 찍기 ---------- */
@@ -217,7 +239,7 @@ function extBar(){
   var ds=document.documentElement.dataset,has=ds.ndpExt==='1',ver=ds.ndpVer||'',L=EXT.latest;
   var dl='<a class="b" href="nice-duty-calendar.zip" download="nice-duty-calendar'+(L?'_v'+L:'')+'.zip">확장 내려받기'+(L?' v'+L:'')+'</a>';
   var how='<a class="l" href="install.html" target="_blank" rel="noopener">설치 방법</a>';
-  var acct=MODE==='drive'&&lget(LS.email)?'<span class="acct">'+esc(lget(LS.email))+' 드라이브 · '+(isPC()&&okKey(lget(LS.key))?'<a class="l" href="?pair=1">폰 연결 QR</a> · ':'')+'<a class="l" href="#" id="lo">로그아웃</a></span>':'';
+  var acct=MODE==='drive'&&lget(LS.email)?'<span class="acct">'+esc(lget(LS.email))+' 드라이브 · '+'<a class="l" href="#" id="lo">로그아웃</a></span>':'';
   function wireLo(){var lo=document.getElementById('lo');if(lo)lo.onclick=function(e){e.preventDefault();sset(SS.tok,null);lset(LS.email,null);lset(LS.cache,null);location.reload();};}
   if(!has){
     var skip=lget(LS.noext)==='1';
@@ -231,7 +253,7 @@ function extBar(){
   var sub=['확장 v'+ver];if(ds.ndpLast)sub.push('나이스 마지막 확인 '+hm(ds.ndpLast));
   place(old||!linked);eb.hidden=false;
   eb.innerHTML='<div class="t"><b>'+(linked?'<span class="ok">이 PC 확장 ✓</span> 내 드라이브('+esc(ds.ndpAcct||'')+')에 잠가서 저장 중':'이 PC 자료만 보는 중 · 폰에서도 보려면 내 구글 드라이브를 연결하세요')+'</b><small>'+sub.join(' · ')+(old?' · <b style="color:#b45309">새 버전 v'+L+' 있어요</b>':'')+'</small><small class="tip">새 복무는 PC 나이스에서 <b>복무 → 일일근무상황조회 [조회]</b>를 눌러야 내 드라이브로 전송돼요. 나이스 탭이 열려 있는 동안 1시간마다 다시 보내요.</small></div>'+
-    (linked?'<a class="b" href="?pair=1">폰 연결 QR</a>':'<button class="b" id="cn">내 구글 드라이브 연결</button>')+(old?dl:'')+how;
+    (linked?'<a class="b" href="?pair=1">폰 연결 방법</a>':'<button class="b" id="cn">내 구글 드라이브 연결</button>')+(old?dl:'')+how;
   var cn=document.getElementById('cn');if(cn)cn.onclick=function(){cn.disabled=true;cn.textContent='구글 창에서 허용해 주세요…';ext('connect').then(function(){extBar();}).catch(function(e){alert(e.message);extBar();});};
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&SHOWN&&document.getElementById('reload'))document.getElementById('reload').click();});
@@ -242,8 +264,8 @@ window.addEventListener('hashchange',function(){var k=new URLSearchParams(locati
   var h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
   if(h.get('k')&&okKey(h.get('k'))){lset(LS.key,h.get('k'));}
   if(h.get('access_token')){var st=sget('ne_state');
-    if(st&&st===h.get('state')&&/drive\.file/.test(h.get('scope')||'')){sset(SS.tok,{t:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000});sset(SS.auto,null);if(h.get('id_token'))sset('ne_idt',h.get('id_token'));}
-    else if(st===h.get('state')){history.replaceState(null,'',location.pathname);return gate('드라이브 권한(누구어디가 만든 파일 보기)에 체크해야 볼 수 있어요.');}}
+    if(st&&st===h.get('state')&&/drive\.file/.test(h.get('scope')||'')&&/drive\.appdata/.test(h.get('scope')||'')){sset(SS.tok,{t:h.get('access_token'),sc:2,exp:Date.now()+(+h.get('expires_in')||3600)*1000});sset(SS.auto,null);if(h.get('id_token'))sset('ne_idt',h.get('id_token'));}
+    else if(st===h.get('state')){history.replaceState(null,'',location.pathname);return gate('구글 창의 드라이브 권한 두 개(누구어디 파일 보기·누구어디 설정 보관)에 모두 체크해야 볼 수 있어요.');}}
   if(h.get('error')){history.replaceState(null,'',location.pathname);if(h.get('error')==='interaction_required'||h.get('error')==='login_required'||h.get('error')==='consent_required')return gate('');return gate('로그인하지 못했어요('+h.get('error')+')');}
   if(location.hash||q.get('yp'))history.replaceState(null,'',location.pathname+(q.get('pair')?'?pair=1':''));
   if(q.get('pair'))return pairScreen();
