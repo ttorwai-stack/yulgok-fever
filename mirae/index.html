@@ -168,7 +168,8 @@ input[type=text],input[type=time],input[type=number],select,textarea{border:1px 
 .sed{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}
 .sed.focus{box-shadow:0 0 0 2px var(--acc)}
 .srx{border:1px dashed var(--line);border-radius:6px;padding:4px 8px}.srx summary{cursor:pointer;font-size:12px;color:var(--sub)}.srx[open] summary{margin-bottom:4px}
-.srr{display:flex;gap:6px;align-items:center;margin:3px 0}.srr span{flex:0 0 132px;font-size:11.5px;color:var(--sub)}.srr input{flex:1;min-width:0}.srr input.ci{flex:0 0 30%}.srr i{flex:1;font-style:normal;font-size:11.5px;color:var(--sub)}
+.srr{display:flex;gap:6px;align-items:center;margin:3px 0}.srr span{flex:0 0 132px;font-size:11.5px;color:var(--sub)}.srr input{flex:1;min-width:0}.srr input.ci{flex:0 0 30%}
+.srr .ledb{flex:0 0 auto;height:26px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;padding:0 6px;font-size:12px;cursor:pointer;white-space:nowrap}.srr .ledb:hover{border-color:var(--acc)}.srr i{flex:1;font-style:normal;font-size:11.5px;color:var(--sub)}
 .srr .dh{flex:0 0 22px;height:26px;border:0;background:none;color:var(--sub);font-size:15px;line-height:26px;padding:0;cursor:grab;touch-action:none;user-select:none;border-radius:5px}.srr .dh:hover{background:color-mix(in srgb,var(--sub) 18%,transparent)}
 .srr.drg input{outline:2px solid var(--acc,#2f6fed);background:color-mix(in srgb,var(--acc,#2f6fed) 10%,var(--panel))}.srx.drgg,.srx.drgg .dh{cursor:grabbing}
 .sed .full{grid-column:1/-1}
@@ -1215,10 +1216,10 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   if(!L)return h;
   const ss=edit.data.s,host=edit.focus!=null&&ss[edit.focus]&&ss[edit.focus].id===s.id?edit.focus:ss.findIndex(x=>x.id===s.id);if(i!==host)return h;
   const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),ib=(edit.ins&&edit.ins[L.id])||insOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||''),ni=edit.invs&&edit.invs[L.id]!=null?edit.invs[L.id]==='불필요':noInv(L);
-  const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);
+  const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);if(!ni)setTimeout(()=>{ledPrefetch(edit&&edit.g,L.id);ledPaint()},0);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
-  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" style="width:100%" placeholder="${ni?'강사 초빙 없음':'1순위&#10;2순위&#10;3순위 (각 10자 이내)'}"${ni?' disabled':''}>${esc(tc)}</textarea></div>
-   <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다">${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
+  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" style="width:100%" placeholder="${ni?'강사 초빙 없음':'1순위&#10;2순위&#10;3순위 (각 10자 이내)'}"${ni?' disabled':''}>${esc(tc)}</textarea>${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:3px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
+   <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다">${ni?'':`<button type="button" class="ledb" data-id="${esc(L.id)}" data-n="${n}" title="강사 대장에서 찾기·초빙 요청">👤</button>`}${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
    <label class="fl" title="이 일정에 딸린 할 일·지시·자료를 여럿이 같이 챙길 때만 켭니다">같이 할 일</label><div class="inl">${(()=>{const w=wkOf(L.id,edit.g);return w?`<a class="btn sm" href="${WORK_URL}?b=${encodeURIComponent(w.id)}" target="_blank" rel="noopener">워크스페이스에서 열기</a><span class="sub">남은 할 일 ${w.open||0} · 모두 ${w.n||0}</span>`:`<button type="button" class="btn sm wkmk" data-id="${esc(L.id)}">워크스페이스에 일 묶음 만들기</button><span class="sub">필요한 일정만 켜세요</span>`})()}</div>
    <label class="fl" title="수강 안내·이력·근거">강좌 메모</label><details class="srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>${mm?esc(mm.split('\n')[0].slice(0,40)):'없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>`}
 // 세부강좌명 순서 바꾸기: ⠿ 손잡이를 끌면 그 이름이 옮겨 가고 사이의 이름들이 한 칸씩 밀립니다(차시 날짜는 그대로).
@@ -1664,6 +1665,196 @@ function showGate(msg){
   addEventListener('scroll',e=>{if(cur&&e.target!==pop&&!pop.contains(e.target))place()},true);
   addEventListener('resize',()=>{if(cur)place()});
 })();
+/* LEDUI-START 강사 대장 창(12.16) — 미래인재 일정 앱·강사 초빙 포털 공용. 대장 = 「강좌·강사 대장」 구글 시트(포털 서버 led_*)
+   LedUI.open({ call:(fn,...a)=>Promise, q:'처음 검색어', t:'T번호(바로 열기)', title:'창 위 설명', via:'등록 경로',
+                pickLabel:'이 강사로 정하기', onPick:async person=>{}, extra:(person)=>[{label, cls, run:async person=>{}}] }) */
+const LedUI = (() => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KINDS = ['현재', '겸직', '이전', ''];
+  const css = `.ledm-ov{position:fixed;inset:0;background:rgba(10,14,22,.45);z-index:9000;display:flex;align-items:center;justify-content:center}
+.ledm{background:var(--panel,var(--card,#fff));color:var(--ink,#1c2230);width:min(1040px,96vw);height:min(720px,92vh);border-radius:10px;display:flex;flex-direction:column;border:1px solid var(--line,#e2e5eb);font-size:13px}
+.ledm-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#e2e5eb)}.ledm-h b{font-size:15px}.ledm-h .sp{flex:1}
+.ledm .sub{color:var(--sub,#5b6476);font-size:12px}
+.ledm-b{flex:1;display:grid;grid-template-columns:330px 1fr;min-height:0}
+.ledm-l{border-right:1px solid var(--line,#e2e5eb);display:flex;flex-direction:column;min-height:0}
+.ledm-q{display:flex;gap:6px;padding:10px}.ledm-q input{flex:1}
+.ledm-list{flex:1;overflow:auto;padding:0 6px 6px}
+.ledm-it{display:block;width:100%;text-align:left;padding:7px 8px;border:0;border-bottom:1px solid var(--line,#e2e5eb);background:none;color:inherit;cursor:pointer;font:inherit}
+.ledm-it:hover{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 8%,transparent)}.ledm-it.on{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 15%,transparent)}
+.ledm-it .n{font-weight:600}.ledm-it .t{float:right;color:var(--sub,#5b6476);font-size:11px}
+.ledm-r{overflow:auto;padding:12px 16px}
+.ledm-g{display:grid;grid-template-columns:72px 1fr 72px 1fr;gap:6px 10px;align-items:center;margin-bottom:10px}
+.ledm-g label{color:var(--sub,#5b6476);font-size:12px}
+.ledm input,.ledm select,.ledm textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#e2e5eb);border-radius:6px;padding:5px 7px;min-width:0}
+.ledm textarea{width:100%;resize:vertical}
+.ledm button.b{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#e2e5eb);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.ledm button.b.pri{background:var(--acc,var(--pri,#2456d6));border-color:var(--acc,var(--pri,#2456d6));color:var(--accInk,var(--pri-ink,#fff));font-weight:600}
+.ledm button.b:disabled{opacity:.5;cursor:default}
+.ledm h4{margin:14px 0 6px;font-size:13px}
+.ledm table{width:100%;border-collapse:collapse}.ledm td,.ledm th{border-bottom:1px solid var(--line,#e2e5eb);padding:4px 5px;text-align:left;font-size:12px;vertical-align:top}.ledm th{color:var(--sub,#5b6476);font-weight:500}
+.ledm td input,.ledm td select{width:100%}
+.ledm-f{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1;color:var(--sub,#5b6476)}.ledm-f .msg.bad{color:var(--bad,#c62828)}
+.ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
+@media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
+  let S = null;
+  function open(o) {
+    if (!document.getElementById('ledm-css')) { const st = document.createElement('style'); st.id = 'ledm-css'; st.textContent = css; document.head.appendChild(st); }
+    close();
+    S = { o, list: [], cur: null, form: null, dirty: false, busy: 0 };
+    const ov = document.createElement('div'); ov.className = 'ledm-ov'; ov.id = 'ledm-ov';
+    ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
+<div class="ledm-b"><div class="ledm-l"><div class="ledm-q"><input id="ledm-q" placeholder="이름·소속·휴대폰 뒷자리" autocomplete="off"><button class="b" data-l="find">찾기</button></div><div class="ledm-list" id="ledm-list"><div class="sub" style="padding:8px">이름이나 소속으로 찾으세요.</div></div><div style="padding:8px 10px;border-top:1px solid var(--line,#e2e5eb)"><button class="b" data-l="new" style="width:100%">+ 대장에 없는 새 강사 등록</button></div></div>
+<div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
+<div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
+    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
+    const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
+    if (o.t) load(o.t); else if (q.value.trim()) find();
+    foot();
+  }
+  function close() { const ov = document.getElementById('ledm-ov'); if (ov) ov.remove(); S = null; }
+  function askClose() { if (S && S.dirty && !confirmDirty()) return; close(); }
+  function confirmDirty() { const m = $m(); if (S._armClose) return true; S._armClose = 1; setTimeout(() => { if (S) S._armClose = 0; }, 3000); m.className = 'msg bad'; m.textContent = '저장 안 한 내용이 있어요. 한 번 더 누르면 버리고 닫습니다.'; return false; }
+  const $m = () => document.getElementById('ledm-msg');
+  function msg(t, bad) { const m = $m(); if (m) { m.className = 'msg' + (bad ? ' bad' : ''); m.textContent = t || ''; } }
+  async function run(label, fn) {
+    if (!S) return; S.busy++; foot(); msg(label + '…');
+    try { const r = await fn(); return r; } catch (e) { msg((e && e.message) || String(e), true); throw e; } finally { if (S) { S.busy--; foot(); } }
+  }
+  async function find() {
+    const q = document.getElementById('ledm-q').value.trim(); if (!q) return;
+    const L = await run('찾는 중', () => S.o.call('led_find', q)).catch(() => null); if (!L || !S) return;
+    S.list = L; msg(L.length ? L.length + '명 찾았어요' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없어요. 아래 [새 강사 등록]으로 넣으세요.');
+    list();
+  }
+  function list() {
+    const el = document.getElementById('ledm-list'); if (!el) return;
+    el.innerHTML = S.list.map(p => `<button class="ledm-it${S.cur && S.cur.t === p.t ? ' on' : ''}" data-l="pick" data-t="${esc(p.t)}"><span class="t">${esc(p.t)}${p.st === '임시' ? ' · 임시' : ''}</span><span class="n">${esc(p.name)}</span> <span class="sub">${esc([p.org, p.pos].filter(Boolean).join(' '))}</span><br><span class="sub">${p.phone ? '☎ ' + esc(p.phone) + ' · ' : ''}강의 ${p.n}건${p.last ? ' · 마지막 ' + esc(p.last) : ''}</span></button>`).join('') || '<div class="sub" style="padding:8px">찾은 강사가 없어요.</div>';
+  }
+  async function load(t) {
+    const p = await run('불러오는 중', () => S.o.call('led_get', t)).catch(() => null); if (!p || !S) return;
+    show(p); msg('');
+  }
+  function show(p, dup) {
+    S.cur = p; S.dirty = false; S.dup = dup || null;
+    const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
+    let h = '';
+    if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
+    h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
+<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" value="${esc(p.phone)}" placeholder="010-0000-0000 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
+<h4>소속·직위 <span class="sub">(여러 곳·바뀐 것 모두 남김, 지금 것은 '현재')</span></h4><table><thead><tr><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><button class="b" data-l="org+" style="margin-top:6px">+ 소속 줄 더하기</button>`;
+    if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table><thead><tr><th style="width:150px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:110px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.course)} ${esc(x.g)}</td><td>${esc(x.title || x.c)}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">아직 없어요.</div>');
+    document.getElementById('ledm-r').innerHTML = h;
+    list(); foot();
+  }
+  const orgRow = x => `<tr data-no="${esc(x.no || '')}"><td><input data-o="org" value="${esc(x.org)}"></td><td><input data-o="pos" value="${esc(x.pos)}"></td><td><select data-o="kind">${KINDS.map(k => `<option value="${k}"${(x.kind || '') === k ? ' selected' : ''}>${k || '(빈칸)'}</option>`).join('')}</select></td></tr>`;
+  function readForm() {
+    const r = document.getElementById('ledm-r'), v = k => (r.querySelector(`[data-k="${k}"]`) || {}).value || '';
+    return { t: S.cur.t || '', name: v('name').trim(), phone: v('phone').trim(), email: v('email').trim(), memo: v('memo').trim(), via: S.o.via || '',
+      orgs: [...r.querySelectorAll('#ledm-orgs tr')].map(tr => ({ no: tr.dataset.no || '', org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value })).filter(x => x.no || x.org || x.pos) };
+  }
+  async function save(force) {
+    const f = readForm(); if (force) f.force = true;
+    const r = await run('대장에 저장하는 중', () => S.o.call('led_save', f)).catch(() => null); if (!r || !S) return null;
+    if (r.dup) { show(Object.assign({}, S.cur, f, { orgs: f.orgs }), { list: r.dup, exact: !!r.exact }); S.dirty = true; foot(); msg(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.', true); return null; }
+    show(r); msg('대장에 저장했어요 (' + r.t + ')');
+    if (!S.list.some(x => x.t === r.t)) S.list.unshift({ t: r.t, st: r.st, name: r.name, org: r.org, pos: r.pos, phone: r.phone, n: r.n, last: r.last }); else S.list = S.list.map(x => x.t === r.t ? Object.assign(x, { name: r.name, org: r.org, pos: r.pos, phone: r.phone, st: r.st }) : x);
+    list(); return r;
+  }
+  function foot() {
+    const el = document.getElementById('ledm-act'); if (!el || !S) return;
+    const p = S.cur, dis = S.busy ? ' disabled' : '';
+    let h = p ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
+    if (p && S.o.onPick) h += ` <button class="b pri" data-l="use"${dis}>${esc(S.o.pickLabel || '이 강사로 정하기')}</button>`;
+    if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
+    el.innerHTML = h;
+  }
+  async function onClick(e) {
+    if (e.target.id === 'ledm-ov') return askClose();
+    const b = e.target.closest('[data-l]'); if (!b || !S) return;
+    const l = b.dataset.l;
+    if (l === 'x') return askClose();
+    if (l === 'find') return find();
+    if (l === 'pick') { if (S.dirty && S.cur && S.cur.t !== b.dataset.t && !confirmDirty()) return; return load(b.dataset.t); }
+    if (l === 'new') { if (S.dirty && !confirmDirty()) return; const q = document.getElementById('ledm-q').value.trim(); show({ t: '', name: /\d/.test(q) ? '' : q, phone: '', email: '', memo: '', orgs: [] }); S.dirty = true; foot(); const n = document.querySelector('#ledm-r [data-k=name]'); if (n) n.focus(); return; }
+    if (l === 'org+') { document.getElementById('ledm-orgs').insertAdjacentHTML('beforeend', orgRow({ org: '', pos: '', kind: '현재' })); S.dirty = true; foot(); return; }
+    if (l === 'save') return save(false);
+    if (l === 'force') return save(true);
+    if (l === 'use') {
+      let p = S.cur; if (S.dirty || !p.t) { p = await save(false); if (!p) return; }
+      try { const m = await run('반영하는 중', () => Promise.resolve(S.o.onPick(p))); if (S) { foot(); msg(typeof m === 'string' ? m : '반영했어요'); } } catch (err) { }
+      return;
+    }
+    if (l === 'ex') {
+      const x = (S.o.extra(S.cur) || [])[+b.dataset.i]; if (!x) return;
+      let p = S.cur; if (S.dirty) { p = await save(false); if (!p) return; }
+      try { const m = await run(x.busy || '처리하는 중', () => Promise.resolve(x.run(p))); if (S) { foot(); msg(typeof m === 'string' ? m : ''); } } catch (err) { }
+    }
+  }
+  return { open, close, msg, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
+})();
+/* LEDUI-END */
+
+// ---------- 강사 대장·초빙 요청(12.16) ----------
+// 강사 정보의 기준 = 「강좌·강사 대장」(구글 시트). 대장 읽기·쓰기와 초빙 방 만들기는 강사 초빙 포털 서버가 맡고,
+// 이 화면은 일정 앱 세션으로 포털 토큰을 받아(mir_login) 부릅니다. 교시 창의 '강사 대장·초빙' / 차시 줄의 👤 단추.
+const PORTAL_URL='https://script.google.com/macros/s/AKfycbxw7K5ziHrwhfupH2_F4vv-bt88gzD0xo8pS8jhVIHliBP4d02NrdXlS2249SoBQlZF/exec';
+const PORTAL_SITE='https://ttorwai-stack.github.io/yulgok-fever/instructor/';
+let PTOK=null;try{const o=JSON.parse(localStorage.getItem('mirae_ptok')||'null');if(o&&o.exp>Date.now())PTOK=o.t}catch(e){}
+async function pcall0(fn,args){let r;try{r=await fetch(PORTAL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})})}catch(e){throw new Error('강사 초빙 서버에 연결하지 못했습니다')}const j=await r.json();if(j.error)throw new Error(j.error);return j.result}
+async function ptok(force){if(PTOK&&!force)return PTOK;if(!SESS)throw new Error('강사 대장은 율곡FEVER!에서 연 일정 앱 화면에서 쓸 수 있습니다');const o=await pcall0('mir_login',[SESS]);PTOK=o.token;try{localStorage.setItem('mirae_ptok',JSON.stringify({t:PTOK,exp:Date.now()+5*3600e3}))}catch(e){}return PTOK}
+async function pcall(fn,...a){let t=await ptok();try{return await pcall0(fn,[t,...a])}catch(e){if(/만료/.test(e.message||'')){PTOK=null;t=await ptok(true);return pcall0(fn,[t,...a])}throw e}}
+const LEDC={}; // 강좌별 대장 배정 줄 {at,rows}  key = 기수|L코드
+const ledKey=(g,id)=>g+'|'+id;
+async function ledCourse(g,id,force){const k=ledKey(g,id),c=LEDC[k];if(c&&!force&&Date.now()-c.at<120000)return c.rows;const rows=await pcall('led_course',g,id);LEDC[k]={at:Date.now(),rows};return rows}
+// 차시별 실제 강사 이름(차시 칸이 비면 추천강사 1순위)
+function ledNames(L,id){const ib=(edit&&edit.ins&&edit.ins[id])||insOf(L),tc=edit&&edit.tcs&&edit.tcs[id]!=null?edit.tcs[id]:(L.tc||''),first=linesOf(tc)[0]||'';return crsRows(id).map((r,k)=>({...r,k,name:(ib[k]||first).trim()}))}
+const ledRowOf=(rows,name)=>(rows||[]).find(x=>x.name&&name&&(x.name===name||name.endsWith(' '+x.name)||name.endsWith(x.name)));
+const LST_SHORT={proposed:'제안',accepted:'수락',declined:'어려움',cancelled:'취소',confirmed:'확정',docs_requested:'서류 요청',docs_submitted:'서류 제출'};
+function ledBadge(x){if(!x)return '';if(x.roomSt)return LST_SHORT[x.roomSt]||x.roomLabel||'';return x.t?'대장':''}
+// 교시 창이 열려 있으면 👤 단추 옆 상태만 고쳐 그림(창 전체를 다시 그리지 않음)
+function ledPaint(){if(!edit)return;document.querySelectorAll('#drB .ledb').forEach(b=>{const id=b.dataset.id,c=LEDC[ledKey(edit.g,id)];if(!c)return;const L=lecById(id,edit.g);if(!L)return;const n=+b.dataset.n,nm=n>=0?(ledNames(L,id)[n]||{}).name:(linesOf(edit.tcs&&edit.tcs[id]!=null?edit.tcs[id]:L.tc)[0]||'');const x=ledRowOf(c.rows,nm);b.textContent=n>=0?'👤'+(ledBadge(x)?' '+ledBadge(x):''):'👤 강사 대장·초빙'+(ledBadge(x)?' · '+ledBadge(x):'');b.title=x?`${x.name} ${x.t}${x.roomLabel?' · 초빙 '+x.roomLabel:x.st?' · '+x.st:''}`:'강사 대장에서 찾기·초빙 요청'})}
+function ledPrefetch(g,id){if(!SESS||RO||PUB)return;const c=LEDC[ledKey(g,id)];if(c&&Date.now()-c.at<120000)return;if(ledPrefetch.on&&ledPrefetch.on[ledKey(g,id)])return;(ledPrefetch.on=ledPrefetch.on||{})[ledKey(g,id)]=1;ledCourse(g,id).then(ledPaint).catch(()=>{}).finally(()=>{delete ledPrefetch.on[ledKey(g,id)]})}
+function ledPortalLink(roomId){return PORTAL_SITE+'?admin=1#t='+encodeURIComponent(PTOK||'')+'&room='+encodeURIComponent(roomId)}
+async function ledOpen(id,n){
+  if(!edit)return;if(RO){setSt('열람 권한이라 강사를 정할 수 없습니다',true);return}
+  if(!SESS){setSt('강사 대장은 율곡FEVER!에서 연 일정 앱(GitHub 화면)에서 쓸 수 있습니다',true);return}
+  pullEditor();const g=edit.g,L=lecById(id,g);if(!L)return;
+  const names=ledNames(L,id),cur=n>=0?(names[n]||{}).name||'':(linesOf(edit.tcs&&edit.tcs[id]!=null?edit.tcs[id]:L.tc)[0]||'');
+  let rows=LEDC[ledKey(g,id)]&&LEDC[ledKey(g,id)].rows;
+  const mine=p=>(rows||[]).find(x=>x.t===p.t);
+  LedUI.open({call:pcall,q:cur,title:`${g}기 · ${L.t}${n>=0?` · ${n+1}차시 ${md(names[n].date)}`:' · 강좌 전체(추천강사 1순위)'}`,via:'미래인재 일정',
+    pickLabel:n>=0?`${n+1}차시 강사로 정하기`:'1순위 강사로 정하기',
+    onPick:async p=>{
+      if(!edit||edit.g!==g)throw new Error('교시 창이 닫혔습니다');
+      pullEditor();const before=ledNames(L,id);
+      if(n>=0){edit.ins=edit.ins||{};const a=((edit.ins[id])||insOf(L)).slice();while(a.length<before.length)a.push('');a[n]=p.name;edit.ins[id]=a;edit.csOpen=edit.csOpen||new Set();edit.csOpen.add(id)}
+      else{edit.tcs=edit.tcs||{};const t=linesOf(edit.tcs[id]!=null?edit.tcs[id]:L.tc);if(t.length)t[0]=p.name;else t.push(p.name);edit.tcs[id]=t.join('\n')}
+      drawEditor();
+      const after=ledNames(L,id),dates=after.filter(x=>x.name===p.name).map(x=>x.date);
+      const prevName=n>=0?(before[n]||{}).name:(linesOf(L.tc)[0]||''),prev=ledRowOf(rows,prevName);
+      const prevT=prev&&prev.t!==p.t&&!after.some(x=>x.name===prev.name)?prev.t:'';
+      rows=await pcall('led_link',{g,L:id,t:p.t,title:L.t,y:L.y||'',f:L.f||'',dates,prevT});LEDC[ledKey(g,id)]={at:Date.now(),rows};ledPaint();
+      setSt(`${p.name} 강사를 대장에 배정했습니다 — 교시 창에서 저장을 눌러 주세요`);return `${p.name} 강사로 정했습니다. 교시 창의 [저장]을 눌러야 일정표에 반영됩니다. 이어서 [초빙 요청 만들기]를 누를 수 있습니다.`;
+    },
+    extra:p=>{const x=mine(p);if(!x)return [{label:'초빙 요청 만들기',disabled:true,title:'먼저 이 강사로 정하세요'}];
+      if(x.room&&x.roomSt!=='cancelled'&&x.roomSt!=='declined')return [{label:`초빙 포털에서 열기 (${x.roomLabel||'진행 중'})`,cls:'pri',run:async()=>{window.open(ledPortalLink(x.room),'_blank','noopener')}}];
+      return [{label:'초빙 요청 만들기',cls:'pri',busy:'초빙 방을 만드는 중',title:'이 강사·일정으로 강사 초빙 포털에 초빙 방을 만듭니다(강사에게는 아직 아무것도 가지 않습니다)',run:async q=>{
+        pullEditor();const all=ledNames(L,id),mineS=all.filter(r=>r.name===q.name),use=mineS.length?mineS:(n>=0&&all[n]?[all[n]]:[]);
+        if(!use.length)throw new Error('이 강사가 맡은 차시가 없습니다. 먼저 강사로 정하고 교시 창을 저장해 주세요');
+        const sb=(edit.subs&&edit.subs[id])||subsOf(L);
+        const sessions=use.map(r=>({date:r.date,start:r.s.st,end:r.s.en,note:`${r.k+1}차시${sb[r.k]&&sb[r.k]!=='-'?' '+sb[r.k]:''}`}));
+        const ms=[...new Set(use.map(r=>mOf(r.s,r.date)||'대면'))],method=ms.length>1?'혼합(대면+비대면)':ms[0];
+        const rms=[...new Set(use.map(r=>r.s.rm).filter(Boolean))],place=rms.length?'율곡연수원 '+rms.join(', '):(method==='비대면'?'온라인(실시간 원격)':'');
+        const subs=use.map(r=>sb[r.k]).filter(x=>x&&x!=='-'),syl=[...linesOf(L.y)].concat(subs.length?['','[세부 강좌]',...subs.map((t,i)=>`${i+1}. ${t}`)]:[]).join('\n');
+        const o=await pcall('inv_create',{a:x.a,trainingName:`2027 6급 미래인재 성장과정 ${g}기`,courseName:L.t,sessions,method,place,syllabus:syl});
+        rows=await ledCourse(g,id,true);ledPaint();
+        return o.exists?'이미 진행 중인 초빙이 있습니다. [초빙 포털에서 열기]를 누르세요':'초빙 방을 만들었습니다(강사에게는 아직 안 감). [초빙 포털에서 열기]로 강사료·예상 인원을 채우고 주소를 보내세요'}}]}
+  });
+  try{rows=await ledCourse(g,id,true);ledPaint();LedUI.refresh()}catch(e){LedUI.msg(e.message||String(e),true)}
+}
+$('#drB').addEventListener('click',e=>{const b=e.target.closest('.ledb');if(!b)return;e.preventDefault();e.stopPropagation();ledOpen(b.dataset.id,+b.dataset.n)},true);
 // ---------- boot ----------
 (async()=>{
   // 지난번 내용을 먼저 그려서 바로 보이게 하고(보기 전용), 서버 확인이 끝나면 최신으로 바꿉니다.
