@@ -1,0 +1,17 @@
+{
+  "name": "율곡FEVER!",
+  "short_name": "율곡FEVER!",
+  "description": "율곡연수원 업무 도구함",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16213d",
+  "theme_color": "#16213d",
+  "icons": [
+    { "src": "icons/fever-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/fever-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/fever-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/fever-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
