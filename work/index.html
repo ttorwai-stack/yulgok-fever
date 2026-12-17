@@ -95,7 +95,7 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 .stamp{color:var(--muted);font-size:11.5px;text-align:center;padding:14px 0 10px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;transition:.2s;pointer-events:none;z-index:9}.toast.show{opacity:1;transform:translateX(-50%)}
 @media(max-width:1000px){main.home,main.one{grid-template-columns:1fr;overflow:auto}section{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}body{height:auto}header nav button{padding:0 8px}header .app{display:none}}
-@media(max-width:700px){html,body{overflow-x:hidden}header{height:auto;flex-wrap:wrap;padding:8px 12px 0;gap:8px 10px}header .sp{display:none}header .me{white-space:nowrap;margin-left:auto}header nav{order:9;flex:0 0 100%;margin:0 -12px;padding:0 4px;height:42px;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}header nav button{padding:0 12px}
+@media(max-width:700px){html,body{overflow-x:hidden;max-width:100%}main{overflow-x:hidden}header .app,header #th,header .me{display:none}header .hb{margin-left:auto}header{height:auto;flex-wrap:wrap;padding:8px 12px 0;gap:8px 10px}header .sp{display:none}header .me{white-space:nowrap;margin-left:auto}header nav{order:9;flex:0 0 100%;margin:0 -12px;padding:0 4px;height:42px;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}header nav button{padding:0 12px}
 table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
 </style>
 </head>
@@ -174,7 +174,7 @@ async function load(quiet){
 const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email]);
 function frame(){
   $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
-  const tabs=[['home','할 일'],['cal','달력'],['ord','지시 사항'],['log','기록'],...(BOSS()?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
+  const PH=matchMedia('(max-width:700px)').matches;if(PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['ord','지시 사항'],['log','기록'],...(BOSS()&&!PH?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
   h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로">율곡<i>FEVER!</i></a><div class="app">미래인재 워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}${k==='ord'&&nO?`<span class="cnt">${nO}</span>`:''}</button>`).join('')}</nav><div class="sp"></div>
    <div class="seg">${D.gens.map(g=>`<button data-g="${g}" aria-pressed="${g===G}">${g}</button>`).join('')}</div>
