@@ -2004,17 +2004,17 @@ function admFee() {
   admFeeRes();
 }
 // (12.17) 강의일별 표: 그날 강의 시간과 원고 매수를 날짜마다 고친다. 폰(좁은 화면)에서는 보기만.
-function admFeeDays(c) {
+function admFeeDays(c, force) {
   const el = $('#f-days'); if (!el) return;
-  if (el.contains(document.activeElement)) return;   // 입력 중에는 다시 그리지 않는다
+  const ae = document.activeElement; if (!force && ae && ae.tagName === 'INPUT' && el.contains(ae)) return;   // 칸에 입력 중일 때만 다시 그리지 않는다(단추를 누른 뒤에는 반드시 다시 그림)
   const r = Adm.cur, f = r.fee || {}, S = FeeCalc.stdOf(r.feeStd), ms = S.ms[f.msType], ro = matchMedia('(max-width:560px)').matches;
   const ss = (r.sessions || []).map((x, i) => ({ x, i })).filter(o => o.x.date || o.x.start);
   if (!ss.length) { el.innerHTML = ''; return; }
   const cell = (k, i, v, ph) => ro ? esc(v === '' || v == null ? ph : v) : '<input type="text" inputmode="decimal" maxlength="5" data-chg="' + k + '" data-i="' + i + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph) + '" oninput="this.value=this.value.replace(/[^0-9.]/g,String())">';
   el.innerHTML = '<div class="row" style="margin-top:10px"><h3 class="grow" style="margin:0">강의일별 시간·원고</h3>' + (ms && !ro ? '<button type="button" data-act="msMax">원고 매수 날마다 최대로</button><button type="button" data-act="msZero">원고 매수 비우기</button>' : '') + '</div>' +
-    '<table class="ft fd"><tr><th>강의일</th><th>시작~끝</th><th>강의 시간(h)</th>' + (ms ? '<th>원고 매수(' + esc(ms[2]) + ')</th><th>그날 최대</th>' : '') + '</tr>' +
+    '<table class="ft fd"><tr><th>강의일</th><th>시작~끝</th><th>강의 시간(h)</th>' + (ms ? '<th>원고 매수(' + esc(ms[2]) + ')</th><th>기준</th>' : '') + '</tr>' +
     ss.map((o, n) => '<tr><td>' + esc(FeeCalc.mmdd(o.x.date) || '날짜 미정') + (o.x.note ? ' <span class="sub">' + esc(o.x.note) + '</span>' : '') + '</td><td>' + esc((o.x.start || '') + '~' + (o.x.end || '')) + '</td><td>' + cell('feeHrs', o.i, o.x.hrs || '', String(lecAuto(o.x) || '-')) + '</td>' +
-      (ms ? '<td>' + cell('msDay', n, c.msDay[n] || '', '0') + '</td><td>' + (c.msCap[n] == null ? '제한 없음' : c.msCap[n]) + '</td>' : '') + '</tr>').join('') + '</table>' +
+      (ms ? '<td>' + cell('msDay', n, c.msDay[n] || '', '0') + '</td><td class="sub">' + (c.msCap[n] == null ? '상한 없음' : '시간당 ' + ms[1] + esc(ms[2]) + '(최대 ' + c.msCap[n] + esc(ms[2]) + ')') + '</td>' : '') + '</tr>').join('') + '</table>' +
     '<div class="sub">강의 시간의 회색 숫자는 자동 계산(점심 12~13시 제외)이에요. 직접 쓰면 그 값으로 계산합니다.' + (ms ? ' 원고료는 날짜마다 따로 계산돼요.' : ' 원고 구분을 고르면 날짜별 원고 매수 칸이 생겨요.') + (ro ? ' 날짜별 값은 PC 화면에서 고칠 수 있어요.' : '') + '</div>';
 }
 // 날짜별 원고 매수: 표의 칸을 일정 순서 배열(fee.msDay)로 모으고 총 매수(msPages)도 맞춘다
@@ -2023,15 +2023,15 @@ function msDayPut(arr) {
   Adm.cur.fee = f; markDirty('fee', true, '#f-saved');
 }
 A.msDay = () => { msDayPut($$('#f-days input[data-chg=msDay]').map(e => e.value)); admFeeRes(); };
-A.msZero = () => { const c = FeeCalc.calc(Adm.cur, Adm.cur.feeStd); msDayPut(c.msDay.map(() => 0)); admFeeRes(); };
+A.msZero = () => { const c = FeeCalc.calc(Adm.cur, Adm.cur.feeStd); msDayPut(c.msDay.map(() => 0)); admFeeRes(true); toast('원고 매수를 모두 비웠어요'); };
 // 강사료 탭에서 그날 강의 시간을 고치면 초빙 내용 탭의 일정 줄에도 같이 들어간다(저장은 한 번에)
 A.feeHrs = el => {
   const i = +el.dataset.i, ss = Adm.cur.sessions || []; if (!ss[i]) return;
   ss[i].hrs = el.value; const q = $$('#d-sess .sess[data-i]')[i], h = q && $('input[data-k=hrs]', q); if (h) h.value = el.value;
   formDirty(true); markDirty('fee', true, '#f-saved'); admFeeRes();
 };
-function admFeeRes() {
-  const c = FeeCalc.calc(Adm.cur, Adm.cur.feeStd), W = FeeCalc.won, el = $('#f-res'); admFeeDays(c); if (!el) return;
+function admFeeRes(force) {
+  const c = FeeCalc.calc(Adm.cur, Adm.cur.feeStd), W = FeeCalc.won, el = $('#f-res'); admFeeDays(c, force === true); if (!el) return;
   el.innerHTML = (c.warn.length ? '<div class="sub" style="color:var(--bad,#c0392b)">' + c.warn.map(esc).join('<br>') + '</div>' : '') +
     (c.rows.length ? '<table class="ft"><tr><th>강의일</th><th>시간</th><th>세전</th><th>세금</th><th>실지급</th></tr>' + c.rows.map(x => '<tr><td>' + esc(FeeCalc.mmdd(x.date)) + '</td><td>' + x.hours + '</td><td>' + W(x.pay) + '</td><td>' + W(x.it + x.lt) + '</td><td>' + W(x.net) + '</td></tr><tr><td colspan="5" class="sub">' + esc(x.formula) + ' = ' + W(x.pay) + '원<br>' + esc(x.taxText) + '</td></tr>').join('') +
       '<tr><th colspan="2">합계</th><th>' + W(c.total.pay) + '</th><th>' + W(c.total.it + c.total.lt) + '</th><th>' + W(c.total.net) + '</th></tr></table>' : '');
@@ -2071,7 +2071,7 @@ A.msMax = () => {
   if (!f.msType) return toast('원고 구분을 먼저 고르세요');
   if (!c.msCap.length) return toast('일정(시간)을 넣어야 상한을 계산할 수 있어요');
   if (c.msCap.every(x => x == null)) return toast(f.msType + '는 매수 상한이 없어요. 날짜별 칸에 직접 넣어 주세요.');
-  msDayPut(c.msCap.map((x, i) => x == null ? (c.msDay[i] || 0) : x)); admFeeRes();
+  msDayPut(c.msCap.map((x, i) => x == null ? (c.msDay[i] || 0) : x)); admFeeRes(true);
   toast('원고 매수를 날짜마다 최대로 넣었어요');
 };
 A.pumuiOne = () => {
