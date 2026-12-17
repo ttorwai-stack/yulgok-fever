@@ -389,6 +389,16 @@ const LedUI = (() => {
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
+  // 전화번호: 숫자만 쳐도 하이픈 자동(010-1234-5678, 02-123-4567, 031-123-4567, 1588-0000)
+  function ledTel(raw) {
+    const n = String(raw || '').replace(/[^0-9]/g, '').slice(0, 12);
+    const sp = (a, b) => [n.slice(0, a), n.slice(a, a + b), n.slice(a + b)].filter(Boolean).join('-');
+    if (/^1[5-9]/.test(n)) return n.length > 4 ? n.slice(0, 4) + '-' + n.slice(4, 8) : n;
+    if (n.startsWith('02')) return n.length <= 2 ? n : n.length <= 9 ? sp(2, 3) : sp(2, 4);
+    if (/^050/.test(n)) return n.length <= 4 ? n : n.length <= 11 ? sp(4, 3) : sp(4, 4);
+    if (n.startsWith('0')) return n.length <= 3 ? n : n.length <= 10 ? sp(3, 3) : sp(3, 4);
+    return n;
+  }
   function open(o) {
     if (!document.getElementById('ledm-css')) { const st = document.createElement('style'); st.id = 'ledm-css'; st.textContent = css; document.head.appendChild(st); }
     close();
@@ -399,7 +409,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
+    ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
@@ -434,7 +444,7 @@ const LedUI = (() => {
     let h = '';
     if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
-<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" value="${esc(p.phone)}" placeholder="010-0000-0000 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
+<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
 <h4>소속·직위 <span class="sub">(여러 곳·바뀐 것 모두 남김, 지금 것은 '현재')</span></h4><table><thead><tr><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><button class="b" data-l="org+" style="margin-top:6px">+ 소속 줄 더하기</button>`;
     if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table><thead><tr><th style="width:150px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:110px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.course)} ${esc(x.g)}</td><td>${esc(x.title || x.c)}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">아직 없어요.</div>');
     document.getElementById('ledm-r').innerHTML = h;
