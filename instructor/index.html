@@ -203,6 +203,15 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 .rl .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .rl .tags .chip{font-size:11.5px;padding:1px 8px}
 .rl .badge{position:absolute;right:12px;top:14px}
+.rl li.c{grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 12px}
+.rl li.c .pick,.rl li.gh .pick{margin:0}
+.rl li.c .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+.rl li.c .cs{color:var(--sub);font-size:13px;margin-left:8px} .rl li.c .dd{display:inline-block;min-width:74px;color:var(--sub);font-size:13px}
+.rl li.c .tags{margin:0;flex-wrap:nowrap;align-items:center} .rl li.c .badge{position:static}
+.rl li.gh{grid-template-columns:22px 1fr;gap:10px;align-items:center;padding:6px 12px;cursor:default;font-size:13.5px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.rl li.gh:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card))} .rl li.gh .gs{color:var(--sub);margin-left:8px;font-size:12.5px}
+.ltools select{width:auto;border:0;background:none;color:var(--sub);font-size:13px;padding:4px 20px 4px 6px} .ltools button:disabled{opacity:.35}
+@media(max-width:640px){.rl li.c{grid-template-columns:22px minmax(0,1fr)} .rl li.c .tags{grid-column:2;flex-wrap:wrap}}
 .empty{padding:36px 16px;text-align:center;color:var(--sub)}
 /* 상세 머리 */
 .dhead{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
@@ -1847,12 +1856,16 @@ function admList() {
   draw(); Adm.timer = setInterval(() => { if (!document.hidden && !Adm.cur) draw(); }, 20000);
 }
 const isSuper = () => !!(Adm.me && Adm.me.super);
-Adm.sort = ss.get('admSort') || 'act'; Adm.owner = 'all';
+const lsG = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, lsS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+Adm.sort = lsG('admSort2', 'date'); Adm.owner = 'all'; Adm.per = +lsG('admPer', '30') || 0; Adm.page = 0; // per 0 = 모두 보기
 // 정렬: act=최근 활동(서버 순서), req=초빙 요청 순(최근 만든 것 먼저), date=강의 일자 순(가까운 날 먼저, 일정 없음은 끝)
 function sortRooms(rs) {
   const k = Adm.sort, a = rs.slice();
   if (k === 'req') a.sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
-  if (k === 'date') a.sort((x, y) => (x.firstDate ? 0 : 1) - (y.firstDate ? 0 : 1) || String(x.firstDate || '').localeCompare(String(y.firstDate || '')));
+  if (k === 'date') { // 다가오는 강의(가까운 날 먼저) → 일정 미정 → 지난 강의(최근 것 먼저)
+    const t = ymd(new Date()), rank = r => !r.firstDate ? 1 : r.firstDate >= t ? 0 : 2;
+    a.sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? String(y.firstDate).localeCompare(String(x.firstDate)) : String(x.firstDate || '').localeCompare(String(y.firstDate || ''))));
+  }
   return a;
 }
 const visibleRooms = () => { const f = Adm.filter, o = Adm.owner; return sortRooms(Adm.list.filter(r => (f === 'all' || groupOf(r) === f) && (o === 'all' || (r.ownerEmail || '') === o))); };
@@ -1872,14 +1885,25 @@ function admListRender() {
   const multi = sup && owners.length > 1;
   const sel = (act, cur, opts) => '<select data-chg="' + act + '" aria-label="' + (act === 'sortSet' ? '정렬' : '담당자') + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
   const allPicked = rs.length && rs.every(r => Adm.picked.has(r.id));
+  const per = Adm.per, pages = per ? Math.max(1, Math.ceil(rs.length / per)) : 1; Adm.page = Math.min(Math.max(0, Adm.page), pages - 1);
+  const shown = per ? rs.slice(Adm.page * per, Adm.page * per + per) : rs, byDay = Adm.sort === 'date';
+  let body = '', lastD = null;
+  shown.forEach(r => {
+    const d = r.firstDate || '';
+    if (byDay && d !== lastD) { lastD = d; const same = rs.filter(x => (x.firstDate || '') === d), all = same.every(x => Adm.picked.has(x.id)), n = d ? dDay(d) : null;
+      body += '<li class="gh"><input type="checkbox" class="pick" data-act="pickDay" data-d="' + d + '" aria-label="이 날 모두 선택"' + (all ? ' checked' : '') + '><div><b>' + (d ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.(' + W[new Date(d + 'T00:00:00').getDay()] + ')' : '일정 미정') + '</b><span class="gs">' + (n == null ? '' : n === 0 ? '오늘 · ' : n > 0 ? 'D-' + n + ' · ' : '지남 · ') + same.length + '건</span></div></li>'; }
+    body += roomRow(r, multi, byDay);
+  });
+  const perSel = '<select data-chg="perSet" aria-label="한 쪽에 보일 개수">' + [[10, '10개씩'], [20, '20개씩'], [30, '30개씩'], [50, '50개씩'], [100, '100개씩'], [0, '모두 보기']].map(o => '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const pager = pages > 1 ? '<button data-act="pageGo" data-v="-1"' + (Adm.page ? '' : ' disabled') + ' aria-label="앞쪽">‹</button><span>' + (Adm.page + 1) + ' / ' + pages + '</span><button data-act="pageGo" data-v="1"' + (Adm.page < pages - 1 ? '' : ' disabled') + ' aria-label="다음 쪽">›</button>' : '';
   $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
     '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' +
     '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
     '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 순']]) +
     (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
     '<div id="newBox" style="margin-top:8px"></div>' +
-    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택') + '</button><span class="grow"></span><button data-act="stdOpen">강사료 기준</button></div>' +
-    (rs.length ? '<ul class="rl">' + rs.map(r => roomRow(r, multi)).join('') + '</ul>' : '<div class="rl empty">' + (Adm.list.length ? '이 조건에 맞는 초빙이 없어요.' : '아직 초빙이 없어요. 오른쪽 위 "+ 새 초빙"으로 시작하세요.') + '</div>');
+    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="stdOpen">강사료 기준</button></div>' +
+    (rs.length ? '<ul class="rl">' + body + '</ul>' + (pages > 1 ? '<div class="ltools" style="justify-content:center">' + pager + '</div>' : '') : '<div class="rl empty">' + (Adm.list.length ? '이 조건에 맞는 초빙이 없어요.' : '아직 초빙이 없어요. 오른쪽 위 "+ 새 초빙"으로 시작하세요.') + '</div>');
   if (hasKeep) { $('#newBox').replaceWith(keep); window.scrollTo(0, keepY); }
   dockList();
 }
@@ -1889,32 +1913,36 @@ function dateTile(d) {
   const n = dDay(d), cls = n < 0 ? ' past' : n <= 7 ? ' soon' : '';
   return '<div class="dt' + cls + '"><div class="m">' + Number(d.slice(5, 7)) + '월</div><div class="d">' + Number(d.slice(8)) + '</div><div class="w">' + W[new Date(d + 'T00:00:00').getDay()] + '요일</div></div>';
 }
-function roomRow(r, multi) {
+function roomRow(r, multi, byDay) {
   const on = Adm.picked.has(r.id), tags = ['<span class="chip ' + CHIP[r.status] + '">' + r.statusLabel + '</span>'];
   if (r.docProgress) tags.push('<span class="chip' + (r.docProgress.done >= r.docProgress.total ? ' ok' : '') + '">서류 ' + r.docProgress.done + '/' + r.docProgress.total + '</span>');
   if (r.pumui && r.pumui.done) tags.push('<span class="chip ok">품의 완료</span>'); else if (r.fee && r.fee.grade) tags.push('<span class="chip">품의 전</span>');
   if (multi) tags.push('<span class="chip">' + esc(r.ownerName || '총괄') + '</span>');
-  const sub = [r.lecName + ' 강사', r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
-  return '<li class="' + (on ? 'sel' : '') + '" data-act="open" data-id="' + r.id + '"><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' + dateTile(r.firstDate) +
-    '<div style="min-width:0"><div class="t">' + esc(r.courseName) + '</div><div class="s">' + sub + '</div>' + (r.lastText ? '<div class="last">' + esc(r.lastText) + '</div>' : '') + '<div class="tags">' + tags.join('') + '</div></div>' +
-    (r.unread ? '<span class="badge" title="새 메시지">' + r.unread + '</span>' : '') + '</li>';
+  if (r.unread) tags.push('<span class="badge" title="새 메시지">' + r.unread + '</span>');
+  const d = r.firstDate, dd = byDay ? '' : '<span class="dd">' + (/^\d{4}-\d\d-\d\d$/.test(d || '') ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.(' + W[new Date(d + 'T00:00:00').getDay()] + ')' : '미정') + '</span>';
+  const sub = [r.courseName, r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
+  return '<li class="c' + (on ? ' sel' : '') + '" data-act="open" data-id="' + r.id + '"' + (r.lastText ? ' title="' + esc(r.lastText) + '"' : '') + '><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' +
+    '<div class="nm">' + dd + '<b>' + esc(r.lecName) + '</b><span class="cs">' + sub + '</span></div><div class="tags">' + tags.join('') + '</div></li>';
 }
 // 목록 하단 고정 줄: 강사를 체크했을 때만 품의·삭제 단추
 function dockList() {
   const n = Adm.picked.size;
   if (!n) { Adm.dockMore = false; return dock(''); }
   if (Adm.dockMore) return dock('<button data-act="dockLess">← 뒤로</button><button data-act="pumuiMark" data-v="0">품의 완료 해제</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : ''), n + '건 선택');
-  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button><button data-act="dockMore" aria-label="더보기">⋯</button><button data-act="pumuiMark" data-v="1">품의 완료</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
+  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button><button data-act="dockMore" aria-label="더보기">⋯</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : '') + '<button data-act="pumuiMark" data-v="1">품의 완료</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
 }
 A.dockMore = () => { Adm.dockMore = true; dockList(); };
 A.dockLess = () => { Adm.dockMore = false; dockList(); };
 A.pickNone = () => { Adm.picked.clear(); admListRender(); };
-A.sortSet = el => { Adm.sort = el.value; ss.set('admSort', el.value); admListRender(); };
-A.ownerSet = el => { Adm.owner = el.value; admListRender(); };
+A.sortSet = el => { Adm.sort = el.value; lsS('admSort2', el.value); Adm.page = 0; admListRender(); };
+A.perSet = el => { Adm.per = +el.value || 0; lsS('admPer', String(Adm.per)); Adm.page = 0; admListRender(); };
+A.pageGo = b => { Adm.page += +b.dataset.v; admListRender(); window.scrollTo(0, 0); };
+A.pickDay = (b, e) => { e && e.stopPropagation(); visibleRooms().filter(r => (r.firstDate || '') === b.dataset.d).forEach(r => b.checked ? Adm.picked.add(r.id) : Adm.picked.delete(r.id)); admListRender(); };
+A.ownerSet = el => { Adm.owner = el.value; Adm.page = 0; admListRender(); };
 // 초빙 삭제(총괄 관리자만): 대화·파일 기록까지 지워지고 되돌릴 수 없다
 A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 더 누르면 ' + n + '건 영구 삭제', () => call('adm_deleteRooms', Adm.tok, [...Adm.picked]).then(x => { Adm.picked.clear(); toast(x.deleted + '건을 지웠어요'); admList(); }).catch(admErr)); };
 A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => call('adm_deleteRooms', Adm.tok, [Adm.cur.id]).then(() => { Adm.picked.delete(Adm.cur.id); toast('초빙을 지웠어요'); admList(); }).catch(admErr));
-A.filter = b => { Adm.filter = b.dataset.k; admListRender(); };
+A.filter = b => { Adm.filter = b.dataset.k; Adm.page = 0; admListRender(); };
 // ── 강사료 산출·품의 ──
 A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const li = b.closest('li'); if (li) li.classList.toggle('sel', b.checked); const pa = $('[data-act=pickAll]'), rs = visibleRooms(); if (pa) pa.textContent = rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '모두 선택'; dockList(); };
 A.pickAll = () => { const rs = visibleRooms(); const all = rs.length && rs.every(r => Adm.picked.has(r.id)); rs.forEach(r => all ? Adm.picked.delete(r.id) : Adm.picked.add(r.id)); admListRender(); };
