@@ -1219,7 +1219,7 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);if(!ni)setTimeout(()=>{ledPrefetch(edit&&edit.g,L.id);ledPaint()},0);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
   return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" style="width:100%" placeholder="${ni?'강사 초빙 없음':'1순위&#10;2순위&#10;3순위 (각 10자 이내)'}"${ni?' disabled':''}>${esc(tc)}</textarea>${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:3px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
-   <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다">${ni?'':`<button type="button" class="ledb" data-id="${esc(L.id)}" data-n="${n}" title="강사 대장에서 찾기·초빙 요청">👤</button>`}${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
+   <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다. 여럿이면 쉼표로: 홍길동, 김철수(분반), 이영희(보조)">${ni?'':`<button type="button" class="ledb" data-id="${esc(L.id)}" data-n="${n}" title="강사 대장에서 찾기·초빙 요청">👤</button>`}${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
    <label class="fl" title="이 일정에 딸린 할 일·지시·자료를 여럿이 같이 챙길 때만 켭니다">같이 할 일</label><div class="inl">${(()=>{const w=wkOf(L.id,edit.g);return w?`<a class="btn sm" href="${WORK_URL}?b=${encodeURIComponent(w.id)}" target="_blank" rel="noopener">워크스페이스에서 열기</a><span class="sub">남은 할 일 ${w.open||0} · 모두 ${w.n||0}</span>`:`<button type="button" class="btn sm wkmk" data-id="${esc(L.id)}">워크스페이스에 일 묶음 만들기</button><span class="sub">필요한 일정만 켜세요</span>`})()}</div>
    <label class="fl" title="수강 안내·이력·근거">강좌 메모</label><details class="srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>${mm?esc(mm.split('\n')[0].slice(0,40)):'없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>`}
 // 세부강좌명 순서 바꾸기: ⠿ 손잡이를 끌면 그 이름이 옮겨 가고 사이의 이름들이 한 칸씩 밀립니다(차시 날짜는 그대로).
@@ -1693,7 +1693,7 @@ const LedUI = (() => {
 .ledm h4{margin:14px 0 6px;font-size:13px}
 .ledm table{width:100%;border-collapse:collapse}.ledm td,.ledm th{border-bottom:1px solid var(--line,#e2e5eb);padding:4px 5px;text-align:left;font-size:12px;vertical-align:top}.ledm th{color:var(--sub,#5b6476);font-weight:500}
 .ledm td input,.ledm td select{width:100%}
-.ledm-f{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1;color:var(--sub,#5b6476)}.ledm-f .msg.bad{color:var(--bad,#c62828)}
+.ledm-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1 1 280px;color:var(--sub,#5b6476)}#ledm-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}#ledm-role{padding:5px 6px;border:1px solid var(--line,#e2e5eb);border-radius:6px;background:transparent;color:inherit;font:inherit}.ledm-f .msg.bad{color:var(--bad,#c62828)}
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
@@ -1717,7 +1717,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
@@ -1776,7 +1776,11 @@ const LedUI = (() => {
     const el = document.getElementById('ledm-act'); if (!el || !S) return;
     const p = S.cur, dis = S.busy ? ' disabled' : '';
     let h = p ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
-    if (p && S.o.onPick) h += ` <button class="b pri" data-l="use"${dis}>${esc(S.o.pickLabel || '이 강사로 정하기')}</button>`;
+    if (p && S.o.onPick) {
+      const ps = S.o.picks || [{ label: S.o.pickLabel || '이 강사로 정하기' }], k = Math.min(S.pk || 0, ps.length - 1);
+      if (ps.length > 1) h += ` <select id="ledm-role" title="이 강사의 역할"${dis}>${ps.map((x, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(x.opt || x.label)}</option>`).join('')}</select>`;
+      h += ` <button class="b pri" data-l="use"${dis}>${esc(ps[k].label)}</button>`;
+    }
     if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
     el.innerHTML = h;
   }
@@ -1793,7 +1797,8 @@ const LedUI = (() => {
     if (l === 'force') return save(true);
     if (l === 'use') {
       let p = S.cur; if (S.dirty || !p.t) { p = await save(false); if (!p) return; }
-      try { const m = await run('반영하는 중', () => Promise.resolve(S.o.onPick(p))); if (S) { foot(); msg(typeof m === 'string' ? m : '반영했어요'); } } catch (err) { }
+      const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {};
+      try { const m = await run('반영하는 중', () => Promise.resolve(S.o.onPick(p, pk.role))); if (S) { foot(); msg(typeof m === 'string' ? m : '반영했어요'); } } catch (err) { }
       return;
     }
     if (l === 'ex') {
@@ -1819,7 +1824,13 @@ const LEDC={}; // 강좌별 대장 배정 줄 {at,rows}  key = 기수|L코드
 const ledKey=(g,id)=>g+'|'+id;
 async function ledCourse(g,id,force){const k=ledKey(g,id),c=LEDC[k];if(c&&!force&&Date.now()-c.at<120000)return c.rows;const rows=await pcall('led_course',g,id);LEDC[k]={at:Date.now(),rows};return rows}
 // 차시별 실제 강사 이름(차시 칸이 비면 추천강사 1순위)
-function ledNames(L,id){const ib=(edit&&edit.ins&&edit.ins[id])||insOf(L),tc=edit&&edit.tcs&&edit.tcs[id]!=null?edit.tcs[id]:(L.tc||''),first=linesOf(tc)[0]||'';return crsRows(id).map((r,k)=>({...r,k,name:(ib[k]||first).trim()}))}
+// 차시 강사 칸은 여럿 가능: "홍길동, 김철수(분반), 이영희(보조)" — 쉼표로 나누고 뒤 괄호가 역할(없으면 강사)
+const ROLE_NM={강사:'강사',분반:'분반 강사',보조:'보조강사'};
+function insParse(s){return String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=/^(.*?)\s*\((분반|보조|보조강사|분반강사|분반 강사)\)$/.exec(x);return m?{name:m[1].trim(),role:/보조/.test(m[2])?'보조':'분반'}:{name:x,role:'강사'}})}
+function insJoin(a){return a.map(x=>x.name+(x.role!=='강사'?`(${x.role})`:'')).join(', ')}
+function insPut(list,name,role){const a=list.filter(x=>x.name!==name);if(role==='강사')return [{name,role},...a.filter(x=>x.role!=='강사')];if(role==='분반')return [...a.map(x=>x.role==='강사'?{...x,role:'분반'}:x),{name,role}];return [...a,{name,role}]}
+// 차시별 실제 강사(차시 칸이 비면 추천강사 1순위). name = 맨 앞 강사, ppl = 그 차시 모든 강사
+function ledNames(L,id){const ib=(edit&&edit.ins&&edit.ins[id])||insOf(L),tc=edit&&edit.tcs&&edit.tcs[id]!=null?edit.tcs[id]:(L.tc||''),first=linesOf(tc)[0]||'';return crsRows(id).map((r,k)=>{const raw=(ib[k]||first).trim(),ppl=insParse(raw);return {...r,k,raw,ppl,name:(ppl[0]||{}).name||''}})}
 const ledRowOf=(rows,name)=>(rows||[]).find(x=>x.name&&name&&(x.name===name||name.endsWith(' '+x.name)||name.endsWith(x.name)));
 const LST_SHORT={proposed:'제안',accepted:'수락',declined:'어려움',cancelled:'취소',confirmed:'확정',docs_requested:'서류 요청',docs_submitted:'서류 제출'};
 function ledBadge(x){if(!x)return '';if(x.roomSt)return LST_SHORT[x.roomSt]||x.roomLabel||'';return x.t?'대장':''}
@@ -1835,30 +1846,39 @@ async function ledOpen(id,n){
   let rows=LEDC[ledKey(g,id)]&&LEDC[ledKey(g,id)].rows;
   const mine=p=>(rows||[]).find(x=>x.t===p.t);
   LedUI.open({call:pcall,q:cur,title:`${g}기 · ${L.t}${n>=0?` · ${n+1}차시 ${md(names[n].date)}`:' · 강좌 전체(추천강사 1순위)'}`,via:'미래인재 일정',
-    pickLabel:n>=0?`${n+1}차시 강사로 정하기`:'1순위 강사로 정하기',
-    onPick:async p=>{
+    picks:n>=0?[{opt:'강사(주강사)',label:`${n+1}차시 강사로 정하기`,role:'강사'},{opt:'분반 강사(같은 시간 따로 진행)',label:`${n+1}차시 분반 강사로 더하기`,role:'분반'},{opt:'보조강사',label:`${n+1}차시 보조강사로 더하기`,role:'보조'}]
+      :[{opt:'강사(추천 1순위, 모든 차시 기본)',label:'강좌 강사로 정하기',role:'강사'},{opt:'분반 강사(모든 차시)',label:'모든 차시에 분반 강사로 더하기',role:'분반'},{opt:'보조강사(모든 차시)',label:'모든 차시에 보조강사로 더하기',role:'보조'}],
+    onPick:async(p,role)=>{
+      role=role||'강사';
       if(!edit||edit.g!==g)throw new Error('교시 창이 닫혔습니다');
       pullEditor();const before=ledNames(L,id);
-      if(n>=0){edit.ins=edit.ins||{};const a=((edit.ins[id])||insOf(L)).slice();while(a.length<before.length)a.push('');a[n]=p.name;edit.ins[id]=a;edit.csOpen=edit.csOpen||new Set();edit.csOpen.add(id)}
-      else{edit.tcs=edit.tcs||{};const t=linesOf(edit.tcs[id]!=null?edit.tcs[id]:L.tc);if(t.length)t[0]=p.name;else t.push(p.name);edit.tcs[id]=t.join('\n')}
+      if(n<0&&role==='강사'){edit.tcs=edit.tcs||{};const t=linesOf(edit.tcs[id]!=null?edit.tcs[id]:L.tc);if(t.length)t[0]=p.name;else t.push(p.name);edit.tcs[id]=t.join('\n')}
+      else{edit.ins=edit.ins||{};const a=((edit.ins[id])||insOf(L)).slice();while(a.length<before.length)a.push('');
+        before.forEach((r,k)=>{if(n>=0&&k!==n)return;a[k]=insJoin(insPut(r.ppl,p.name,role))});edit.ins[id]=a;edit.csOpen=edit.csOpen||new Set();edit.csOpen.add(id)}
       drawEditor();
-      const after=ledNames(L,id),dates=after.filter(x=>x.name===p.name).map(x=>x.date);
-      const prevName=n>=0?(before[n]||{}).name:(linesOf(L.tc)[0]||''),prev=ledRowOf(rows,prevName);
-      const prevT=prev&&prev.t!==p.t&&!after.some(x=>x.name===prev.name)?prev.t:'';
-      rows=await pcall('led_link',{g,L:id,t:p.t,title:L.t,y:L.y||'',f:L.f||'',dates,prevT});LEDC[ledKey(g,id)]={at:Date.now(),rows};ledPaint();
-      setSt(`${p.name} 강사를 대장에 배정했습니다 — 교시 창에서 저장을 눌러 주세요`);return `${p.name} 강사로 정했습니다. 교시 창의 [저장]을 눌러야 일정표에 반영됩니다. 이어서 [초빙 요청 만들기]를 누를 수 있습니다.`;
+      const after=ledNames(L,id),dates=after.filter(x=>x.ppl.some(q=>q.name===p.name)).map(x=>x.date),still=nm=>after.some(x=>x.ppl.some(q=>q.name===nm));
+      // 빠진 강사(주강사를 바꾼 경우) → 대장 배정에서 '강사 바뀜'
+      const gone=[...new Set(before.flatMap(r=>r.ppl.map(q=>q.name)))].filter(nm=>nm!==p.name&&!still(nm)).map(nm=>ledRowOf(rows,nm)).filter(x=>x&&x.t&&x.t!==p.t);
+      rows=await pcall('led_link',{g,L:id,t:p.t,title:L.t,y:L.y||'',f:L.f||'',dates,prevT:gone[0]?gone[0].t:'',role});
+      for(const x of gone.slice(1))rows=await pcall('led_link',{g,L:id,t:'',prevT:x.t});
+      // 분반을 더하면 원래 주강사도 분반으로 바뀜 → 대장 역할도 맞춤
+      if(role==='분반')for(const nm of new Set(after.flatMap(r=>r.ppl.filter(q=>q.role==='분반'&&q.name!==p.name).map(q=>q.name)))){const x=ledRowOf(rows,nm);if(x&&x.t&&x.role!=='분반')rows=await pcall('led_link',{g,L:id,t:x.t,role:'분반',dates:after.filter(r=>r.ppl.some(q=>q.name===nm)).map(r=>r.date)})}
+      LEDC[ledKey(g,id)]={at:Date.now(),rows};ledPaint();
+      const rn=ROLE_NM[role];
+      setSt(`${p.name} ${rn}를 대장에 배정했습니다 — 교시 창에서 저장을 눌러 주세요`);return `${p.name}님을 ${n>=0?n+1+'차시 ':role==='강사'?'':'모든 차시 '}${rn}로 정했습니다. 교시 창의 [저장]을 눌러야 일정표에 반영됩니다. 이어서 [초빙 요청 만들기]를 누를 수 있습니다.`;
     },
     extra:p=>{const x=mine(p);if(!x)return [{label:'초빙 요청 만들기',disabled:true,title:'먼저 이 강사로 정하세요'}];
       if(x.room&&x.roomSt!=='cancelled'&&x.roomSt!=='declined')return [{label:`초빙 포털에서 열기 (${x.roomLabel||'진행 중'})`,cls:'pri',run:async()=>{window.open(ledPortalLink(x.room),'_blank','noopener')}}];
       return [{label:'초빙 요청 만들기',cls:'pri',busy:'초빙 방을 만드는 중',title:'이 강사·일정으로 강사 초빙 포털에 초빙 방을 만듭니다(강사에게는 아직 아무것도 가지 않습니다)',run:async q=>{
-        pullEditor();const all=ledNames(L,id),mineS=all.filter(r=>r.name===q.name),use=mineS.length?mineS:(n>=0&&all[n]?[all[n]]:[]);
+        pullEditor();const all=ledNames(L,id),mineS=all.filter(r=>r.ppl.some(z=>z.name===q.name)),use=mineS.length?mineS:(n>=0&&all[n]?[all[n]]:[]);
+        const rl=(x.role&&x.role!=='강사')?x.role:((use[0]&&use[0].ppl.find(z=>z.name===q.name))||{}).role||'강사',rlTxt=rl==='강사'?'':` (${ROLE_NM[rl]})`;
         if(!use.length)throw new Error('이 강사가 맡은 차시가 없습니다. 먼저 강사로 정하고 교시 창을 저장해 주세요');
         const sb=(edit.subs&&edit.subs[id])||subsOf(L);
-        const sessions=use.map(r=>({date:r.date,start:r.s.st,end:r.s.en,note:`${r.k+1}차시${sb[r.k]&&sb[r.k]!=='-'?' '+sb[r.k]:''}`}));
+        const sessions=use.map(r=>({date:r.date,start:r.s.st,end:r.s.en,note:`${r.k+1}차시${sb[r.k]&&sb[r.k]!=='-'?' '+sb[r.k]:''}${rlTxt?' ·'+rlTxt.slice(1,-1):''}`}));
         const ms=[...new Set(use.map(r=>mOf(r.s,r.date)||'대면'))],method=ms.length>1?'혼합(대면+비대면)':ms[0];
         const rms=[...new Set(use.map(r=>r.s.rm).filter(Boolean))],place=rms.length?'율곡연수원 '+rms.join(', '):(method==='비대면'?'온라인(실시간 원격)':'');
         const subs=use.map(r=>sb[r.k]).filter(x=>x&&x!=='-'),syl=[...linesOf(L.y)].concat(subs.length?['','[세부 강좌]',...subs.map((t,i)=>`${i+1}. ${t}`)]:[]).join('\n');
-        const o=await pcall('inv_create',{a:x.a,trainingName:`2027 6급 미래인재 성장과정 ${g}기`,courseName:L.t,sessions,method,place,syllabus:syl});
+        const o=await pcall('inv_create',{a:x.a,trainingName:`2027 6급 미래인재 성장과정 ${g}기`,courseName:L.t+rlTxt,sessions,method,place,syllabus:syl});
         rows=await ledCourse(g,id,true);ledPaint();
         return o.exists?'이미 진행 중인 초빙이 있습니다. [초빙 포털에서 열기]를 누르세요':'초빙 방을 만들었습니다(강사에게는 아직 안 감). [초빙 포털에서 열기]로 강사료·예상 인원을 채우고 주소를 보내세요'}}]}
   });

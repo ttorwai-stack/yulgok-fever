@@ -385,7 +385,7 @@ const LedUI = (() => {
 .ledm h4{margin:14px 0 6px;font-size:13px}
 .ledm table{width:100%;border-collapse:collapse}.ledm td,.ledm th{border-bottom:1px solid var(--line,#e2e5eb);padding:4px 5px;text-align:left;font-size:12px;vertical-align:top}.ledm th{color:var(--sub,#5b6476);font-weight:500}
 .ledm td input,.ledm td select{width:100%}
-.ledm-f{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1;color:var(--sub,#5b6476)}.ledm-f .msg.bad{color:var(--bad,#c62828)}
+.ledm-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1 1 280px;color:var(--sub,#5b6476)}#ledm-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}#ledm-role{padding:5px 6px;border:1px solid var(--line,#e2e5eb);border-radius:6px;background:transparent;color:inherit;font:inherit}.ledm-f .msg.bad{color:var(--bad,#c62828)}
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
@@ -409,7 +409,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
@@ -468,7 +468,11 @@ const LedUI = (() => {
     const el = document.getElementById('ledm-act'); if (!el || !S) return;
     const p = S.cur, dis = S.busy ? ' disabled' : '';
     let h = p ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
-    if (p && S.o.onPick) h += ` <button class="b pri" data-l="use"${dis}>${esc(S.o.pickLabel || '이 강사로 정하기')}</button>`;
+    if (p && S.o.onPick) {
+      const ps = S.o.picks || [{ label: S.o.pickLabel || '이 강사로 정하기' }], k = Math.min(S.pk || 0, ps.length - 1);
+      if (ps.length > 1) h += ` <select id="ledm-role" title="이 강사의 역할"${dis}>${ps.map((x, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(x.opt || x.label)}</option>`).join('')}</select>`;
+      h += ` <button class="b pri" data-l="use"${dis}>${esc(ps[k].label)}</button>`;
+    }
     if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
     el.innerHTML = h;
   }
@@ -485,16 +489,17 @@ const LedUI = (() => {
     if (l === 'force') return save(true);
     if (l === 'use') {
       let p = S.cur; if (S.dirty || !p.t) { p = await save(false); if (!p) return; }
-      try { await run('반영하는 중', () => Promise.resolve(S.o.onPick(p))); if (S) msg('반영했어요'); } catch (err) { }
+      const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {};
+      try { const m = await run('반영하는 중', () => Promise.resolve(S.o.onPick(p, pk.role))); if (S) { foot(); msg(typeof m === 'string' ? m : '반영했어요'); } } catch (err) { }
       return;
     }
     if (l === 'ex') {
       const x = (S.o.extra(S.cur) || [])[+b.dataset.i]; if (!x) return;
       let p = S.cur; if (S.dirty) { p = await save(false); if (!p) return; }
-      try { await run(x.busy || '처리하는 중', () => Promise.resolve(x.run(p))); } catch (err) { }
+      try { const m = await run(x.busy || '처리하는 중', () => Promise.resolve(x.run(p))); if (S) { foot(); msg(typeof m === 'string' ? m : ''); } } catch (err) { }
     }
   }
-  return { open, close, msg, reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
+  return { open, close, msg, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
 })();
 /* LEDUI-END */
 
