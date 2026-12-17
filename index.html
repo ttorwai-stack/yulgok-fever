@@ -264,10 +264,14 @@ const BACKEND='https://script.google.com/macros/s/AKfycbzQDRGtWNYkox_yIWs0bvAOpP
 const CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercontent.com';
 let TOK=null;
 try{TOK=sessionStorage.getItem('yf_tok')}catch(e){}
+// 오래 가는 로그인(12.17): 구글 로그인 뒤 서버가 준 30일 열쇠를 이 기기에 둔다. 로그아웃하면 지움.
+let SESS=null;try{const o=JSON.parse(localStorage.getItem('yf_sess')||'null');if(o&&o.exp>Date.now()+60000)SESS=o.sess}catch(e){}
+function dropSess(){SESS=null;try{localStorage.removeItem('yf_sess')}catch(e){}}
 function tokLeft(){try{return JSON.parse(atob(TOK.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000-Date.now()}catch(e){return -1}}
 let waitTok=null;
 function needLogin(){
   // 토큰이 없거나 곧 만료되면 구글 로그인을 다시 받습니다.
+  if(SESS)return Promise.resolve(SESS);
   if(TOK&&tokLeft()>60000)return Promise.resolve(TOK);
   if(!waitTok)waitTok=new Promise(res=>{loginScreen(res)}).finally(()=>{waitTok=null});
   return waitTok;
@@ -276,7 +280,9 @@ function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.a
 async function loginScreen(done){
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,
-    callback:r=>{TOK=r.credential;try{sessionStorage.setItem('yf_tok',TOK)}catch(e){}closeM();const lg=$('#login');if(lg)lg.remove();done(TOK)}});
+    callback:async r=>{TOK=r.credential;try{sessionStorage.setItem('yf_tok',TOK)}catch(e){}
+      try{const o=JSON.parse(await (await fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:TOK,fn:'mkSess'})})).text());if(o.ok&&o.data&&o.data.sess){SESS=o.data.sess;try{localStorage.setItem('yf_sess',JSON.stringify(o.data))}catch(e){}}}catch(e){}
+      closeM();const lg=$('#login');if(lg)lg.remove();done(TOK)}});
   if(!$('#login')){
     const d=document.createElement('div');d.id='login';d.className='modal';
     d.innerHTML=`<div class="gate" style="margin:40px auto"><div class="seal">栗</div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>구글 계정으로 로그인해 주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
@@ -285,7 +291,7 @@ async function loginScreen(done){
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});
   google.accounts.id.prompt();
 }
-function logout(){try{sessionStorage.removeItem('yf_tok')}catch(e){};TOK=null;try{google.accounts.id.disableAutoSelect()}catch(e){};location.reload()}
+function logout(){if(SESS){try{fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:SESS,fn:'endSess'}),keepalive:true})}catch(e){}}dropSess();try{sessionStorage.removeItem('yf_tok')}catch(e){};TOK=null;try{google.accounts.id.disableAutoSelect()}catch(e){};location.reload()}
 async function api(fn,...args){
   busy(1);
   try{
@@ -293,7 +299,7 @@ async function api(fn,...args){
     const r=await fetch(BACKEND,{method:'POST',body:JSON.stringify({tok,fn,args})});
     const o=JSON.parse(await r.text());
     if(!o.ok){
-      if(/로그인/.test(o.err)){TOK=null;try{sessionStorage.removeItem('yf_tok')}catch(e){}}
+      if(/로그인/.test(o.err)){if(tok===SESS)dropSess();else{TOK=null;try{sessionStorage.removeItem('yf_tok')}catch(e){}}}
       throw new Error(o.err);
     }
     return o.data;
