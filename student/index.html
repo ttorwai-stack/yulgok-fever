@@ -84,6 +84,11 @@ p{margin-bottom:10px}
 .bottom button{flex:1;border:0;background:none;font-size:.8rem;font-weight:700;color:var(--muted);line-height:1.25;padding:6px 0}
 .bottom button i{display:block;font-style:normal;font-size:1.25rem}
 .bottom button.on{color:var(--acc)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.no{border-color:var(--no);color:var(--no)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}@media (max-width:900px){.dgrid{grid-template-columns:1fr;gap:8px}}
+.dt{width:100%;border-collapse:collapse}.dt th,.dt td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}.dt tr:last-child th,.dt tr:last-child td{border-bottom:0}.dt th{width:8.5em;font-weight:700;color:var(--muted);white-space:nowrap}
+.dl{display:block;font-weight:700;margin-top:12px}.dl .in{display:block;width:100%;margin-top:4px;font-weight:400}.dr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dck{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700}.dck input{width:20px;height:20px}
+.dtot td.tl,.dtot th.tl{text-align:left}.dtot td{padding:6px 9px;white-space:nowrap}.dtot td.why{white-space:pre-wrap;min-width:14em;max-width:28em}.dcnt{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:9px;background:var(--no);color:#fff;font-size:.78rem;text-align:center}
 .prev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:16px}
 .nt h3{margin-bottom:2px}.nt .small{margin-bottom:6px}.nt p{white-space:pre-wrap;margin:0}
 /* 전체 화면 창(스캐너·QR) */
@@ -296,7 +301,7 @@ textarea.in{min-height:120px;resize:vertical}
   <header class="tb"><div class="tbw">
     <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>만월 15기</b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
     <nav class="tbm" id="tbm">
-      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="board">게시판</button><button data-t="guide">안내·자료</button>
+      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="duty">출결·복무</button><button data-t="board">게시판</button><button data-t="guide">안내·자료</button>
     </nav>
     <div class="tbu" id="tbu"></div>
   </div></header>
@@ -307,6 +312,7 @@ textarea.in{min-height:120px;resize:vertical}
     <button data-t="meal"><i>🍚</i>식사</button>
     <button data-t="notice"><i>📢</i>공지</button>
     <button data-t="hw"><i>📝</i>과제</button>
+    <button data-t="duty"><i>🗂️</i>복무</button>
     <button data-t="board"><i>💬</i>게시판</button>
     <button data-t="guide"><i>📖</i>안내·자료</button>
   </nav>
@@ -347,12 +353,12 @@ async function login(msg){
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,callback:async r=>{
     $('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
-    try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('stu_sess',SESS);ME=o.me;g.hidden=true;start()}
+    try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('stu_sess',SESS);ME=o.me;LS.set('stu_me',JSON.stringify(ME));g.hidden=true;start()}
     catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:280});
   if(!msg)google.accounts.id.prompt();
 }
-function logout(){LS.del('stu_sess');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+function logout(){LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
 
 /* ---------- 연수생: 출석(첫 화면) ---------- */
 async function loadHome(quiet){
@@ -616,7 +622,7 @@ function openBulk(date){
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
 function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#pg').dataset.t=t;scrollTo(0,0);
-  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else renderGuide()}
+  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault();logout()}if(e.target.id==='toAdm2'){FORCE_STU=false;LS.del('stu_view');$('#stu').hidden=true;showAdmin()}});
@@ -762,8 +768,10 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2" id="aStu">📱 연수생 화면 보기</button><button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
+  if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aStu,#aQr').forEach(x=>x.style.display='none')}
+  else if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
   $('#aStu').onclick=()=>{FORCE_STU=true;LS.set('stu_view','1');clearInterval(ADM_POLL);hidePop();$('#adm').hidden=true;TAB='home';HOME=null;$('#stu').hidden=false;$('#pg').innerHTML='<p class="muted">불러오는 중…</p>';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='home'));scrollTo(0,0);loadHome()};
@@ -774,8 +782,8 @@ function showAdmin(){
 function admTab(t){
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -998,8 +1006,89 @@ async function aCfg(){
   $('#tMake').onclick=e=>tRun('make',e.currentTarget);$('#tClear').onclick=e=>tRun('clear',e.currentTarget);
 }
 
+/* ---------- 출결·복무(12.17): 연수생 복무 신청 → 결재, 총 출결·미이수 시간 ---------- */
+const hTxt=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h&&r?h+'시간 '+r+'분':h?h+'시간':r+'분'};
+const dSpan=d=>fmtD(d.from)+(d.to!==d.from?' ~ '+fmtD(d.to):'')+(d.s?' '+d.s+'~'+d.e:' 종일');
+const dSt=s=>`<span class="tag ${s==='승인'?'ok':s==='반려'?'no':s==='신청'?'new':''}" style="margin-left:0">${s==='신청'?'결재 대기':esc(s)}</span>`;
+const byTxt=(by,skip)=>Object.keys(by||{}).map(k=>`${esc(k)} ${hTxt(by[k])}`).join(' · ');
+let DUTY=null;
+async function renderDuty(){
+  const head=`${prevBar()}<p class="org">미래인재 ${esc(HOME&&HOME.gen||'')}</p><h1>🗂️ 출결·복무</h1>`;
+  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  try{DUTY=await api('apiDutyMine',ADM_GEN||'')}catch(e){if(TAB==='duty')$('#pg').innerHTML=head+`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='duty')return;const D=DUTY,S=D.sum;
+  if(!S){$('#pg').innerHTML=head+`<p class="empty">명단에 있는 연수생 계정으로 들어오면 내 출결과 복무 신청이 보입니다. 총 교육시간은 ${hTxt(D.total)}입니다.</p><p class="stamp">${STAMP}</p>`;return}
+  const c=S.cnt,left=D.need?D.allow-S.miss:null;
+  $('#pg').innerHTML=head+`<div class="dgrid"><section>
+   <h2>총 출결</h2>
+   <div class="scroll"><table class="dt"><tbody>
+    <tr><th>총 교육시간</th><td><b>${hTxt(D.total)}</b> <span class="small muted">${D.first?fmtD(D.first)+' ~ '+fmtD(D.last):''}</span></td></tr>
+    <tr><th>지금까지 진행</th><td>${hTxt(D.sofar)}</td></tr>
+    <tr><th>미이수 시간</th><td><b class="${S.miss?'c-no':'c-ok'}">${S.miss?hTxt(S.miss):'없음'}</b>${S.miss||S.excl?` <span class="small muted">${byTxt(S.by)}${S.excl?' (미이수에서 빼는 복무 '+hTxt(S.excl)+')':''}</span>`:''}</td></tr>
+    ${D.need?`<tr><th>이수 기준</th><td>출석률 ${D.need}% 이상 · 빠질 수 있는 시간 ${hTxt(D.allow)} 중 <b class="${left<0?'c-no':''}">${left<0?hTxt(-left)+' 넘음':hTxt(left)+' 남음'}</b></td></tr>`:''}
+    <tr><th>출석 기록</th><td>출석 ${c['출석']} · 지각 ${c['지각']} · 조퇴 ${c['조퇴']} · 공결 ${c['공결']} · 결석 ${c['결석']}${S.none?` · <span class="c-late">기록 없음 ${S.none}</span>`:''} <span class="small muted">(오전·오후 한 번씩)</span></td></tr>
+   </tbody></table></div>
+   <p class="small muted" style="margin:8px 0 18px">미이수 시간은 결석한 대면 교시와 승인된 복무 시간을 더한 값입니다(점심 12~13시 제외). 기록 없음은 담당자 확인 뒤 정리됩니다.</p>
+   ${S.rows.length?`<h2>출석이 아닌 기록</h2><div class="scroll"><table class="dt"><tbody>${S.rows.slice().reverse().map(r=>`<tr><th>${fmtD(r.date)} ${r.half}</th><td><span class="${r.st==='결석'?'c-no':r.st==='기록 없음'||r.st==='지각'?'c-late':''}"><b>${esc(r.st)}</b></span>${r.time?' '+esc(r.time):''}${r.memo?` <span class="small muted">${esc(r.memo)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+  </section><section>
+   <h2>복무 신청</h2>
+   <p class="small muted" style="margin-bottom:10px">부득이하게 출석하지 못하면 여기서 신청하고 결재를 받습니다. 승인되면 출결에 반영됩니다.</p>
+   <button class="btn sm" id="dNew" style="margin-bottom:14px">복무 신청하기</button>
+   ${D.list.length?D.list.map(d=>`<div class="card"><p>${dSt(d.st)} <b>${esc(d.kind)}</b> · ${dSpan(d)}</p><p class="small" style="margin-top:4px;white-space:pre-wrap">${esc(d.why)}</p>
+     <p class="small muted" style="margin-top:4px">신청 ${esc(d.at)}${d.by?` · ${esc(d.st)} ${esc(d.by)} ${esc(d.byAt)}`:''}${d.memo?` · ${esc(d.memo)}`:''}</p>
+     ${d.st==='신청'?`<button class="b2 mini" data-dcancel="${esc(d.id)}" style="margin-top:8px">신청 취소</button>`:''}</div>`).join(''):'<p class="empty">신청한 복무가 없습니다.</p>'}
+  </section></div><p class="stamp">${STAMP}</p>`;
+  $('#dNew').onclick=openDuty;
+  $('#pg').querySelectorAll('[data-dcancel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 신청을 취소할까요?'))return;b.disabled=true;try{await api('apiDutyCancel',b.dataset.dcancel);toast('취소했어요');renderDuty()}catch(e){toast(e.message,4000);b.disabled=false}});
+}
+function openDuty(){
+  const D=DUTY,t=todayStr();
+  const s=sheet(`<p class="org">복무 신청</p><h1>🗂️ 복무 신청</h1>
+   <label class="dl">종류<select class="in" id="dKind">${D.kinds.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
+   <div class="dr"><label class="dl">시작일<input type="date" class="in" id="dFrom" value="${t}" min="${esc(D.first)}" max="${esc(D.last)}"></label><label class="dl">종료일<input type="date" class="in" id="dTo" value="${t}" min="${esc(D.first)}" max="${esc(D.last)}"></label></div>
+   <label class="dck"><input type="checkbox" id="dAll" checked> 종일</label>
+   <div class="dr" id="dTm" hidden><label class="dl">시작 시각<input type="time" class="in" id="dS" value="09:00"></label><label class="dl">종료 시각<input type="time" class="in" id="dE" value="12:00"></label></div>
+   <label class="dl">사유<textarea class="in" id="dWhy" maxlength="300" placeholder="사유를 적어 주세요" style="min-height:110px"></textarea></label>
+   <button class="btn" id="dGo" style="margin-top:14px">신청하기</button><button class="btn ghost" id="close">닫기</button>`);
+  const q=x=>s.querySelector(x);q('#close').onclick=closeSheet;
+  q('#dAll').onchange=e=>{q('#dTm').hidden=e.target.checked};
+  q('#dFrom').onchange=e=>{if(q('#dTo').value<e.target.value)q('#dTo').value=e.target.value};
+  q('#dGo').onclick=async e=>{const b=e.currentTarget,o={kind:q('#dKind').value,from:q('#dFrom').value,to:q('#dTo').value||q('#dFrom').value,allDay:q('#dAll').checked,s:q('#dS').value,e:q('#dE').value,why:q('#dWhy').value.trim()};
+    if(!o.from){toast('날짜를 골라 주세요');return}if(o.to<o.from){toast('종료일이 시작일보다 빠릅니다');return}if(!o.allDay&&!(o.s<o.e)){toast('시간을 확인해 주세요');return}if(!o.why){toast('사유를 적어 주세요');return}
+    b.disabled=true;b.textContent='보내는 중…';
+    try{await api('apiDutySave',o);closeSheet();toast('신청했어요. 결재되면 여기에 표시됩니다.',3500);renderDuty()}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='신청하기'}};
+}
+/* 결재자·관리자: 복무 결재, 기수 총 출결 */
+let ADUTY='list';
+function dutyBadge(n){const b=document.querySelector('#aTabs [data-t=duty]');if(b)b.innerHTML='복무·총 출결'+(n?` <span class="dcnt">${n}</span>`:'')}
+async function aDuty(){
+  const B=$('#aBody');B.innerHTML=`<div class="tools"><button class="b2 ${ADUTY==='list'?'pri':''}" data-dv="list">복무 결재</button><button class="b2 ${ADUTY==='tot'?'pri':''}" data-dv="tot">총 출결·미이수 시간</button><span class="small muted" id="dInfo"></span></div><div id="dIn"><p class="muted">불러오는 중…</p></div>`;
+  B.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{ADUTY=b.dataset.dv;aDuty()});
+  const In=$('#dIn');
+  if(ADUTY==='tot'){let T;try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+    if(ADM_TAB!=='duty'||ADUTY!=='tot')return;
+    $('#dInfo').textContent=`총 교육시간 ${hTxt(T.total)} · 지금까지 ${hTxt(T.sofar)}${T.need?` · 이수 기준 ${T.need}%(빠질 수 있는 시간 ${hTxt(T.allow)})`:''}`;
+    In.innerHTML=T.people.length?`<div class="scroll" style="max-height:calc(100vh - 230px)"><table class="mon dtot"><thead><tr><th class="nm">번호 이름</th><th>소속</th><th>출석</th><th>지각</th><th>조퇴</th><th>공결</th><th>결석</th><th>기록 없음</th><th>미이수 시간</th>${T.need?'<th>남은 여유</th>':''}<th>내역</th></tr></thead><tbody>
+     ${T.people.map(p=>{const l=T.allow-p.miss;return `<tr><td class="nm">${esc(p.no)} <b>${esc(p.name)}</b></td><td class="tl">${esc(p.org||'')}</td><td>${p.cnt['출석']}</td><td>${p.cnt['지각']||''}</td><td>${p.cnt['조퇴']||''}</td><td>${p.cnt['공결']||''}</td><td class="${p.cnt['결석']?'c-no':''}">${p.cnt['결석']||''}</td><td class="${p.none?'c-late':''}">${p.none||''}</td><td><b>${p.miss?hTxt(p.miss):''}</b></td>${T.need?`<td class="${l<0?'c-no':''}">${l<0?hTxt(-l)+' 넘음':hTxt(l)}</td>`:''}<td class="tl small">${byTxt(p.by)}${p.excl?` (제외 ${hTxt(p.excl)})`:''}</td></tr>`}).join('')}
+     </tbody></table></div><p class="small muted" style="margin-top:8px">미이수 시간 = 결석한 대면 교시 + 승인된 복무 시간(점심 12~13시 제외). 횟수는 오전·오후 한 번씩 셉니다. 이수 기준·미이수에서 뺄 복무 종류는 [설정]에서 정합니다.</p>`:'<p class="muted">명단이 비어 있습니다.</p>';
+    return}
+  let L;try{L=await api('apiDutyList',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(ADM_TAB!=='duty'||ADUTY!=='list')return;
+  dutyBadge(L.wait[L.gen]||0);
+  $('#dInfo').textContent=`결재자: ${L.approvers.length?L.approvers.join(', '):'지정 안 됨(관리자만 결재)'}${ME.admin?' · [설정]의 복무결재자에서 바꿉니다':''}`;
+  const W=L.list.filter(d=>d.st==='신청'),Z=L.list.filter(d=>d.st!=='신청');
+  const row=d=>`<tr><td class="tl">${esc(d.at)}</td><td class="nm">${esc(d.no||'')} <b>${esc(d.name)}</b></td><td>${esc(d.kind)}</td><td class="tl">${dSpan(d)}</td><td class="tl why">${esc(d.why)}</td><td>${dSt(d.st)}</td><td class="tl">${d.st==='신청'?`<button class="b2 mini pri" data-dok="${esc(d.id)}">승인</button> <button class="b2 mini dang" data-dno="${esc(d.id)}">반려</button>`:`<span class="small muted">${esc(d.by)} ${esc(d.byAt)}${d.memo?' · '+esc(d.memo):''}</span> <button class="b2 mini" data-dvoid="${esc(d.id)}">결재 취소</button>`}</td></tr>`;
+  const tbl=a=>`<div class="scroll"><table class="mon dtot"><thead><tr><th>신청</th><th class="nm">번호 이름</th><th>종류</th><th>기간</th><th>사유</th><th>상태</th><th>결재</th></tr></thead><tbody>${a.map(row).join('')}</tbody></table></div>`;
+  In.innerHTML=`<h3 style="margin:4px 0 8px">결재 대기 ${W.length}건</h3>${W.length?tbl(W):'<p class="muted" style="margin-bottom:14px">기다리는 신청이 없습니다.</p>'}${Z.length?`<h3 style="margin:18px 0 8px">처리한 신청</h3>${tbl(Z)}`:''}`;
+  const run=async(b,fn,...a)=>{b.disabled=true;try{const r=await api(fn,...a);toast(fn==='apiDutyVoid'?'결재를 취소했습니다. 출석부에 공결로 적힌 칸이 있으면 월별 출석부에서 고쳐 주세요.':r.st==='승인'?'승인했습니다'+(r.att?` · 출석부 공결 ${r.att}칸`:''):'반려했습니다',4500);aDuty()}catch(e){toast(e.message,4000);b.disabled=false}};
+  In.querySelectorAll('[data-dok]').forEach(b=>b.onclick=()=>{if(confirm('승인할까요?'))run(b,'apiDutyDecide',b.dataset.dok,true,'')});
+  In.querySelectorAll('[data-dno]').forEach(b=>b.onclick=()=>{const m=prompt('반려 사유를 적어 주세요');if(m&&m.trim())run(b,'apiDutyDecide',b.dataset.dno,false,m.trim())});
+  In.querySelectorAll('[data-dvoid]').forEach(b=>b.onclick=()=>{if(confirm('이 결재를 없던 일로 할까요? 미이수 집계에서 빠집니다.'))run(b,'apiDutyVoid',b.dataset.dvoid)});
+}
+
 /* ---------- 시작 ---------- */
 function start(){
+  if(ME&&!ME.admin&&!ME.st&&ME.duty){$('#gate').hidden=true;showAdmin();return} /* 복무 결재자 전용 화면 */
   if(ME&&ME.admin&&!ME.st&&!FORCE_STU){$('#gate').hidden=true;showAdmin();loadHome(true);return}
   $('#gate').hidden=true;$('#adm').hidden=true;$('#stu').hidden=false;
   const c=LS.get('stu_home');if(c&&!HOME){try{HOME=JSON.parse(c);if(HOME.date===todayStr()){ME=HOME.me;renderHome()}}catch(e){}}
@@ -1007,7 +1096,7 @@ function start(){
 }
 setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&document.visibilityState==='visible')loadHome(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
-if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
+if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
 </script>
 </body>
 </html>
