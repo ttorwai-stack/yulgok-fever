@@ -485,7 +485,19 @@ async function vEquip(){
   const E=S.eq,months=[...new Set(E.rows.map(r=>r[0].slice(0,7)))].sort(),rooms=[...new Set(E.rows.map(r=>r[1]))].filter(Boolean).sort();
   if(months.length&&!months.includes(S.eqM))S.eqM=months.find(m=>m>=S.eqM)||months[months.length-1];
   $('#app').innerHTML=`
-  <div class="section-h" style="margin-top:6px"><h3>🏫 공유설비 예약 현황</h3><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><span style="font-size:12.5px;color:var(--mute)">${E.at?'에듀파인에서 가져온 시각 '+esc(E.at):''}</span>${E.url?`<a class="btn" href="${esc(E.url)}" target="_blank" rel="noopener">시트 열기</a>`:''}<button class="btn" onclick="S.eq=null;vEquip()">새로고침</button></span></div>
+  <div class="section-h" style="margin-top:6px"><h3>🏫 공유설비 예약 현황</h3><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><span style="font-size:12.5px;color:var(--mute)">${E.at?'에듀파인에서 가져온 시각 '+esc(E.at):''}</span>${E.url?`<a class="btn" href="${esc(E.url)}" target="_blank" rel="noopener">시트 열기</a>`:''}<button class="btn" onclick="S.eqExt=!S.eqExt;vEquip()">🧩 확장 설치</button><button class="btn" onclick="S.eq=null;vEquip()">새로고침</button></span></div>
+  ${S.eqExt?`<div class="box" style="padding:16px 18px;margin-bottom:12px;line-height:1.75;font-size:14px">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>공유설비 예약 크롬 확장 설치</b><button class="btn pri" id="eqxb" onclick="eqExtGet()">설치 파일 받기</button><span id="eqxm" style="font-size:12.5px;color:var(--mute)"></span></div>
+    <div>에듀파인 공유설비 예약(강의실·버스 배차)을 미래인재 일정과 맞추려면 업무용 PC 크롬에 이 확장을 깔아야 합니다.</div>
+    <ol style="margin:6px 0 0 20px;padding:0">
+      <li>받은 압축 파일을 풀어 <b>공유설비예약_확장</b> 폴더를 <b>D:\\율곡업무도구\\</b> 안에 둡니다. (구글 드라이브·바탕화면 안은 크롬이 못 불러올 수 있어요)</li>
+      <li>크롬 주소창에 <b>chrome://extensions</b> 를 열고 오른쪽 위 <b>개발자 모드</b>를 켭니다.</li>
+      <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 그 폴더를 고릅니다.</li>
+      <li>크롬 오른쪽 위 퍼즐 모양에서 확장 옆 핀을 눌러 고정합니다.</li>
+      <li>업무포털(K-에듀파인) 로그인 → 업무지원 &gt; 공유설비예약 화면에서 확장 아이콘을 눌러 [예약 현황 가져오기] 또는 [예약 동기화]를 누릅니다.</li>
+    </ol>
+    <div style="margin-top:6px;font-size:12.5px;color:var(--mute)">폴더 안에 일정 시트로 보내는 연결 열쇠가 들어 있으니 다른 사람에게 전달하지 마세요. 필요한 사람은 이 화면에서 직접 받으면 됩니다.</div>
+  </div>`:''}
   <div class="chips" style="align-items:center">
     <select class="btn" onchange="S.eqM=this.value;drawEq()">${months.map(m=>`<option value="${m}" ${m===S.eqM?'selected':''}>${m.replace('-','년 ')}월</option>`).join('')}</select>
     <select class="btn" onchange="S.eqR=this.value;drawEq()"><option value="">강의실 전체</option>${rooms.map(r=>`<option ${r===S.eqR?'selected':''}>${esc(r)}</option>`).join('')}</select>
@@ -494,6 +506,14 @@ async function vEquip(){
   </div>
   <div class="box tbl-wrap" id="eqb"></div>`;
   drawEq();
+}
+async function eqExtGet(){
+  const b=$('#eqxb'),m=$('#eqxm');b.disabled=true;m.textContent='받는 중…';
+  try{const r=await api('apiEquipExt'),bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/zip'}));a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+    m.textContent=r.name+' 받았습니다. 다운로드 폴더를 확인하세요.';
+  }catch(e){m.textContent=errMsg(e)}
+  b.disabled=false;
 }
 function drawEq(){
   const q=S.eqQ.trim().toLowerCase();
