@@ -258,7 +258,15 @@ header{display:block!important}
 .hd1,.hd2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .hd2{margin-top:8px;justify-content:flex-start}
 #helpDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);max-width:min(520px,calc(100vw - 32px))}
-#helpDlg::backdrop{background:rgba(0,0,0,.35)}
+#helpDlg::backdrop,#snapDlg::backdrop{background:rgba(0,0,0,.35)}
+#snapDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(1180px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 40px)}
+#snapDlg h3{font-size:14px;margin:14px 0 6px}
+.snapbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.snaprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.snaprow select{max-width:260px}
+.snapscroll{max-height:calc(100vh - 330px);overflow:auto;border:1px solid var(--line);border-radius:10px}.snapscroll table{width:100%}.snapscroll thead th{position:sticky;top:0;background:var(--panel)}
+tr.snapd td{border-top:2px solid var(--line)}
+#snapBar{display:none;position:sticky;top:0;z-index:30;gap:10px;align-items:center;justify-content:center;padding:7px 12px;background:#8a5a00;color:#fff;font-size:13.5px}
+body.snapv #snapBar{display:flex}body.snapv #snapBtn{display:none}body.pub #snapBtn{display:none!important}
 .hp{padding:18px 20px}.hp h2{margin:0 0 10px;font-size:16px}
 .hp ul{margin:0;padding:0;list-style:none}.hp li{padding:7px 0;border-top:1px solid var(--grid);font-size:13.5px;line-height:1.55}
 .hp li{display:grid;grid-template-columns:104px 1fr;gap:8px}.hp li b{color:var(--acc)}
@@ -344,11 +352,14 @@ body.flat main{padding:4px 14px 0}
   <div class="hd2">
     <div class="seg" id="gSeg"><button data-g="15" class="on">15기</button><button data-g="16">16기</button></div>
     <div class="seg" id="vSeg"><button data-v="tl" class="on">타임라인</button><button data-v="list">목록</button><button data-v="lec">강의 목록</button><button data-v="cfg">설정</button><button data-v="usr">사용자 관리</button></div>
+    <button class="btn" id="snapBtn" title="확정한 기본계획 보기, 지금 일정과 비교, 날짜별 저장 시점, 되돌리기">📌 기본계획·변경 기록</button>
     <input class="search" id="q" type="text" placeholder="과목·교육분야 검색">
     <div class="qbar" id="qbar"><input type="text" id="q2" placeholder="강좌 검색" title="과목·교육분야·교수요목·강사로 찾기 — Enter 다음, Shift+Enter 이전" autocomplete="off"><span class="qn" id="qn">0/0</span><button class="btn" id="qp" title="이전 (Shift+Enter)">‹</button><button class="btn" id="qnx" title="다음 (Enter)">›</button><button class="btn" id="qx" title="지우기 (Esc)">✕</button></div>
     <button class="btn" id="autoBtn" title="자동 매핑된 교시만 강조" style="display:none">자동 매핑 검토</button>
   </div>
 </header>
+<div id="snapBar"><span id="snapBarT"></span><button class="btn sm" id="snapBarC">지금 일정과 비교</button><button class="btn sm pri" id="snapBarX">지금 일정으로 돌아가기</button></div>
+<dialog id="snapDlg"><div class="hp"><div class="snaprow" style="margin-bottom:4px"><h2 style="margin:0">기본계획 · 변경 기록</h2><span class="sub" id="snapMsg"></span><span style="flex:1"></span><button class="btn" id="snapX">닫기</button></div><div id="snapB"></div></div></dialog>
 <dialog id="helpDlg"><div class="hp">
   <h2>사용 방법</h2>
   <ul>
@@ -358,6 +369,7 @@ body.flat main{padding:4px 14px 0}
     <li><b>바구니</b> 막대를 누른 뒤 Del 키를 누르거나 바구니로 끌면 잠깐 빼 둘 수 있습니다.</li>
     <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
     <li><b>묶음</b> Ctrl을 누른 채 막대를 하나씩 누르면 묶음이 됩니다. 묶음 중 하나를 끌면 같은 간격으로 함께 옮겨지고, 바구니로 끌거나 Del 키를 누르면 한꺼번에 빠집니다. 바구니 안에서도 Ctrl로 여러 개를 골라 타임라인에 끌어다 놓으면 놓은 자리부터 차례로 들어갑니다. Esc로 풉니다.</li>
+    <li><b>기본계획·변경 기록</b> 확정한 기본계획을 다시 보거나 지금 일정과 비교합니다. 일정을 고친 날마다 첫 수정 직전 상태가 자동으로 남아, 날짜를 골라 그때로 되돌릴 수 있습니다(되돌리기·기본계획 확정은 관리자).</li>
     <li><b>설정</b> 휴일·준비 기간, 기본 시간, 역량 체계를 모아 두었습니다.</li>
     <li><b>창 배치</b> 각 창 오른쪽 위 ⠿를 끌면 자리가 바뀌고, ⚙로 크기·접기를 바꿉니다. '내 계정에 저장'을 누르면 다른 PC에서도 같게 보입니다.</li>
     <li><b>자동 반영</b> 다른 사람이나 시트에서 내용이 바뀌면 20초 안에 화면이 스스로 새로 불러옵니다.</li>
@@ -898,7 +910,7 @@ async function post_(body){const r=await fetch(API_URL,{method:'POST',headers:{'
 function api(fn,...args){if(PUB){if(fn==='apiGetAll')return post_({fn:'apiPublic'});if(fn==='apiCmList'||fn==='apiCmAdd')return post_({fn,args});return Promise.reject(new Error('보기 전용'))}if(GAS)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(fn,JSON.stringify(args))});return post_({sess:SESS,fn,args})}
 const WRITES={apiSaveDays:1,apiSaveLectures:1,apiSaveConfig:1};
 function load(json){
-  const o=typeof json==='string'?JSON.parse(json):json;
+  const o=typeof json==='string'?JSON.parse(json):json;load.last=o;
   if(!load.noCache)try{localStorage.setItem(PUB?'mirae_pub':'mirae_all',typeof json==='string'?json:JSON.stringify(o))}catch(e){} // 다음에 열 때 바로 보여 주기용
   cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.resvAt)RESVAT=o.resvAt;if(o.work)WORK=o.work;if(o.rooms)ROOMS=[...o.rooms.filter(x=>!/원격/.test(x)),...o.rooms.filter(x=>/원격/.test(x))]; // 실 목록: 강의실 먼저, 원격강의실은 맨 아래
   
@@ -923,7 +935,7 @@ async function call(fn,...args){
   catch(e){SAVES--;setSt('저장 실패: '+(e&&e.message||e),true);if(!SAVES)await reload();return false}
 }
 let PRE=null; // 처음 열 때 로그인 확인과 동시에 미리 받아 두는 데이터
-async function reload(){try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES)return;load(r);render()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true)}}
+async function reload(){if(SNAPV)return;try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES)return;load(r);render()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true)}}
 // (12.2) 저장 직전 정리: ① 강의코드 없는 교시는 같은 이름 강좌에 잇고, 없으면 강의 목록에 새 강좌로 등록 ② 모든 교시의 강좌명·세부강좌명을
 // 강좌와 차시 순서(날짜·시간순)에 맞춤. 교시를 옮기거나 복사·삭제하면 차시가 다시 매겨지고 세부강좌명이 따라갑니다.
 let LECNEW=null;
@@ -1531,6 +1543,117 @@ $('#q2').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qt);c
 $('#qp').onclick=()=>qMove(-1);$('#qnx').onclick=()=>qMove(1);
 $('#qx').onclick=()=>{$('#q2').value='';Q='';QI=0;render();$('#q2').focus()};
 $('#helpBtn').onclick=()=>$('#helpDlg').showModal();$('#helpX').onclick=()=>$('#helpDlg').close();$('#helpDlg').onclick=e=>{if(e.target.id==='helpDlg')e.target.close()};
+/* SNAP-START — 기본계획·저장 시점: 보기·비교·확정·되돌리기 */
+let SNAPS=[],SNAPV=null,SNAPRO=null;const SNAPC={};
+const snapAd=()=>ME&&ME.role==='관리자',snapEd=()=>ME&&(ME.role==='편집'||ME.role==='관리자');
+const sFd=d=>{const x=new Date(d+'T00:00:00');return `${x.getMonth()+1}.${x.getDate()}.(${DOW[x.getDay()]})`};
+const sAt=a=>{const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(a||'');return m?`${+m[2]}.${+m[3]}. ${m[4]}`:(a||'')};
+const sKind=x=>x.kind==='자동'?'자동 저장':x.kind;
+const sTitle=x=>x.kind==='자동'?`${sAt(x.at)} 첫 수정 직전 (그 전날까지의 상태)`:(x.name||sKind(x));
+async function snapGet(id){if(id==='now')return{meta:{id:'now',at:'',kind:'지금',name:'지금 일정'},data:snapNow()};if(!SNAPC[id]){let r=await api('apiSnapGet',id);if(typeof r==='string')r=JSON.parse(r);SNAPC[id]=r}return SNAPC[id]}
+function snapNow(){const o=load.last||{};return{days:o.days||{},pools:o.pools||{},lec:o.lec||{}}}
+async function snapList(){let r=await api('apiSnapList');if(typeof r==='string')r=JSON.parse(r);SNAPS=r||[];return SNAPS}
+const snapBase=()=>SNAPS.find(x=>x.kind==='기본계획');
+function snapMsg(t,err){const e=$('#snapMsg');if(e){e.textContent=t||'';e.style.color=err?'#c62828':''}}
+async function snapOpen(){
+  const d=$('#snapDlg');if(!d.open)d.showModal();$('#snapB').innerHTML='<p class="sub">불러오는 중…</p>';
+  try{await snapList();snapHome()}catch(e){$('#snapB').innerHTML=`<p class="sub" style="color:#c62828">${esc(e&&e.message||e)}</p>`}
+}
+function snapHome(){
+  const b=snapBase(),ad=snapAd(),ed=snapEd();
+  const row=x=>`<tr><td style="white-space:nowrap">${esc(sAt(x.at))}</td><td style="white-space:nowrap">${esc(sKind(x))}</td><td>${esc(sTitle(x))}</td><td style="white-space:nowrap">${esc(x.by)}</td><td style="white-space:nowrap;text-align:right"><button class="btn sm" data-sa="view" data-id="${x.id}">보기</button> <button class="btn sm" data-sa="cmp" data-id="${x.id}">지금과 비교</button>${ad?` <button class="btn sm" data-sa="back" data-id="${x.id}">되돌리기</button> <button class="btn sm" data-sa="name" data-id="${x.id}">이름</button> <button class="btn sm" data-sa="del" data-id="${x.id}">지우기</button>`:''}</td></tr>`;
+  $('#snapB').innerHTML=`
+  <h3>기본계획</h3>
+  <div class="snapbox">${b?`<div><b>${esc(b.name||'기본계획')}</b><div class="sub">${esc(sAt(b.at))} 확정 · ${esc(b.by)}</div></div>
+    <span style="flex:1"></span><button class="btn" data-sa="view" data-id="${b.id}">기본계획 보기</button><button class="btn pri" data-sa="cmp" data-id="${b.id}">지금 일정과 비교</button>`:`<div class="sub">아직 확정한 기본계획이 없습니다.</div><span style="flex:1"></span>`}
+    ${ad?`<button class="btn" data-sa="fix">지금 일정을 기본계획으로 확정</button>`:''}</div>
+  <h3>저장 시점 <span class="sub" style="font-weight:400">일정을 고친 날마다 첫 수정 직전 상태가 자동으로 남습니다. 15·16기 일정, 바구니, 강의 목록이 함께 들어 있습니다.</span></h3>
+  <div class="snaprow">${ed?`<button class="btn" data-sa="save">지금 상태 저장</button>`:''}
+    <label class="sub">두 시점 비교</label><select id="snapA">${SNAPS.map(x=>`<option value="${x.id}">${esc(sAt(x.at)+' '+sTitle(x))}</option>`).join('')}</select><span class="sub">→</span><select id="snapZ"><option value="now">지금 일정</option>${SNAPS.map(x=>`<option value="${x.id}">${esc(sAt(x.at)+' '+sTitle(x))}</option>`).join('')}</select><button class="btn" data-sa="cmp2">비교</button>
+    ${ad?`<span style="flex:1"></span><label class="sub">날짜로 되돌리기</label><input type="date" id="snapD" max="${new Date().toLocaleDateString('sv')}"><button class="btn" data-sa="byDate">이 날까지의 상태 찾기</button>`:''}</div>
+  <div class="snapscroll"><table class="list"><thead><tr><th>시각</th><th>종류</th><th>내용</th><th>만든 사람</th><th></th></tr></thead><tbody>${SNAPS.length?SNAPS.map(row).join(''):'<tr><td colspan="5" class="sub">아직 저장 시점이 없습니다.</td></tr>'}</tbody></table></div>`;
+  snapMsg('');
+}
+/* 두 상태의 차이를 줄 단위로 */
+function snapSess(data,g){const out=[];for(const [d,day] of Object.entries(data.days||{})){if(cohortOf(d)!==g)continue;(day.s||[]).forEach(s=>out.push({d,...s}))}return out.sort((a,b)=>(a.d+a.st).localeCompare(b.d+b.st))}
+const SNAPF=[['t','강좌명'],['sr','세부강좌명'],['m','방식'],['rm','실'],['memo','메모'],['y','교수요목'],['ln','점심'],['rc','장소 확정'],['f','분야'],['k','역량']];
+const sWhen=s=>`${sFd(s.d)} ${s.st||''}~${s.en||''}`,sNm=s=>(s.t||'')+(s.sr?` · ${s.sr}`:'');
+function snapDiff(A,Z,g){
+  const rows=[],key=s=>s.id||('t:'+(s.t||'')),ga={},gz={};
+  snapSess(A,g).forEach(s=>(ga[key(s)]=ga[key(s)]||[]).push(s));snapSess(Z,g).forEach(s=>(gz[key(s)]=gz[key(s)]||[]).push(s));
+  for(const k of new Set([...Object.keys(ga),...Object.keys(gz)])){
+    let a=(ga[k]||[]).slice(),z=(gz[k]||[]).slice();const pairs=[];
+    const take=(f)=>{for(let i=0;i<a.length;i++){const j=z.findIndex(y=>f(a[i],y));if(j>=0){pairs.push([a[i],z[j]]);a.splice(i,1);z.splice(j,1);i--}}};
+    take((x,y)=>x.d===y.d&&x.st===y.st&&x.en===y.en);take((x,y)=>(x.sr||'')!==''&&x.sr===y.sr);take((x,y)=>x.d===y.d);take(()=>true);
+    for(const [x,y] of pairs){
+      if(x.d!==y.d)rows.push({d:y.d,kind:'옮김',nm:sNm(y),a:sWhen(x),z:sWhen(y)});
+      else if(x.st!==y.st||x.en!==y.en)rows.push({d:y.d,kind:'시간 변경',nm:sNm(y),a:`${x.st}~${x.en}`,z:`${y.st}~${y.en}`});
+      for(const [f,lb] of SNAPF){const p=x[f]===true?'확정':(x[f]||''),q=y[f]===true?'확정':(y[f]||'');if(String(p)!==String(q))rows.push({d:y.d,kind:lb+' 변경',nm:sNm(y)+' '+y.st,a:String(p)||'(없음)',z:String(q)||'(없음)'})}
+    }
+    a.forEach(x=>rows.push({d:x.d,kind:'빠짐',nm:sNm(x),a:sWhen(x),z:(Z.pools&&Z.pools[g]||[]).some(p=>key(p)===k)?'바구니·강좌 목록으로':'(없음)'}));
+    z.forEach(y=>rows.push({d:y.d,kind:'새로 넣음',nm:sNm(y),a:'(없음)',z:sWhen(y)}));
+  }
+  for(const d of new Set([...Object.keys(A.days||{}),...Object.keys(Z.days||{})])){if(cohortOf(d)!==g)continue;const x=(A.days||{})[d]||{},y=(Z.days||{})[d]||{};
+    for(const [f,lb] of [['hol','휴무'],['mode','그날 방식'],['nt','이날 메모']])if((x[f]||'')!==(y[f]||''))rows.push({d,kind:lb+' 변경',nm:'',a:x[f]||'(없음)',z:y[f]||'(없음)'});
+    if(JSON.stringify(x.bus||null)!==JSON.stringify(y.bus||null))rows.push({d,kind:'버스 배차 변경',nm:'',a:x.bus?'신청 내용 있음':'(없음)',z:y.bus?'신청 내용 있음':'(없음)'})}
+  rows.sort((p,q)=>p.d.localeCompare(q.d)||p.nm.localeCompare(q.nm));
+  const LF={f:'분야',a:'세부강좌명',t:'강의명',y:'교수요목',tc:'추천강사',m:'수업방법',k:'역량',memo:'메모',inv:'강사 초빙'},lrows=[],la={},lz={};
+  ((A.lec||{})[g]||[]).forEach(l=>la[l.id]=l);((Z.lec||{})[g]||[]).forEach(l=>lz[l.id]=l);
+  for(const id of new Set([...Object.keys(la),...Object.keys(lz)])){const x=la[id],y=lz[id];
+    if(!x)lrows.push({d:'',kind:'강좌 추가',nm:`${id} ${y.t||''}`,a:'(없음)',z:y.t||''});
+    else if(!y)lrows.push({d:'',kind:'강좌 삭제',nm:`${id} ${x.t||''}`,a:x.t||'',z:'(없음)'});
+    else for(const f of new Set([...Object.keys(x),...Object.keys(y)])){if(f==='id')continue;if(String(x[f]||'')!==String(y[f]||''))lrows.push({d:'',kind:(LF[f]||f)+' 변경',nm:`${id} ${y.t||''}`,a:String(x[f]||'')||'(없음)',z:String(y[f]||'')||'(없음)'})}}
+  return{rows,lrows};
+}
+let SNAPCMP=null;
+async function snapCmp(aId,zId){
+  $('#snapB').innerHTML='<p class="sub">비교하는 중…</p>';
+  try{const A=await snapGet(aId),Z=await snapGet(zId||'now');SNAPCMP={A,Z};snapCmpDraw()}catch(e){$('#snapB').innerHTML=`<p class="sub" style="color:#c62828">${esc(e&&e.message||e)}</p><button class="btn" data-sa="home">← 목록</button>`}
+}
+function snapCmpDraw(extra){
+  const {A,Z}=SNAPCMP,df=snapDiff(A.data,Z.data,G),cnt={};df.rows.forEach(r=>cnt[r.kind]=(cnt[r.kind]||0)+1);
+  const nmA=A.meta.id==='now'?'지금 일정':`${sAt(A.meta.at)} ${sTitle(A.meta)}`,nmZ=Z.meta.id==='now'?'지금 일정':`${sAt(Z.meta.at)} ${sTitle(Z.meta)}`;
+  let last='';const tr=r=>{const first=r.d&&r.d!==last;if(r.d)last=r.d;return `<tr${first?' class="snapd"':''}><td style="white-space:nowrap">${first?esc(sFd(r.d)):''}</td><td style="white-space:nowrap">${esc(r.kind)}</td><td>${esc(r.nm)}</td><td>${esc(r.a)}</td><td>${esc(r.z)}</td></tr>`};
+  $('#snapB').innerHTML=`
+  <div class="snaprow"><button class="btn" data-sa="home">← 목록</button><b>${G}기 비교</b><span class="sub">${esc(nmA)} → ${esc(nmZ)}</span><span style="flex:1"></span><button class="btn" data-sa="copy">표 복사(엑셀·한글에 붙여넣기)</button>${extra||''}</div>
+  <div class="sub" style="margin:6px 0 8px">${df.rows.length?`일정에서 달라진 곳 ${df.rows.length}건 — ${Object.entries(cnt).map(([k,v])=>`${k} ${v}`).join(' · ')}`:'일정은 달라진 곳이 없습니다.'}${df.lrows.length?` / 강의 목록 ${df.lrows.length}건`:''} <span>(다른 기수는 위쪽 15기·16기 단추를 바꾼 뒤 다시 비교)</span></div>
+  <div class="snapscroll"><table class="list" id="snapT"><thead><tr><th>날짜</th><th>구분</th><th>강좌</th><th>${esc(A.meta.id==='now'?'지금':(A.meta.kind==='기본계획'?'기본계획':'앞 시점'))}</th><th>${esc(Z.meta.id==='now'?'지금':'뒤 시점')}</th></tr></thead><tbody>${df.rows.map(tr).join('')}${df.lrows.length?`<tr class="snapd"><td colspan="5"><b>강의 목록에서 달라진 곳</b></td></tr>`+df.lrows.map(tr).join(''):''}${!df.rows.length&&!df.lrows.length?'<tr><td colspan="5" class="sub">같습니다.</td></tr>':''}</tbody></table></div>`;
+}
+async function snapView(id){
+  snapMsg('불러오는 중…');
+  try{const s=await snapGet(id);if(SNAPRO===null)SNAPRO=RO;SNAPV=s.meta;const o={...(load.last||{}),days:s.data.days,pools:s.data.pools,lec:s.data.lec,logs:[]};
+    const keep=load.last;load.noCache=true;load(o);load.noCache=false;load.last=keep;RO=true;document.body.classList.add('ro','snapv');
+    $('#snapBarT').textContent=`${s.meta.kind==='기본계획'?'기본계획':'저장 시점'} 보는 중 · ${sAt(s.meta.at)} ${sTitle(s.meta)} · 고칠 수 없습니다`;$('#snapDlg').close();render();
+  }catch(e){snapMsg(e&&e.message||e,true)}
+}
+function snapExit(){if(!SNAPV)return;SNAPV=null;RO=SNAPRO;SNAPRO=null;document.body.classList.toggle('ro',RO);document.body.classList.remove('snapv');if(load.last){load.noCache=true;load(load.last);load.noCache=false}render();reload()}
+async function snapBack(id,note){
+  const x=SNAPS.find(s=>s.id===id);if(!x)return;await snapCmp(id,'now');
+  snapCmpDraw(`<button class="btn pri" data-sa="back15" data-id="${id}">${G}기만 이 시점으로 되돌리기</button><button class="btn" data-sa="backAll" data-id="${id}">15·16기 모두 되돌리기</button>`);
+  $('#snapB').insertAdjacentHTML('afterbegin',`<div class="snapbox" style="border-color:#c62828"><div><b>되돌리기 전에 확인하세요</b><div class="sub">${esc(note||'')}아래 표의 '지금' 내용이 사라지고 '${esc(sAt(x.at))} ${esc(sTitle(x))}' 상태로 돌아갑니다. 일정·바구니·강의 목록이 함께 바뀝니다. 되돌리기 직전 상태도 자동으로 저장되므로 다시 돌아올 수 있습니다.</div></div></div>`);
+}
+$('#snapDlg').addEventListener('click',async e=>{
+  if(e.target.id==='snapDlg'){e.target.close();return}
+  const b=e.target.closest('[data-sa]');if(!b)return;const a=b.dataset.sa,id=b.dataset.id;
+  try{
+    if(a==='home')snapHome();
+    else if(a==='view')await snapView(id);
+    else if(a==='cmp')await snapCmp(id,'now');
+    else if(a==='cmp2'){const p=$('#snapA').value,q=$('#snapZ').value;if(p===q){snapMsg('서로 다른 시점을 고르세요',true);return}const pa=SNAPS.find(s=>s.id===p),qa=SNAPS.find(s=>s.id===q);if(qa&&pa&&qa.at<pa.at)await snapCmp(q,p);else await snapCmp(p,q)}
+    else if(a==='copy'){const t=[...$('#snapT').rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('\t')).join('\n');let fd='';const fixed=t.split('\n').map(l=>{const c=l.split('\t');if(c.length===5){if(c[0])fd=c[0];else c[0]=fd}return c.join('\t')}).join('\n');await navigator.clipboard.writeText(fixed);b.textContent='복사했습니다'}
+    else if(a==='save'){const n=prompt('이 저장 시점의 이름(예: 원장님 보고 전)','');if(n===null)return;snapMsg('저장하는 중…');let r=await api('apiSnapMake','수동',n);SNAPS=typeof r==='string'?JSON.parse(r):r;snapHome();snapMsg('저장했습니다')}
+    else if(a==='fix'){const n=prompt('지금 일정(15·16기 일정, 바구니, 강의 목록)을 기본계획으로 확정합니다.\n이전 기본계획은 저장 시점 목록에 그대로 남습니다.\n\n기본계획 이름을 적어 주세요.','2027 기본계획');if(n===null)return;if(!n.trim()){snapMsg('이름을 적어야 합니다',true);return}snapMsg('확정하는 중…');let r=await api('apiSnapMake','기본계획',n);SNAPS=typeof r==='string'?JSON.parse(r):r;snapHome();snapMsg('기본계획으로 확정했습니다')}
+    else if(a==='name'){const x=SNAPS.find(s=>s.id===id),n=prompt('이름',x&&x.name||'');if(n===null)return;let r=await api('apiSnapName',id,n);SNAPS=typeof r==='string'?JSON.parse(r):r;snapHome()}
+    else if(a==='del'){const x=SNAPS.find(s=>s.id===id);if(!x||!confirm(`'${sAt(x.at)} ${sTitle(x)}' 저장 시점을 지울까요?\n지우면 이 시점으로 되돌리거나 비교할 수 없습니다.`+(x.kind==='기본계획'?'\n\n※ 기본계획입니다. 정말 지울까요?':'')))return;let r=await api('apiSnapDel',id,x.kind==='기본계획'?'yes':'');SNAPS=typeof r==='string'?JSON.parse(r):r;delete SNAPC[id];snapHome()}
+    else if(a==='back')await snapBack(id);
+    else if(a==='byDate'){const d=$('#snapD').value;if(!d){snapMsg('날짜를 고르세요',true);return}const c=SNAPS.filter(s=>s.at.slice(0,10)>d).sort((p,q)=>p.at.localeCompare(q.at))[0];
+      if(!c){snapMsg(`${sFd(d)} 뒤로 남은 저장 시점이 없습니다. 그날 이후 고친 적이 없다면 지금 일정이 그날의 상태입니다.`,true);return}
+      await snapBack(c.id,c.kind==='자동'||/수정 전/.test(c.name)?`${sFd(d)}까지의 상태입니다. `:`${sFd(d)} 뒤 가장 가까운 저장 시점입니다(그 사이 수정이 들어 있을 수 있음). `)}
+    else if(a==='back15'||a==='backAll'){const g=a==='backAll'?'all':G;if(!confirm((g==='all'?'15·16기 모두':G+'기')+' 일정을 이 시점으로 되돌립니다. 계속할까요?'))return;if(SNAPV)snapExit();snapMsg('되돌리는 중…');const r=await api('apiSnapRestore',id,g);load(r);render();await snapList();snapHome();snapMsg('되돌렸습니다');setSt('저장 시점으로 되돌렸습니다')}
+  }catch(er){snapMsg(er&&er.message||er,true)}
+});
+$('#snapBtn').onclick=snapOpen;$('#snapX').onclick=()=>$('#snapDlg').close();$('#snapBarX').onclick=snapExit;$('#snapBarC').onclick=async()=>{const id=SNAPV&&SNAPV.id;if(!id)return;$('#snapDlg').showModal();if(!SNAPS.length)try{await snapList()}catch(e){}await snapCmp(id,'now')};
+/* SNAP-END */
 
 
 
