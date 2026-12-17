@@ -95,6 +95,8 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 .stamp{color:var(--muted);font-size:11.5px;text-align:center;padding:14px 0 10px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;transition:.2s;pointer-events:none;z-index:9}.toast.show{opacity:1;transform:translateX(-50%)}
 @media(max-width:1000px){main.home,main.one{grid-template-columns:1fr;overflow:auto}section{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}body{height:auto}header nav button{padding:0 8px}header .app{display:none}}
+@media(max-width:700px){html,body{overflow-x:hidden}header{height:auto;flex-wrap:wrap;padding:8px 12px 0;gap:8px 10px}header .sp{display:none}header .me{white-space:nowrap;margin-left:auto}header nav{order:9;flex:0 0 100%;margin:0 -12px;padding:0 4px;height:42px;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}header nav button{padding:0 12px}
+table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
 </style>
 </head>
 <body>
@@ -264,8 +266,8 @@ function vOne(){
    <div class="note">파일은 드라이브 폴더에 넣으면 여기에 보입니다.</div></section>
   <section>${CAN()?`<h2>진행 기록</h2><div class="inp"><input class="f" id="lgt" maxlength="500" placeholder="결정된 내용이나 진행 상황을 한 줄로"><button class="btn pri" id="lgb">남기기</button></div>`+logsH(D.logs.filter(l=>l.bid===b.id),'').replace('<h2></h2>',''):logsH(D.logs.filter(l=>l.bid===b.id),'진행 기록')}<p class="stamp">${STAMP}</p></section>`}
 async function loadFiles(){const b=bOf(BID);if(!b||!b.folder){FILES={bid:BID,files:[]};return}const id=BID;try{const r=await api('apiFiles',id);FILES=Object.assign({bid:id},r)}catch(e){FILES={bid:id,err:e.message,files:[]}}if(TAB==='one'&&BID===id)frame()}
-async function loadCfg(){try{const L=await api('apiCfg');if(TAB!=='cfg')return;$('#app').innerHTML=`<section><h2>설정<span class="sp"></span>${D.url?`<a class="btn" href="${esc(D.url)}" target="_blank" rel="noopener">자료 시트</a>`:''}</h2><table style="max-width:900px">${L.map(c=>`<tr><td style="width:180px"><b>${esc(c.k)}</b></td><td style="width:300px"><input class="f" data-cfg="${esc(c.k)}" value="${esc(c.v)}"></td><td class="small muted">${esc(c.d)}</td></tr>`).join('')}</table>
-   <h2>쓰는 사람</h2><table style="max-width:900px">${D.members.map(m=>`<tr><td style="width:180px"><b>${esc(m.name)}</b></td><td style="width:300px">${esc(m.email)}</td><td>${esc(m.role)}</td></tr>`).join('')}</table><div class="note">사람과 권한은 율곡FEVER! 관리 화면의 [앱 권한]에서 바꿉니다.</div><p class="stamp">${STAMP}</p></section>`}catch(e){}}
+async function loadCfg(){try{const L=await api('apiCfg');if(TAB!=='cfg')return;$('#app').innerHTML=`<section><h2>설정<span class="sp"></span>${D.url?`<a class="btn" href="${esc(D.url)}" target="_blank" rel="noopener">자료 시트</a>`:''}</h2><table class="cfgt" style="max-width:900px">${L.map(c=>`<tr><td style="width:180px"><b>${esc(c.k)}</b></td><td style="width:300px"><input class="f" data-cfg="${esc(c.k)}" value="${esc(c.v)}"></td><td class="small muted">${esc(c.d)}</td></tr>`).join('')}</table>
+   <h2>쓰는 사람</h2><table class="cfgt" style="max-width:900px">${D.members.map(m=>`<tr><td style="width:180px"><b>${esc(m.name)}</b></td><td style="width:300px">${esc(m.email)}</td><td>${esc(m.role)}</td></tr>`).join('')}</table><div class="note">사람과 권한은 율곡FEVER! 관리 화면의 [앱 권한]에서 바꿉니다.</div><p class="stamp">${STAMP}</p></section>`}catch(e){}}
 
 /* ---------- 기안 재료 ---------- */
 function draftText(b){
