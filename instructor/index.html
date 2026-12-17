@@ -203,12 +203,12 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 .rl .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .rl .tags .chip{font-size:11.5px;padding:1px 8px}
 .rl .badge{position:absolute;right:12px;top:14px}
-.rl li.c{grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 12px}
+.rl li.c{grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px}
 .rl li.c .pick,.rl li.gh .pick{margin:0}
-.rl li.c .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
-.rl li.c .cs{color:var(--sub);font-size:13px;margin-left:8px} .rl li.c .dd{display:inline-block;min-width:74px;color:var(--sub);font-size:13px}
+.rl li.c .nm{min-width:0;font-size:15px} .rl li.c .l1,.rl li.c .cs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl li.c .cs{color:var(--sub);font-size:13px;margin-top:3px} .rl li.c .dd{display:inline-block;min-width:74px;color:var(--sub);font-size:13px}
 .rl li.c .tags{margin:0;flex-wrap:nowrap;align-items:center} .rl li.c .badge{position:static}
-.rl li.gh{grid-template-columns:22px 1fr;gap:10px;align-items:center;padding:6px 12px;cursor:default;font-size:13.5px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.rl li.gh{grid-template-columns:22px 1fr;gap:12px;align-items:center;padding:9px 14px;cursor:default;font-size:13.5px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
 .rl li.gh:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card))} .rl li.gh .gs{color:var(--sub);margin-left:8px;font-size:12.5px}
 .ltools select{width:auto;border:0;background:none;color:var(--sub);font-size:13px;padding:4px 20px 4px 6px} .ltools button:disabled{opacity:.35}
 @media(max-width:640px){.rl li.c{grid-template-columns:22px minmax(0,1fr)} .rl li.c .tags{grid-column:2;flex-wrap:wrap}}
@@ -685,8 +685,10 @@ function dockAdm() {
   const st = r.status, dt = Adm.dirty || {}, b = [];
   let msg = '', bad = false;
   if ($('#subBox [data-act=docsGo]')) { msg = '요청할 서류·기한을 확인하세요'; b.push('<button class="pri" data-act="docsGo">서류 요청 보내기</button>'); return dock(b.join(''), msg); }
-  if (Adm.tab === 'info') { b.push('<button class="' + (dt.form ? 'pri' : '') + '" data-act="formSave">초빙 내용 저장</button>'); if (dt.form) { msg = '초빙 내용에 저장 안 된 변경이 있어요'; bad = true; } }
-  if (Adm.tab === 'fee') { b.push('<button data-act="feeXlsxOne">품의 엑셀</button><button class="' + (dt.fee ? 'pri' : '') + '" data-act="feeSave">강사료 저장</button>'); if (dt.fee) { msg = '강사료에 저장 안 된 변경이 있어요'; bad = true; } }
+  const dn = [dt.form && '초빙 내용', dt.fee && '강사료', dt.pumui && '품의'].filter(Boolean); // (12.17) 저장은 한 번에
+  if (Adm.tab === 'fee') b.push('<button data-act="feeXlsxOne">품의 엑셀</button>');
+  if (Adm.tab === 'info' || Adm.tab === 'fee' || dn.length) b.push('<button class="' + (dn.length ? 'pri' : '') + '" data-act="saveAll">' + (dn.length ? '모두 저장' : '저장') + '</button>');
+  if (dn.length) { msg = dn.join('·') + '에 저장 안 된 변경이 있어요'; bad = true; }
   if (st === 'accepted') { b.push('<button class="pri" data-act="confirm">강의 확정</button>'); msg = msg || '강사가 수락했어요'; }
   if (st === 'confirmed') { b.push('<button class="pri" data-act="dockDocs">서류 요청하기</button>'); msg = msg || '확정됐어요. 서류를 요청하세요'; }
   dock(b.join(''), msg, bad);
@@ -1858,13 +1860,13 @@ function admList() {
 const isSuper = () => !!(Adm.me && Adm.me.super);
 const lsG = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, lsS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 Adm.sort = lsG('admSort2', 'date'); Adm.owner = 'all'; Adm.per = +lsG('admPer', '30') || 0; Adm.page = 0; // per 0 = 모두 보기
-// 정렬: act=최근 활동(서버 순서), req=초빙 요청 순(최근 만든 것 먼저), date=강의 일자 순(가까운 날 먼저, 일정 없음은 끝)
+// 정렬: act=최근 활동(서버 순서), req=초빙 요청 순(최근 만든 것 먼저), date=강의 일자 순(늦은 날 먼저, 일정 없음은 끝)
 function sortRooms(rs) {
   const k = Adm.sort, a = rs.slice();
   if (k === 'req') a.sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
-  if (k === 'date') { // 다가오는 강의(가까운 날 먼저) → 일정 미정 → 지난 강의(최근 것 먼저)
-    const t = ymd(new Date()), rank = r => !r.firstDate ? 1 : r.firstDate >= t ? 0 : 2;
-    a.sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? String(y.firstDate).localeCompare(String(x.firstDate)) : String(x.firstDate || '').localeCompare(String(y.firstDate || ''))));
+  if (k === 'date') {
+    // (12.17) 강의 일자 늦은 순: 늦은 날이 위, 이전 날은 아래, 일정 미정은 맨 아래
+    a.sort((x, y) => (x.firstDate ? 0 : 1) - (y.firstDate ? 0 : 1) || String(y.firstDate || '').localeCompare(String(x.firstDate || '')));
   }
   return a;
 }
@@ -1899,7 +1901,7 @@ function admListRender() {
   $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
     '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' +
     '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
-    '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 순']]) +
+    '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 늦은 순']]) +
     (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
     '<div id="newBox" style="margin-top:8px"></div>' +
     '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="stdOpen">강사료 기준</button></div>' +
@@ -1922,7 +1924,7 @@ function roomRow(r, multi, byDay) {
   const d = r.firstDate, dd = byDay ? '' : '<span class="dd">' + (/^\d{4}-\d\d-\d\d$/.test(d || '') ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.(' + W[new Date(d + 'T00:00:00').getDay()] + ')' : '미정') + '</span>';
   const sub = [r.courseName, r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
   return '<li class="c' + (on ? ' sel' : '') + '" data-act="open" data-id="' + r.id + '"' + (r.lastText ? ' title="' + esc(r.lastText) + '"' : '') + '><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' +
-    '<div class="nm">' + dd + '<b>' + esc(r.lecName) + '</b><span class="cs">' + sub + '</span></div><div class="tags">' + tags.join('') + '</div></li>';
+    '<div class="nm"><div class="l1">' + dd + '<b>' + esc(r.lecName) + '</b></div><div class="cs">' + sub + '</div></div><div class="tags">' + tags.join('') + '</div></li>';
 }
 // 목록 하단 고정 줄: 강사를 체크했을 때만 품의·삭제 단추
 function dockList() {
@@ -1984,7 +1986,7 @@ function admFee() {
     '<div id="f-res"></div>' +
     '<h2 style="margin-top:18px">품의</h2><div class="row"><label><input type="checkbox" id="pm_done" data-chg="pumuiOne" style="width:auto"' + (p.done ? ' checked' : '') + '> 품의 완료</label>' +
     '<input type="date" id="pm_date" data-chg="pumuiOne" value="' + esc(p.date || '') + '" style="width:auto"><input id="pm_no" data-chg="pumuiOne" placeholder="품의번호(선택)" value="' + esc(p.no || '') + '" style="width:auto">' +
-    '<button data-act="pumuiSave" class="pri">품의 저장</button><span class="saved" id="pm-saved"></span>' +
+    '<button data-act="saveAll" class="pri">저장</button><span class="saved" id="pm-saved"></span>' +
     '<button data-act="feeXlsxOne">이 강사 품의 서식(엑셀)</button></div>';
   admFeeRes();
 }
@@ -1994,12 +1996,12 @@ function admFeeRes() {
     (c.rows.length ? '<table class="ft"><tr><th>강의일</th><th>시간</th><th>세전</th><th>세금</th><th>실지급</th></tr>' + c.rows.map(x => '<tr><td>' + esc(FeeCalc.mmdd(x.date)) + '</td><td>' + x.hours + '</td><td>' + W(x.pay) + '</td><td>' + W(x.it + x.lt) + '</td><td>' + W(x.net) + '</td></tr><tr><td colspan="5" class="sub">' + esc(x.formula) + ' = ' + W(x.pay) + '원<br>' + esc(x.taxText) + '</td></tr>').join('') +
       '<tr><th colspan="2">합계</th><th>' + W(c.total.pay) + '</th><th>' + W(c.total.it + c.total.lt) + '</th><th>' + W(c.total.net) + '</th></tr></table>' : '');
 }
-// 저장은 각 칸의 [저장] 단추로만 한다. 고치면 '저장 안 됨' 표시, 저장하면 시각과 함께 '저장됨'.
+// 저장은 [저장] 단추로만 한다(어느 단추든 바뀐 것 모두 저장). 고치면 '저장 안 됨' 표시, 저장하면 시각과 함께 '저장됨'.
 const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function markDirty(k, on, el) {
   Adm.dirty = Adm.dirty || {}; Adm.dirty[k] = on; dockAdm();
   const s = $(el); if (!s) return;
-  s.textContent = on ? '저장 안 됨 · [저장]을 누르세요' : '저장됨 ✓ ' + hhmm();
+  s.textContent = on ? '저장 안 됨 · [저장]을 누르면 모두 저장' : '저장됨 ✓ ' + hhmm();
   s.style.color = on ? 'var(--bad)' : '';
 }
 const anyDirty = () => Adm.dirty && Object.values(Adm.dirty).some(Boolean);
@@ -2022,13 +2024,6 @@ A.feePeople = el => {
   const fe = $('#d-form [data-f=expected]'); if (fe) fe.value = Adm.cur.expected;
   admFeeRes(); markDirty('fee', true, '#f-saved');
 };
-A.feeSave = b => {
-  const f = Object.assign({}, Adm.cur.fee || {});
-  $$('#d-fee [data-chg=feeF]').forEach(el => { f[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; });
-  b.disabled = true; $('#f-saved').textContent = '저장 중…';
-  call('adm_saveRoom', Adm.tok, { id: Adm.cur.id, fee: f, expected: Adm.cur.expected || '' }).then(r => { admSaved(r); Adm.cur = r; Adm.cur.lecPos = (r.fee || {}).pos || ''; const fe = $('#d-form [data-f=expected]'); if (fe) fe.value = r.expected || ''; markDirty('fee', false, '#f-saved'); admFeeRes(); toast('강사료를 저장했어요'); })
-    .catch(e => { markDirty('fee', true, '#f-saved'); admErr(e); }).finally(() => { b.disabled = false; });
-};
 // 원고 매수를 기준표 상한(시간당 최대 × 강의 시간)으로 채운다.
 A.msMax = () => {
   const r = Adm.cur, f = r.fee || {}, n = FeeCalc.msMax(r, r.feeStd);
@@ -2042,22 +2037,13 @@ A.pumuiOne = () => {
   if ($('#pm_done').checked && !$('#pm_date').value) $('#pm_date').value = new Date().toISOString().slice(0, 10);
   markDirty('pumui', true, '#pm-saved');
 };
-A.pumuiSave = b => {
-  const done = $('#pm_done').checked, date = $('#pm_date').value, no = $('#pm_no').value;
-  b.disabled = true;
-  call('adm_setPumui', Adm.tok, [Adm.cur.id], { done, date, no }).then(() => {
-    Adm.cur.pumui = { done, date: done ? date : '', no: done ? no : '' };
-    if (!done) { $('#pm_date').value = ''; $('#pm_no').value = ''; }
-    markDirty('pumui', false, '#pm-saved'); toast(done ? '품의 완료로 저장했어요' : '품의 전으로 저장했어요');
-  }).catch(admErr).finally(() => { b.disabled = false; });
-};
 A.feeXlsxOne = () => feeXlsx([Adm.cur]);
 // 강사료 기준 단가 설정(관리자). 기준이 바뀌면 여기서 고치면 모든 계산에 바로 반영된다.
 A.stdOpen = () => {
   const S = FeeCalc.stdOf(Adm.feeStd);
   const g = Object.keys(S.grade).map(k => [k, S.grade[k][0], S.grade[k][1]]);
   const rowG = x => '<tr><td><input class="sg-n" value="' + esc(x[0]) + '"></td><td><input class="sg-b" type="number" value="' + esc(x[1]) + '"></td><td><input class="sg-e" type="number" value="' + esc(x[2]) + '"></td></tr>';
-  $('#newBox').innerHTML = '<div class="card"><h2>강사료 기준 단가</h2><div class="sub">예산편성 기본지침이 바뀌면 여기서 고치세요. 저장하면 강사료 계산·품의 엑셀·강사 화면 예상 강사료에 바로 반영됩니다.' + (Adm.feeStd ? '' : ' (지금은 2026 지침 기본값)') + '</div>' +
+  $('#newBox').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">강사료 기준 단가</h2><button data-act="newClose">닫기 ✕</button></div><div class="sub">예산편성 기본지침이 바뀌면 여기서 고치세요. 저장하면 강사료 계산·품의 엑셀·강사 화면 예상 강사료에 바로 반영됩니다.' + (Adm.feeStd ? '' : ' (지금은 2026 지침 기본값)') + '</div>' +
     '<label class="f">기준 연도<input id="sd_year" value="' + esc(S.year || '') + '" style="width:120px"></label>' +
     '<h3>강사수당 (원)</h3><table class="ft std"><tr><th>구분</th><th>기본(1시간)</th><th>초과 1시간당</th></tr>' + g.map(rowG).join('') + rowG(['', '', '']) + '</table><div class="sub">구분 이름을 지우면 빠집니다. 맨 아래 빈 줄에 쓰면 새 구분이 생깁니다.</div>' +
     '<h3>인원 가산</h3><table class="ft std"><tr><th>연수 인원 이상</th><th>가산비율</th></tr>' + S.people.map(x => '<tr><td><input class="sp-n" type="number" value="' + x[0] + '"></td><td><input class="sp-r" type="number" step="0.1" value="' + x[1] + '"></td></tr>').join('') + '</table>' +
@@ -2311,16 +2297,43 @@ function formDirty(on) { markDirty('form', on, '#d-saved'); const t = $('#d-save
 const sessRows = () => $$('#d-sess .sess').map(d => { const o = {}; $$('input', d).forEach(i => { if (i.dataset.k) o[i.dataset.k] = i.value; }); return o; });
 A.fld = el => { Adm.cur[el.dataset.f] = el.value; formDirty(true); if (el.dataset.f === 'lecPos') { Adm.cur.fee = Object.assign({}, Adm.cur.fee || {}, { pos: el.value }); const q = $('#d-fee input[data-k=pos]'); if (q) q.value = el.value; } if (el.dataset.f === 'expected') { const p = $('#f-people'); if (p) p.value = FeeCalc.peopleOf(Adm.cur) || ''; admFeeRes(); } };
 A.sess = () => { Adm.cur.sessions = sessRows(); $$('#d-sess .sess').forEach((d, i) => { const h = $('input[data-k=hrs]', d); if (h) h.placeholder = '강의 ' + (lecAuto(Adm.cur.sessions[i] || {}) || '-') + '시간(자동)'; }); formDirty(true); admFeeRes(); };
-A.formSave = b => {
-  const patch = { id: Adm.cur.id, sessions: sessRows() };
-  $$('#d-form [data-chg=fld]').forEach(el => { if (el.dataset.f !== 'lecPos') patch[el.dataset.f] = el.value; });
-  // 직(직위)은 강사료 조건(fee.pos)에 같이 저장한다. 강사료 탭의 저장 안 한 변경은 섞지 않는다.
-  const pos = ($('#d-form [data-f=lecPos]') || {}).value || '';
-  if (String((Adm.saved && Adm.saved.pos) || '') !== pos) patch.fee = Object.assign({}, (Adm.saved && Adm.saved.fee) || Adm.cur.fee || {}, { pos });
-  $$('#d-form [data-act=formSave]').forEach(x => x.disabled = true);
-  call('adm_saveRoom', Adm.tok, patch).then(r => { admSaved(r); Adm.cur = Object.assign(r, Adm.dirty && Adm.dirty.fee ? { fee: Object.assign({}, Adm.cur.fee, { pos: (r.fee || {}).pos || '' }) } : {}); Adm.cur.lecPos = (r.fee || {}).pos || ''; formDirty(false); admRenderLive(true); admFeeRes(); toast('초빙 내용을 저장했어요'); })
-    .catch(e => { formDirty(true); admErr(e); }).finally(() => { $$('#d-form [data-act=formSave]').forEach(x => x.disabled = false); });
+// (12.17) 저장은 한 번에: 초빙 내용·강사료·품의 가운데 바뀐 것을 모두 같이 저장한다(어느 저장 단추를 눌러도 같음).
+A.saveAll = async () => {
+  if (!Adm.cur) return;
+  const d = Adm.dirty || {}, doForm = !!(d.form && $('#d-form [data-chg=fld]')), doFee = !!(d.fee && $('#d-fee [data-chg=feeF]')), doPm = !!(d.pumui && $('#pm_done'));
+  if (!doForm && !doFee && !doPm) return toast('바뀐 내용이 없어요. 이미 저장돼 있어요.');
+  const btns = $$('[data-act=saveAll],[data-act=formSave],[data-act=feeSave],[data-act=pumuiSave]'); btns.forEach(x => x.disabled = true);
+  try {
+    if (doForm || doFee) {
+      const patch = { id: Adm.cur.id }; let fee = null;
+      if (doFee) { fee = Object.assign({}, Adm.cur.fee || {}); $$('#d-fee [data-chg=feeF]').forEach(el => { fee[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; }); const s0 = $('#f-saved'); if (s0) s0.textContent = '저장 중…'; }
+      if (doForm) {
+        patch.sessions = sessRows();
+        $$('#d-form [data-chg=fld]').forEach(el => { if (el.dataset.f !== 'lecPos') patch[el.dataset.f] = el.value; });
+        // 직(직위)은 강사료 조건(fee.pos)에 같이 저장한다.
+        const pos = ($('#d-form [data-f=lecPos]') || {}).value || '';
+        if (fee) fee.pos = pos; else if (String((Adm.saved && Adm.saved.pos) || '') !== pos) fee = Object.assign({}, (Adm.saved && Adm.saved.fee) || Adm.cur.fee || {}, { pos });
+      } else patch.expected = Adm.cur.expected || '';
+      if (fee) patch.fee = fee;
+      const r = await call('adm_saveRoom', Adm.tok, patch);
+      admSaved(r); Adm.cur = r; Adm.cur.lecPos = (r.fee || {}).pos || '';
+      if (doFee) markDirty('fee', false, '#f-saved');
+      if (doForm) { formDirty(false); admRenderLive(true); }
+      else { const fe = $('#d-form [data-f=expected]'); if (fe) fe.value = r.expected || ''; }
+      admFeeRes();
+    }
+    if (doPm) {
+      const done = $('#pm_done').checked, date = $('#pm_date').value, no = $('#pm_no').value;
+      await call('adm_setPumui', Adm.tok, [Adm.cur.id], { done, date, no });
+      Adm.cur.pumui = { done, date: done ? date : '', no: done ? no : '' };
+      if (!done) { $('#pm_date').value = ''; $('#pm_no').value = ''; }
+      markDirty('pumui', false, '#pm-saved');
+    }
+    toast('바뀐 내용을 모두 저장했어요');
+  } catch (e) { admErr(e); dockAdm(); }
+  finally { btns.forEach(x => { x.disabled = false; }); }
 };
+A.formSave = A.feeSave = A.pumuiSave = A.saveAll;
 A.sessAdd = () => { Adm.cur.sessions = sessRows(); const last = Adm.cur.sessions[Adm.cur.sessions.length - 1] || {}; Adm.cur.sessions.push({ date: last.date || '', start: last.start || '', end: last.end || '', hrs: '', note: '' }); admSess(); formDirty(true); };
 A.sessDel = b => { Adm.cur.sessions = sessRows(); Adm.cur.sessions.splice(+b.dataset.i, 1); admSess(); formDirty(true); admFeeRes(); };
 
