@@ -203,12 +203,12 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 .rl .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .rl .tags .chip{font-size:11.5px;padding:1px 8px}
 .rl .badge{position:absolute;right:12px;top:14px}
-.rl li.c{grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 12px}
+.rl li.c{grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px}
 .rl li.c .pick,.rl li.gh .pick{margin:0}
-.rl li.c .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
-.rl li.c .cs{color:var(--sub);font-size:13px;margin-left:8px} .rl li.c .dd{display:inline-block;min-width:74px;color:var(--sub);font-size:13px}
+.rl li.c .nm{min-width:0;font-size:15px} .rl li.c .l1,.rl li.c .cs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl li.c .cs{color:var(--sub);font-size:13px;margin-top:3px} .rl li.c .dd{display:inline-block;min-width:74px;color:var(--sub);font-size:13px}
 .rl li.c .tags{margin:0;flex-wrap:nowrap;align-items:center} .rl li.c .badge{position:static}
-.rl li.gh{grid-template-columns:22px 1fr;gap:10px;align-items:center;padding:6px 12px;cursor:default;font-size:13.5px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.rl li.gh{grid-template-columns:22px 1fr;gap:12px;align-items:center;padding:9px 14px;cursor:default;font-size:13.5px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
 .rl li.gh:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card))} .rl li.gh .gs{color:var(--sub);margin-left:8px;font-size:12.5px}
 .ltools select{width:auto;border:0;background:none;color:var(--sub);font-size:13px;padding:4px 20px 4px 6px} .ltools button:disabled{opacity:.35}
 @media(max-width:640px){.rl li.c{grid-template-columns:22px minmax(0,1fr)} .rl li.c .tags{grid-column:2;flex-wrap:wrap}}
@@ -1858,13 +1858,13 @@ function admList() {
 const isSuper = () => !!(Adm.me && Adm.me.super);
 const lsG = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, lsS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 Adm.sort = lsG('admSort2', 'date'); Adm.owner = 'all'; Adm.per = +lsG('admPer', '30') || 0; Adm.page = 0; // per 0 = 모두 보기
-// 정렬: act=최근 활동(서버 순서), req=초빙 요청 순(최근 만든 것 먼저), date=강의 일자 순(가까운 날 먼저, 일정 없음은 끝)
+// 정렬: act=최근 활동(서버 순서), req=초빙 요청 순(최근 만든 것 먼저), date=강의 일자 순(늦은 날 먼저, 일정 없음은 끝)
 function sortRooms(rs) {
   const k = Adm.sort, a = rs.slice();
   if (k === 'req') a.sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
-  if (k === 'date') { // 다가오는 강의(가까운 날 먼저) → 일정 미정 → 지난 강의(최근 것 먼저)
-    const t = ymd(new Date()), rank = r => !r.firstDate ? 1 : r.firstDate >= t ? 0 : 2;
-    a.sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? String(y.firstDate).localeCompare(String(x.firstDate)) : String(x.firstDate || '').localeCompare(String(y.firstDate || ''))));
+  if (k === 'date') {
+    // (12.17) 강의 일자 늦은 순: 늦은 날이 위, 이전 날은 아래, 일정 미정은 맨 아래
+    a.sort((x, y) => (x.firstDate ? 0 : 1) - (y.firstDate ? 0 : 1) || String(y.firstDate || '').localeCompare(String(x.firstDate || '')));
   }
   return a;
 }
@@ -1899,7 +1899,7 @@ function admListRender() {
   $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
     '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' +
     '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
-    '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 순']]) +
+    '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 늦은 순']]) +
     (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
     '<div id="newBox" style="margin-top:8px"></div>' +
     '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="stdOpen">강사료 기준</button></div>' +
@@ -1922,7 +1922,7 @@ function roomRow(r, multi, byDay) {
   const d = r.firstDate, dd = byDay ? '' : '<span class="dd">' + (/^\d{4}-\d\d-\d\d$/.test(d || '') ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.(' + W[new Date(d + 'T00:00:00').getDay()] + ')' : '미정') + '</span>';
   const sub = [r.courseName, r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
   return '<li class="c' + (on ? ' sel' : '') + '" data-act="open" data-id="' + r.id + '"' + (r.lastText ? ' title="' + esc(r.lastText) + '"' : '') + '><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' +
-    '<div class="nm">' + dd + '<b>' + esc(r.lecName) + '</b><span class="cs">' + sub + '</span></div><div class="tags">' + tags.join('') + '</div></li>';
+    '<div class="nm"><div class="l1">' + dd + '<b>' + esc(r.lecName) + '</b></div><div class="cs">' + sub + '</div></div><div class="tags">' + tags.join('') + '</div></li>';
 }
 // 목록 하단 고정 줄: 강사를 체크했을 때만 품의·삭제 단추
 function dockList() {
@@ -2057,7 +2057,7 @@ A.stdOpen = () => {
   const S = FeeCalc.stdOf(Adm.feeStd);
   const g = Object.keys(S.grade).map(k => [k, S.grade[k][0], S.grade[k][1]]);
   const rowG = x => '<tr><td><input class="sg-n" value="' + esc(x[0]) + '"></td><td><input class="sg-b" type="number" value="' + esc(x[1]) + '"></td><td><input class="sg-e" type="number" value="' + esc(x[2]) + '"></td></tr>';
-  $('#newBox').innerHTML = '<div class="card"><h2>강사료 기준 단가</h2><div class="sub">예산편성 기본지침이 바뀌면 여기서 고치세요. 저장하면 강사료 계산·품의 엑셀·강사 화면 예상 강사료에 바로 반영됩니다.' + (Adm.feeStd ? '' : ' (지금은 2026 지침 기본값)') + '</div>' +
+  $('#newBox').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">강사료 기준 단가</h2><button data-act="newClose">닫기 ✕</button></div><div class="sub">예산편성 기본지침이 바뀌면 여기서 고치세요. 저장하면 강사료 계산·품의 엑셀·강사 화면 예상 강사료에 바로 반영됩니다.' + (Adm.feeStd ? '' : ' (지금은 2026 지침 기본값)') + '</div>' +
     '<label class="f">기준 연도<input id="sd_year" value="' + esc(S.year || '') + '" style="width:120px"></label>' +
     '<h3>강사수당 (원)</h3><table class="ft std"><tr><th>구분</th><th>기본(1시간)</th><th>초과 1시간당</th></tr>' + g.map(rowG).join('') + rowG(['', '', '']) + '</table><div class="sub">구분 이름을 지우면 빠집니다. 맨 아래 빈 줄에 쓰면 새 구분이 생깁니다.</div>' +
     '<h3>인원 가산</h3><table class="ft std"><tr><th>연수 인원 이상</th><th>가산비율</th></tr>' + S.people.map(x => '<tr><td><input class="sp-n" type="number" value="' + x[0] + '"></td><td><input class="sp-r" type="number" step="0.1" value="' + x[1] + '"></td></tr>').join('') + '</table>' +
