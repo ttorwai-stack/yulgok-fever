@@ -383,7 +383,7 @@ function start(){
 }
 function who(){
   const m=S.me;if(!m)return;
-  $('#who').innerHTML=`<span class="nm2">${esc(m.name||m.email)}</span>${m.role?`<span class="role">${esc(m.owner?RI['관리자']+' '+OWNER:rl(m.role))}</span>`:''}<a style="color:#aab4cc;cursor:pointer;margin-left:4px" onclick="logout()">로그아웃</a>`;
+  $('#who').innerHTML=`<span class="nm2">${esc(m.name||m.email)}</span>${m.role?`<span class="role">${esc(m.owner?RI['관리자']+' '+OWNER:rl(m.role))}</span>`:''}<a style="color:#aab4cc;cursor:pointer;margin-left:4px" onclick="pushDlg()" title="폰·PC 알림 받기">🔔 알림</a><a style="color:#aab4cc;cursor:pointer;margin-left:4px" onclick="logout()">로그아웃</a>`;
 }
 function gate(){
   who();
@@ -635,6 +635,45 @@ const EMO=['🗓️','📝','💰','🎤','📷','⏱️','📊','📋','📚','
 const COL=['#3B6FD8','#2F9E77','#D98A1F','#8E5BD6','#1F8FB3','#C2504B','#5C6B87','#B5487F','#6E8B2F','#14213D'];
 function modal(html,wide){$('#modal-root').innerHTML=`<div class="modal" onmousedown="if(event.target===this)closeM()"><div class="sheet ${wide?'wide':''}">${html}</div></div>`}
 function closeM(){$('#modal-root').innerHTML=''}
+
+/* ---------- 폰 알림(12.18): FEVER! 하나로 켜고, 앱별로 받기 고르기 ---------- */
+const PUSH_APPS=[{id:'860bc44b7b',name:'강사 초빙 포털',sub:'수락·거절, 서류 제출, 강사 채팅'},{id:'fa11ad05fa',name:'워크스페이스',sub:'할 일 맡김, 지시'}];
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function u8key(b){b=b.replace(/-/g,'+').replace(/_/g,'/');b+='===='.slice(b.length%4||4);return Uint8Array.from(atob(b),c=>c.charCodeAt(0))}
+function devName(){const u=navigator.userAgent;return (/iPhone/.test(u)?'아이폰':/iPad/.test(u)||isIOS()?'아이패드':/Android/.test(u)?'안드로이드':/Windows/.test(u)?'윈도 PC':/Mac/.test(u)?'맥':'기기')+' · '+(/Edg\//.test(u)?'엣지':/SamsungBrowser/.test(u)?'삼성 인터넷':/CriOS|Chrome/.test(u)?'크롬':/Safari/.test(u)?'사파리':'브라우저')}
+async function pushSubNow(){if(!('serviceWorker' in navigator))return null;const r=await navigator.serviceWorker.getRegistration('./');return r?r.pushManager.getSubscription():null}
+async function pushDlg(){
+  const box=b=>`<h3 style="margin:0 0 6px">🔔 알림 받기</h3>${b}<div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeM()">닫기</button></div>`;
+  const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  if(!ok){modal(box(isIOS()&&!isStandalone()?`<p class="lead" style="margin:0 0 10px">아이폰·아이패드는 율곡FEVER!를 <b>홈 화면에 추가</b>한 뒤, 홈 화면 아이콘으로 열어야 알림을 켤 수 있어요(iOS 16.4 이상).</p><ol style="margin:0;padding-left:20px;line-height:1.8;font-size:14px"><li>사파리에서 이 페이지를 열고 아래쪽 <b>공유</b>(네모에 위쪽 화살표) 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>홈 화면의 율곡FEVER! 아이콘으로 열고 로그인 → 🔔 알림 → <b>알림 켜기</b></li></ol>`:`<p class="lead" style="margin:0">이 브라우저는 알림을 지원하지 않아요. 크롬·엣지·사파리(홈 화면 앱)에서 열어 주세요.</p>`));return}
+  if(Notification.permission==='denied'){modal(box(`<p class="lead" style="margin:0">이 기기에서 율곡FEVER! 알림이 <b>차단</b>되어 있어요. 브라우저(또는 폰 설정 → 알림)에서 율곡FEVER! 알림을 허용한 뒤 다시 눌러 주세요.</p>`));return}
+  modal(box(`<div class="spin" style="margin:20px auto"></div>`));
+  let sub=null,mine={on:false,off:[]};
+  try{sub=await pushSubNow();if(sub)mine=await api('apiPushMine',sub.endpoint)}catch(e){fail(e)}
+  if(!sub||!mine.on){modal(box(`<p class="lead" style="margin:0 0 12px">이 기기(${esc(devName())})에서 알림을 켜면, 내가 챙길 일이 생길 때 바로 알려 드려요. 앱별로 받을지는 켠 뒤 고를 수 있어요.</p><button class="btn pri" id="pushOn">이 기기에서 알림 켜기</button>`));$('#pushOn').onclick=pushOn;return}
+  const off=new Set(mine.off||[]);
+  modal(box(`<p class="lead" style="margin:0 0 10px">이 기기(${esc(devName())})에서 알림을 받고 있어요. 받을 앱을 고르세요.</p>
+  <div style="border:1px solid var(--line);border-radius:10px">${PUSH_APPS.map((a,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer${i?';border-top:1px solid var(--line)':''}"><input type="checkbox" class="pushApp" value="${a.id}"${off.has(a.id)?'':' checked'}><span><b>${esc(a.name)}</b><br><small class="mu">${esc(a.sub)}</small></span></label>`).join('')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="pushTest">시험 알림 보내기</button><span class="sp" style="flex:1"></span><button class="btn bad" id="pushOff">이 기기 알림 끄기</button></div>`));
+  document.querySelectorAll('.pushApp').forEach(c=>c.onchange=async()=>{const offs=[...document.querySelectorAll('.pushApp')].filter(x=>!x.checked).map(x=>x.value);try{await api('apiPushOff',sub.endpoint,offs);toast('저장했어요')}catch(e){fail(e)}});
+  $('#pushTest').onclick=async()=>{try{const r=await api('apiPushTest',sub.endpoint);toast(r.sent?'시험 알림을 보냈어요. 잠시 뒤 떠요.':'보내지 못했어요. 알림을 껐다 다시 켜 주세요.',!r.sent)}catch(e){fail(e)}};
+  $('#pushOff').onclick=async()=>{try{await api('apiPushUnsub',sub.endpoint);await sub.unsubscribe();toast('이 기기 알림을 껐어요');closeM()}catch(e){fail(e)}};
+}
+async function pushOn(){
+  const b=$('#pushOn');if(b){b.disabled=true;b.textContent='켜는 중…'}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요',true);return pushDlg()}
+    const reg=await navigator.serviceWorker.register('sw.js',{scope:'./'});await navigator.serviceWorker.ready;
+    const {pub}=await api('apiPushKey');
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&sub.options&&sub.options.applicationServerKey){const k=new Uint8Array(sub.options.applicationServerKey),w=u8key(pub);if(k.length!==w.length||k.some((v,i)=>v!==w[i])){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(pub)});
+    await api('apiPushSub',sub.endpoint,devName());
+    toast('알림을 켰어요');pushDlg();
+  }catch(e){fail(e);if(b){b.disabled=false;b.textContent='이 기기에서 알림 켜기'}}
+}
 let EA=null;
 function editApp(id){
   const a=id?S.data.apps.find(x=>x.id===id):{name:'',icon:'🧩',color:'#3B6FD8',url:'',cat:'',desc:'',status:'운영',scope:'모두'};
