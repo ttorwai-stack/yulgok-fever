@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=8"></script>
-<script src="../common/nav.js?v=2"></script>
+<script src="../common/nav.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -373,7 +373,7 @@ let TDR=null; /* 오른쪽 카드에 열려 있는 할 일 id('' = 새 할 일) 
 const tdr=$('#tdr');
 function closeTodo(){TDR=null;tdr.classList.remove('on');YNav.done('d')}
 /* 뒤로 가기: 열린 할 일 카드를 먼저 닫고, 아니면 앞서 보던 탭·일 묶음으로 */
-let NAVB=0;
+let NAVB=0;YNav.swipe('header nav [data-tab]');
 YNav.on(k=>{const op=tdr.classList.contains('on');if(op)closeTodo();if(k==='d'){if(!op)history.back();return}
   if(!D)return;const m=/^g:([a-z]+):(.*)$/.exec(k),tab=m?m[1]:'home',bid=m&&m[2]?m[2]:undefined;
   if(tab==='one'&&!(bid&&bOf(bid)))return;NAVB=1;try{go(tab,bid)}finally{NAVB=0}});

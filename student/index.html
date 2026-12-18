@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=8"></script>
-<script src="../common/nav.js?v=2"></script>
+<script src="../common/nav.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#fbf7ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1340" media="(prefers-color-scheme: dark)">
@@ -793,7 +793,7 @@ function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');i
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
 let MTAB='chk';
 /* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
-let NAVB=0;
+let NAVB=0;YNav.swipe('#nav button,#mTabs button');
 YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh)closeSheet();if(pp)hidePop();
   if(k==='s'||k==='p'){if(!op)history.back();return}
   if(!ME)return;NAVB=1;try{
