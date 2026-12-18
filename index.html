@@ -217,6 +217,39 @@ nav.tabs button.on{background:none;color:#fff;box-shadow:inset 0 -3px 0 var(--go
 .btn.pri:hover{background:#16305a}
 .sheet{border-radius:14px}
 @media(max-width:700px){nav.tabs button{padding:12px 12px 11px}}
+/* ===== 폰 화면(12.18): PC를 줄인 화면이 아니라 따로 짠 배치. 머리는 얇은 한 줄, 메뉴는 아래 고정 줄, 관리 화면은 PC에서만 ===== */
+@media(max-width:700px){
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .top .wrap{height:50px;padding:0 14px;flex-wrap:nowrap;gap:10px}
+  .brand{font-size:17px;gap:8px}.brand .seal{width:28px;height:28px;border-radius:8px}
+  .who{gap:12px;font-size:13px}.who .role{display:none}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;order:0;width:auto;margin:0;padding:0 0 env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line);gap:0;overflow:visible}
+  nav.tabs button{flex:1;padding:8px 2px 7px;color:var(--sub);font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:0}
+  nav.tabs button::before{font-size:19px;line-height:1.2}
+  nav.tabs button[data-t=home]::before{content:"🧰"}nav.tabs button[data-t=mirae]::before{content:"🌰"}nav.tabs button[data-t=files]::before{content:"📁"}nav.tabs button[data-t=board]::before{content:"💬"}
+  nav.tabs button:hover{color:var(--sub)}
+  nav.tabs button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--gold);background:none}
+  nav.tabs #tab-admin{display:none!important}
+  main{padding:16px 14px 30px}
+  .hero{margin-bottom:10px;gap:10px}.hero h1{font-size:20px}.hero p{display:none}
+  .chips{flex-wrap:nowrap;overflow:hidden;margin-bottom:12px}.chip{white-space:nowrap;padding:4px 11px;font-size:12.5px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px}
+  .tile{padding:0;border:0;background:none;box-shadow:none;border-radius:0;min-width:0}
+  .tile .ic{width:52px;height:52px;font-size:25px;border-radius:14px;margin:0 auto 5px}
+  .tile .nm{font-size:12px;font-weight:600;line-height:1.25;word-break:keep-all}
+  .tile.add,.tile.off,.tile .extp,.tile .badge{display:none}
+  .two{margin-top:22px!important;gap:16px}
+  footer{padding:14px}
+  /* 미래인재 한눈에 */
+  .mtop{margin-bottom:10px;gap:8px}.mtop h2{font-size:19px}.mtop .lead{font-size:12px}
+  .mlinks{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .mlinks .btn{padding:7px 2px;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mstrip{flex-direction:row!important}.mk{padding:9px 10px;border-top:0!important;border-left:1px solid var(--line)!important;min-width:0}.mk:first-child{border-left:0!important}
+  .mk1{font-size:12px;font-weight:600}.mk2{font-size:15px}.mk3{display:none}
+  .mgrid,.mgrid4{gap:10px;margin-bottom:10px}.mcol{gap:10px}
+  .mp{padding:10px 12px}
+  .ml li{font-size:13.5px;padding:7px 0}
+}
 /* 미래인재 한눈에 (12.14) — PC 넓은 화면 기준, 장식 없이 선으로만 */
 main.wide{max-width:1480px}
 .mtop{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
