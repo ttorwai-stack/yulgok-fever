@@ -148,7 +148,7 @@ const kidsOf=id=>D.todos.filter(t=>t.pid===id);
 function tree(L,sort){const S=new Set(L.map(t=>t.id)),out=[],seen=new Set(),srt=sort||(x=>x);
   const walk=(t,d)=>{if(seen.has(t.id))return;seen.add(t.id);out.push({t,d});srt(L.filter(k=>k.pid===t.id)).forEach(k=>walk(k,d+1))};
   srt(L.filter(t=>!t.pid||!S.has(t.pid))).forEach(t=>walk(t,0));L.forEach(t=>walk(t,0));return out}
-/* 업무 분류(12.18): G = '' 전체 / '15기' 하나 / '15기,16기' 묶음 */
+/* 업무 분류(12.18): G = '' 전체 / '미래인재 15기' 하나. 분류는 설정 '업무 분류'에서 ; 로 나눠 적음 */
 const one=()=>G&&!G.includes(',')?G:'';
 const catOf=k=>{for(const c of (D.cats||[]))if(c.codes.includes(k))return c.codes.length>1?c.name+' '+k:c.name;return k||'분류 없음'};
 const catLabel=v=>{if(!v)return '전체 보기';for(const c of (D.cats||[]))if(c.codes.join(',')===v)return c.name;return catOf(v)};
