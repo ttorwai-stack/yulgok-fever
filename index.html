@@ -238,6 +238,19 @@ main.wide{max-width:1480px}
 .nums{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-bottom:6px}.nums b{color:var(--ink)}
 .sub2{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 2px}
 .mp .empty.sm{padding:14px;font-size:13px}
+.mp table.mt td.rep>*{visibility:hidden}
+/* 폰: 다음 교육일 표를 줄 단위로 쌓음(첫 줄 기수·시간·방식·장소, 둘째 줄 과목). 가로로 넘치지 않게 */
+@media(max-width:640px){
+.mp table.mt,.mp table.mt tbody{display:block;width:100%}
+.mp table.mt tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.mp table.mt tr:last-child{border-bottom:0}
+.mp table.mt td{display:block;padding:0;border:0;font-size:13px}
+.mp table.mt td.rep>*{visibility:visible}
+.mp table.mt td:nth-child(3){order:9;flex:0 0 100%;width:auto;font-size:14.5px;font-weight:600;line-height:1.4}
+.mp table.mt td:nth-child(4),.mp table.mt td:nth-child(5){color:var(--sub)}
+.mp table.mt tr.dh{padding:7px 8px;background:#fafbfd;border-top:1px solid var(--line)}
+.mp table.mt tr.dh td{background:none;border:0;flex:1}
+}
 .mu{color:var(--mute)}.nw{white-space:nowrap}.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
 @media(max-width:1100px){.mgrid{grid-template-columns:1fr}.mgrid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.mgrid4{grid-template-columns:1fr}.mstrip{flex-direction:column}.mk{border-left:0;border-top:1px solid var(--line)}.mk:first-child{border-top:0}}
@@ -448,7 +461,7 @@ async function vMirae(fresh){
   const byD={};(M.days||[]).forEach(D=>{(byD[D.d]=byD[D.d]||[]).push(D)});
   const rmBad=s=>!s.rm?'실 미정':'';
   const daysH=Object.keys(byD).sort().map(d=>{const n=dleft(d);
-    return `<tr class="dh"><td colspan="5"><b>${mdw(d)}</b> <span class="mu">${n===0?'오늘':n===1?'내일':n+'일 뒤'}</span></td></tr>`+byD[d].map(D=>D.s.map((s,i)=>`<tr><td class="nw">${i?'':gtag(D.g)}</td><td class="nw mu">${esc(s.st)}~${esc(s.en)}</td><td>${esc(s.t)}</td><td class="nw">${esc(s.m||'')}</td><td class="nw">${s.rm?esc(s.rm):'<span class="bad">실 미정</span>'}</td></tr>`).join('')).join('')}).join('');
+    return `<tr class="dh"><td colspan="5"><b>${mdw(d)}</b> <span class="mu">${n===0?'오늘':n===1?'내일':n+'일 뒤'}</span></td></tr>`+byD[d].map(D=>D.s.map((s,i)=>`<tr><td class="nw${i?' rep':''}">${gtag(D.g)}</td><td class="nw mu">${esc(s.st)}~${esc(s.en)}</td><td>${esc(s.t)}</td><td class="nw">${esc(s.m||'')}</td><td class="nw">${s.rm?esc(s.rm):'<span class="bad">실 미정</span>'}</td></tr>`).join('')).join('')}).join('');
   const days=`<div class="mp wide"><div class="mh"><h3>다음 교육일</h3>${mLink(MA.sch,'일정 열기','lk')}</div>${daysH?`<table class="t mt">${daysH}</table>`:'<div class="empty">앞으로 잡힌 교육일이 없습니다</div>'}</div>`;
 
   // 내 할 일
