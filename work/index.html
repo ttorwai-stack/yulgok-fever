@@ -5,7 +5,7 @@
 <script src="../common/busy.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>율곡FEVER! 미래인재 워크스페이스</title>
+<title>율곡FEVER! 워크스페이스</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌰%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -33,6 +33,7 @@ header nav button{border:0;background:none;padding:0 14px;color:rgba(255,255,255
 header nav button[aria-selected="true"]{color:#fff;border-bottom-color:var(--gold-l);font-weight:600}
 header nav .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold-l);color:#1b2333;font-size:11.5px;font-weight:700;margin-left:5px}
 header .sp{flex:1}
+.catw{display:flex;gap:4px;align-items:center}#cat{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;padding:4px 8px;font-size:13px;font-weight:600;max-width:180px}#cat option{color:#1b2333}.star{font-size:14px;line-height:1;padding:4px 7px!important}.star[aria-pressed="true"]{color:var(--gold-l);border-color:var(--gold-l)!important}.tag.gt{margin-left:6px;vertical-align:1px;font-weight:500}
 .seg{display:flex;border:1px solid rgba(255,255,255,.35);border-radius:6px;overflow:hidden;font-size:13px}
 .seg button{border:0;background:none;padding:5px 12px;font-weight:500;color:rgba(255,255,255,.75)}.seg button[aria-pressed="true"]{background:#fff;color:#1f3a68;font-weight:700}
 header .me{font-size:13px;color:rgba(255,255,255,.85)}header select,header .hb{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;padding:4px 8px;font-size:12.5px}header select option{color:#1b2333}
@@ -118,7 +119,7 @@ const STAMP='Prompted by kidsreturn_79 · © 2026.12';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let SESS=LS.get('wk_sess'),ME=null,D=null,G=LS.get('wk_g')||'15기',TAB='home',BID=null,FILES=null,SHOWCLOSED=false,SHOWDONE=false;
+let SESS=LS.get('wk_sess'),ME=null,D=null,G='__pref',TAB='home',BID=null,FILES=null,SHOWCLOSED=false,SHOWDONE=false;
 let QB=new URLSearchParams(location.search).get('b'); // 일정 앱에서 넘어온 일 묶음
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
@@ -147,6 +148,13 @@ const kidsOf=id=>D.todos.filter(t=>t.pid===id);
 function tree(L,sort){const S=new Set(L.map(t=>t.id)),out=[],seen=new Set(),srt=sort||(x=>x);
   const walk=(t,d)=>{if(seen.has(t.id))return;seen.add(t.id);out.push({t,d});srt(L.filter(k=>k.pid===t.id)).forEach(k=>walk(k,d+1))};
   srt(L.filter(t=>!t.pid||!S.has(t.pid))).forEach(t=>walk(t,0));L.forEach(t=>walk(t,0));return out}
+/* 업무 분류(12.18): G = '' 전체 / '15기' 하나 / '15기,16기' 묶음 */
+const one=()=>G&&!G.includes(',')?G:'';
+const catOf=k=>{for(const c of (D.cats||[]))if(c.codes.includes(k))return c.codes.length>1?c.name+' '+k:c.name;return k||'분류 없음'};
+const catLabel=v=>{if(!v)return '전체 보기';for(const c of (D.cats||[]))if(c.codes.join(',')===v)return c.name;return catOf(v)};
+const gPick=(cur)=>{const L=G?G.split(','):(D.gens||[]);return L.length<2?'':`<label>업무 분류<select class="f" name="g">${L.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(catOf(k))}</option>`).join('')}</select></label>`};
+const gDef=()=>one()||(G?G.split(',')[0]:(D.gens||[])[0]||'');
+const gTag=x=>!one()&&x&&x.g?`<span class="tag n gt">${esc(catOf(x.g))}</span>`:'';
 const nm=e=>{const m=(D.members||[]).find(x=>x.email===e);return m?m.name:(e||'').split('@')[0]};
 const bOf=id=>D.bundles.find(b=>b.id===id);
 const schT=b=>b.sch?(b.sch.first===b.sch.last?mdw(b.sch.first):md(b.sch.first)+'~'+md(b.sch.last)):'';
@@ -157,9 +165,9 @@ const stTag=s=>s==='끝'?'<span class="tag k">끝</span>':s==='하는 중'?'<spa
 function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.accounts&&google.accounts.id?r():setTimeout(t,100)})()})}
 async function login(msg){
   $('#app').hidden=true;$('#hd').hidden=true;const g=$('#gate');g.hidden=false;
-  g.innerHTML=`<p class="muted" style="font-weight:700">경기도교육청율곡연수원</p><h1>🌰 미래인재 워크스페이스</h1><p class="muted">일 묶음 · 할 일 · 지시 사항 · 진행 기록</p>
+  g.innerHTML=`<p class="muted" style="font-weight:700">경기도교육청율곡연수원</p><h1>🌰 워크스페이스</h1><p class="muted">일 묶음 · 할 일 · 지시 사항 · 진행 기록</p>
    <div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p>
-   <p class="small muted">율곡FEVER!에서 '미래인재 워크스페이스' 권한을 받은 구글 계정으로 로그인해 주세요.</p><p class="stamp">${STAMP}</p>`;
+   <p class="small muted">율곡FEVER!에서 '워크스페이스'(옛 이름 미래인재 워크스페이스) 권한을 받은 구글 계정으로 로그인해 주세요.</p><p class="stamp">${STAMP}</p>`;
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{$('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
     try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('wk_sess',SESS);ME=o.me;load()}catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
@@ -169,7 +177,7 @@ async function login(msg){
 function logout(){LS.del('wk_sess');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
 async function load(quiet){
   if(!D&&!quiet){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  try{D=await api('apiAll',G);ME=D.me;if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G=G==='15기'?'16기':'15기';return load(quiet)}else{QB=null;G=LS.get('wk_g')||'15기';return load(quiet)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}frame()}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else $('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'</p>'}}
+  try{D=await api('apiAll',G);ME=D.me;G=D.g||'';if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(quiet)}else{QB=null;return load(quiet)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}frame()}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else $('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'</p>'}}
 }
 
 /* ---------- 틀 ---------- */
@@ -177,12 +185,12 @@ const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email])
 function frame(){
   $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
   const PH=matchMedia('(max-width:700px)').matches;if(PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['ord','지시 사항'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
-  h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로">율곡<i>FEVER!</i></a><div class="app">미래인재 워크스페이스</div>
+  h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로">율곡<i>FEVER!</i></a><div class="app">워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}${k==='ord'&&nO?`<span class="cnt">${nO}</span>`:''}</button>`).join('')}</nav><div class="sp"></div>
-   <div class="seg">${D.gens.map(g=>`<button data-g="${g}" aria-pressed="${g===G}">${g}</button>`).join('')}</div>
+   <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(c.name)} ${esc(k)}</option>`).join(''):`<option value="${esc(c.codes[0])}">${esc(c.name)}</option>`).join('')}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
    <select id="th" aria-label="화면 색"><option value="system">시스템</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
    <div class="me">${esc(ME.name)} 님 · ${esc(ME.role)}</div><button class="hb" id="out">나가기</button>`;
-  $('#th').value=LS.get('wk_theme')||'system';$('#th').onchange=e=>theme(e.target.value);$('#out').onclick=logout;
+  $('#th').value=LS.get('wk_theme')||'system';$('#cat').value=G;$('#cat').onchange=async e=>{G=e.target.value;BID=null;if(TAB==='one')TAB='home';DOCS=null;await load(true)};$('#pref').onclick=async()=>{try{const r=await api('apiPref',G);D.pref=r.pref;frame();toast('처음 화면을 「'+catLabel(G)+'」로 정했습니다')}catch(e){toast(e.message,4000)}};$('#th').onchange=e=>theme(e.target.value);$('#out').onclick=logout;
   const m=$('#app');m.className=TAB==='home'?'home':TAB==='one'?'one':TAB==='cal'?'wide cal':'wide';
   m.innerHTML=TAB==='cal'?vCal():TAB==='home'?vHome():TAB==='one'?vOne():TAB==='list'?vList():TAB==='ord'?`<section>${ordersH(D.orders,'지시 사항',true)}</section>`:TAB==='log'?`<section>${logsH(D.logs,'기록',true)}</section>`:TAB==='doc'?vDocs():'<section><h2>설정</h2><div class="note">불러오는 중…</div></section>';
   if(TAB==='cal'){const c=$('#gtw'),i=+(c&&c.dataset.ti)||0;if(c)c.scrollLeft=Math.max(0,(i-3)*parseFloat(c.dataset.cw))}
@@ -194,7 +202,7 @@ function go(tab,bid){TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
   const sub=[par?'↳ '+par.text:'',t.who?'담당 '+nmsMe(t):'담당 미정',K.length?'세부 '+kd+'/'+K.length:'',t.memo].filter(Boolean).join(' · ');
-  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}</b>${sub?`<span>${esc(sub)}</span>`:''}${CAN()&&t.st!=='끝'?`<button class="addk" data-kid="${t.id}">+ 세부 업무</button>`:''}</div>${dueH(t)}</div>`}
+  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}${CAN()&&t.st!=='끝'?`<button class="addk" data-kid="${t.id}">+ 세부 업무</button>`:''}</div>${dueH(t)}</div>`}
 function ordersH(L,title,full){
   return `<h2>${title} <small>${full?L.length:'확인 전 '+L.length}</small><span class="sp"></span>${CAN()?`<button class="btn" data-new="order">+ 지시</button>`:''}</h2>`+
    (L.length?L.map(o=>{const b=o.bid&&bOf(o.bid),mine=o.to.includes(ME.email),acked=!!o.ack[ME.email],all=o.to.length>=D.members.filter(m=>m.role!=='보기'&&m.email!==o.from).length&&o.to.length>1;
@@ -275,7 +283,7 @@ async function upDocs(files){
   L=L.filter(x=>x.file.size<=25*1048576);DOCUP+=L.length;const dir=DOCDIR,ids={'':dir};if(TAB==='doc')frame();
   let n=0,i=0;const job=(async()=>{for(const x of L){i++;try{
     let key='',pid=dir;for(const d of x.dirs){const k=key+'/'+d;if(!ids[k]){const r=await api('apiDocMkdir',ids[key],d,true);ids[k]=r.id}key=k;pid=ids[k]}
-    const d=await api('apiDocUp',{name:x.file.name,mime:x.file.type,data:await b64(x.file),g:G,dir:pid});if(DOCS&&DOCDIR===dir&&pid===dir)DOCS.files=[d,...(DOCS.files||[])];n++}
+    const d=await api('apiDocUp',{name:x.file.name,mime:x.file.type,data:await b64(x.file),g:one(),dir:pid});if(DOCS&&DOCDIR===dir&&pid===dir)DOCS.files=[d,...(DOCS.files||[])];n++}
     catch(e){toast(x.file.name+': '+e.message,5000)}DOCUP--;if(TAB==='doc')frame()}})();
   await YBusy.track(job,'파일 올리는 중…');
   if(n)toast(n+'개 올렸습니다');if(L.some(x=>x.dirs.length))await loadDocs()}
@@ -332,7 +340,7 @@ async function loadCfg(){try{const L=await api('apiCfg');if(TAB!=='cfg')return;$
 /* ---------- 기안 재료 ---------- */
 function draftText(b){
   const T=D.todos.filter(t=>t.bid===b.id),O=D.orders.filter(o=>o.bid===b.id).slice().reverse(),Lg=D.logs.filter(l=>l.bid===b.id).slice().reverse();
-  const L=['아래는 「'+b.name+'」('+G+' 6급 미래인재 성장과정) 업무의 진행 자료입니다. 이 자료만 바탕으로 기안문(제목, 관련 근거, 본문 개조식, 붙임) 초안을 써 주세요. 자료에 없는 날짜·금액·이름은 지어내지 말고 빈칸(○○)으로 두세요.','',
+  const L=['아래는 「'+b.name+'」('+catOf(b.g||gDef())+') 업무의 진행 자료입니다. 이 자료만 바탕으로 기안문(제목, 관련 근거, 본문 개조식, 붙임) 초안을 써 주세요. 자료에 없는 날짜·금액·이름은 지어내지 말고 빈칸(○○)으로 두세요.','',
    '[일정] '+(b.sch?schT(b)+(b.sch.n>1?' ('+b.sch.n+'교시)':'')+(b.sch.room?' / 장소 '+b.sch.room:''):'일정 없음')];
   if(b.memo)L.push('[메모] '+b.memo);
   if(O.length){L.push('','[지시 사항]');O.forEach(o=>L.push('- '+md(o.at.slice(0,10))+' '+nm(o.from)+': '+o.text))}
@@ -360,6 +368,7 @@ function openTodo(t,pre){
   <form id="tfm"><div class="tb">
    ${par&&!t.id?`<div class="small muted">↳ ${esc(par.text)} 아래에 붙습니다</div>`:''}
    <label>제목<input class="f ttl" name="text" maxlength="120" required value="${esc(t.text)}"></label>
+   ${!t.id&&!par?gPick(t.g||gDef()):''}
    <div class="r3"><label>시작<input class="f" type="date" name="start" value="${esc(t.start||'')}"></label><label>기한<input class="f" type="date" name="due" value="${esc(t.due)}"></label><label>상태<select class="f" name="st">${['할 일','하는 중','끝'].map(x=>`<option${x===t.st?' selected':''}>${x}</option>`).join('')}</select></label></div>
    <div class="lbl">담당 <small>여러 명 고를 수 있음</small></div><div class="whos">${whoOpts(t.who)}</div>
    <label>메모<textarea class="f" name="memo" maxlength="1000" rows="4" placeholder="진행 상황, 확인할 것, 연락처 등">${esc(t.memo)}</textarea></label>
@@ -368,19 +377,19 @@ function openTodo(t,pre){
   </div><div class="tf">${t.id&&CAN()?'<button type="button" class="btn dan" id="tdel">지우기</button>':''}<span class="sp"></span>${CAN()?'<button class="btn pri">저장</button>':''}</div></form>`;
   tdr.classList.add('on');$('#tdx').onclick=closeTodo;if(!t.id)setTimeout(()=>{const x=tdr.querySelector('[name=text]');x&&x.focus()},60);
   if(t.id&&$('#tdel'))$('#tdel').onclick=async()=>{const n=kidsOf(t.id).length;if(!confirm('이 할 일을 지울까요?'+(n?'\n세부 업무 '+n+'건은 남아 맨 위로 올라옵니다.':'')))return;closeTodo();await act('apiDelTodo',t.id)};
-  const addK=async()=>{const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';await act('apiSaveTodo',{g:G,pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');y&&y.focus()};
+  const addK=async()=>{const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';await act('apiSaveTodo',{g:t.g||gDef(),pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');y&&y.focus()};
   if($('#skb')){$('#skb').onclick=addK;$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addK()}}}
-  $('#tfm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),o={id:t.id,g:G,oid:t.oid||'',pid:t.pid||''};for(const [k,v] of f)o[k]=v;o.who=f.getAll('who').join(',');if(t.id)o.bid=t.bid;
+  $('#tfm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),o={id:t.id,g:t.g||(par&&par.g)||gDef(),oid:t.oid||'',pid:t.pid||''};for(const [k,v] of f)o[k]=v;o.who=f.getAll('who').join(',');if(t.id)o.bid=t.bid;
     if(o.start&&o.due&&o.start>o.due){toast('시작이 기한보다 늦습니다',3000);return}
     const r=await act('apiSaveTodo',o);if(!r)return;toast('저장했습니다');const n=D.todos.find(z=>z.id===(t.id||r.id));if(t.id&&n)openTodo(n);else closeTodo()};
 }
 /* 다시 불러온 뒤: 열려 있는 카드의 세부 업무·연결 정보만 새로 그림(적던 내용은 그대로) */
 function tdrSync(){if(TDR===null||!TDR)return;const t=D.todos.find(z=>z.id===TDR);if(!t){closeTodo();return}const keep=$('#skt')&&$('#skt').value,a=$('#tdsub'),b=$('#tdinfo');if(a){a.innerHTML=tdSubs(t);if(keep)$('#skt').value=keep;const again=tdr.querySelector('#skb');if(again){const x=D.todos.find(z=>z.id===TDR);again.onclick=()=>tdAddK(x);$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();tdAddK(x)}}}}if(b)b.innerHTML=tdInfo(t)}
-async function tdAddK(t){const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';await act('apiSaveTodo',{g:G,pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');y&&y.focus()}
+async function tdAddK(t){const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';await act('apiSaveTodo',{g:t.g||gDef(),pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');y&&y.focus()}
 /* 달력: 막대 끌어 옮기기·양 끝 끌어 기간 바꾸기, 빈 칸 끌어 새 할 일(또는 기한 없는 할 일에 기간 주기) — 마우스만 */
 let GDRAG=null,GSKIP=0;
 const gDate=(i)=>{const c=$('#gtw'),m=/^(\d{4})-(\d\d)-(\d\d)/.exec(c.dataset.s),d=new Date(+m[1],+m[2]-1,+m[3]+i);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const gSave=(t,start,due)=>act('apiSaveTodo',{id:t.id,g:G,text:t.text,memo:t.memo,who:t.who,st:t.st,bid:t.bid,oid:t.oid||'',pid:t.pid||'',start,due});
+const gSave=(t,start,due)=>act('apiSaveTodo',{id:t.id,g:t.g||gDef(),text:t.text,memo:t.memo,who:t.who,st:t.st,bid:t.bid,oid:t.oid||'',pid:t.pid||'',start,due});
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse'||e.button!==0||!D||!CAN()||TAB!=='cal')return;const c=$('#gtw');if(!c||!c.contains(e.target))return;const cw=parseFloat(c.dataset.cw);
   const bar=e.target.closest('.bar[data-gt]');
@@ -400,31 +409,30 @@ document.addEventListener('pointerup',async e=>{const g=GDRAG;if(!g)return;GDRAG
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TDR!==null&&!dlg.open&&!GDRAG)closeTodo()});
 async function openBundle(b){
   if(b){dlg.innerHTML=`<form method="dialog" id="fm"><h3>일 묶음 이름·메모</h3><label>이름<input class="f" name="name" maxlength="60" required value="${esc(b.name)}"></label><label>메모<input class="f" name="memo" maxlength="500" value="${esc(b.memo)}"></label><div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">저장</button></div></form>`;
-    dlg.showModal();$('#cx').onclick=()=>dlg.close();$('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);dlg.close();await act('apiSaveBundle',{id:b.id,g:G,name:f.get('name'),memo:f.get('memo')})};return}
+    dlg.showModal();$('#cx').onclick=()=>dlg.close();$('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);dlg.close();await act('apiSaveBundle',{id:b.id,g:b.g||gDef(),name:f.get('name'),memo:f.get('memo')})};return}
   dlg.innerHTML=`<form method="dialog" id="fm"><h3>일 묶음 만들기</h3><label>일정과 상관없는 일<span style="display:flex;gap:6px"><input class="f" name="name" maxlength="60" placeholder="예: 물품·교재, 본예산"><button class="btn pri">만들기</button></span></label>
    <label>일정에 붙이기 <input class="f" id="cq" placeholder="강좌 찾기"></label><div class="pick" id="cl"><div class="note">일정을 불러오는 중…</div></div><div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button></div></form>`;
   dlg.showModal();$('#cx').onclick=()=>dlg.close();
-  const mk=async o=>{dlg.close();const r=await act('apiSaveBundle',Object.assign({g:G},o));if(r)go('one',r.id)};
+  const mk=async o=>{dlg.close();const r=await act('apiSaveBundle',Object.assign({g:gDef()},o));if(r)go('one',r.id)};
   $('#fm').onsubmit=e=>{e.preventDefault();const n=new FormData(e.target).get('name').trim();if(n)mk({name:n})};
   let C=[];const draw=()=>{const q=$('#cq').value.trim().toLowerCase();$('#cl').innerHTML=C.filter(c=>!q||(c.name+' '+c.code).toLowerCase().includes(q)).map(c=>`<button type="button" data-code="${esc(c.code)}"${c.bid?' disabled':''}><span style="flex:1">${esc(c.name)}</span><span class="small muted">${c.first===c.last?md(c.first):md(c.first)+'~'+md(c.last)}${c.n>1?' · '+c.n+'교시':''}${c.bid?' · 이미 있음':''}</span></button>`).join('')||'<div class="note">찾는 강좌가 없습니다.</div>'};
   $('#cq').oninput=draw;$('#cl').onclick=e=>{const x=e.target.closest('[data-code]');if(x&&!x.disabled)mk({code:x.dataset.code})};
-  try{C=await api('apiCourses',G);draw()}catch(e){$('#cl').innerHTML='<div class="note c-no">'+esc(e.message)+'</div>'}
+  try{C=await api('apiCourses',gDef());draw()}catch(e){$('#cl').innerHTML='<div class="note c-no">'+esc(e.message)+'</div>'}
 }
 function openOrder(){
   const P=D.members.filter(m=>m.role!=='보기'&&m.email!==ME.email);
-  dlg.innerHTML=`<form method="dialog" id="fm"><h3>지시 사항</h3><label>내용<textarea class="f" name="text" rows="4" maxlength="500" required></textarea></label>
+  dlg.innerHTML=`<form method="dialog" id="fm"><h3>지시 사항</h3><label>내용<textarea class="f" name="text" rows="4" maxlength="500" required></textarea></label>${gPick(gDef())}
    <label>받는 사람 (아무도 안 고르면 모두)<span class="chk">${P.map(m=>`<label><input type="checkbox" name="to" value="${esc(m.email)}">${esc(m.name)}</label>`).join('')||'<span class="muted">받을 사람이 없습니다</span>'}</span></label>
    <label>일 묶음<select class="f" name="bid"><option value="">묶음 없음</option>${D.bundles.filter(b=>b.st!=='닫힘').map(b=>`<option value="${b.id}"${TAB==='one'&&b.id===BID?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
    <div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">보내기</button></div></form>`;
   dlg.showModal();$('#cx').onclick=()=>dlg.close();
-  $('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);dlg.close();if(await act('apiOrder',{g:G,text:f.get('text'),to:f.getAll('to'),bid:f.get('bid')}))toast('보냈습니다')};
+  $('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);dlg.close();if(await act('apiOrder',{g:f.get('g')||gDef(),text:f.get('text'),to:f.getAll('to'),bid:f.get('bid')}))toast('보냈습니다')};
 }
 
 /* ---------- 누르기 ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target,q=s=>t.closest(s);let x;
   if(x=q('[data-tab]')){go(x.dataset.tab);return}
-  if(x=q('[data-g]')){G=x.dataset.g;LS.set('wk_g',G);BID=null;if(TAB==='one')TAB='home';await load(true);return}
   if(!D)return;
   if(x=q('#dup')){$('#dfile').click();return}
   if(x=q('[data-dget]')){await getDoc(x.dataset.dget,x);return}
@@ -446,7 +454,7 @@ document.addEventListener('click',async e=>{
   if(x=q('[data-bdel]')){if(confirm('이 일 묶음을 지울까요? 할 일이나 지시가 남아 있으면 지워지지 않습니다.')){const r=await act('apiDelBundle',x.dataset.bdel);if(r)go('list',null)}return}
   if(x=q('[data-fold]')){FILES=null;await act('apiFolder',BID,x.dataset.fold);return}
   if(t.id==='fset'){const v=$('#furl').value.trim();if(v){FILES=null;await act('apiFolder',BID,v)}return}
-  if(t.id==='lgb'){const v=$('#lgt').value.trim();if(v)await act('apiLog',G,BID,v);return}
+  if(t.id==='lgb'){const v=$('#lgt').value.trim();if(v)await act('apiLog',(bOf(BID)||{}).g||gDef(),BID,v);return}
   if(t.id==='draft'){await copy(draftText(bOf(BID)));toast('기안 재료를 복사했습니다. Claude 채팅에 붙여 넣으세요',4000);return}
   if(t.id==='shc'){SHOWCLOSED=!SHOWCLOSED;frame();return}
   if(t.id==='shd'){SHOWDONE=!SHOWDONE;frame();return}
