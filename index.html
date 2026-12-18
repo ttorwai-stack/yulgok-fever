@@ -192,7 +192,8 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
 /* ===== v2 다듬기: 먹남색+밤 금빛 두 가지 색만, 그림자 대신 선 ===== */
 :root{--bg:#f3f4f7;--line:#e2e5ec;--pri:#1f3a68;--pri-soft:#e8edf6;--gold:#c9a45c;--gold-ink:#8a6417;--gold-soft:#f6efdd;--sh:none}
 .brand .bn b{color:#e6c784;font-weight:900;letter-spacing:-.01em}
-.brand .seal{width:34px;height:34px;border-radius:10px;font-size:17px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.brand .seal{width:34px;height:34px;border-radius:10px;font-size:17px;background:none;overflow:hidden}
+.seal img{width:100%;height:100%;display:block}.gate .seal{background:none;overflow:hidden}
 nav.tabs button{border-radius:0;padding:19px 14px 17px;color:#aeb8cf}
 nav.tabs button:hover{background:none;color:#fff}
 nav.tabs button.on{background:none;color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
@@ -249,7 +250,7 @@ footer{flex-shrink:0;padding:18px 20px 22px}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand" onclick="go('home')"><span class="seal">栗</span><span class="bn">율곡<b>FEVER!</b></span> <small>율곡연수원 업무 도구함</small></div>
+    <div class="brand" onclick="go('home')"><span class="seal"><img src="icons/fever-192.png" alt=""></span><span class="bn">율곡<b>FEVER!</b></span> <small>율곡연수원 업무 도구함</small></div>
     <nav class="tabs hidden" id="tabs">
       <button data-t="home" onclick="go('home')">도구함</button>
       <button data-t="mirae" onclick="go('mirae')" class="hidden" id="tab-mirae">미래인재</button>
@@ -293,7 +294,7 @@ async function loginScreen(done){
       closeM();const lg=$('#login');if(lg)lg.remove();done(TOK)}});
   if(!$('#login')){
     const d=document.createElement('div');d.id='login';d.className='modal';
-    d.innerHTML=`<div class="gate" style="margin:40px auto"><div class="seal">栗</div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>구글 계정으로 로그인해 주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
+    d.innerHTML=`<div class="gate" style="margin:40px auto"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>구글 계정으로 로그인해 주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
     document.body.appendChild(d);
   }
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});
@@ -361,12 +362,12 @@ async function boot(){
     const go=new URLSearchParams(location.search).get('go');
     if(go)return goApp(go);
     start();
-  }catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>접속하지 못했습니다</h2><p class="lead">${esc(errMsg(e))}</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>`}
+  }catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>접속하지 못했습니다</h2><p class="lead">${esc(errMsg(e))}</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>`}
 }
 async function goApp(id){
   if(id===EQUIP){history.replaceState(null,'',location.pathname+'#equip');return start()}
   const a=(S.data.apps||[]).find(x=>x.id===id);
-  const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p><a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a></div>`};
+  const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p><a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a></div>`};
   if(!a||!a.url||a.perm==='없음')return msg(a?esc(a.name)+' 권한이 없습니다':'열 수 없는 앱입니다');
   $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">'+esc(a.name)+' 여는 중…</p></div>';
   try{const p=await api('apiPass',id),h=/^#room=[\w-]+$/.test(location.hash)?location.hash:'';location.replace(a.url+(a.url.includes('?')?'&':'?')+'yp='+p+h)}catch(e){msg(esc(errMsg(e)))}
@@ -389,11 +390,11 @@ function gate(){
   who();
   const m=S.me;
   if(m.status==='대기'){
-    $('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>${RI['대기']} ${RL['대기']}님, 승인을 기다리고 있습니다</h2><p class="lead">${esc(m.email)} 계정으로 요청했습니다.<br>관리자가 승인하면 바로 쓸 수 있습니다.</p><button class="btn" onclick="location.reload()">새로고침</button></div><div class="grid" id="opengrid" style="max-width:640px;margin:22px auto 0"></div>`;
+    $('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>${RI['대기']} ${RL['대기']}님, 승인을 기다리고 있습니다</h2><p class="lead">${esc(m.email)} 계정으로 요청했습니다.<br>관리자가 승인하면 바로 쓸 수 있습니다.</p><button class="btn" onclick="location.reload()">새로고침</button></div><div class="grid" id="opengrid" style="max-width:640px;margin:22px auto 0"></div>`;
     api('apiOpenApps').then(L=>{const g=$('#opengrid');if(g&&L&&L.length)g.innerHTML=L.map(a=>`<a class="tile" href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.desc||'')}">${icon(a)}<div class="nm">${esc(a.name)}</div><div class="ds">${esc(a.desc||'')}</div></a>`).join('')}).catch(()=>{});
     return;
   }
-  $('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>${m.status==='거절'?'이전 요청이 거절되었습니다. 다시 요청할 수 있습니다.':'처음 오셨다면 사용 승인을 요청해 주세요.'}</p>
+  $('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>${m.status==='거절'?'이전 요청이 거절되었습니다. 다시 요청할 수 있습니다.':'처음 오셨다면 사용 승인을 요청해 주세요.'}</p>
   <form onsubmit="reqAccess(event)"><label class="f">이름</label><input class="in" id="rq-name" required maxlength="30" placeholder="홍길동">
   <label class="f">소속·메모</label><input class="in" id="rq-memo" maxlength="100" placeholder="연수운영부 연수3팀">
   <p class="hint">로그인 계정: ${esc(m.email)}</p>
@@ -429,7 +430,7 @@ const gtag=g=>`<span class="mg g${esc(g)}">${esc(g)}기</span>`;
 async function vMirae(fresh){
   if(!S.mr||fresh){
     if(!S.mr)$('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">미래인재 현황을 모으는 중…</p></div>';
-    try{S.mr=await api('apiMirae',!!fresh)}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
+    try{S.mr=await api('apiMirae',!!fresh)}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
   }
   if(S.tab!=='mirae')return;
   const M=S.mr,P=M.perm||{};
@@ -487,7 +488,7 @@ const WD='일월화수목금토';
 async function vEquip(){
   if(!S.eq){
     $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">공유설비 예약 현황을 불러오는 중…</p></div>';
-    try{S.eq=await api('apiEquip')}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal">栗</div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
+    try{S.eq=await api('apiEquip')}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
     const t=new Date();S.eqM=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');S.eqR='';S.eqQ='';S.eqMine=false;
   }
   const E=S.eq,months=[...new Set(E.rows.map(r=>r[0].slice(0,7)))].sort(),rooms=[...new Set(E.rows.map(r=>r[1]))].filter(Boolean).sort();

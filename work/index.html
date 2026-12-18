@@ -6,14 +6,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>율곡FEVER! 워크스페이스</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌰%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="../icons/favicon-48.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{
   --ink:#1b2333;--paper:#f3f4f7;--card:#fff;--line:#e2e5ec;--line2:#f0f2f6;--muted:#6b7487;
-  --head:#1f3a68;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--gold:#8a6417;--gold-t:#f6efdd;--gold-l:#c9a45c;
+  --head:#14213d;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--gold:#8a6417;--gold-t:#f6efdd;--gold-l:#c9a45c;
   --ok:#2f7d4f;--ok-t:#e6f3ec;--no:#b3261e;--no-t:#fbe9e7;--n-t:#eef0f4;
   --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
@@ -26,7 +26,7 @@ a{color:var(--acc)}button,input,select,textarea{font:inherit;color:inherit}butto
 :focus-visible{outline:3px solid var(--gold-l);outline-offset:1px}
 .muted{color:var(--muted)}.small{font-size:12.5px}.c-no{color:var(--no)}
 header{height:54px;flex:none;background:var(--head);color:#fff;display:flex;align-items:center;padding:0 22px;gap:22px}
-header .logo{font-weight:700;font-size:17px;color:#fff;text-decoration:none}header .logo i{font-style:normal;color:var(--gold-l)}
+header .logo{font-weight:800;font-size:17px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}header .logo img{width:28px;height:28px;border-radius:8px}header .logo i{font-weight:900}header .logo i{font-style:normal;color:#e6c784}
 header .app{font-weight:600;font-size:15px;padding-left:22px;border-left:1px solid rgba(255,255,255,.25)}
 header nav{display:flex;gap:4px;margin-left:10px;height:100%}
 header nav button{border:0;background:none;padding:0 14px;color:rgba(255,255,255,.75);font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent}
@@ -185,7 +185,7 @@ const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email])
 function frame(){
   $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
   const PH=matchMedia('(max-width:700px)').matches;if(PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['ord','지시 사항'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
-  h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로">율곡<i>FEVER!</i></a><div class="app">워크스페이스</div>
+  h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로"><img src="../icons/fever-192.png" alt=""><span>율곡<i>FEVER!</i></span></a><div class="app">워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}${k==='ord'&&nO?`<span class="cnt">${nO}</span>`:''}</button>`).join('')}</nav><div class="sp"></div>
    <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(c.name)} ${esc(k)}</option>`).join(''):`<option value="${esc(c.codes[0])}">${esc(c.name)}</option>`).join('')}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
    <select id="th" aria-label="화면 색"><option value="system">시스템</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
