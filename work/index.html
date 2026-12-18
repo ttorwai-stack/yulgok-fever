@@ -5,6 +5,7 @@
 <script src="../common/busy.js?v=5"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14213d">
 <title>율곡FEVER! 워크스페이스</title>
 <link rel="icon" type="image/png" href="../icons/favicon-48.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -27,6 +28,7 @@ a{color:var(--acc)}button,input,select,textarea{font:inherit;color:inherit}butto
 .muted{color:var(--muted)}.small{font-size:12.5px}.c-no{color:var(--no)}
 header{height:54px;flex:none;background:var(--head);color:#fff;display:flex;align-items:center;padding:0 22px;gap:22px}
 header .logo{font-weight:800;font-size:17px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}header .logo img{width:28px;height:28px;border-radius:8px}header .logo i{font-weight:900}header .logo i{font-style:normal;color:#e6c784}
+header .mback{display:none}
 header .app{font-weight:600;font-size:15px;padding-left:22px;border-left:1px solid rgba(255,255,255,.25)}
 header nav{display:flex;gap:4px;margin-left:10px;height:100%}
 header nav button{border:0;background:none;padding:0 14px;color:rgba(255,255,255,.75);font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent}
@@ -100,6 +102,20 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 @media(max-width:1000px){main.home,main.one{grid-template-columns:1fr;overflow:auto}section{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}body{height:auto}header nav button{padding:0 8px}header .app{display:none}}
 @media(max-width:700px){html,body{overflow-x:hidden;max-width:100%}main{overflow-x:hidden}header .app,header #th,header .me{display:none}header .hb{margin-left:auto}header{height:auto;flex-wrap:wrap;padding:8px 12px 0;gap:8px 10px}header .sp{display:none}header .me{white-space:nowrap;margin-left:auto}header nav{order:9;flex:0 0 100%;margin:0 -12px;padding:0 4px;height:42px;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}header nav button{padding:0 12px}
 table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
+/* 폰(12.19): 다른 앱과 같은 윗줄(남색 한 줄 '‹ 워크스페이스' + 분류 고르기), 탭은 그 아래 흰 줄. ★·나가기·세부 업무 추가는 PC에서만 */
+@media(max-width:700px){
+  html{background:var(--head)}
+  header{position:sticky;top:0;z-index:30;padding:0;gap:0;align-items:center}
+  header .logo,header .star,header #out{display:none}
+  header .mback{display:flex;align-items:center;gap:6px;height:50px;padding:0 0 0 14px;color:#fff;text-decoration:none;font-size:16px;font-weight:700;flex:1;min-width:0;white-space:nowrap}
+  header .mback i{font-style:normal;font-size:22px;color:#c8d0e2;line-height:1;margin-top:-2px}
+  header .catw{margin-right:12px}#cat{max-width:150px;padding:6px 8px}
+  header nav{margin:0;padding:0;height:44px;background:var(--card);border-bottom:1px solid var(--line);gap:0;overflow:hidden}
+  header nav button{flex:1 1 0;min-width:0;padding:0;color:var(--muted);font-size:14px;white-space:nowrap}
+  header nav button[aria-selected="true"]{color:var(--acc);border-bottom-color:var(--acc);font-weight:700}
+  .todo.kid{padding-left:calc(18px + var(--d,1)*12px)}
+  .addk{display:none}
+}
 </style>
 </head>
 <body>
@@ -185,7 +201,7 @@ const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email])
 function frame(){
   $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
   const PH=matchMedia('(max-width:700px)').matches;if(PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['ord','지시 사항'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
-  h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로"><img src="../icons/fever-192.png" alt=""><span>율곡<i>FEVER!</i></span></a><div class="app">워크스페이스</div>
+  h.innerHTML=`<a class="mback" href="${HUB}" title="도구함으로"><i>‹</i>워크스페이스</a><a class="logo" href="${HUB}" title="율곡FEVER!로"><img src="../icons/fever-192.png" alt=""><span>율곡<i>FEVER!</i></span></a><div class="app">워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}${k==='ord'&&nO?`<span class="cnt">${nO}</span>`:''}</button>`).join('')}</nav><div class="sp"></div>
    <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(c.name)} ${esc(k)}</option>`).join(''):`<option value="${esc(c.codes[0])}">${esc(c.name)}</option>`).join('')}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
    <select id="th" aria-label="화면 색"><option value="system">시스템</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
