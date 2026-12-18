@@ -18,6 +18,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="../common/brand.js?v=2"></script>
 <style>
 /* 5급 승진예정자 연수 안내 페이지(yeonsu-guide-page)와 같은 글꼴·색·글자 크기 */
 :root{
@@ -113,6 +114,9 @@ p{margin-bottom:10px}
 #gate{max-width:30rem;margin:0 auto;padding:12vh 24px 40px}
 #gbtn{margin:22px 0 10px;min-height:44px}
 /* 관리자 화면(PC 큰 화면 기준) */
+:root:has(body.admv){--ink:#1b2333;--paper:#f3f4f7;--card:#fff;--line:#e2e5ec;--muted:#6b7487;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--serif:var(--sans)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):has(body.admv){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a}}
+:root[data-theme="dark"]:has(body.admv){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a}
 .adm{padding:18px 26px 10px;max-width:1600px;margin:0 auto;font-size:15px;line-height:1.55}
 .adm h1{font-size:1.75rem;margin:2px 0 0}
 .ahead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
@@ -344,7 +348,7 @@ const sc=s=>s==='출석'?'c-ok':s==='지각'?'c-late':s==='결석'?'c-no':'';
 /* ---------- 로그인 ---------- */
 function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.accounts&&google.accounts.id?r():setTimeout(t,100)})()})}
 async function login(msg){
-  $('#stu').hidden=true;$('#adm').hidden=true;closeSheet();
+  $('#stu').hidden=true;admOff();closeSheet();
   const g=$('#gate');g.hidden=false;
   g.innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>율곡FEVER!<br>연수생</h1>
   <p class="dates">출석 · 일정 · 공지</p>
@@ -763,8 +767,11 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 
 /* ---------- 관리자 ---------- */
 let FORCE_STU=LS.get('stu_view')==='1',ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');if(window.YBrand)YBrand.hide()}
 function showAdmin(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
+  /* (12.18) 담당자 화면은 율곡FEVER! 공통 톤(남색 머리 띠·회색 바탕·Pretendard). 연수생 화면은 만월 디자인 그대로 */
+  document.body.classList.add('admv');if(window.YBrand)YBrand.show('출결 관리');
   ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
@@ -775,7 +782,7 @@ function showAdmin(){
   else if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
-  $('#aStu').onclick=()=>{FORCE_STU=true;LS.set('stu_view','1');clearInterval(ADM_POLL);hidePop();$('#adm').hidden=true;TAB='home';HOME=null;$('#stu').hidden=false;$('#pg').innerHTML='<p class="muted">불러오는 중…</p>';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='home'));scrollTo(0,0);loadHome()};
+  $('#aStu').onclick=()=>{FORCE_STU=true;LS.set('stu_view','1');clearInterval(ADM_POLL);hidePop();admOff();TAB='home';HOME=null;$('#stu').hidden=false;$('#pg').innerHTML='<p class="muted">불러오는 중…</p>';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='home'));scrollTo(0,0);loadHome()};
   $('#out').onclick=e=>{e.preventDefault();logout()};
   $('#aTabs').onclick=e=>{const b=e.target.closest('button');if(b)admTab(b.dataset.t)};
   admTab(ADM_TAB);
@@ -1091,7 +1098,7 @@ async function aDuty(){
 function start(){
   if(ME&&!ME.admin&&!ME.st&&ME.duty){$('#gate').hidden=true;showAdmin();return} /* 복무 결재자 전용 화면 */
   if(ME&&ME.admin&&!ME.st&&!FORCE_STU){$('#gate').hidden=true;showAdmin();loadHome(true);return}
-  $('#gate').hidden=true;$('#adm').hidden=true;$('#stu').hidden=false;
+  $('#gate').hidden=true;admOff();$('#stu').hidden=false;
   const c=LS.get('stu_home');if(c&&!HOME){try{HOME=JSON.parse(c);if(HOME.date===todayStr()){ME=HOME.me;renderHome()}}catch(e){}}
   loadHome();
 }
