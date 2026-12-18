@@ -7,9 +7,9 @@
    fetch가 아닌 오래 걸리는 일은 YBusy.track(promise, '파일 읽는 중') 으로 감쌈 */
 (function () {
   if (window.YBusy) return;
-  var css = '#ybar{position:fixed;left:0;top:0;right:0;height:3px;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .15s;overflow:hidden}' +
-    '#ybar.on{opacity:1}#ybar i{position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,#e0b13c,#f5d27a,#e0b13c,transparent);animation:ybar 1.1s ease-in-out infinite}' +
-    '@keyframes ybar{0%{left:-40%}100%{left:100%}}' +
+  var css = '#ybar{position:fixed;left:0;top:0;right:0;height:3px;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .15s;overflow:hidden;background:rgba(224,177,60,.22)}' +
+    '#ybar.on{opacity:1}#ybar i{position:absolute;top:0;bottom:0;width:36%;background:#e0b13c;border-radius:3px;animation:ybar 1.1s ease-in-out infinite}' +
+    '@keyframes ybar{0%{left:-36%}100%{left:100%}}' +
     '#ypill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#16213d;color:#fff;font:600 13px/1 Pretendard,system-ui,sans-serif;padding:9px 14px 9px 12px;border-radius:999px;display:none;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
     '#ypill.on{display:flex}#ypill b,.ybusy::after{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:yspin .7s linear infinite;display:inline-block;box-sizing:border-box}' +
     '#ypill b{border-color:#e0b13c;border-right-color:transparent}' +
