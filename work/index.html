@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../common/busy.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>율곡FEVER! 미래인재 워크스페이스</title>
@@ -256,41 +257,58 @@ const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024)
 function vDocs(){
   const F=DOCS&&DOCS.files||[],R=DOCS&&DOCS.dirs||[],P=DOCS&&DOCS.path||[{id:'',name:'공유 자료'}],top=P.length<2,dragOK=CAN()&&!matchMedia('(hover:none)').matches;
   const crumb=P.map((p,i)=>i<P.length-1?`<button class="lk crumb" data-ddir="${i?esc(p.id):''}" data-drop="${i?esc(p.id):''}">${esc(p.name)}</button> <span class="muted">›</span> `:`<b>${esc(p.name)}</b>`).join('');
-  return `<section id="docs"><h2><span class="crumbs">${crumb}</span> <small>${DOCS&&!DOCS.err?(R.length?'폴더 '+R.length+' · ':'')+'파일 '+F.length:''}${DOCUP?' · 올리는 중 '+DOCUP+'개':''}</small><span class="sp"></span>${CAN()?`<button class="btn" id="dmk">+ 새 폴더</button><button class="btn pri" id="dup">+ 파일 올리기</button><input type="file" id="dfile" multiple hidden>`:''}</h2>
-   ${dragOK?'<div class="note small muted dnote">파일을 이 화면에 끌어다 놓으면 지금 폴더에 올라갑니다. 목록의 파일·폴더를 폴더 위(또는 위쪽 경로)로 끌면 옮겨집니다. 한 파일 25MB까지.</div>':''}
+  return `<section id="docs"><h2><span class="crumbs">${crumb}</span> <small>${DOCS&&!DOCS.err?(R.length?'폴더 '+R.length+' · ':'')+'파일 '+F.length:''}${DOCUP?' · 올리는 중 '+DOCUP+'개':''}</small><span class="sp"></span>${CAN()?`<button class="btn" id="dmk">+ 새 폴더</button>${dragOK?'<button class="btn" id="dupd">+ 폴더째 올리기</button><input type="file" id="dfold" webkitdirectory multiple hidden>':''}<button class="btn pri" id="dup">+ 파일 올리기</button><input type="file" id="dfile" multiple hidden>`:''}</h2>
+   ${dragOK?'<div class="note small muted dnote">파일을 이 화면에 끌어다 놓으면 지금 폴더에 올라갑니다. 폴더를 통째로 끌어다 놓아도 됩니다. 목록의 파일·폴더를 폴더 위(또는 위쪽 경로)로 끌면 옮겨지고, Ctrl을 누른 채 끌면 복사됩니다. 한 파일 25MB까지.</div>':''}
    ${!DOCS?'<div class="note">불러오는 중…</div>':DOCS.err?`<div class="note c-no">${esc(DOCS.err)}</div>`:''}
    ${!top&&DOCS&&!DOCS.err?`<div class="feed doc up"><button class="lk" data-ddir="${P.length>2?esc(P[P.length-2].id):''}" data-drop="${P.length>2?esc(P[P.length-2].id):''}">‹ 위 폴더로</button></div>`:''}
-   ${R.map(d=>`<div class="feed doc dir" data-drop="${esc(d.id)}"${dragOK?` draggable="true" data-drag="${esc(d.id)}"`:''}><button class="lk" data-ddir="${esc(d.id)}">📁 ${esc(d.name)}</button><time>${d.n>=99?'99개 넘음':d.n+'개'}</time>${CAN()?`<div class="act"><button class="btn" data-dren="${esc(d.id)}">이름</button>${BOSS()?`<button class="btn dan" data-drm="${esc(d.id)}">지우기</button>`:''}</div>`:''}</div>`).join('')}
-   ${F.map(f=>`<div class="feed doc"${dragOK?` draggable="true" data-drag="${esc(f.id)}"`:''}><button class="lk" data-dget="${esc(f.id)}">${esc(f.name)}</button>${f.memo?`<div class="small">${esc(f.memo)}</div>`:''}<time>${esc(f.who||'')} · ${when(f.at)} · ${kb(f.size)}</time>${CAN()&&(BOSS()||f.by===ME.email)?`<div class="act"><button class="btn" data-dren="${esc(f.id)}">이름</button><button class="btn dan" data-ddel="${esc(f.id)}">지우기</button></div>`:''}</div>`).join('')}
+   ${R.map(d=>`<div class="feed doc dir" data-drop="${esc(d.id)}"${dragOK?` draggable="true" data-drag="${esc(d.id)}"`:''}><button class="lk" data-ddir="${esc(d.id)}">${d.lock&&d.lock.length?'🔒':'📁'} ${esc(d.name)}</button>${d.lock&&d.lock.length?`<span class="tag n" title="${esc(d.lock.map(nm).join(', '))}">보안 · ${d.lock.length}명</span>`:''}<time>${d.n>=99?'99개 넘음':d.n+'개'}</time>${CAN()?`<div class="act"><button class="btn" data-dren="${esc(d.id)}">이름</button>${BOSS()||d.by===ME.email?`<button class="btn" data-dlock="${esc(d.id)}">보안</button>`:''}${BOSS()?`<button class="btn dan" data-drm="${esc(d.id)}">지우기</button>`:''}</div>`:''}</div>`).join('')}
+   ${F.map(f=>`<div class="feed doc"${dragOK?` draggable="true" data-drag="${esc(f.id)}"`:''}><button class="lk" data-dget="${esc(f.id)}">${esc(f.name)}</button>${f.memo?`<div class="small">${esc(f.memo)}</div>`:''}<time>${esc(f.who||'')} · ${when(f.at)} · ${kb(f.size)}</time>${CAN()&&(BOSS()||f.by===ME.email)?`<div class="act"><button class="btn" data-dren="${esc(f.id)}">이름</button><button class="btn" data-dcopy="${esc(f.id)}">복사</button><button class="btn dan" data-ddel="${esc(f.id)}">지우기</button></div>`:''}</div>`).join('')}
    ${DOCS&&!DOCS.err&&!F.length&&!R.length?'<div class="note">이 폴더는 비어 있습니다.</div>':''}
    <p class="stamp">${STAMP}</p></section>`}
 async function loadDocs(){const at=DOCDIR;try{const r=await api('apiDocs',at);if(at!==DOCDIR)return;DOCS=r}catch(e){if(DOCDIR){DOCDIR='';return loadDocs()}DOCS={err:e.message,files:[],dirs:[]}}if(TAB==='doc')frame()}
 function docsGo(id){DOCDIR=id||'';DOCS=null;frame()}
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('파일을 읽지 못했습니다'));r.readAsDataURL(f)});
+/* items: File 또는 {file, dirs:['상위','하위']} */
 async function upDocs(files){
-  files=[...files];if(!files.length||!CAN())return;
-  const big=files.filter(f=>f.size>25*1048576);if(big.length)toast('25MB보다 큰 파일은 뺐습니다: '+big.map(f=>f.name).join(', '),5000);
-  files=files.filter(f=>f.size<=25*1048576);DOCUP+=files.length;const dir=DOCDIR;if(TAB==='doc')frame();
-  let n=0;for(const f of files){try{const d=await api('apiDocUp',{name:f.name,mime:f.type,data:await b64(f),g:G,dir});if(DOCS&&DOCDIR===dir)DOCS.files=[d,...(DOCS.files||[])];n++}catch(e){toast(f.name+': '+e.message,5000)}DOCUP--;if(TAB==='doc')frame()}
-  if(n)toast(n+'개 올렸습니다')}
+  let L=[...files].map(f=>f&&f.file?f:{file:f,dirs:(f.webkitRelativePath||'').split('/').slice(0,-1)});if(!L.length||!CAN())return;
+  const big=L.filter(x=>x.file.size>25*1048576);if(big.length)toast('25MB보다 큰 파일은 뺐습니다: '+big.map(x=>x.file.name).join(', '),5000);
+  L=L.filter(x=>x.file.size<=25*1048576);DOCUP+=L.length;const dir=DOCDIR,ids={'':dir};if(TAB==='doc')frame();
+  let n=0,i=0;const job=(async()=>{for(const x of L){i++;try{
+    let key='',pid=dir;for(const d of x.dirs){const k=key+'/'+d;if(!ids[k]){const r=await api('apiDocMkdir',ids[key],d,true);ids[k]=r.id}key=k;pid=ids[k]}
+    const d=await api('apiDocUp',{name:x.file.name,mime:x.file.type,data:await b64(x.file),g:G,dir:pid});if(DOCS&&DOCDIR===dir&&pid===dir)DOCS.files=[d,...(DOCS.files||[])];n++}
+    catch(e){toast(x.file.name+': '+e.message,5000)}DOCUP--;if(TAB==='doc')frame()}})();
+  await YBusy.track(job,'파일 올리는 중…');
+  if(n)toast(n+'개 올렸습니다');if(L.some(x=>x.dirs.length))await loadDocs()}
+/* 끌어다 놓은 폴더 풀기 */
+async function dropItems(dt){
+  const ents=[...(dt.items||[])].map(it=>it.webkitGetAsEntry&&it.webkitGetAsEntry()).filter(Boolean);
+  if(!ents.some(e=>e.isDirectory))return [...dt.files];
+  const out=[],walk=async(e,dirs)=>{if(e.isFile){const f=await new Promise((ok,no)=>e.file(ok,no));out.push({file:f,dirs})}else{const r=e.createReader();let batch;do{batch=await new Promise((ok,no)=>r.readEntries(ok,no));for(const c of batch)await walk(c,[...dirs,e.name])}while(batch.length)}};
+  await YBusy.track((async()=>{for(const e of ents)await walk(e,[])})(),'폴더 읽는 중…');return out}
+function lockDlg(id){const d=(DOCS.dirs||[]).find(x=>x.id===id);if(!d)return;const on=new Set(d.lock||[]);
+  dlg.innerHTML=`<form method="dialog" id="fm"><h3>🔒 보안 폴더 — ${esc(d.name)}</h3><div class="small muted">고른 사람(과 총괄·폴더 만든 사람)만 이 폴더와 그 안을 봅니다. 아무도 안 고르면 보안이 풀려 모두 봅니다.</div>
+   <div class="whos">${D.members.map(m=>`<label class="chk"><input type="checkbox" name="w" value="${esc(m.email)}"${on.has(m.email)?' checked':''}>${esc(m.name)}${m.role==='총괄'?' <small class="muted">(총괄)</small>':''}</label>`).join('')}</div>
+   <div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">저장</button></div></form>`;
+  dlg.showModal();$('#cx').onclick=()=>dlg.close();
+  $('#fm').onsubmit=async e=>{e.preventDefault();const w=new FormData(e.target).getAll('w');const b=e.target.querySelector('.pri');b.classList.add('ybusy');if(await docDo('apiDocLock',id,w)){dlg.close();toast(w.length?'보안 폴더로 바꿨습니다':'보안을 풀었습니다')}else b.classList.remove('ybusy')}}
 async function getDoc(id,btn){if(btn.dataset.busy)return;btn.dataset.busy=1;const t=btn.textContent;btn.textContent=t+' (받는 중…)';
   try{const r=await api('apiDocGet',id),bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     const url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
   catch(e){toast(e.message,4000)}btn.textContent=t;delete btn.dataset.busy}
 async function docDo(fn,...a){try{await api(fn,...a);await loadDocs();return true}catch(e){toast(e.message,4000);return false}}
-document.addEventListener('change',e=>{if(e.target.id==='dfile'){upDocs(e.target.files);e.target.value=''}});
+document.addEventListener('change',e=>{if(e.target.id==='dfile'||e.target.id==='dfold'){upDocs(e.target.files);e.target.value=''}});
 let DRAG=null;
-document.addEventListener('dragstart',e=>{const x=e.target.closest&&e.target.closest('[data-drag]');if(TAB==='doc'&&x){DRAG=x.dataset.drag;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',DRAG)}});
+document.addEventListener('dragstart',e=>{const x=e.target.closest&&e.target.closest('[data-drag]');if(TAB==='doc'&&x){DRAG=x.dataset.drag;e.dataTransfer.effectAllowed='copyMove';e.dataTransfer.setData('text/plain',DRAG)}});
 document.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.dropon').forEach(x=>x.classList.remove('dropon'))});
 document.addEventListener('dragover',e=>{if(TAB!=='doc'||!CAN()||!e.dataTransfer)return;const t=e.target.closest&&e.target.closest('[data-drop]');
   document.querySelectorAll('.dropon').forEach(x=>x!==t&&x.classList.remove('dropon'));
-  if(DRAG){if(t&&t.dataset.drop!==DRAG){e.preventDefault();t.classList.add('dropon')}return}
+  if(DRAG){if(t&&t.dataset.drop!==DRAG){e.preventDefault();e.dataTransfer.dropEffect=(e.ctrlKey||e.altKey)?'copy':'move';t.classList.add('dropon')}return}
   if([...e.dataTransfer.types].includes('Files')){e.preventDefault();if(t)t.classList.add('dropon');else $('#docs')&&$('#docs').classList.add('drop')}});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&$('#docs'))$('#docs').classList.remove('drop')});
 document.addEventListener('drop',async e=>{if(TAB!=='doc'||!CAN()||!e.dataTransfer)return;const t=e.target.closest&&e.target.closest('[data-drop]');
   document.querySelectorAll('.dropon').forEach(x=>x.classList.remove('dropon'));$('#docs')&&$('#docs').classList.remove('drop');
-  if(DRAG){e.preventDefault();const id=DRAG;DRAG=null;if(t&&t.dataset.drop!==id&&await docDo('apiDocMove',id,t.dataset.drop))toast('옮겼습니다');return}
-  if(e.dataTransfer.files.length){e.preventDefault();if(t&&t.dataset.drop!==DOCDIR){const keep=DOCDIR;DOCDIR=t.dataset.drop;await upDocs(e.dataTransfer.files);DOCDIR=keep;await loadDocs()}else upDocs(e.dataTransfer.files)}});
+  if(DRAG){e.preventDefault();const id=DRAG,cp=(e.ctrlKey||e.altKey)&&!(DOCS.dirs||[]).some(d=>d.id===id);DRAG=null;if(t&&t.dataset.drop!==id&&await docDo(cp?'apiDocCopy':'apiDocMove',id,t.dataset.drop))toast(cp?'복사했습니다':'옮겼습니다');return}
+  if(e.dataTransfer.files.length){e.preventDefault();const L=await dropItems(e.dataTransfer);if(t&&t.dataset.drop!==DOCDIR){const keep=DOCDIR;DOCDIR=t.dataset.drop;await upDocs(L);DOCDIR=keep;await loadDocs()}else upDocs(L)}});
 function vList(){return `<section>${bundleTable()}<p class="stamp">${STAMP}</p></section>`}
 function vOne(){
   const b=bOf(BID),T=D.todos.filter(t=>t.bid===b.id).sort((x,y)=>(x.st==='끝')-(y.st==='끝')||(x.due||'9').localeCompare(y.due||'9')),dn=T.filter(t=>t.st==='끝').length;
@@ -411,6 +429,9 @@ document.addEventListener('click',async e=>{
   if(x=q('#dup')){$('#dfile').click();return}
   if(x=q('[data-dget]')){await getDoc(x.dataset.dget,x);return}
   if(x=q('[data-ddir]')){docsGo(x.dataset.ddir);return}
+  if(x=q('#dupd')){$('#dfold').click();return}
+  if(x=q('[data-dlock]')){lockDlg(x.dataset.dlock);return}
+  if(x=q('[data-dcopy]')){if(await docDo('apiDocCopy',x.dataset.dcopy))toast('복사했습니다');return}
   if(x=q('#dmk')){const n=prompt('새 폴더 이름');if(n&&n.trim()&&await docDo('apiDocMkdir',DOCDIR,n.trim()))toast('폴더를 만들었습니다');return}
   if(x=q('[data-dren]')){const id=x.dataset.dren,o=(DOCS.dirs||[]).find(d=>d.id===id)||(DOCS.files||[]).find(f=>f.id===id),n=prompt('새 이름',o?o.name:'');if(n&&n.trim()&&(!o||n.trim()!==o.name)&&await docDo('apiDocRename',id,n.trim()))toast('바꿨습니다');return}
   if(x=q('[data-drm]')){const o=(DOCS.dirs||[]).find(d=>d.id===x.dataset.drm);if(confirm('「'+(o?o.name:'')+'」 폴더를 안에 든 파일과 함께 지울까요? (드라이브 휴지통으로 갑니다)')&&await docDo('apiDocRmdir',x.dataset.drm))toast('지웠습니다');return}
