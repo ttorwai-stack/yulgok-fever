@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=8"></script><script src="../common/brand.js?v=3"></script>
+<script src="../common/busy.js?v=8"></script><script src="../common/nav.js?v=2"></script><script src="../common/brand.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[율곡연수원] 강사 초빙</title>
 <meta property="og:title" content="[율곡연수원] 강사 초빙 안내">
@@ -1894,8 +1894,15 @@ function admLogin(why) {
 function admErr(e) {
   if (/만료/.test(e.message || '')) { Adm.tok = ''; ss.del('admTok'); clearInterval(Adm.timer); Adm.cur = null; admLogin('로그인이 만료되었어요. 율곡FEVER!에서 다시 들어와 주세요.'); } else fail(e);
 }
+/* 뒤로 가기: 방 상세에서는 목록으로(저장 안 한 내용이 있으면 물어봄) */
+if (window.YNav) YNav.on(k => {
+  if (k === 'r') { if (!Adm.cur) history.back(); return; }
+  if (!Adm.cur || !Adm.tok) return;
+  if (anyDirty() && !confirm('저장 안 한 내용이 있어요. 그냥 나갈까요?')) { YNav.go('r'); return; }
+  Adm.dirty = {}; admList();
+});
 function admList() {
-  clearInterval(Adm.timer); Adm.cur = null; dock('');
+  clearInterval(Adm.timer); Adm.cur = null; dock(''); if (window.YNav) YNav.done('r');
   if (!IN_GAS && !Adm.siteSent) { Adm.siteSent = 1; call('adm_setSite', Adm.tok, location.origin + location.pathname).catch(() => { }); }
   document.onkeydown = null;
   call('adm_settings', Adm.tok).then(s => { Adm.feeStd = s.feeStd || null; const was = isSuper(); Adm.me = s.me || null; if (was !== isSuper() && Adm.list.length) admListRender(); }).catch(() => { });
@@ -2244,6 +2251,7 @@ A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('inpu
 
 function admDetail() {
   const r = Adm.cur; Adm.sig = ''; Adm.dirty = {};
+  if (!IN_GAS && window.YNav) YNav.go('r');
   clearInterval(Adm.timer);
   Adm.timer = setInterval(() => { if (!document.hidden) admPoll(); }, 8000);
   document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) admList(); };
