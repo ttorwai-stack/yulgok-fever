@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="common/busy.js?v=8"></script>
-<script src="common/nav.js?v=1"></script>
+<script src="common/nav.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>율곡FEVER!</title>
 <meta name="description" content="율곡연수원 업무 도구함">
@@ -471,7 +471,7 @@ async function reqAccess(e){
 /* ---------- 화면 전환 ---------- */
 function go(t){if(!S.data)return;if(t!==S.tab)YNav.go('t:'+t);render(t)}
 /* 뒤로 가기: 열린 창이 있으면 닫고, 아니면 앞서 보던 탭으로 */
-YNav.on(k=>{const m=$('#modal-root');if(m&&m.innerHTML){m.innerHTML='';if(k==='m')return}if(!S.data)return;const t=k.startsWith('t:')?k.slice(2):(S.tab0||'home');if(k!=='m'&&t!==S.tab)render(t)});
+YNav.on(k=>{const m=$('#modal-root'),op=!!(m&&m.innerHTML);if(op)m.innerHTML='';if(k==='m'){if(!op)history.back();return}if(!S.data)return;const t=k.startsWith('t:')?k.slice(2):(S.tab0||'home');if(k!=='m'&&t!==S.tab)render(t)});
 function render(t){
   if(t)S.tab=t;
   if(S.tab==='admin'&&!isEd())S.tab='home';

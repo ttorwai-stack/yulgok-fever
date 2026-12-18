@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=8"></script>
+<script src="../common/nav.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -213,7 +214,7 @@ function frame(){
   if(TAB==='one'&&!FILES)loadFiles();if(TAB==='cfg')loadCfg();if(TAB==='doc'&&!DOCS)loadDocs();
   tdrSync();
 }
-function go(tab,bid){TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame();$('#app').scrollTop=0}
+function go(tab,bid){if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='one'?BID||'':'');if(k!=='g:'+TAB+':'+(TAB==='one'?BID||'':''))YNav.go(k)}TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame();$('#app').scrollTop=0}
 
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
@@ -370,7 +371,12 @@ const dlg=$('#dlg');
 function whoOpts(sel){sel=String(sel||'').split(',');const L=D.members.filter(m=>m.role!=='보기'||m.email===ME.email||sel.includes(m.email));return L.map(m=>`<label class="chk"><input type="checkbox" name="who" value="${esc(m.email)}"${sel.includes(m.email)?' checked':''}>${esc(m.name)}${m.email===ME.email?' (나)':''}</label>`).join('')}
 let TDR=null; /* 오른쪽 카드에 열려 있는 할 일 id('' = 새 할 일) */
 const tdr=$('#tdr');
-function closeTodo(){TDR=null;tdr.classList.remove('on')}
+function closeTodo(){TDR=null;tdr.classList.remove('on');YNav.done('d')}
+/* 뒤로 가기: 열린 할 일 카드를 먼저 닫고, 아니면 앞서 보던 탭·일 묶음으로 */
+let NAVB=0;
+YNav.on(k=>{const op=tdr.classList.contains('on');if(op)closeTodo();if(k==='d'){if(!op)history.back();return}
+  if(!D)return;const m=/^g:([a-z]+):(.*)$/.exec(k),tab=m?m[1]:'home',bid=m&&m[2]?m[2]:undefined;
+  if(tab==='one'&&!(bid&&bOf(bid)))return;NAVB=1;try{go(tab,bid)}finally{NAVB=0}});
 function tdSubs(t){const K=kidsOf(t.id).slice().sort((a,b)=>(a.st==='끝')-(b.st==='끝')||(a.due||'9').localeCompare(b.due||'9'));
   return `<div class="lbl">세부 업무 <small>${K.length?K.filter(k=>k.st==='끝').length+' / '+K.length+' 끝남 · 누르면 그 업무가 열립니다':'아직 없음'}</small></div><div class="box">${K.map(k=>`<div class="sk${k.st==='끝'?' done':''}" data-sub="${k.id}"><button type="button" class="cb" role="checkbox" aria-checked="${k.st==='끝'}" data-chk="${k.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><b>${esc(k.text)}${k.st==='하는 중'?' <span class="tag g">하는 중</span>':''}</b><small>${esc([k.who?nmsMe(k):'담당 미정',k.due?mdw(k.due):''].filter(Boolean).join(' · '))}</small></div>`).join('')}${CAN()?`<div class="ska"><input class="f" id="skt" maxlength="120" placeholder="세부 업무 적고 Enter (담당은 위와 같게 들어갑니다)"><button type="button" class="btn" id="skb">추가</button></div>`:''}</div>`}
 function tdInfo(t){const b=t.bid&&bOf(t.bid),o=t.oid&&D.orders.find(x=>x.id===t.oid),par=t.pid&&D.todos.find(x=>x.id===t.pid),L=b?D.logs.filter(l=>l.bid===b.id).slice(0,5):[];
@@ -391,7 +397,7 @@ function openTodo(t,pre){
    ${t.id||par||TAB!=='one'?'':`<label>일 묶음<select class="f" name="bid"><option value="">묶음 없음</option>${D.bundles.filter(b=>b.st!=='닫힘').map(b=>`<option value="${b.id}"${b.id===t.bid?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`}
    ${t.id?`<div id="tdsub">${tdSubs(t)}</div><div id="tdinfo">${tdInfo(t)}</div>`:''}
   </div><div class="tf">${t.id&&CAN()?'<button type="button" class="btn dan" id="tdel">지우기</button>':''}<span class="sp"></span>${CAN()?'<button class="btn pri">저장</button>':''}</div></form>`;
-  tdr.classList.add('on');$('#tdx').onclick=closeTodo;if(!t.id)setTimeout(()=>{const x=tdr.querySelector('[name=text]');x&&x.focus()},60);
+  tdr.classList.add('on');YNav.go('d');$('#tdx').onclick=closeTodo;if(!t.id)setTimeout(()=>{const x=tdr.querySelector('[name=text]');x&&x.focus()},60);
   if(t.id&&$('#tdel'))$('#tdel').onclick=async()=>{const n=kidsOf(t.id).length;if(!confirm('이 할 일을 지울까요?'+(n?'\n세부 업무 '+n+'건은 남아 맨 위로 올라옵니다.':'')))return;closeTodo();await act('apiDelTodo',t.id)};
   const addK=async()=>{const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';await act('apiSaveTodo',{g:t.g||gDef(),pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');y&&y.focus()};
   if($('#skb')){$('#skb').onclick=addK;$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addK()}}}

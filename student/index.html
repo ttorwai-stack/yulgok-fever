@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=8"></script>
+<script src="../common/nav.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#fbf7ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1340" media="(prefers-color-scheme: dark)">
@@ -645,7 +646,7 @@ function openBulk(date){
     const b=e.currentTarget;b.disabled=true;b.textContent='바꾸는 중…';
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
-function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#pg').dataset.t=t;scrollTo(0,0);
+function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#pg').dataset.t=t;scrollTo(0,0);
   if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
@@ -709,8 +710,8 @@ function getLoc(ms){return new Promise(res=>{if(!navigator.geolocation)return re
 
 /* ---------- 스캐너(앱 안에서만 QR 읽기) ---------- */
 let CAM=null,SCAN_RAF=0;
-function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow=''}
-function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';return s}
+function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';YNav.done('s')}
+function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';YNav.go('s');return s}
 async function openScanner(){
   const half=['오전','오후'].find(k=>halfState(k).st==='open')||'';
   const s=sheet(`<p class="org">미래인재 ${esc(HOME.gen)} · ${fmtD(HOME.date)} ${half}</p><h1>📷 QR 출석</h1>
@@ -791,6 +792,14 @@ function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');i
 /* ===== 폰 담당자 화면(12.19) =====
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
 let MTAB='chk';
+/* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
+let NAVB=0;
+YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh)closeSheet();if(pp)hidePop();
+  if(k==='s'||k==='p'){if(!op)history.back();return}
+  if(!ME)return;NAVB=1;try{
+    if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
+    else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
+  }finally{NAVB=0}});
 function showAdminM(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('출결 관리');
@@ -803,7 +812,7 @@ function showAdminM(){
   $('#mTabs').onclick=e=>{const b=e.target.closest('button');if(b)mTab(b.dataset.t)};
   mTab(MTAB);
 }
-function mTab(t){MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
+function mTab(t){if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
 async function mChk(quiet){
   const B=$('#aBody');
   if(!quiet){B.innerHTML=`<div class="mdate"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted mpad">불러오는 중…</p></div>`;
@@ -878,12 +887,12 @@ function editPop(anchor,date,half,email,cur,after){
   const p=$('#pop'),r=anchor.getBoundingClientRect();let st=cur?cur.status:'';
   p.innerHTML=`<b>${fmtD(date)} ${half}</b><div class="row">${['출석','지각','조퇴','공결','결석'].map(s=>`<button class="b2 mini ${s===st?'on':''}" data-s="${s}">${s}</button>`).join('')}</div>
    <input class="in" id="pMemo" placeholder="메모(예: 병가, 지각 사유)" style="width:100%" value="${esc(cur&&cur.how==='수정'?cur.memo:'')}"><div class="row" style="justify-content:flex-end"><button class="b2" id="pX">닫기</button><button class="b2 pri" id="pOk">저장</button></div>`;
-  p.hidden=false;p.style.left=Math.min(innerWidth-300,r.left)+'px';p.style.top=Math.min(innerHeight-200,r.bottom+4)+'px';
+  p.hidden=false;YNav.go('p');p.style.left=Math.min(innerWidth-300,r.left)+'px';p.style.top=Math.min(innerHeight-200,r.bottom+4)+'px';
   p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st=b.dataset.s;p.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
   $('#pX').onclick=hidePop;
   $('#pOk').onclick=async()=>{if(!st){toast('상태를 골라 주세요');return}try{await api('apiAdminSet',date,half,email,st,$('#pMemo').value);hidePop();toast('저장했습니다');after()}catch(e){toast(e.message)}};
 }
-function hidePop(){$('#pop').hidden=true}
+function hidePop(){$('#pop').hidden=true;YNav.done('p')}
 document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell,.mcell')&&!e.target.closest('[data-rd]'))hidePop()});
 const MK={'출석':'○','지각':'△','조퇴':'조','공결':'공','결석':'×'};
 async function aMonth(){

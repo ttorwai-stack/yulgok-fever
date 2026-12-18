@@ -16,7 +16,7 @@
     done: function (key) {
       if (top() !== key || closing) return;
       closing = key;
-      setTimeout(function () { if (closing !== key) return; closing = null; lock++; try { history.back(); } catch (e) { lock--; } }, 0);
+      setTimeout(function () { if (closing !== key) return; closing = null; if (top() !== key) return; lock++; try { history.back(); } catch (e) { lock--; } }, 0);
     }
   };
   addEventListener('popstate', function () {
