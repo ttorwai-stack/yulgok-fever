@@ -11,7 +11,7 @@
     '#ypill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#16213d;color:#fff;font:600 13px/1 Pretendard,system-ui,sans-serif;padding:9px 14px 9px 12px;border-radius:999px;display:none;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
     '#ypill.on{display:flex}#ypill b{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:yspin .7s linear infinite;display:inline-block;box-sizing:border-box}' +
     '#ypill b{border-color:#e0b13c;border-right-color:transparent}' +
-    '.ybusy{pointer-events:none;opacity:.7}' +
+    'html{-webkit-tap-highlight-color:transparent}.ybusy{pointer-events:none;opacity:.7}' +
     '@keyframes yspin{to{transform:rotate(360deg)}}' +
     '@media(prefers-reduced-motion:reduce){#ypill b{animation-duration:1.6s}}';
   var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
