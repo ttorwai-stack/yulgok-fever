@@ -2,6 +2,7 @@
    1) 서버와 주고받는 동안 화면 맨 위에 금빛 막대가 흐름
    2) 방금 누른 단추에는 바람개비(돌아가는 고리)가 붙고, 끝날 때까지 다시 눌리지 않음
    3) 1.5초가 넘으면 아래쪽에 "처리 중…" 알림
+   자동으로 몇 초마다 새로 받아 오는 일(배경 갱신)은 표시하지 않음: 사람이 누르거나 고른 직후, 화면을 처음 열 때, 이미 표시 중인 일에 이어진 것만 표시
    쓰는 법: <script src="../common/busy.js"></script> (fetch는 자동으로 잡힘)
    fetch가 아닌 오래 걸리는 일은 YBusy.track(promise, '파일 읽는 중') 으로 감쌈 */
 (function () {
@@ -32,7 +33,9 @@
     } else { bar.classList.remove('on'); pill.classList.remove('on'); label = ''; }
   }
   /* 방금 누른 단추 기억 */
-  var lastBtn = null, lastAt = 0;
+  var lastBtn = null, lastAt = 0, userAt = 0;
+  ['click', 'submit', 'change', 'drop', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (t !== 'keydown' || e.key === 'Enter') userAt = Date.now(); }, true); });
+  function wanted() { return Date.now() - userAt < 1500 || (window.performance && performance.now() < 6000) || n > 0; }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('button,.btn,[role=button],a[data-act],input[type=submit]');
     lastBtn = b; lastAt = Date.now();
@@ -50,7 +53,7 @@
   }
   var of = window.fetch;
   if (of) window.fetch = function () {
-    var end = start(), p;
+    var end = wanted() ? start() : function () { }, p;
     try { p = of.apply(this, arguments); } catch (e) { end(); throw e; }
     return p.then(function (r) { end(); return r; }, function (e) { end(); throw e; });
   };
