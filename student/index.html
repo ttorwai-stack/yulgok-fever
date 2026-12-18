@@ -387,7 +387,7 @@ function logout(){LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accou
 /* ---------- 연수생: 출석(첫 화면) ---------- */
 async function loadHome(quiet){
   try{HOME=await api('apiHome',DEV,ADM_GEN||'');ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){if(!quiet)toast(e.message);return}
-  if(ME.admin&&!ME.st&&!FORCE_STU){if($('#adm').hidden)showAdmin();return}
+  if(ME.admin&&!FORCE_STU){if($('#adm').hidden)showAdmin();return}
   if(TAB==='home')renderHome();
 }
 function halfState(k){
@@ -759,7 +759,7 @@ async function openQr(gen){
    <div id="qrMiss"></div>
    <button class="btn ghost" id="miss">미출석자 보기</button><button class="btn ghost" id="close">QR 끄기</button>
    <p class="small muted" style="margin-top:14px">QR은 몇 초마다 바뀌어서 캡처해 보낸 QR로는 출석되지 않아요. 연수생은 율곡FEVER! 연수생 앱 안의 [출석하기]로 찍어야 합니다.</p>`);
-  s.querySelector('#close').onclick=()=>{closeSheet();if(ME.admin&&!ME.st&&!FORCE_STU)admTab(ADM_TAB);else loadHome(true)};
+  s.querySelector('#close').onclick=()=>{closeSheet();if(ME.admin&&!FORCE_STU)admTab(ADM_TAB);else loadHome(true)};
   s.querySelector('#miss').onclick=async()=>{try{const L=await api('apiMissing',QR_GEN);$('#qrMiss').innerHTML=`<div class="card"><h3>미출석 ${L.length}명</h3><p class="small">${L.map(x=>esc((x.no?x.no+' ':'')+x.name)).join(', ')||'모두 출석했어요'}</p></div>`}catch(e){toast(e.message)}};
   try{if('wakeLock' in navigator)WAKE=await navigator.wakeLock.request('screen')}catch(e){}
   if(navigator.geolocation)QR_WATCH=navigator.geolocation.watchPosition(p=>{QR_LOC={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}},()=>{},{enableHighAccuracy:true,maximumAge:20000});
@@ -794,9 +794,10 @@ let MTAB='chk';
 function showAdminM(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('출결 관리');
-  ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
+  {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g} /* 99기 시험판은 고르는 목록에서 뺌 */
+  ADM_GEN=ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
   a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
-   <div id="aBody"></div><p class="stamp">나머지 기능은 PC에서 쓸 수 있어요 · <a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
+   <div id="aBody"></div><p class="stamp"><a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
   if($('#aGen'))$('#aGen').onchange=e=>{ADM_GEN=e.target.value;mTab(MTAB)};
   $('#out').onclick=e=>{e.preventDefault();logout()};
   $('#mTabs').onclick=e=>{const b=e.target.closest('button');if(b)mTab(b.dataset.t)};
@@ -812,7 +813,7 @@ async function mChk(quiet){
   const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',HS=['오전','오후'].filter(k=>S[k]);
   const cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return `<div><span>${k}</span> 출석 <b>${o}</b> · 지각 <b>${l}</b> · 미출석 <b class="${n?'c-no':''}">${n}</b></div>`};
   $('#aDayIn').innerHTML=(HS.length?`<div class="msum">${HS.map(cnt).join('')}</div>`:`<p class="muted mpad">${esc(DAY.sched&&DAY.sched.holiday||'이 날은 대면 출석이 없어요.')}</p>`)+
-   (HS.length?(DAY.list.length?`<ul class="mlist">${DAY.list.map(p=>`<li data-e="${esc(p.email)}"><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div>${HS.map(k=>`<button class="mcell" data-h="${k}"><i>${k}</i>${cellTxt(p[k],pre(k))}</button>`).join('')}</li>`).join('')}</ul><p class="small muted mpad">칸을 누르면 출석·지각·조퇴·공결·결석으로 고칠 수 있어요.</p>`:'<p class="muted mpad">명단이 없습니다. 명단은 PC 화면에서 넣어 주세요.</p>'):'');
+   (HS.length?(DAY.list.length?`<ul class="mlist">${DAY.list.map(p=>`<li data-e="${esc(p.email)}"><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div>${HS.map(k=>`<button class="mcell" data-h="${k}"><i>${k}</i>${cellTxt(p[k],pre(k))}</button>`).join('')}</li>`).join('')}</ul><p class="small muted mpad">칸을 누르면 출석·지각·조퇴·공결·결석으로 고칠 수 있어요.</p>`:'<p class="muted mpad">명단이 없습니다.</p>'):'');
   $('#aUpd').textContent=DAY.hm+' 기준';
   $('#aDayIn').querySelectorAll('.mcell').forEach(b=>b.onclick=()=>{const li=b.closest('li');editPop(b,DAY.date,b.dataset.h,li.dataset.e,DAY.list.find(p=>p.email===li.dataset.e)[b.dataset.h],()=>mChk(true))});
   if(!quiet&&ADM_DATE===todayStr())ADM_POLL=setInterval(()=>{if(document.visibilityState==='visible'&&$('#pop').hidden)mChk(true)},30000);
@@ -822,7 +823,7 @@ async function mTot(){
   try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
   if(MTAB!=='tot')return;
   const pct=(a,b)=>b?Math.round(a/b*1000)/10:0,P=T.people.slice().sort((a,b)=>(b.miss||0)-(a.miss||0));
-  B.innerHTML=`<div class="msum"><div><span>지금까지</span> <b>${hTxt(T.sofar)}</b> / 총 ${hTxt(T.total)}</div>${T.need?`<div><span>이수 기준</span> <b>${T.need}%</b> · 빠질 수 있는 시간 <b>${hTxt(T.allow)}</b></div>`:'<div class="muted">이수 기준이 아직 없어요(PC 설정에서 정함).</div>'}</div>`+
+  B.innerHTML=`<div class="msum"><div><span>지금까지</span> <b>${hTxt(T.sofar)}</b> / 총 ${hTxt(T.total)}</div>${T.need?`<div><span>이수 기준</span> <b>${T.need}%</b> · 빠질 수 있는 시간 <b>${hTxt(T.allow)}</b></div>`:'<div class="muted">이수 기준이 아직 없어요.</div>'}</div>`+
    (P.length?`<ul class="mlist tot">${P.map(p=>{const miss=p.miss||0,left=T.allow-miss,use=T.need&&T.allow?Math.min(100,Math.round(miss/T.allow*100)):0,c=p.cnt||{};
      return `<li><details><summary><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div><div class="mr"><b>출석률 ${T.sofar?pct(T.sofar-miss,T.sofar):100}%</b><span class="${T.need&&left<0?'c-no':''}">${T.need?(left<0?hTxt(-left)+' 넘음':'여유 '+hTxt(left)):(miss?'빠진 시간 '+hTxt(miss):'')}</span></div>${T.need?`<div class="mgz"><i class="${left<0?'over':use>=70?'warn':''}" style="width:${use}%"></i></div>`:''}</summary>
       <div class="md">빠진 시간 <b>${hTxt(miss)}</b> · 결석률 ${pct(miss,T.sofar)}%<br>출석 ${c['출석']||0} · 지각 ${c['지각']||0} · 조퇴 ${c['조퇴']||0} · 공결 ${c['공결']||0} · 결석 ${c['결석']||0}${p.none?' · 기록 없음 '+p.none:''}${byTxt(p.by)?'<br>'+byTxt(p.by):''}</div></details></li>`}).join('')}</ul>
@@ -1158,7 +1159,7 @@ async function aDuty(){
 /* ---------- 시작 ---------- */
 function start(){
   if(ME&&!ME.admin&&!ME.st&&ME.duty){$('#gate').hidden=true;showAdmin();return} /* 복무 결재자 전용 화면 */
-  if(ME&&ME.admin&&!ME.st&&!FORCE_STU){$('#gate').hidden=true;showAdmin();loadHome(true);return}
+  if(ME&&ME.admin&&!FORCE_STU){$('#gate').hidden=true;showAdmin();if(!document.body.classList.contains('admm'))loadHome(true);return} /* (12.19) 관리자는 연수생 명단에 들어 있어도 관리자 화면. 폰은 필요한 자료만 받음 */
   $('#gate').hidden=true;admOff();$('#stu').hidden=false;
   const c=LS.get('stu_home');if(c&&!HOME){try{HOME=JSON.parse(c);if(HOME.date===todayStr()){ME=HOME.me;renderHome()}}catch(e){}}
   loadHome();

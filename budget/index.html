@@ -169,7 +169,7 @@ function frameM(){
   a.innerHTML=`<p class="mnote">품의 자료 ${esc(D.pumLast?D.pumLast.slice(0,16):'-')} 기준 · ${esc(D.yr)}회계연도 <button class="b2 mini" id="rf">새로 고침</button></p>
    ${card('전체',T,true)}${D.gens.length>1?D.gens.map(g=>card(g,sumGi(g))).join(''):''}
    ${it?`<section class="mc"><h2>항목별</h2><div class="mir hd"><b>항목</b><span>계획</span><span>품의된 금액</span></div>${it}</section>`:''}
-   <p class="mnote">막대: 옅은 색 = 예상 총지출, 진한 색 = 원인행위. 여유 = 한도 − 예상 총지출.<br>계획 고치기·품의 연결·월별·자금소요는 PC 화면에서 · <a href="#" id="lo">나가기</a><br>${STAMP}</p>`;
+   <p class="mnote">막대: 옅은 색 = 예상 총지출, 진한 색 = 원인행위. 여유 = 한도 − 예상 총지출.<br><a href="#" id="lo">나가기</a><br>${STAMP}</p>`;
   $('#rf').onclick=()=>load(true);$('#lo').onclick=e=>{e.preventDefault();logout()};
 }
 function frame(){

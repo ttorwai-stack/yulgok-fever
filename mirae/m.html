@@ -63,7 +63,7 @@ if(yp){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=!!o.relogin;throw e}return o.data}
 function setSt(t){$('#st').textContent=t||'';$('#st').hidden=!t}
 function staff(on){STAFF=on;$('#ph').hidden=on;if(window.YBrand){on?YBrand.show('미래인재 일정'):YBrand.hide()}
-  $('#pc').innerHTML=on?'<a href="./?pc=1">고치기는 PC 화면에서 (PC 화면 열기)</a>':''}
+  }
 function use(json){const o=typeof json==='string'?JSON.parse(json):json;if(!o||!o.days)throw new Error('자료 없음');D=o;LS.set(STAFF?'mirae_all':'mirae_pub',typeof json==='string'?json:JSON.stringify(o))}
 function pick(){ // 처음 보여 줄 기수·달: 오늘이 든 달, 아니면 가장 가까운 다음 달
   const ym=TODAY.slice(0,7),all=MONTHS['15'].concat(MONTHS['16']);
