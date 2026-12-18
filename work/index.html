@@ -81,6 +81,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}t
 td b{font-weight:600}td small{display:block;color:var(--muted);font-size:12px;margin-top:1px}tr.row{cursor:pointer}
 .pg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}.pg i{display:block;width:70px;height:6px;background:var(--n-t);border-radius:3px;overflow:hidden}.pg i u{display:block;height:100%;background:var(--acc)}
 .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--acc-t);color:var(--acc);white-space:nowrap}.tag.g{background:var(--gold-t);color:var(--gold)}.tag.n{background:var(--n-t);color:var(--muted)}.tag.r{background:var(--no-t);color:var(--no)}.tag.k{background:var(--ok-t);color:var(--ok)}
+.feed.doc .lk{color:var(--acc);font-weight:600;text-align:left;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;overflow-wrap:anywhere}.feed.doc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:9px 18px}.feed.doc .lk{flex:1 1 300px;min-width:0}.feed.doc time{display:inline;white-space:nowrap}.feed.doc .act{margin:0}.feed.doc .act .btn{padding:3px 9px}@media(max-width:700px){.feed.doc .lk{flex-basis:100%}.dnote{display:none}}#docs.drop{outline:3px dashed var(--acc);outline-offset:-8px}.dnote{padding-top:8px;padding-bottom:8px}
 .feed{padding:10px 18px;border-bottom:1px solid var(--line2);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}.feed time{display:block;font-size:11.5px;color:var(--muted)}.feed .act{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--muted);padding:10px 18px}
 .top{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:14px 22px;gap:12px;flex-wrap:wrap}.top h1{font-size:21px;font-weight:700}.top .sp{flex:1}
@@ -174,7 +175,7 @@ async function load(quiet){
 const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email]);
 function frame(){
   $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
-  const PH=matchMedia('(max-width:700px)').matches;if(PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['ord','지시 사항'],['log','기록'],...(BOSS()&&!PH?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
+  const PH=matchMedia('(max-width:700px)').matches;if(PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['ord','지시 사항'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],nO=myOrders().length,cur=TAB==='one'||TAB==='list'?'home':TAB;
   h.innerHTML=`<a class="logo" href="${HUB}" title="율곡FEVER!로">율곡<i>FEVER!</i></a><div class="app">미래인재 워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}${k==='ord'&&nO?`<span class="cnt">${nO}</span>`:''}</button>`).join('')}</nav><div class="sp"></div>
    <div class="seg">${D.gens.map(g=>`<button data-g="${g}" aria-pressed="${g===G}">${g}</button>`).join('')}</div>
@@ -182,12 +183,12 @@ function frame(){
    <div class="me">${esc(ME.name)} 님 · ${esc(ME.role)}</div><button class="hb" id="out">나가기</button>`;
   $('#th').value=LS.get('wk_theme')||'system';$('#th').onchange=e=>theme(e.target.value);$('#out').onclick=logout;
   const m=$('#app');m.className=TAB==='home'?'home':TAB==='one'?'one':TAB==='cal'?'wide cal':'wide';
-  m.innerHTML=TAB==='cal'?vCal():TAB==='home'?vHome():TAB==='one'?vOne():TAB==='list'?vList():TAB==='ord'?`<section>${ordersH(D.orders,'지시 사항',true)}</section>`:TAB==='log'?`<section>${logsH(D.logs,'기록',true)}</section>`:'<section><h2>설정</h2><div class="note">불러오는 중…</div></section>';
+  m.innerHTML=TAB==='cal'?vCal():TAB==='home'?vHome():TAB==='one'?vOne():TAB==='list'?vList():TAB==='ord'?`<section>${ordersH(D.orders,'지시 사항',true)}</section>`:TAB==='log'?`<section>${logsH(D.logs,'기록',true)}</section>`:TAB==='doc'?vDocs():'<section><h2>설정</h2><div class="note">불러오는 중…</div></section>';
   if(TAB==='cal'){const c=$('#gtw'),i=+(c&&c.dataset.ti)||0;if(c)c.scrollLeft=Math.max(0,(i-3)*parseFloat(c.dataset.cw))}
-  if(TAB==='one'&&!FILES)loadFiles();if(TAB==='cfg')loadCfg();
+  if(TAB==='one'&&!FILES)loadFiles();if(TAB==='cfg')loadCfg();if(TAB==='doc'&&!DOCS)loadDocs();
   tdrSync();
 }
-function go(tab,bid){TAB=tab;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame();$('#app').scrollTop=0}
+function go(tab,bid){TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame();$('#app').scrollTop=0}
 
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
@@ -249,6 +250,31 @@ function vCal(){
     ${CAN()?`<div class="gr newl"><div class="gl"><small>＋ 새 할 일 — 오른쪽 칸을 끌어 기간 정하기</small></div><div class="gb" data-nb=""></div></div>`:''}
     ${withDue.map(row).join('')}${noDue.length?`<div class="gr sep"><div class="gl"><small>기한 없음</small></div><div class="gb"></div></div>`+noDue.map(row).join(''):''}
     ${R.length?'':'<div class="note">남은 할 일이 없습니다.</div>'}</div></div></section>`}
+/* ---------- 공유 자료(12.18) ---------- */
+let DOCS=null,DOCUP=0;
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+function vDocs(){
+  const L=DOCS&&DOCS.list||[];
+  return `<section id="docs"><h2>공유 자료 <small>${DOCS?L.length+'개':''}${DOCUP?' · 올리는 중 '+DOCUP+'개':''}</small><span class="sp"></span>${CAN()?'<button class="btn pri" id="dup">+ 파일 올리기</button><input type="file" id="dfile" multiple hidden>':''}</h2>
+   ${CAN()?'<div class="note small muted dnote">파일을 이 화면에 끌어다 놓아도 올라갑니다. 한 파일 25MB까지, 앱을 쓰는 사람 모두가 보고 받을 수 있습니다.</div>':''}
+   ${!DOCS?'<div class="note">불러오는 중…</div>':DOCS.err?`<div class="note c-no">${esc(DOCS.err)}</div>`:L.length?L.map(f=>`<div class="feed doc"><button class="lk" data-dget="${esc(f.id)}">${esc(f.name)}</button>${f.memo?`<div class="small">${esc(f.memo)}</div>`:''}<time>${esc(f.who||'')} · ${when(f.at)} · ${kb(f.size)}</time>${CAN()&&(BOSS()||f.by===ME.email)?`<div class="act"><button class="btn dan" data-ddel="${esc(f.id)}">지우기</button></div>`:''}</div>`).join(''):'<div class="note">아직 올린 자료가 없습니다.</div>'}
+   <p class="stamp">${STAMP}</p></section>`}
+async function loadDocs(){try{DOCS={list:await api('apiDocs')}}catch(e){DOCS={err:e.message,list:[]}}if(TAB==='doc')frame()}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('파일을 읽지 못했습니다'));r.readAsDataURL(f)});
+async function upDocs(files){
+  files=[...files];if(!files.length||!CAN())return;
+  const big=files.filter(f=>f.size>25*1048576);if(big.length)toast('25MB보다 큰 파일은 뺐습니다: '+big.map(f=>f.name).join(', '),5000);
+  files=files.filter(f=>f.size<=25*1048576);DOCUP+=files.length;if(TAB==='doc')frame();
+  let n=0;for(const f of files){try{const d=await api('apiDocUp',{name:f.name,mime:f.type,data:await b64(f),g:G});DOCS=DOCS||{list:[]};DOCS.list=[d,...(DOCS.list||[])];n++}catch(e){toast(f.name+': '+e.message,5000)}DOCUP--;if(TAB==='doc')frame()}
+  if(n)toast(n+'개 올렸습니다')}
+async function getDoc(id,btn){if(btn.dataset.busy)return;btn.dataset.busy=1;const t=btn.textContent;btn.textContent=t+' (받는 중…)';
+  try{const r=await api('apiDocGet',id),bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  catch(e){toast(e.message,4000)}btn.textContent=t;delete btn.dataset.busy}
+document.addEventListener('change',e=>{if(e.target.id==='dfile'){upDocs(e.target.files);e.target.value=''}});
+document.addEventListener('dragover',e=>{if(TAB==='doc'&&CAN()&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$('#docs')&&$('#docs').classList.add('drop')}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&$('#docs'))$('#docs').classList.remove('drop')});
+document.addEventListener('drop',e=>{if(TAB==='doc'&&CAN()&&e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();$('#docs')&&$('#docs').classList.remove('drop');upDocs(e.dataTransfer.files)}});
 function vList(){return `<section>${bundleTable()}<p class="stamp">${STAMP}</p></section>`}
 function vOne(){
   const b=bOf(BID),T=D.todos.filter(t=>t.bid===b.id).sort((x,y)=>(x.st==='끝')-(y.st==='끝')||(x.due||'9').localeCompare(y.due||'9')),dn=T.filter(t=>t.st==='끝').length;
@@ -366,6 +392,9 @@ document.addEventListener('click',async e=>{
   if(x=q('[data-tab]')){go(x.dataset.tab);return}
   if(x=q('[data-g]')){G=x.dataset.g;LS.set('wk_g',G);BID=null;if(TAB==='one')TAB='home';await load(true);return}
   if(!D)return;
+  if(x=q('#dup')){$('#dfile').click();return}
+  if(x=q('[data-dget]')){await getDoc(x.dataset.dget,x);return}
+  if(x=q('[data-ddel]')){if(confirm('이 파일을 지울까요? (드라이브 휴지통으로 갑니다)')){try{await api('apiDocDel',x.dataset.ddel);DOCS.list=DOCS.list.filter(f=>f.id!==x.dataset.ddel);frame();toast('지웠습니다')}catch(er){toast(er.message,4000)}}return}
   if(x=q('[data-chk]')){e.stopPropagation();const o=D.todos.find(z=>z.id===x.dataset.chk);if(o&&CAN()&&!x.dataset.busy)await check(o,x);return}
   if(x=q('[data-ack]')){await act('apiAck',x.dataset.ack);return}
   if(x=q('[data-otodo]')){const o=D.orders.find(z=>z.id===x.dataset.otodo);if(o)openTodo(null,{text:o.text.slice(0,120),bid:o.bid||'',oid:o.id});return}
