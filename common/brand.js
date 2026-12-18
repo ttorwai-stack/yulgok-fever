@@ -16,7 +16,7 @@
     '#ybrand nav a{display:flex;align-items:center;padding:0 14px;color:#aeb8cf;font-weight:600}#ybrand nav a:hover{color:#fff}' +
     '#ybrand .yb-n{margin-left:auto;color:#c8d0e2;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis}' +
     '#ybrand .yb-b,#ybrand .yb-m{display:none}' +
-    '@media(max-width:700px){#ybrand{height:50px;gap:8px;padding:0 14px}#ybrand .yb-l,#ybrand nav,#ybrand .yb-n{display:none}' +
+    '@media(max-width:700px){html.ybon{--ybh:50px}#ybrand{height:50px;gap:8px;padding:0 14px;position:sticky;top:0;z-index:45}#ybrand .yb-l,#ybrand nav,#ybrand .yb-n{display:none}' +
     '#ybrand .yb-b{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;min-width:0}#ybrand .yb-b i{font-style:normal;font-size:22px;color:#c8d0e2;line-height:1;margin-top:-2px}#ybrand .yb-b span{overflow:hidden;text-overflow:ellipsis}' +
     '#ybrand .yb-m{display:block;margin-left:auto}#ybrand .yb-m img{width:26px;height:26px;border-radius:7px;display:block}}' +
     '@media print{#ybrand{display:none}}';
@@ -24,6 +24,7 @@
   function show(name) {
     if (window.top !== window.self || !document.body) return;
     var d = document.getElementById('ybrand');
+    tint(true);
     if (d) { d.hidden = false; return; }
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     d = el('div'); d.id = 'ybrand';
@@ -37,7 +38,16 @@
     d.appendChild(a); d.appendChild(n); d.appendChild(el('span', 'yb-n', name || '')); d.appendChild(b); d.appendChild(m);
     document.body.insertBefore(d, document.body.firstChild);
   }
-  function hide() { var d = document.getElementById('ybrand'); if (d) d.hidden = true; }
+  /* 폰 맨 위(시계 줄)가 남색 띠와 같은 색으로 이어지게: 띠를 화면 위에 붙여 두고 브라우저 위쪽 색도 맞춤.
+     앱에서 화면 위에 붙는 줄은 top:var(--ybh,0px) 로 띠 아래에 붙일 것 */
+  var tm0;
+  function tint(on) {
+    document.documentElement.classList.toggle('ybon', on);
+    var m = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (on) { if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; m.setAttribute('data-yb', '1'); document.head.appendChild(m); } else if (tm0 === undefined && !m.hasAttribute('data-yb')) tm0 = m.content; m.content = '#14213d'; }
+    else if (m) { if (m.hasAttribute('data-yb')) m.remove(); else if (tm0 !== undefined) m.content = tm0; }
+  }
+  function hide() { var d = document.getElementById('ybrand'); if (d) d.hidden = true; tint(false); }
   window.YBrand = { show: show, hide: hide };
   var nm = me && me.getAttribute('data-app');
   if (nm) { if (document.body) show(nm); else document.addEventListener('DOMContentLoaded', function () { show(nm); }); }

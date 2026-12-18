@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><base target="_top"><meta charset="utf-8">
-<script src="../common/busy.js?v=1"></script><script src="../common/brand.js?v=2"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<script src="../common/busy.js?v=1"></script><script src="../common/brand.js?v=3"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
 <title>미래인재 일정 관리</title>
 <style>
 :root{--bg:#f3f4f7;--panel:#fff;--ink:#1b2333;--sub:#5b6476;--line:#e2e5ec;--grid:#eef0f4;--acc:#1f3a68;--accInk:#fff;--warn:#b45309;--bad:#c62828;--hol:#fbeaea;--holInk:#b42318;--lunch:rgba(120,130,150,.08);--chip:16%}
@@ -112,9 +112,9 @@ body.cpy,body.cpy *{cursor:copy!important}
 /* list */
 table{border-collapse:collapse;width:100%}
 .list td,.list th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top;font-size:13px}
-.list th{color:var(--sub);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--panel)}
+.list th{color:var(--sub);font-weight:600;font-size:12px;position:sticky;top:var(--ybh,0px);background:var(--panel)}
 .list tr.hol td{background:var(--hol)}
-.list tr.srh td{background:color-mix(in srgb,var(--acc) 10%,var(--panel));position:sticky;top:27px;z-index:1;font-size:13.5px}
+.list tr.srh td{background:color-mix(in srgb,var(--acc) 10%,var(--panel));position:sticky;top:calc(27px + var(--ybh,0px));z-index:1;font-size:13.5px}
 .list tr.srh:hover td{cursor:default}
 .list tr:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent);cursor:pointer}
 .tag{display:inline-block;border-radius:999px;padding:0 7px;font-size:11.5px;background:color-mix(in srgb,var(--c,#999) 18%,transparent);border:1px solid color-mix(in srgb,var(--c,#999) 45%,transparent);white-space:nowrap}
@@ -267,7 +267,7 @@ header{display:block!important}
 .snaprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.snaprow select{max-width:260px}
 .snapscroll{max-height:calc(100vh - 330px);overflow:auto;border:1px solid var(--line);border-radius:10px}.snapscroll table{width:100%}.snapscroll thead th{position:sticky;top:0;background:var(--panel)}
 tr.snapd td{border-top:2px solid var(--line)}
-#snapBar{display:none;position:sticky;top:0;z-index:30;gap:10px;align-items:center;justify-content:center;padding:7px 12px;background:#8a5a00;color:#fff;font-size:13.5px}
+#snapBar{display:none;position:sticky;top:var(--ybh,0px);z-index:30;gap:10px;align-items:center;justify-content:center;padding:7px 12px;background:#8a5a00;color:#fff;font-size:13.5px}
 body.snapv #snapBar{display:flex}#snapBar .btn{background:#fff;color:#222;border-color:#fff}#snapBar .btn.pri{background:#1c2a7a;color:#fff;border-color:#1c2a7a}body.snapv #snapBtn{display:none}body.pub #snapBtn{display:none!important}
 .hp{padding:18px 20px}.hp h2{margin:0 0 10px;font-size:16px}
 .hp ul{margin:0;padding:0;list-style:none}.hp li{padding:7px 0;border-top:1px solid var(--grid);font-size:13.5px;line-height:1.55}

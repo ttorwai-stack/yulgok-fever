@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=1"></script><script src="../common/brand.js?v=2"></script>
+<script src="../common/busy.js?v=1"></script><script src="../common/brand.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>[율곡연수원] 강사 초빙</title>
 <meta property="og:title" content="[율곡연수원] 강사 초빙 안내">
@@ -48,7 +48,7 @@ label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--ink);fo
 .chip.ok{background:var(--okbg);color:var(--ok)} .chip.warn{background:var(--warnbg);color:var(--warn)} .chip.bad{background:var(--badbg);color:var(--bad)} .chip.pri{background:var(--me);color:var(--pri)}
 .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--bad);color:#fff;font-size:12px;text-align:center}
 /* 위 제목칸: 처음부터 얇게, 스크롤해도 크기 그대로 떠 있음 */
-#l-head,.a-head{overflow-anchor:none;position:sticky;top:0;z-index:20;background:var(--bg);margin:-16px -16px 0;padding:8px 16px 8px;transition:box-shadow .2s;border-bottom:1px solid transparent}
+#l-head,.a-head{overflow-anchor:none;position:sticky;top:var(--ybh,0px);z-index:20;background:var(--bg);margin:-16px -16px 0;padding:8px 16px 8px;transition:box-shadow .2s;border-bottom:1px solid transparent}
 #l-head.stuck,.a-head.stuck{box-shadow:0 2px 8px rgba(0,0,0,.10);border-bottom-color:var(--line)}
 #l-head .hs{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #l-head h1{font-size:17px;margin:2px 0 0;line-height:1.35}
@@ -218,6 +218,25 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 .rl li.gh:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card))} .rl li.gh .gs{color:var(--sub);margin-left:8px;font-size:12.5px}
 .ltools select{width:auto;border:0;background:none;color:var(--sub);font-size:13px;padding:4px 20px 4px 6px} .ltools button:disabled{opacity:.35}
 @media(max-width:640px){.rl li.c{grid-template-columns:22px minmax(0,1fr)} .rl li.c .tags{grid-column:2;flex-wrap:wrap}}
+/* 폰 담당자 화면(12.18): PC를 줄인 게 아니라 보기·대화용으로 따로. 윗줄은 상태 네 칸 + 알림만,
+   고르기(체크)·품의·서류 일괄·기준 단가·새 초빙·정렬은 PC에서만 */
+@media(max-width:700px){
+  body.adm .a-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:8px 12px}
+  body.adm .a-head>.row{order:2;flex:none;gap:0} body.adm .a-head>.row h1,body.adm .a-head>.row [data-act=settings],body.adm .a-head>.row [data-act=newOpen]{display:none}
+  body.adm .a-head .fbar{order:1;flex:1;min-width:0;margin:0;padding:0;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+  body.adm .a-head .fbar button{flex:1 1 0;min-width:0;border:0;border-radius:0;padding:8px 0;font-size:13px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+  body.adm .a-head .fbar button+button{border-left:1px solid var(--line)} body.adm .a-head .fbar button b{margin-left:3px}
+  body.adm .a-head .fbar select,body.adm .a-head .fbar .sp{display:none}
+  body.adm .a-head>:not(.row):not(.fbar){order:3;flex:0 0 100%}
+  body.adm .ltools:has([data-act=pickAll]){display:none}
+  body.adm .rl .pick{display:none}
+  body.adm .rl{border-radius:0;border-width:1px 0;margin:10px -12px 0}
+  body.adm .rl li.c{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 14px}
+  body.adm .rl li.c .tags{grid-column:auto;flex-wrap:nowrap;justify-content:flex-end}
+  body.adm .rl li.c .tags .chip:nth-child(n+2):not(.warn){display:none}
+  body.adm .rl li.gh{grid-template-columns:1fr}
+  body.adm .rl li.c .dd{min-width:66px}
+}
 .empty{padding:36px 16px;text-align:center;color:var(--sub)}
 /* 상세 머리 */
 .dhead{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
