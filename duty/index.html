@@ -45,6 +45,7 @@
 .privacy{font-size:12.5px;line-height:1.6;margin-top:22px;text-align:left;border-top:1px solid var(--line);padding-top:14px}
 </style>
 <script src="view.js?v=201"></script>
+<script src="../common/nav.js?v=3"></script>
 <script src="lib/qrcode.js"></script>
 <script>
 /* 누구어디 v2 — 자료는 각자의 구글 드라이브에만, PC 확장이 만든 열쇠로 잠가서 저장. 이 화면은 내 드라이브에서 읽어 이 기기 안에서 풀어 보여 준다(만든 사람 서버 없음). */
@@ -138,7 +139,7 @@ function keyScreen(bad){
   document.getElementById('scanb').onclick=function(e){e.preventDefault();scan();};document.getElementById('rl').onclick=function(){location.reload();};
   document.getElementById('kok').onclick=function(){var v=document.getElementById('kin').value.trim().replace(/^.*#k=/,'');if(!okKey(v))return alert('열쇠 글자가 아니에요. 43글자를 그대로 붙여넣어 주세요.');lset(LS.key,v);driveMode();};}
 function show(d){var first=!SHOWN;SHOWN=true;today(d);
-  if(first)DutyView.mount(app(),d,{onReload:reload,onError:function(e){note(e.message);}});else DutyView.update(d);
+  if(first){DutyView.mount(app(),d,{onReload:reload,onError:function(e){note(e.message);}});navTabs();}else DutyView.update(d);
   extBar();}
 function note(t){var s=document.getElementById('sync');if(s){s.textContent=t;s.className='stale';}}
 function reload(){return (MODE==='ext'?fromExt():loadDrive()).then(function(d){return d;}).catch(function(e){
@@ -161,6 +162,15 @@ function showRelogin(){var s=document.getElementById('sync');if(s){s.innerHTML='
 
 
 /* ---------- 예전(v1) 누구어디 자료 → 내 드라이브로 옮기기 ---------- */
+/* 탭(일자별·달력): 옆으로 쓸어 넘기기, 뒤로 가기로 앞 탭 */
+var NAVT={on:0,cur:'',first:'',busy:0};
+function navTabs(){
+  if(!window.YNav)return;var q='nav button[data-s]',b0=document.querySelector(q+'.on')||document.querySelector(q);if(!b0)return;
+  NAVT.cur=NAVT.first=b0.getAttribute('data-s');if(NAVT.on)return;NAVT.on=1;
+  YNav.swipe(q);
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(q);if(!b||NAVT.busy)return;var s=b.getAttribute('data-s');if(s!==NAVT.cur){NAVT.cur=s;YNav.go('v:'+s);}},true);
+  YNav.on(function(k){var s=k.indexOf('v:')===0?k.slice(2):NAVT.first,b=document.querySelector(q+'[data-s="'+s+'"]');if(!b)return;NAVT.busy=1;try{b.click();}finally{NAVT.busy=0;}NAVT.cur=s;});
+}
 var OLD_API='https://script.google.com/macros/s/AKfycbyiJi2sUHSpOHwQ5JW5wSdmPn-s7KqEffjzb9t9HbY1ifQ4YpacVC-tuHcqeSIk8v92/exec';
 function oldSess(){try{var o=JSON.parse(lget('duty_sess')||'null');return o&&o.s;}catch(e){return null;}}
 function oldCache(){try{var c=JSON.parse(lget('duty_cache')||'null');return c&&c.rows?c:null;}catch(e){return null;}}

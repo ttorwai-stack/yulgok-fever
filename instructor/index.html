@@ -1895,7 +1895,12 @@ function admErr(e) {
   if (/만료/.test(e.message || '')) { Adm.tok = ''; ss.del('admTok'); clearInterval(Adm.timer); Adm.cur = null; admLogin('로그인이 만료되었어요. 율곡FEVER!에서 다시 들어와 주세요.'); } else fail(e);
 }
 /* 뒤로 가기: 방 상세에서는 목록으로(저장 안 한 내용이 있으면 물어봄) */
+if (window.YNav && !IN_GAS) new MutationObserver(() => { if ($('#cardModal,#innerModal')) YNav.go('m'); else YNav.done('m'); }).observe(document.body, { childList: true, subtree: true });
 if (window.YNav) YNav.on(k => {
+  const md = $('#cardModal,#innerModal');   // 떠 있는 창(강사카드·안내)은 뒤로 가기로 닫힘
+  if (md) { if (md.id === 'cardModal') cardClose(); else md.remove(); }
+  if (k === 'm') { if (!md) history.back(); return; }
+  if (md && k !== 'r') return;
   if (k === 'r') { if (!Adm.cur) history.back(); return; }
   if (!Adm.cur || !Adm.tok) return;
   if (anyDirty() && !confirm('저장 안 한 내용이 있어요. 그냥 나갈까요?')) { YNav.go('r'); return; }
