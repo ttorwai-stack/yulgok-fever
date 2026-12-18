@@ -70,6 +70,16 @@ table.t{border-collapse:collapse;width:100%;background:var(--card);border:1px so
 .sj{max-width:460px}.cand{font-size:.8rem;color:var(--muted)}
 .mx td{font-size:.82rem}.mx td .a{display:block;color:var(--muted);font-size:.76rem}
 details.help{margin:4px 0 10px}details.help summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+/* 폰 화면(frameM) */
+body.mm .wrap{padding:0;max-width:none}
+.mnote{padding:10px 16px;font-size:.8rem;color:var(--muted);line-height:1.6}.mnote .b2{margin-left:6px}
+.mc{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:8px;padding:12px 16px}
+.mc h2{display:flex;justify-content:space-between;align-items:baseline;font-size:1rem;margin:0 0 6px;font-family:inherit}.mc h2 span{font-size:.8rem;font-weight:500;color:var(--muted)}
+.mroom{display:flex;align-items:baseline;gap:6px;white-space:nowrap}.mroom span{color:var(--muted);font-size:.85rem;margin-right:auto}.mroom b{font-size:1.5rem;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.mc.big .mroom b{font-size:1.8rem}
+.mgz{position:relative;height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 10px}.mgz i,.mgz u{position:absolute;left:0;top:0;bottom:0;display:block}.mgz i{background:var(--acc);opacity:.35}.mgz i.over{background:#c0392b;opacity:.6}.mgz u{background:var(--acc)}
+.mc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:.9rem;margin:0}.mc dt{color:var(--muted)}.mc dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mir{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:.9rem;font-variant-numeric:tabular-nums}.mir span{text-align:right;white-space:nowrap}.mir b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mir i{font-style:normal;color:var(--muted)}
+.mir.hd{border-top:0;padding:0 0 4px;font-size:.76rem;color:var(--muted)}.mir.hd b{font-weight:500}
 </style>
 </head>
 <body>
@@ -145,7 +155,25 @@ const CAN=()=>ME.role!=='보기',BOSS=()=>ME.role==='총괄';
 
 /* ---------- 틀 ---------- */
 const TABS=()=>[['home','현황'],['plan','지출계획'],['link','품의 연결'],['month','월별'],['fund','자금소요'],['log','기록'],...(BOSS()?[['cfg','한도·설정']]:[])];
+/* ===== 폰 화면(12.19) =====
+   PC 화면을 줄인 게 아니라 따로: 지금 얼마 남았는지만 보는 현황 한 장. 지출계획 고치기·품의 연결·월별·자금소요·기록·설정은 PC에서 */
+function frameM(){
+  $('#gate').hidden=true;const a=$('#app');a.hidden=false;document.body.classList.add('mm');
+  const T=sumGi(''),pct=o=>o.lim?Math.round(o.c/o.lim*1000)/10:0;
+  const card=(g,o,big)=>`<section class="mc${big?' big':''}"><h2>${esc(g)}<span>${o.lim?'집행률 '+pct(o)+'%':'한도 미입력'}</span></h2>
+    <div class="mroom ${o.lim&&o.room<0?'c-no':''}"><span>${o.lim&&o.room<0?'한도 넘음':'여유'}</span><b>${o.lim?won(Math.abs(o.room)):'-'}</b>원</div>
+    <div class="mgz"><i class="${o.lim&&o.room<0?'over':''}" style="width:${o.lim?Math.min(100,o.expect/o.lim*100):0}%"></i><u style="width:${o.lim?Math.min(100,o.c/o.lim*100):0}%"></u></div>
+    <dl><dt>한도</dt><dd>${won(o.lim)}</dd><dt>예상 총지출</dt><dd>${won(o.expect)}</dd><dt>원인행위(집행)</dt><dd>${won(o.c)}</dd><dt>지출</dt><dd>${won(o.x)}</dd>${o.free?`<dt class="c-warn">계획 밖 품의</dt><dd class="c-warn">${won(o.free)}</dd>`:''}</dl></section>`;
+  const items=D.items.concat(D.plan.map(l=>l.item).filter((x,i,arr)=>x&&!D.items.includes(x)&&arr.indexOf(x)===i));
+  const it=items.map(k=>{const L=D.plan.filter(l=>l.item===k),pl=L.reduce((s,l)=>s+l.amt,0),fa=L.filter(l=>l.link.length).reduce((s,l)=>s+l.real,0);return pl||fa?`<div class="mir"><b>${esc(k)}</b><span>${won(pl)}</span><span>${fa?won(fa):'<i>—</i>'}</span></div>`:''}).join('');
+  a.innerHTML=`<p class="mnote">품의 자료 ${esc(D.pumLast?D.pumLast.slice(0,16):'-')} 기준 · ${esc(D.yr)}회계연도 <button class="b2 mini" id="rf">새로 고침</button></p>
+   ${card('전체',T,true)}${D.gens.length>1?D.gens.map(g=>card(g,sumGi(g))).join(''):''}
+   ${it?`<section class="mc"><h2>항목별</h2><div class="mir hd"><b>항목</b><span>계획</span><span>품의된 금액</span></div>${it}</section>`:''}
+   <p class="mnote">막대: 옅은 색 = 예상 총지출, 진한 색 = 원인행위. 여유 = 한도 − 예상 총지출.<br>계획 고치기·품의 연결·월별·자금소요는 PC 화면에서 · <a href="#" id="lo">나가기</a><br>${STAMP}</p>`;
+  $('#rf').onclick=()=>load(true);$('#lo').onclick=e=>{e.preventDefault();logout()};
+}
 function frame(){
+  if(matchMedia('(max-width:700px)').matches){frameM();return}
   $('#gate').hidden=true;const a=$('#app');a.hidden=false;
   if(!TABS().some(t=>t[0]===TAB))TAB='home';
   const nFree=D.free.length,th=LS.get('bud_theme')||'system';
