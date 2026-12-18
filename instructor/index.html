@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=4"></script><script src="../common/brand.js?v=3"></script>
+<script src="../common/busy.js?v=5"></script><script src="../common/brand.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>[율곡연수원] 강사 초빙</title>
 <meta property="og:title" content="[율곡연수원] 강사 초빙 안내">
@@ -15,7 +15,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 #bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:var(--pri);transform:scaleX(0);transform-origin:left;opacity:0;transition:opacity .2s}
-#bar.on{opacity:1;animation:ld 1.2s ease-in-out infinite}
+/* (12.19) 로딩 표시는 공통 '처리 중…' 알림 하나만: 위 막대는 쓰지 않음 */
+#bar{display:none}
 /* 하단 고정 단추 줄(쇼핑몰 '구매하기'처럼): 지금 보는 화면의 저장·확정·요청 단추 */
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.06);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #dock:empty{display:none}
@@ -26,7 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system
 body.hasdock{padding-bottom:76px} body.hasdock #toast{bottom:86px}
 
 @keyframes upi{0%{margin-left:-30%}100%{margin-left:100%}}
-.upp{margin:6px 0}.upp .ub{height:8px;background:var(--line,#e5e7eb);border-radius:4px;overflow:hidden;margin-top:4px}.upp .ub i{display:block;height:100%;background:var(--pri);border-radius:4px;transition:width .2s}.upp .ub.ind i{width:30%;animation:upi 1.2s linear infinite}
+.upp{margin:6px 0}.upp .ub{height:8px;background:var(--line,#e5e7eb);border-radius:4px;overflow:hidden;margin-top:4px}.upp .ub i{display:block;height:100%;background:var(--pri);border-radius:4px;transition:width .2s}.upp .ub.ind i{width:100%;opacity:.3}
 @keyframes ld{0%{transform:scaleX(.05)}60%{transform:scaleX(.8)}100%{transform:scaleX(1)}}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:0 0 10px} h3{font-size:14px;margin:14px 0 6px;color:var(--sub)}

@@ -7,22 +7,19 @@
    fetch가 아닌 오래 걸리는 일은 YBusy.track(promise, '파일 읽는 중') 으로 감쌈 */
 (function () {
   if (window.YBusy) return;
-  var css = '#ybar{position:fixed;left:0;top:0;right:0;height:3px;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .15s;overflow:hidden;background:rgba(224,177,60,.22)}' +
-    '#ybar.on{opacity:1}#ybar i{position:absolute;top:0;bottom:0;width:36%;background:#e0b13c;border-radius:3px;animation:ybar 1.1s ease-in-out infinite}' +
-    '@keyframes ybar{0%{left:-36%}100%{left:100%}}' +
+  var css =
     '#ypill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#16213d;color:#fff;font:600 13px/1 Pretendard,system-ui,sans-serif;padding:9px 14px 9px 12px;border-radius:999px;display:none;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
     '#ypill.on{display:flex}#ypill b{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:yspin .7s linear infinite;display:inline-block;box-sizing:border-box}' +
     '#ypill b{border-color:#e0b13c;border-right-color:transparent}' +
     '.ybusy{pointer-events:none;opacity:.7}' +
     '@keyframes yspin{to{transform:rotate(360deg)}}' +
-    '@media(prefers-reduced-motion:reduce){#ybar i{animation-duration:2.4s}#ypill b{animation-duration:1.6s}}';
+    '@media(prefers-reduced-motion:reduce){#ypill b{animation-duration:1.6s}}';
   var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
-  var bar, pill, n = 0, nb = 0, showT = 0, pillT = 0, label = '';
+  var pill, n = 0, nb = 0, pillT = 0, label = '';
   function els() {
-    if (bar || !document.body) return;
-    bar = document.createElement('div'); bar.id = 'ybar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', '처리 중'); bar.appendChild(document.createElement('i'));
+    if (pill || !document.body) return;
     pill = document.createElement('div'); pill.id = 'ypill'; pill.setAttribute('role', 'status'); pill.appendChild(document.createElement('b')); pill.appendChild(document.createElement('span'));
-    document.body.appendChild(bar); document.body.appendChild(pill);
+    document.body.appendChild(pill);
   }
   /* 아래에 붙어 있는 메뉴·단추 줄이 있으면 그 바로 위에 띄움(가리지 않게) */
   function place() {
@@ -39,11 +36,11 @@
     pill.style.bottom = bot + 'px';
   }
   function upd() {
-    els(); if (!bar) return;
-    clearTimeout(showT); clearTimeout(pillT);
+    els(); if (!pill) return;
+    clearTimeout(pillT);
     if (n > 0) {
       pillT = setTimeout(function () { pill.lastChild.textContent = label || '처리 중…'; place(); pill.classList.add('on'); }, 400);
-    } else { bar.classList.remove('on'); pill.classList.remove('on'); label = ''; }
+    } else { pill.classList.remove('on'); label = ''; }
   }
   /* 방금 누른 단추 기억 */
   var lastBtn = null, lastAt = 0, userAt = 0;
