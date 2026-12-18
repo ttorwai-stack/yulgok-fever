@@ -302,7 +302,7 @@ footer{flex-shrink:0;padding:18px 20px 22px}
     <nav class="tabs hidden" id="tabs">
       <button data-t="home" onclick="go('home')">도구함</button>
       <button data-t="mirae" onclick="go('mirae')" class="hidden" id="tab-mirae">미래인재</button>
-      <button data-t="files" onclick="go('files')">양식 자료실</button>
+      <button data-t="files" onclick="go('files')">자료실</button>
       <button data-t="board" onclick="go('board')">게시판</button>
       <button data-t="admin" onclick="go('admin')" class="hidden" id="tab-admin">관리</button>
     </nav>
@@ -766,11 +766,11 @@ async function delApp(id){
   try{S.data=await api('apiDelApp',id);closeM();toast('지웠습니다');render()}catch(e){fail(e)}
 }
 
-/* ---------- 양식 자료실 ---------- */
+/* ---------- 자료실 ---------- */
 function vFiles(){
   const D=S.data,cats=['전체',...new Set(D.files.map(f=>f.cat||'기타'))];
   if(!cats.includes(S.fcat))S.fcat='전체';
-  $('#app').innerHTML=`<div class="hero"><div><h2>양식 자료실</h2><p class="lead" style="margin:0">계획서·결과보고서·공문 서식을 받아 씁니다.</p></div>
+  $('#app').innerHTML=`<div class="hero"><div><h2>자료실</h2><p class="lead" style="margin:0">계획서·결과보고서·공문 서식을 받아 씁니다.</p></div>
   <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="자료 찾기" value="${esc(S.fq)}" oninput="S.fq=this.value;drawFiles()"></div>
   ${isEd()?`<button class="btn pri" onclick="editFile()">＋ 자료 올리기</button>`:''}</div>
   <div class="chips">${cats.map(c=>`<button class="chip ${c===S.fcat?'on':''}" data-c="${esc(c)}" onclick="S.fcat=this.dataset.c;vFiles()">${esc(c)}</button>`).join('')}</div>

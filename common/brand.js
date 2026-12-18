@@ -1,5 +1,5 @@
 /* 율곡FEVER! 공통 머리 띠(12.18) — 안에서 쓰는 앱들이 도구함과 같은 윗줄로 보이게
-   PC: 도구함과 같은 남색 줄(불밤톨 + 율곡FEVER! + 도구함·미래인재·양식 자료실·게시판). 누르면 도구함의 그 탭으로.
+   PC: 도구함과 같은 남색 줄(불밤톨 + 율곡FEVER! + 도구함·미래인재·자료실·게시판). 누르면 도구함의 그 탭으로.
    폰(700px 이하): 얇은 한 줄에 ‹ 와 앱 이름만. 도구함 메뉴는 넣지 않음(‹ 를 누르면 도구함).
    쓰는 법: <script src="../common/brand.js" data-app="앱 이름"></script>
    앱이 직접 띄울 때는 data-app 없이 넣고 YBrand.show('앱 이름'), 숨길 때 YBrand.hide()
@@ -32,7 +32,7 @@
     var i = el('img'); i.src = base + 'icons/fever-192.png'; i.alt = '';
     var t = el('em'); t.appendChild(document.createTextNode('율곡')); t.appendChild(el('b', '', 'FEVER!')); a.appendChild(i); a.appendChild(t);
     var n = el('nav');
-    [['도구함', 'home'], ['미래인재', 'mirae'], ['양식 자료실', 'files'], ['게시판', 'board']].forEach(function (x) { var l = el('a', '', x[0]); l.href = base + '#' + x[1]; n.appendChild(l); });
+    [['도구함', 'home'], ['미래인재', 'mirae'], ['자료실', 'files'], ['게시판', 'board']].forEach(function (x) { var l = el('a', '', x[0]); l.href = base + '#' + x[1]; n.appendChild(l); });
     var b = el('a', 'yb-b'); b.href = base; b.title = '도구함으로'; b.appendChild(el('i', '', '‹')); b.appendChild(el('span', '', name || '율곡FEVER!'));
     var m = el('a', 'yb-m'); m.href = base; var mi = el('img'); mi.src = base + 'icons/fever-192.png'; mi.alt = '도구함'; m.appendChild(mi);
     d.appendChild(a); d.appendChild(n); d.appendChild(el('span', 'yb-n', name || '')); d.appendChild(b); d.appendChild(m);
