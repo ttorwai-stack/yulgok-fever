@@ -67,7 +67,7 @@ header nav button{white-space:nowrap}main.cal section{overflow:hidden;display:fl
 .bar{position:absolute;top:8px;height:16px;border-radius:4px;background:var(--acc);cursor:pointer}.bar.soon{background:var(--gold-l)}.bar.late{background:var(--no)}
 .bar.ghost{opacity:.45;pointer-events:none}.bar.mv{opacity:.75;z-index:2}.gr.newl .gl{cursor:default;color:var(--muted)}.gr.newl .gb,.gb[data-nb]{cursor:crosshair;min-height:32px}.gtw.drg{user-select:none}.gtw.drg .bl{visibility:hidden}
 #tdr{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);background:var(--card);color:var(--ink);border-left:1px solid var(--line);box-shadow:-10px 0 28px rgba(10,15,25,.14);z-index:40;transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
-#tdr.on{transform:none}@media(prefers-reduced-motion:reduce){#tdr{transition:none}}
+#tdr:not(.on){box-shadow:none}#tdr.on{transform:none}@media(prefers-reduced-motion:reduce){#tdr{transition:none}}
 #tdr .th{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line)}#tdr .th h3{font-size:15px;flex:1}
 #tdr form{flex:1;display:flex;flex-direction:column;min-height:0}#tdr .tb{flex:1;overflow:auto;padding:14px 18px;display:grid;gap:12px;align-content:start}
 #tdr .tf{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
@@ -105,12 +105,14 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
 /* 폰(12.19): 다른 앱과 같은 윗줄(남색 한 줄 '‹ 워크스페이스' + 분류 고르기), 탭은 그 아래 흰 줄. ★·나가기·세부 업무 추가는 PC에서만 */
 @media(max-width:700px){
-  html{background:var(--paper)}body{min-height:100vh;min-height:100dvh} /* 불러오는 동안 아래 절반이 남색으로 갈라져 보이던 것(12.19): 바탕은 종이색, 위쪽 색은 theme-color로만 */
+  html{background:var(--paper);height:auto;overflow-x:clip;overflow-y:visible}body{height:auto;min-height:100vh;min-height:100dvh;overflow-x:clip;overflow-y:visible}main,main.home,main.one{overflow:visible}h2{position:static} /* 화면 전체가 한 번에 세로로만 움직이고 머리는 위에 붙어 있게. 불러오는 동안 아래 절반이 남색으로 갈라져 보이던 것(12.19): 바탕은 종이색, 위쪽 색은 theme-color로만 */
   header{position:sticky;top:0;z-index:30;padding:0;gap:0;align-items:center}
-  header .logo,header .star,header #out{display:none}
+  header .star,header #out{display:none}
+  header .logo{order:3;margin:0 12px 0 0}header .logo span{display:none}header .logo img{width:26px;height:26px;border-radius:7px;display:block}
+  header .mback{order:1}header .catw{order:2}
   header .mback{display:flex;align-items:center;gap:6px;height:50px;padding:0 0 0 14px;color:#fff;text-decoration:none;font-size:16px;font-weight:700;flex:1;min-width:0;white-space:nowrap}
   header .mback i{font-style:normal;font-size:22px;color:#c8d0e2;line-height:1;margin-top:-2px}
-  header .catw{margin-right:12px}#cat{max-width:150px;padding:6px 8px}
+  header .catw{margin-right:10px}#cat{max-width:140px;padding:6px 8px}
   header nav{margin:0;padding:0;height:44px;background:var(--card);border-bottom:1px solid var(--line);gap:0;overflow:hidden}
   header nav button{flex:1 1 0;min-width:0;padding:0;color:var(--muted);font-size:14px;white-space:nowrap}
   header nav button[aria-selected="true"]{color:var(--acc);border-bottom-color:var(--acc);font-weight:700}
