@@ -105,7 +105,7 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
 /* 폰(12.19): 다른 앱과 같은 윗줄(남색 한 줄 '‹ 워크스페이스' + 분류 고르기), 탭은 그 아래 흰 줄. ★·나가기·세부 업무 추가는 PC에서만 */
 @media(max-width:700px){
-  html{background:var(--head)}
+  html{background:var(--paper)}body{min-height:100vh;min-height:100dvh} /* 불러오는 동안 아래 절반이 남색으로 갈라져 보이던 것(12.19): 바탕은 종이색, 위쪽 색은 theme-color로만 */
   header{position:sticky;top:0;z-index:30;padding:0;gap:0;align-items:center}
   header .logo,header .star,header #out{display:none}
   header .mback{display:flex;align-items:center;gap:6px;height:50px;padding:0 0 0 14px;color:#fff;text-decoration:none;font-size:16px;font-weight:700;flex:1;min-width:0;white-space:nowrap}
