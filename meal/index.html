@@ -80,19 +80,22 @@ td.meal.ed{cursor:pointer}td.meal.ed:hover{background:var(--acc-t)}
 @media print{.ahead .r,.tabs,.tools,.noprint,.stamp{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}.scroll{border:0;overflow:visible}th{position:static}.grid{display:block}.side{display:none}}
 @media (max-width:1000px){.grid{grid-template-columns:1fr}.wrap{padding:12px}}
 /* 폰(12.18): PC를 줄인 화면이 아니라 폰에서 보는 것만. 탭은 식수표·급식실 통보(급식실 계정은 이용 안내도), 위쪽은 기수·달 고르기만. 품의·기록·권한·설정은 PC에서 */
-@media (max-width:700px){
-  body{font-size:14px}.wrap{padding:10px 12px}
-  .ahead{margin-bottom:6px}.ahead>div:first-child{display:none}
-  .ahead .r{width:100%;justify-content:space-between;gap:6px}
-  .ahead .r>a.b2,.ahead #theme,.ahead #asSel{display:none}
-  .ahead .r>.small{width:100%;text-align:right;font-size:.78rem}
-  .tabs{gap:0;overflow:hidden;margin-bottom:10px}.tabs button{display:none;flex:1;padding:9px 2px}
-  .tabs button[data-t=board],.tabs button[data-t=kitchen],.tabs button[data-t=guide]:first-child{display:block}
-  th,td{padding:5px 6px}td.meal{width:auto}th{font-size:.76rem}
-  .pop{width:min(300px,calc(100vw - 24px));left:12px!important}
-  .tools{gap:6px}.doc{padding:12px 14px}.doc pre{font-size:.92rem;line-height:1.7}
-  #gate{padding:8vh 18px 30px}
-}
+/* 폰 화면(startM): 표 대신 칸 폭이 고정된 줄. 가로로 넘치지 않음 */
+body.mm .wrap{padding:0;max-width:none}
+.mh{background:var(--card);padding:14px 16px 6px;font-size:1.15rem;font-weight:800}.mh small{display:block;font-size:.75rem;font-weight:500;color:var(--muted)}
+.mbar2{position:sticky;top:var(--ybh,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.mbar2 select{width:auto;flex:none;padding:6px 8px}.mbar2 .mg{font-size:.95rem}
+.mym{margin-left:auto;display:flex;align-items:center;gap:2px}.mym b{font-size:1rem;min-width:6.4em;text-align:center}.mym button{border:1px solid var(--line);background:var(--card);border-radius:8px;width:38px;height:36px;font-size:1.2rem;line-height:1;color:var(--ink)}
+.msum2{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;font-size:.92rem;line-height:1.75}.msum2 span:first-child{display:inline-block;min-width:5.6em;color:var(--muted)}.msum2 b{font-size:1.02rem}
+.mtb{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:8px}
+.mrow{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) minmax(0,1.7fr);align-items:center;padding:10px 16px;border-top:1px solid var(--line2,var(--line));font-variant-numeric:tabular-nums}
+.mrow>*{text-align:center;white-space:nowrap}.mrow>b{text-align:left;font-weight:700}.mrow>b i{font-style:normal;font-weight:500;color:var(--muted);margin-left:3px;font-size:.85em}.mrow .w{text-align:right}
+.mrow.hd{position:sticky;top:calc(var(--ybh,0px) + 53px);z-index:5;background:var(--acc-t);font-size:.78rem;color:var(--muted);padding:6px 16px;border-top:0}.mrow.hd b{font-weight:600}
+.mwk{display:flex;justify-content:space-between;gap:8px;padding:7px 16px;background:var(--paper);border-top:1px solid var(--line);font-size:.8rem;font-weight:700}.mwk span{font-weight:500;color:var(--muted)}
+.mtb details>summary{list-style:none;cursor:pointer}.mtb details>summary::-webkit-details-marker{display:none}
+.moff{padding:0 16px 10px;font-size:.84rem;color:var(--muted);line-height:1.6}.moff b{color:var(--ink);font-weight:600}
+.ex{color:#7a4fb5}.mrow .aft{font-size:.72rem;margin-left:2px}
+body.mm #gate{padding:8vh 18px 30px}
 </style>
 </head>
 <body>
@@ -145,10 +148,13 @@ function start(){
   if(!ME.meal){$('#gate').hidden=false;$('#app').hidden=true;$('#gate').innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>급식 식수</h1><p style="margin:12px 0">이 화면은 급식 담당자용이에요. 식사 체크는 연수생 앱에서 합니다.</p><a class="b2 pri" href="../student/">연수생 앱 열기</a> <a href="#" id="out" class="small">다른 계정으로</a>`;$('#out').onclick=e=>{e.preventDefault();logout()};return}
   $('#gate').hidden=true;const a=$('#app');a.hidden=false;
   ME.realMeal=ME.realMeal||ME.meal;
+  /* (12.19) 99기 시험판은 이 화면에서 뺌(자료는 그대로, 고르는 목록에서만) */
+  {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g}
   /* (12.18) 율곡FEVER! 머리 띠(불밤톨)는 안에서 일하는 사람에게만. 급식실(영양) 계정처럼 밖에서 들어오는 사람에게는 안 보임 */
   if(window.YBrand){if(ME.realMeal==='영양')YBrand.hide();else YBrand.show('급식 식수')}
   if(ME.realMeal==='총괄'){const v=LS.get('meal_as')||'';ME.meal=['담당','영양'].includes(v)?v:'총괄'}
   GEN=ME.gens.includes(GEN)?GEN:(ME.gens[0]||'');if(!YM){const n=new Date(),t=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');YM=n.getDate()>=10?ymAdd(t,1):t} // 10일부터는 다음 달(15일 통보 준비)
+  if(matchMedia('(max-width:700px)').matches){startM();return}
   if(!TABS().some(t=>t[0]===TAB))TAB=ME.meal==='영양'?'guide':'board';
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 미래인재 성장과정</p><h1 id="aTitle">🍚 급식 식수</h1></div>
    <div class="r"><select class="in" id="gen">${ME.gens.map(g=>`<option ${g===GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
@@ -167,6 +173,35 @@ function start(){
   if($('#asSel'))$('#asSel').onchange=e=>setAs(e.target.value);if($('#asOff'))$('#asOff').onclick=e=>{e.preventDefault();setAs('')};
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
   show(TAB);
+}
+/* ===== 폰 화면(12.19) =====
+   PC 화면을 줄인 게 아니라 따로: 날짜별로 끼니마다 몇 명 먹는지와 금액만. 강좌명·품의 서식·권한·설정·고친 기록·엑셀은 PC에서.
+   급식실(영양) 계정은 연수원 식당 끼니만, 담당자는 외부 식사도(보라색) 같이 보임 */
+function startM(){
+  const a=$('#app'),nut=ME.realMeal==='영양';document.body.classList.add('mm');
+  a.innerHTML=`${nut?'<div class="mh">급식 식수<small>경기도교육청율곡연수원 · 미래인재 성장과정</small></div>':''}
+   <div class="mbar2">${ME.gens.length>1?`<select class="in" id="gen">${ME.gens.map(g=>`<option ${g===GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:`<b class="mg">${esc(GEN)}</b>`}
+    <span class="mym"><button id="ymP" aria-label="이전 달">‹</button><b id="ymT"></b><button id="ymN" aria-label="다음 달">›</button></span></div>
+   <div id="body"></div><p class="stamp" style="text-align:center;padding:14px">${nut?'':'고치기·품의 서식·엑셀은 PC 화면에서 · '}<a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
+  if($('#gen'))$('#gen').onchange=e=>{GEN=e.target.value;LS.set('meal_gen',GEN);B=null;mBoard()};
+  $('#ymP').onclick=()=>{YM=ymAdd(YM,-1);B=null;mBoard()};$('#ymN').onclick=()=>{YM=ymAdd(YM,1);B=null;mBoard()};
+  $('#out').onclick=e=>{e.preventDefault();logout()};
+  mBoard();
+}
+async function mBoard(){
+  $('#ymT').textContent=ymTxt(YM);const nut=ME.realMeal==='영양',ask=GEN+YM;
+  try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}</p>`;return}
+  if(ask!==GEN+YM)return;
+  const P=B.price,md=d=>{const[,m,dd]=d.split('-').map(Number);return m+'.'+dd+'.<i>'+dow(d)+'</i>'},use=x=>x&&x.k&&(x.k==='내부'||(!nut&&B.ext!==false));
+  let nIn=0,wIn=0,nEx=0,wEx=0,last='',rows='';
+  B.days.forEach(d=>{const xs=MEALS.map(m=>use(d.meals[m])?d.meals[m]:null);if(!xs.some(Boolean))return;
+    if(d.dues.mon!==last){last=d.dues.mon;const w=weekOf(last);rows+=`<div class="mwk">${fmtD(w.mon)} 주${d.locked?' · 🔒 고정':''}<span>급식실 통보 ${fmtD(w.kitchen)}</span></div>`}
+    let day=0;const cs=xs.map(x=>{if(!x)return'<span class="dash">—</span>';const p=x.k==='내부'?P['내부']:P['외부'];if(x.k==='내부'){nIn+=x.now;wIn+=x.now*p}else{nEx+=x.now;wEx+=x.now*p}day+=x.now*p;return `<span class="${x.k==='외부'?'ex':''}">${x.now}${aft(x)}</span>`});
+    const off=MEALS.map((m,i)=>xs[i]&&(xs[i].off&&xs[i].off.length||xs[i].memo)?`<div><b>${m}</b> ${xs[i].off&&xs[i].off.length?'안 먹음 '+xs[i].off.length+'명: '+esc(xs[i].off.join(', ')):''}${xs[i].memo?' · '+esc(xs[i].memo):''}</div>`:'').join('');
+    const line=`<div class="mrow"><b>${md(d.date)}</b>${cs.join('')}<span class="w">${won(day)}</span></div>`;
+    rows+=off&&!nut?`<details>${`<summary>`+line+`</summary>`}<div class="moff">${off}</div></details>`:line});
+  $('#body').innerHTML=`<div class="msum2"><div><span>연수원 식당</span><b>${won(nIn)}식</b> · ${won(wIn)}원</div>${nEx?`<div><span class="ex">외부 식사</span><b>${won(nEx)}식</b> · ${won(wEx)}원</div>`:''}${nut?'':`<div><span>연수생 확인</span>${B.month.done}/${B.total}명${B.today>B.month.due?' · 마감':' · '+fmtD(B.month.due)+'까지'}</div>`}</div>
+   ${rows?`<div class="mtb"><div class="mrow hd"><b>날짜</b><span>조식</span><span>중식</span><span>석식</span><span class="w">금액(원)</span></div>${rows}</div><p class="legend" style="padding:10px 16px">숫자 = 지금 먹는다고 한 인원(명단 ${B.total}명).${nEx?' <span class="ex">보라색</span> = 외부 식사.':''} 급식실 통보 뒤 바뀐 인원은 숫자 옆에 +·−로 붙어요.${nut?'':' 줄을 누르면 안 먹는 사람이 보여요.'}</p>`:'<p class="muted" style="padding:40px 16px;text-align:center">이 달에는 급식이 없습니다.</p>'}`;
 }
 function applyTheme(){const t=LS.get('meal_theme')||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 applyTheme();
