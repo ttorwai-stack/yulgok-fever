@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>미래인재 일정</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<script src="../common/busy.js?v=5"></script><script src="../common/brand.js?v=3"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 미래인재 일정 — 폰 전용 보기 화면(12.19)
+   PC 화면(index.html)을 줄인 것이 아니라 따로 만든 것: 날짜별 일정을 읽기만 함. 고치기·끌어 옮기기·강의 목록·설정은 PC에서만.
+   담당자(로그인): 실·날 메모·교시 메모까지 보임 / 링크만 받은 사람: 일정·강사·교수요목만(서버가 나머지를 빼고 줌) */
+:root{--bg:#f3f4f7;--card:#fff;--ink:#1b2333;--sub:#69728a;--line:#e2e5ec;--acc:#1f3a68;--soft:#e8edf6;--gold:#c9a45c;--off:#b4572f}
+@media(prefers-color-scheme:dark){:root{--bg:#10141d;--card:#181d29;--ink:#e6e9f1;--sub:#98a1b8;--line:#2a3142;--acc:#9fb4dc;--soft:#1f2738;--off:#e19a78}}
+*{box-sizing:border-box}html,body{margin:0}html{overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+#ph{background:var(--card);padding:14px 16px 4px;font-size:18px;font-weight:800;letter-spacing:-.02em}#ph small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+#bar{position:sticky;top:var(--ybh,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:7px 0;font-size:13.5px;min-width:0;flex:1 1 0;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--acc);color:var(--card);font-weight:700}
+#gs{flex:none;width:104px}#ms{flex:1;min-width:0}
+#today{flex:none;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 10px;font-size:13.5px}
+main{padding:0 0 40px}
+.day{background:var(--card);border-bottom:1px solid var(--line);margin-top:8px;border-top:1px solid var(--line);scroll-margin-top:calc(var(--ybh,0px) + 56px)}
+.dh{display:flex;align-items:baseline;gap:8px;padding:11px 16px 4px}
+.dh b{font-size:16px;font-weight:800;letter-spacing:-.01em}.dh .w{color:var(--sub);font-size:13.5px}.dh .md{margin-left:auto;font-size:12.5px;color:var(--sub)}
+.day.now .dh b{color:var(--acc)}.day.now .dh b::after{content:"오늘";font-size:11.5px;font-weight:700;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--acc);color:var(--card);vertical-align:2px}
+.day.off{background:none;border:0;margin-top:0}.day.off .dh{padding:10px 16px 2px}.day.off .dh b{font-size:14px;font-weight:600;color:var(--sub)}.day.off .md{color:var(--off)}
+.nt{margin:2px 16px 4px;font-size:13px;color:var(--sub)}
+.ss{list-style:none;margin:0;padding:0 0 4px}
+.ss li{border-top:1px solid var(--line);margin-left:16px}
+.ss li:first-child{border-top:0}
+details>summary{list-style:none;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:10px 16px 10px 0;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.tm{font-size:13px;color:var(--sub);line-height:1.35;font-variant-numeric:tabular-nums;padding-top:1px}
+.tt{font-weight:650;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere}
+.sb{font-size:13px;color:var(--sub);margin-top:1px;overflow-wrap:anywhere}
+.more{margin:0 16px 12px 62px;font-size:13.5px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.more div+div{margin-top:6px}.more span{display:block;font-size:12px;color:var(--sub)}
+.empty{padding:50px 16px;text-align:center;color:var(--sub)}
+#st{padding:10px 16px 0;font-size:12.5px;color:var(--sub)}
+footer{text-align:center;color:var(--sub);font-size:12px;padding:26px 16px 10px}footer a{color:inherit}
+</style></head><body>
+<div id="ph" hidden>미래인재 일정<small>율곡연수원</small></div>
+<div id="bar"><div class="seg" id="gs"></div><div class="seg" id="ms"></div><button id="today">오늘</button></div>
+<div id="st"></div>
+<main id="list"><p class="empty">불러오는 중…</p></main>
+<footer><span id="pc"></span><div>Prompted by kidsreturn_79</div></footer>
+<script>
+(function(){
+const API_URL='https://script.google.com/macros/s/AKfycbwXqRMaXli8l0NCgIjOeR6aSbnSwdOueuuqVUXiFhrY_n1Jc2Xd-XVBbgR7xAtb6lkL/exec';
+const MONTHS={'15':['2027-01','2027-02','2027-03','2027-04','2027-05','2027-06'],'16':['2027-07','2027-08','2027-09','2027-10','2027-11','2027-12']};
+const W='일월화수목금토',$=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0'),now=new Date(),TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+let SESS=null,STAFF=false,D=null,G,YM;
+try{const o=JSON.parse(LS.get('mirae_sess')||'null');if(o&&o.exp>Date.now())SESS=o.s}catch(e){}
+const q=new URLSearchParams(location.search),yp=q.get('yp')||'';
+if(yp){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=!!o.relogin;throw e}return o.data}
+function setSt(t){$('#st').textContent=t||'';$('#st').hidden=!t}
+function staff(on){STAFF=on;$('#ph').hidden=on;if(window.YBrand){on?YBrand.show('미래인재 일정'):YBrand.hide()}
+  $('#pc').innerHTML=on?'<a href="./?pc=1">고치기는 PC 화면에서 (PC 화면 열기)</a>':''}
+function use(json){const o=typeof json==='string'?JSON.parse(json):json;if(!o||!o.days)throw new Error('자료 없음');D=o;LS.set(STAFF?'mirae_all':'mirae_pub',typeof json==='string'?json:JSON.stringify(o))}
+function pick(){ // 처음 보여 줄 기수·달: 오늘이 든 달, 아니면 가장 가까운 다음 달
+  const ym=TODAY.slice(0,7),all=MONTHS['15'].concat(MONTHS['16']);
+  YM=all.includes(ym)?ym:(all.find(x=>x>ym)||all[all.length-1]);G=MONTHS['15'].includes(YM)?'15':'16'}
+function lecOf(s){if(!s.id||!D.lec)return null;return (D.lec[G]||[]).find(x=>x.id===s.id)||null}
+function bars(){
+  $('#gs').innerHTML=['15','16'].map(g=>'<button data-g="'+g+'" class="'+(g===G?'on':'')+'">'+g+'기</button>').join('');
+  $('#ms').innerHTML=MONTHS[G].map(m=>'<button data-m="'+m+'" class="'+(m===YM?'on':'')+'">'+Number(m.slice(5))+'월</button>').join('')}
+function render(){
+  bars();if(!D){return}
+  const dates=Object.keys(D.days).filter(d=>d.slice(0,7)===YM).sort();let h='';
+  for(const d of dates){const day=D.days[d],ss=(day.s||[]).slice().sort((a,b)=>(a.st||'').localeCompare(b.st||''));
+    if(!ss.length&&!day.hol&&!day.nt)continue;
+    const wd=W[new Date(d+'T00:00:00').getDay()],off=!ss.length;
+    h+='<section class="day'+(off?' off':'')+(d===TODAY?' now':'')+'" id="d'+d+'"><div class="dh"><b>'+Number(d.slice(5,7))+'.'+Number(d.slice(8))+'.</b><span class="w">'+wd+'요일</span><span class="md">'+esc(day.hol||day.mode||'')+'</span></div>';
+    if(STAFF&&day.nt)h+='<div class="nt">메모 · '+esc(day.nt)+'</div>';
+    if(ss.length){h+='<ul class="ss">';for(const s of ss){const L=lecOf(s),tc=L&&L.tc||'',sub=[s.sr,tc,STAFF&&s.rm?s.rm:'',s.m&&s.m!==day.mode?s.m:''].filter(Boolean).map(esc).join(' · ');
+      const y=s.y||(L&&L.y)||'',more=(y?'<div><span>교수요목</span>'+esc(y)+'</div>':'')+(STAFF&&s.memo?'<div><span>메모</span>'+esc(s.memo)+'</div>':'');
+      h+='<li><details><summary><div class="tm">'+esc(s.st||'')+'<br>'+esc(s.en||'')+'</div><div><div class="tt">'+esc(s.t||'')+'</div>'+(sub?'<div class="sb">'+sub+'</div>':'')+'</div></summary>'+(more?'<div class="more">'+more+'</div>':'')+'</details></li>'}
+      h+='</ul>'}
+    h+='</section>'}
+  $('#list').innerHTML=h||'<p class="empty">이 달에는 일정이 없어요.</p>'}
+function goToday(){const all=MONTHS['15'].concat(MONTHS['16']);if(!all.includes(TODAY.slice(0,7))){pick();render();window.scrollTo(0,0);return}
+  pick();render();const ds=Object.keys(D&&D.days||{}).filter(d=>d>=TODAY&&document.getElementById('d'+d)).sort();const e=ds.length&&document.getElementById('d'+ds[0]);if(e)e.scrollIntoView();else window.scrollTo(0,0)}
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.g){G=b.dataset.g;YM=MONTHS[G][0];render();window.scrollTo(0,0)}
+  else if(b.dataset.m){YM=b.dataset.m;render();window.scrollTo(0,0)}
+  else if(b.id==='today')goToday()});
+async function fetchAll(){
+  if(yp){try{const o=await post({yp});if(o&&o.me&&o.me.status==='승인'){SESS=o.sess;LS.set('mirae_sess',JSON.stringify({s:o.sess,exp:Date.now()+5.5*3600e3}))}}catch(e){}}
+  if(SESS){try{const r=await post({sess:SESS,fn:'apiGetAll',args:[]});staff(true);return r}catch(e){if(e.relogin){LS.del('mirae_sess');SESS=null}else throw e}}
+  staff(false);return post({fn:'apiPublic'})}
+(async()=>{
+  pick();
+  // 지난번에 받은 내용을 먼저 보여 주고, 뒤에서 새로 받아 바꿉니다(받는 동안에도 볼 수 있게)
+  const guess=!!(SESS||yp),c=LS.get(guess?'mirae_all':'mirae_pub');
+  if(guess)staff(true);else staff(false);
+  if(c){try{D=JSON.parse(c);render();if(D.days&&TODAY.slice(0,7)===YM)goToday()}catch(e){D=null}}
+  bars();
+  try{const was=STAFF,r=await fetchAll();if(was&&!STAFF)D=null;use(r);const y=window.scrollY;render();if(!c)goToday();else window.scrollTo(0,y);setSt('')}
+  catch(e){setSt(D?'새로 받지 못해 지난번 내용을 보여 드려요. ('+(e.message||e)+')':'');if(!D)$('#list').innerHTML='<p class="empty">일정을 불러오지 못했어요.<br>'+esc(e.message||e)+'<br><br><button id="rt" style="border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 16px">다시 시도</button></p>',$('#rt').onclick=()=>location.reload()}
+})();
+})();
+</script></body></html>
