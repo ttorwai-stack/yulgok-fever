@@ -220,30 +220,15 @@ nav.tabs button.on{background:none;color:#fff;box-shadow:inset 0 -3px 0 var(--go
 .tag.공지{background:var(--gold-soft);color:var(--gold-ink)}
 .btn.pri:hover{background:#16305a}
 .sheet{border-radius:14px}
-@media(max-width:700px){nav.tabs button{padding:12px 12px 11px}}
+@media(max-width:700px){nav.tabs{overflow:hidden}nav.tabs button{padding:12px 12px 11px;white-space:nowrap}}
 /* 폰 자료실: 받기만. 올리기·고치기는 PC */
-@media(max-width:700px){[onclick^="editFile"]{display:none!important}#flist li{align-items:flex-start;gap:10px}#flist .tt{white-space:normal;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}#flist .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#flist .main{min-width:0}.hero:has(.search){flex-wrap:nowrap;align-items:center}.hero:has(.search)>div:first-child{display:none}.hero .search{flex:1;min-width:0;margin:0}.hero .btn{white-space:nowrap;flex:none}}
-/* ===== 폰 화면(12.18): PC를 줄인 화면이 아니라 따로 짠 배치. 머리는 얇은 한 줄, 메뉴는 아래 고정 줄, 관리 화면은 PC에서만 ===== */
+@media(max-width:700px){[onclick^="editFile"]{display:none!important}#flist li{align-items:flex-start;gap:10px}#flist .tt{white-space:normal;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}#flist .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#flist .main{min-width:0}.hero:has(h2){flex-wrap:nowrap;align-items:center}.hero:has(h2)>div:first-child{display:none}.hero .search{flex:1;min-width:0;margin:0}.hero .btn{white-space:nowrap;flex:none}}
+/* ===== 폰 화면: (12.19 사용자) 첫 화면은 예전 배치로 되돌림 = 큰 아이콘 카드 3칸, 메뉴는 머리 띠 둘째 줄(아래 고정 메뉴 없음). 관리 화면은 PC에서만 ===== */
 @media(max-width:700px){
-  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
-  .top .wrap{height:50px;padding:0 14px;flex-wrap:nowrap;gap:10px}
-  .brand{font-size:17px;gap:8px}.brand .seal{width:28px;height:28px;border-radius:8px}
-  .who{gap:12px;font-size:13px}.who .role{display:none}
-  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(58px + env(safe-area-inset-bottom));transform:translateZ(0);order:0;width:auto;margin:0;padding:0 0 env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line);gap:0;overflow:visible}
-  nav.tabs button{flex:1;padding:8px 2px 7px;color:var(--sub);font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:0}
-  nav.tabs button::before{font-size:19px;line-height:1.2}
-  nav.tabs button[data-t=home]::before{content:"🧰"}nav.tabs button[data-t=mirae]::before{content:"🌰"}nav.tabs button[data-t=files]::before{content:"📁"}nav.tabs button[data-t=board]::before{content:"💬"}
-  nav.tabs button:hover{color:var(--sub)}
-  nav.tabs button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--gold);background:none}
+  .who .role{display:none}
   nav.tabs #tab-admin{display:none!important}
   main{padding:16px 14px 30px}
-  .hero{margin-bottom:10px;gap:10px}.hero h1{font-size:20px}.hero p{display:none}
-  .chips{flex-wrap:nowrap;overflow:hidden;margin-bottom:12px}.chip{white-space:nowrap;padding:4px 11px;font-size:12.5px}
-  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px}
-  .tile{padding:0;border:0;background:none;box-shadow:none;border-radius:0;min-width:0}
-  .tile .ic{width:52px;height:52px;font-size:25px;border-radius:14px;margin:0 auto 5px}
-  .tile .nm{font-size:12px;font-weight:600;line-height:1.25;word-break:keep-all}
-  .tile.add,.tile.off,.tile .extp,.tile .badge{display:none}
+  .tile.add{display:none}.tile{min-width:0}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .two{margin-top:22px!important;gap:16px;grid-template-columns:minmax(0,1fr)}
   footer{padding:14px}
   /* 미래인재 한눈에 */
@@ -317,12 +302,6 @@ footer{flex-shrink:0;padding:18px 20px 22px}
 <main id="app"><div class="spin"></div></main>
 <footer>율곡FEVER! · 율곡연수원<br>Prompted by kidsreturn_79 · © 2026.11</footer>
 <div id="modal-root"></div>
-<script>
-/* (12.18) 폰에서는 아래 메뉴를 머리 띠 밖(body 바로 아래)으로 옮김: 따라붙는 머리 띠 안에 고정 메뉴가 있으면 아이폰에서 화면을 바꿀 때 메뉴가 위로 튀었다 내려감 */
-(function(){var mq=matchMedia('(max-width:700px)'),nav=document.getElementById('tabs'),who=document.getElementById('who');
-function put(){if(mq.matches){if(nav.parentNode!==document.body)document.body.appendChild(nav)}else if(nav.parentNode===document.body)who.parentNode.insertBefore(nav,who)}
-put();(mq.addEventListener?mq.addEventListener('change',put):mq.addListener(put))})();
-</script>
 
 <script>
 /* ---------- 서버 호출 ---------- */
