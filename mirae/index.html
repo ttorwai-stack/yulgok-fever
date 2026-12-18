@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><base target="_top"><meta charset="utf-8">
-<script src="../common/busy.js?v=1"></script><script src="../common/brand.js?v=2" data-app="미래인재 일정"></script><link rel="icon" type="image/png" href="../icons/favicon-48.png"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<script src="../common/busy.js?v=1"></script><script src="../common/brand.js?v=2"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
 <title>미래인재 일정 관리</title>
 <style>
 :root{--bg:#f3f4f7;--panel:#fff;--ink:#1b2333;--sub:#5b6476;--line:#e2e5ec;--grid:#eef0f4;--acc:#1f3a68;--accInk:#fff;--warn:#b45309;--bad:#c62828;--hol:#fbeaea;--holInk:#b42318;--lunch:rgba(120,130,150,.08);--chip:16%}
@@ -2039,6 +2039,8 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.ledb');if(!b)r
   let cached=null;try{cached=localStorage.getItem('mirae_all')}catch(e){}
   const ypQ=GAS?'':(new URLSearchParams(location.search).get('yp')||'');
   if(!GAS&&ypQ){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+  /* (12.18) 율곡FEVER! 머리 띠는 로그인한 담당자에게만. 링크만 받은 보기 전용 화면에는 안 보임 */
+  if(window.YBrand&&!GAS&&(SESS||ypQ))YBrand.show('미래인재 일정');
   if(cached&&(GAS||SESS||ypQ)){try{load.noCache=true;load(cached);load.noCache=false;RO=true;document.body.classList.add('ro');$('#app').style.visibility='visible';render();setSt('불러오는 중… (지난번 내용 표시 중)')}catch(e){load.noCache=false}}
   try{
     if(GAS){const yp=await new Promise(r=>{try{google.script.url.getLocation(l=>r((l.parameter||{}).yp||''))}catch(e){r('')}});if(yp){try{ME=await api('hubPass',yp)}catch(e){ME=await api('whoami');if(ME.status!=='승인'){showGate(e.message||String(e));return}}}else ME=await api('whoami')}
@@ -2047,6 +2049,7 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.ledb');if(!b)r
     else{await goPub();return}
   }catch(e){if(!GAS&&(e.relogin||!ypQ)){try{localStorage.removeItem('mirae_sess')}catch(_){}SESS=null;PRE=null;await goPub(e.message);return}gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
   async function goPub(msg){ // 링크만 받은 사람(또는 접속 시간이 지난 사람): 보기 전용(일정·강의만)
+      if(window.YBrand)YBrand.hide();
       PUB=true;document.body.classList.add('pub','ro');RO=true;let pc=null;try{pc=localStorage.getItem('mirae_pub')}catch(e){}
       if(pc){try{load.noCache=true;load(pc);load.noCache=false;$('#app').style.visibility='visible';render()}catch(e){load.noCache=false}}
       $('#app').style.visibility='visible';setSt('불러오는 중…');await reload();cmLoad();setInterval(()=>{if(!document.hidden)cmLoad()},30000);if(gotData)setSt(msg?'보기 전용으로 보는 중 ('+msg+')':'최신 상태')}
