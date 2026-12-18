@@ -2348,9 +2348,7 @@ const DOC_PRESET = [['card', '강사카드', true], ['manuscript', '원고(강�
 A.docsOpen = () => {
   const cur = Adm.cur.docs, has = k => cur.find(d => d.key === k);
   const custom = cur.filter(d => !DOC_PRESET.some(p => p[0] === d.key));
-  const first = (Adm.cur.sessions || []).map(s => s.date).filter(Boolean).sort()[0];
-  let defDue = '';
-  if (first) { const t = new Date(first + 'T00:00:00'); t.setDate(t.getDate() - 7); defDue = ymd(t) < today() ? today() : ymd(t); }   // 기본: 첫 강의 7일 전(지났으면 오늘)
+  const defDue = (() => { const t = new Date(today() + 'T00:00:00'); t.setDate(t.getDate() + 7); return ymd(t); })();   // 기본: 보내는 날부터 일주일(12.18 사용자 지시, 고칠 수 있음)
   $('#subBox').innerHTML = '<div style="margin-top:12px"><b>요청할 서류</b>' + DOC_PRESET.map(p => '<div class="row" style="margin:4px 0"><label class="grow"><input type="checkbox" class="dk" data-k="' + p[0] + '" data-l="' + p[1] + '" style="width:auto"' + (has(p[0]) || (!cur.length && p[2]) ? ' checked' : '') + '> ' + p[1] + '</label><label class="sub"><input type="checkbox" class="dr" data-k="' + p[0] + '" style="width:auto"' + ((has(p[0]) ? has(p[0]).required : p[2]) ? ' checked' : '') + '> 필수</label><label class="sub">기한<input type="date" class="dd" data-k="' + p[0] + '" value="' + esc((has(p[0]) && has(p[0]).due) || defDue) + '" style="width:auto;margin-left:4px"></label></div>').join('') +
     '<label class="f">그 밖의 서류 (쉼표로 구분)<input id="d_more" value="' + esc(custom.map(d => d.label).join(', ')) + '"></label>' +
     '<label class="f">강사에게 보낼 안내 (선택)<textarea id="d_msg" rows="3" placeholder="예: 강사카드와 원고 양식은 공유 자료에 올려 두었습니다."></textarea></label>' +
