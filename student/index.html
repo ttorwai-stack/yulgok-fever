@@ -114,6 +114,25 @@ p{margin-bottom:10px}
 #gate{max-width:30rem;margin:0 auto;padding:12vh 24px 40px}
 #gbtn{margin:22px 0 10px;min-height:44px}
 /* 관리자 화면(PC 큰 화면 기준) */
+/* 폰 담당자 화면 */
+body.admm .adm{padding:0;max-width:none}
+.mbar{position:sticky;top:var(--ybh,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center}
+.mseg{flex:1;display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.mseg button{flex:1;border:0;background:none;padding:8px 0;font:inherit;font-size:.92rem;color:var(--ink)}.mseg button+button{border-left:1px solid var(--line)}.mseg button.on{background:var(--acc);color:var(--on-acc);font-weight:700}
+.mbar select{width:auto;flex:none;padding:7px 8px}
+.mdate{display:flex;gap:8px;align-items:center;padding:10px 12px 0}.mdate input{flex:1;min-width:0}.mdate .b2{flex:none}
+.mpad{padding:14px 16px}
+.msum{margin:10px 0 0;padding:10px 16px;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.9rem;line-height:1.7}.msum span{display:inline-block;min-width:4.2em;color:var(--muted)}
+.mlist{list-style:none;margin:8px 0 0;padding:0;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mlist>li{display:flex;align-items:center;gap:6px;padding:8px 12px 8px 16px;border-top:1px solid var(--line)}.mlist>li:first-child{border-top:0}
+.mn{flex:1;min-width:0}.mn b{display:block;font-size:1rem}.mn span{display:block;font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcell{flex:none;width:82px;min-height:46px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font:inherit;font-size:.82rem;color:var(--ink);padding:4px 2px;line-height:1.3}.mcell i{display:block;font-style:normal;font-size:.7rem;color:var(--muted)}
+.mlist.tot>li{display:block;padding:0}.mlist.tot summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 16px;cursor:pointer}.mlist.tot summary::-webkit-details-marker{display:none}
+.mr{text-align:right}.mr b{display:block;font-size:.95rem}.mr span{font-size:.8rem;color:var(--muted)}.mr span.c-no{color:var(--no,#c0392b);font-weight:700}
+.mgz{grid-column:1/3;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.mgz i{display:block;height:100%;background:var(--acc)}.mgz i.warn{background:#d98a1f}.mgz i.over{background:#c0392b}
+.md{padding:0 16px 12px;font-size:.84rem;color:var(--muted);line-height:1.6}.md b{color:var(--ink)}
+body.admm #pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.22)}
+body.admm #pop .row{flex-wrap:wrap}body.admm #pop [data-s]{flex:1 1 0;padding:10px 0;font-size:.95rem}
+body.admm .stamp{padding:16px;text-align:center}
 :root:has(body.admv){--ink:#1b2333;--paper:#f3f4f7;--card:#fff;--line:#e2e5ec;--muted:#6b7487;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--serif:var(--sans)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]):has(body.admv){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a}}
 :root[data-theme="dark"]:has(body.admv){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a}
@@ -766,28 +785,70 @@ async function refreshQr(){
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!$('#sheet').hidden&&$('#qrImg')){try{if('wakeLock' in navigator&&!WAKE)WAKE=await navigator.wakeLock.request('screen')}catch(e){}refreshQr()}});
 
 /* ---------- 관리자 ---------- */
-let FORCE_STU=LS.get('stu_view')==='1',ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+/* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
+LS.del('stu_view');let FORCE_STU=/[?&]stu=1/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
 function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');if(window.YBrand)YBrand.hide()}
+/* ===== 폰 담당자 화면(12.19) =====
+   PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
+let MTAB='chk';
+function showAdminM(){
+  $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
+  document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('출결 관리');
+  ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
+  a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
+   <div id="aBody"></div><p class="stamp">나머지 기능은 PC에서 쓸 수 있어요 · <a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
+  if($('#aGen'))$('#aGen').onchange=e=>{ADM_GEN=e.target.value;mTab(MTAB)};
+  $('#out').onclick=e=>{e.preventDefault();logout()};
+  $('#mTabs').onclick=e=>{const b=e.target.closest('button');if(b)mTab(b.dataset.t)};
+  mTab(MTAB);
+}
+function mTab(t){MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
+async function mChk(quiet){
+  const B=$('#aBody');
+  if(!quiet){B.innerHTML=`<div class="mdate"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted mpad">불러오는 중…</p></div>`;
+    $('#aDate').onchange=e=>{ADM_DATE=e.target.value;mChk()};$('#aToday').onclick=()=>{ADM_DATE=todayStr();mChk()}}
+  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){if($('#aDayIn'))$('#aDayIn').innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
+  if(MTAB!=='chk'||!$('#aDayIn'))return;
+  const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',HS=['오전','오후'].filter(k=>S[k]);
+  const cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return `<div><span>${k}</span> 출석 <b>${o}</b> · 지각 <b>${l}</b> · 미출석 <b class="${n?'c-no':''}">${n}</b></div>`};
+  $('#aDayIn').innerHTML=(HS.length?`<div class="msum">${HS.map(cnt).join('')}</div>`:`<p class="muted mpad">${esc(DAY.sched&&DAY.sched.holiday||'이 날은 대면 출석이 없어요.')}</p>`)+
+   (HS.length?(DAY.list.length?`<ul class="mlist">${DAY.list.map(p=>`<li data-e="${esc(p.email)}"><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div>${HS.map(k=>`<button class="mcell" data-h="${k}"><i>${k}</i>${cellTxt(p[k],pre(k))}</button>`).join('')}</li>`).join('')}</ul><p class="small muted mpad">칸을 누르면 출석·지각·조퇴·공결·결석으로 고칠 수 있어요.</p>`:'<p class="muted mpad">명단이 없습니다. 명단은 PC 화면에서 넣어 주세요.</p>'):'');
+  $('#aUpd').textContent=DAY.hm+' 기준';
+  $('#aDayIn').querySelectorAll('.mcell').forEach(b=>b.onclick=()=>{const li=b.closest('li');editPop(b,DAY.date,b.dataset.h,li.dataset.e,DAY.list.find(p=>p.email===li.dataset.e)[b.dataset.h],()=>mChk(true))});
+  if(!quiet&&ADM_DATE===todayStr())ADM_POLL=setInterval(()=>{if(document.visibilityState==='visible'&&$('#pop').hidden)mChk(true)},30000);
+}
+async function mTot(){
+  const B=$('#aBody');B.innerHTML='<p class="muted mpad">불러오는 중…</p>';let T;
+  try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
+  if(MTAB!=='tot')return;
+  const pct=(a,b)=>b?Math.round(a/b*1000)/10:0,P=T.people.slice().sort((a,b)=>(b.miss||0)-(a.miss||0));
+  B.innerHTML=`<div class="msum"><div><span>지금까지</span> <b>${hTxt(T.sofar)}</b> / 총 ${hTxt(T.total)}</div>${T.need?`<div><span>이수 기준</span> <b>${T.need}%</b> · 빠질 수 있는 시간 <b>${hTxt(T.allow)}</b></div>`:'<div class="muted">이수 기준이 아직 없어요(PC 설정에서 정함).</div>'}</div>`+
+   (P.length?`<ul class="mlist tot">${P.map(p=>{const miss=p.miss||0,left=T.allow-miss,use=T.need&&T.allow?Math.min(100,Math.round(miss/T.allow*100)):0,c=p.cnt||{};
+     return `<li><details><summary><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div><div class="mr"><b>출석률 ${T.sofar?pct(T.sofar-miss,T.sofar):100}%</b><span class="${T.need&&left<0?'c-no':''}">${T.need?(left<0?hTxt(-left)+' 넘음':'여유 '+hTxt(left)):(miss?'빠진 시간 '+hTxt(miss):'')}</span></div>${T.need?`<div class="mgz"><i class="${left<0?'over':use>=70?'warn':''}" style="width:${use}%"></i></div>`:''}</summary>
+      <div class="md">빠진 시간 <b>${hTxt(miss)}</b> · 결석률 ${pct(miss,T.sofar)}%<br>출석 ${c['출석']||0} · 지각 ${c['지각']||0} · 조퇴 ${c['조퇴']||0} · 공결 ${c['공결']||0} · 결석 ${c['결석']||0}${p.none?' · 기록 없음 '+p.none:''}${byTxt(p.by)?'<br>'+byTxt(p.by):''}</div></details></li>`}).join('')}</ul>
+     <p class="small muted mpad">빠진 시간이 많은 순서입니다. 빠진 시간 = 결석한 대면 교시 + 승인된 복무 시간(점심 제외). 출석률·결석률은 지금까지 진행된 교육시간 기준, 막대는 빠질 수 있는 시간을 얼마나 썼는지입니다.</p>`:'<p class="muted mpad">명단이 비어 있습니다.</p>');
+}
 function showAdmin(){
+  if(ME.admin&&matchMedia('(max-width:700px)').matches){showAdminM();return}
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   /* (12.18) 담당자 화면은 율곡FEVER! 공통 톤(남색 머리 띠·회색 바탕·Pretendard). 연수생 화면은 만월 디자인 그대로 */
   document.body.classList.add('admv');if(window.YBrand)YBrand.show('출결 관리');
   ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
-   <button class="b2" id="aStu">📱 연수생 화면 보기</button><button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
+   <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
    <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
-  if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aStu,#aQr').forEach(x=>x.style.display='none')}
+  if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
   else if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
-  $('#aStu').onclick=()=>{FORCE_STU=true;LS.set('stu_view','1');clearInterval(ADM_POLL);hidePop();admOff();TAB='home';HOME=null;$('#stu').hidden=false;$('#pg').innerHTML='<p class="muted">불러오는 중…</p>';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='home'));scrollTo(0,0);loadHome()};
   $('#out').onclick=e=>{e.preventDefault();logout()};
   $('#aTabs').onclick=e=>{const b=e.target.closest('button');if(b)admTab(b.dataset.t)};
   admTab(ADM_TAB);
 }
 function admTab(t){
+  if(document.body.classList.contains('admm')){mTab(MTAB);return}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결'}[t];
@@ -822,7 +883,7 @@ function editPop(anchor,date,half,email,cur,after){
   $('#pOk').onclick=async()=>{if(!st){toast('상태를 골라 주세요');return}try{await api('apiAdminSet',date,half,email,st,$('#pMemo').value);hidePop();toast('저장했습니다');after()}catch(e){toast(e.message)}};
 }
 function hidePop(){$('#pop').hidden=true}
-document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell')&&!e.target.closest('[data-rd]'))hidePop()});
+document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell,.mcell')&&!e.target.closest('[data-rd]'))hidePop()});
 const MK={'출석':'○','지각':'△','조퇴':'조','공결':'공','결석':'×'};
 async function aMonth(){
   const B=$('#aBody');B.innerHTML=`<div class="tools"><input type="month" class="in" id="aYm" value="${ADM_YM}"><button class="b2 pri" id="aXls">엑셀 내려받기</button><span class="legend">○ 출석 · △ 지각 · 조 조퇴 · 공 공결 · × 결석 · 빈칸 미출석</span></div><div id="aMonIn"><p class="muted">불러오는 중…</p></div>`;
