@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="common/busy.js?v=7"></script>
+<script src="common/busy.js?v=8"></script>
+<script src="common/nav.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>율곡FEVER!</title>
 <meta name="description" content="율곡연수원 업무 도구함">
@@ -442,7 +443,7 @@ function start(){
   $('#tab-admin').classList.toggle('hidden',!isEd());
   $('#tab-mirae').classList.toggle('hidden',!canMirae());
   const h=(location.hash||'').slice(1);
-  render(['home','mirae','files','board','admin','equip'].includes(h)?h:'home');
+  S.tab0=['home','mirae','files','board','admin','equip'].includes(h)?h:'home';render(S.tab0);
 }
 function who(){
   const m=S.me;if(!m)return;
@@ -468,13 +469,15 @@ async function reqAccess(e){
 }
 
 /* ---------- 화면 전환 ---------- */
-function go(t){if(!S.data)return;render(t)}
+function go(t){if(!S.data)return;if(t!==S.tab)YNav.go('t:'+t);render(t)}
+/* 뒤로 가기: 열린 창이 있으면 닫고, 아니면 앞서 보던 탭으로 */
+YNav.on(k=>{const m=$('#modal-root');if(m&&m.innerHTML){m.innerHTML='';if(k==='m')return}if(!S.data)return;const t=k.startsWith('t:')?k.slice(2):(S.tab0||'home');if(k!=='m'&&t!==S.tab)render(t)});
 function render(t){
   if(t)S.tab=t;
   if(S.tab==='admin'&&!isEd())S.tab='home';
   if(S.tab==='mirae'&&!canMirae())S.tab='home';
   $('#app').classList.toggle('wide',S.tab==='mirae');
-  history.replaceState(null,'','#'+S.tab);
+  history.replaceState(history.state,'','#'+S.tab);
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   const pd=S.data.pending||0;const ta=$('#tab-admin');ta.innerHTML='관리'+(isAdm()&&pd?`<span class="dot">${pd}</span>`:'');
   who();
@@ -696,8 +699,8 @@ function extPill(e){e.preventDefault();e.stopPropagation();const x=extInfo(),L=x
 /* ---------- 앱 등재 창 ---------- */
 const EMO=['🗓️','📝','💰','🎤','📷','⏱️','📊','📋','📚','🎓','🧭','🏫','👥','📣','🗂️','✅','🧾','💡','🤝','🏆','📈','🖨️','🔖','🧩'];
 const COL=['#3B6FD8','#2F9E77','#D98A1F','#8E5BD6','#1F8FB3','#C2504B','#5C6B87','#B5487F','#6E8B2F','#14213D'];
-function modal(html,wide){$('#modal-root').innerHTML=`<div class="modal" onmousedown="if(event.target===this)closeM()"><div class="sheet ${wide?'wide':''}">${html}</div></div>`}
-function closeM(){$('#modal-root').innerHTML=''}
+function modal(html,wide){$('#modal-root').innerHTML=`<div class="modal" onmousedown="if(event.target===this)closeM()"><div class="sheet ${wide?'wide':''}">${html}</div></div>`;YNav.go('m')}
+function closeM(){$('#modal-root').innerHTML='';YNav.done('m')}
 
 /* ---------- 폰 알림(12.18): FEVER! 하나로 켜고, 앱별로 받기 고르기 ---------- */
 const PUSH_APPS=[{id:'860bc44b7b',name:'강사 초빙 포털',sub:'수락·거절, 서류 제출, 강사 채팅'},{id:'fa11ad05fa',name:'워크스페이스',sub:'할 일 맡김, 지시'}];
