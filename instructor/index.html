@@ -179,6 +179,8 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 @media(max-width:560px){dl.info{grid-template-columns:86px 1fr}.card{padding:16px 16px 14px}}
 /* ===== 관리자 화면(폰 우선) ===== */
 .iconbtn{width:38px;height:38px;padding:0;display:inline-grid;place-items:center;font-size:17px;flex:none}
+.bell{position:relative}.bell b{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px}
+.alp{margin:8px 0 2px;border:1px solid var(--line);border-radius:10px;max-height:320px;overflow-y:auto}.alp .al{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 12px;color:var(--ink);font:inherit;cursor:pointer}.alp .al:first-child{border-top:0}.alp .al:hover{background:color-mix(in srgb,var(--pri) 7%,transparent)}.alp .al .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alp .al small{color:var(--sub);white-space:nowrap}.alp .none{padding:12px;color:var(--sub)}
 .a-head h1{font-size:20px;margin:0}
 .a-head .who{font-size:12.5px;color:var(--sub);font-weight:400;margin-left:6px}
 /* 필터: 한 줄, 넘치면 옆으로 밀기 */
@@ -1850,7 +1852,8 @@ function admStart() {
     if (/^t_[0-9a-f]{40}$/.test(t)) { Adm.tok = t; ss.set('admTok', t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
     if (room && Adm.tok) { admList(); return call('adm_room', Adm.tok, room).then(r => { admSaved(r); Adm.cur = r; Adm.tab = 'info'; admDetail(); }).catch(admErr); } }
   if (Adm.tok) return admList();
-  if (BOOT.yp) { const yp = BOOT.yp; BOOT.yp = ''; return call('adm_pass', yp).then(r => { Adm.tok = r.token; Adm.me = r.me || null; ss.set('admTok', r.token); admList(); }).catch(e => admLogin(e.message)); }
+  if (BOOT.yp) { const yp = BOOT.yp, room = new URLSearchParams(location.hash.slice(1)).get('room') || ''; BOOT.yp = ''; return call('adm_pass', yp).then(r => { Adm.tok = r.token; Adm.me = r.me || null; ss.set('admTok', r.token); admList();
+    if (room) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } call('adm_room', Adm.tok, room).then(x => { admSaved(x); Adm.cur = x; Adm.tab = 'chat'; admDetail(); }).catch(admErr); } }).catch(e => admLogin(e.message)); }   // 폰 알림에서 연 방(#room=, 12.18)
   admLogin();
 }
 // 관리자는 율곡FEVER!(구글 로그인)에서만 들어온다. 앱 자체 비밀번호는 없다.
@@ -1870,8 +1873,8 @@ function admList() {
   if (!IN_GAS && !Adm.siteSent) { Adm.siteSent = 1; call('adm_setSite', Adm.tok, location.origin + location.pathname).catch(() => { }); }
   document.onkeydown = null;
   call('adm_settings', Adm.tok).then(s => { Adm.feeStd = s.feeStd || null; const was = isSuper(); Adm.me = s.me || null; if (was !== isSuper() && Adm.list.length) admListRender(); }).catch(() => { });
-  const draw = () => call('adm_rooms', Adm.tok).then(rs => {
-    Adm.list = rs;
+  const draw = () => Promise.all([call('adm_rooms', Adm.tok), call('adm_alerts', Adm.tok).catch(() => Adm.alerts || [])]).then(([rs, al]) => {
+    Adm.list = rs; Adm.alerts = al || [];   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
     const n = rs.reduce((a, r) => a + r.unread, 0);
     badgeTitle(n, '강사 초빙 관리'); browserNotify(n, '강사의 새 메시지가 있어요');
     admListRender();
@@ -1921,7 +1924,8 @@ function admListRender() {
   const perSel = '<select data-chg="perSet" aria-label="한 쪽에 보일 개수">' + [[10, '10개씩'], [20, '20개씩'], [30, '30개씩'], [50, '50개씩'], [100, '100개씩'], [0, '모두 보기']].map(o => '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
   const pager = pages > 1 ? '<button data-act="pageGo" data-v="-1"' + (Adm.page ? '' : ' disabled') + ' aria-label="앞쪽">‹</button><span>' + (Adm.page + 1) + ' / ' + pages + '</span><button data-act="pageGo" data-v="1"' + (Adm.page < pages - 1 ? '' : ' disabled') + ' aria-label="다음 쪽">›</button>' : '';
   $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
-    '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' +
+    '<button class="iconbtn bell" data-act="alerts" title="알림함: 수락·거절, 서류 제출, 강사 채팅" aria-label="알림함">🔔' + ((Adm.alerts || []).length ? '<b>' + Math.min(99, Adm.alerts.length) + '</b>' : '') + '</button>' +
+    '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' + alertPanel() +
     '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
     '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 늦은 순']]) +
     (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
@@ -1967,6 +1971,13 @@ A.ownerSet = el => { Adm.owner = el.value; Adm.page = 0; admListRender(); };
 A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 더 누르면 ' + n + '건 영구 삭제', () => call('adm_deleteRooms', Adm.tok, [...Adm.picked]).then(x => { Adm.picked.clear(); toast(x.deleted + '건을 지웠어요'); admList(); }).catch(admErr)); };
 A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => call('adm_deleteRooms', Adm.tok, [Adm.cur.id]).then(() => { Adm.picked.delete(Adm.cur.id); toast('초빙을 지웠어요'); admList(); }).catch(admErr));
 A.filter = b => { Adm.filter = b.dataset.k; Adm.page = 0; admListRender(); };
+// 알림함(12.18): 누르면 그 방이 열리고(읽음), 다음 갱신 때 목록에서 빠진다
+A.alerts = () => { Adm.alOpen = !Adm.alOpen; admListRender(); };
+function alertPanel() {
+  if (!Adm.alOpen) return '';
+  const a = Adm.alerts || [];
+  return '<div class="alp">' + (a.length ? a.map(x => '<button class="al" data-act="open" data-id="' + esc(x.roomId) + '"><b>' + esc(x.lecName || '강사') + '</b><span class="t">' + esc(x.text) + (x.courseName ? ' · ' + esc(x.courseName) : '') + '</span><small>' + esc(String(x.at || '').slice(5, 16).replace('-', '.').replace(' ', ' ')) + '</small></button>').join('') : '<div class="none">새로 챙길 일이 없어요.</div>') + '</div>';
+}
 // ── 강사료 산출·품의 ──
 A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const li = b.closest('li'); if (li) li.classList.toggle('sel', b.checked); const pa = $('[data-act=pickAll]'), rs = visibleRooms(); if (pa) pa.textContent = rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '모두 선택'; dockList(); };
 A.pickAll = () => { const rs = visibleRooms(); const all = rs.length && rs.every(r => Adm.picked.has(r.id)); rs.forEach(r => all ? Adm.picked.delete(r.id) : Adm.picked.add(r.id)); admListRender(); };
