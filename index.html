@@ -336,7 +336,10 @@ async function openApp(ev,el){
   let url=el.getAttribute('href');
   if(!/^https:\/\/(script\.google\.com|ttorwai-stack\.github\.io)\//.test(url))return true;
   ev.preventDefault();
-  const w=window.open('about:blank','_blank');
+  /* (12.18) 설치한 앱 창에서는 새 창을 띄우지 않고 같은 창에서 열어 뒤로 가기로 돌아오게 함. 브라우저 탭에서는 예전처럼 새 탭 */
+  const sa=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+  const w=sa?null:window.open('about:blank','_blank');
+  if(sa)el.classList.add('ybusy');
   try{const p=await api('apiPass',el.dataset.app);if(Date.now()-(S.at||0)>60000){try{await reload()}catch(e){}}const cur=((S.data&&S.data.apps)||[]).find(x=>x.id===el.dataset.app);if(cur&&cur.url)url=cur.url;const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
   catch(e){if(w)w.location.href=url;else location.href=url}
   return false;
