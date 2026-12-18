@@ -44,6 +44,8 @@
   function start(lbl) {
     n++; if (lbl) label = lbl; upd();
     var b = (lastBtn && Date.now() - lastAt < 600 && document.contains(lastBtn)) ? lastBtn : null;
+    /* 메뉴·탭 단추에는 고리를 붙이지 않음: 아래 '처리 중…'과 겹쳐 이중으로 돌고 글자가 밀림 */
+    if (b && b.closest('nav,[role=tablist],.tabs,.bottom')) b = null;
     if (b) { b._yb = (b._yb || 0) + 1; b.classList.add('ybusy'); b.setAttribute('aria-busy', 'true'); }
     var done = false;
     return function () {
