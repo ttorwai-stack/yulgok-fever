@@ -326,7 +326,7 @@ textarea.in{min-height:120px;resize:vertical}
   <header class="tb"><div class="tbw">
     <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>만월 15기</b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
     <nav class="tbm" id="tbm">
-      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="duty">출결·복무</button><button data-t="board">게시판</button><button data-t="guide">안내·자료</button>
+      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="duty">출결·복무</button><button data-t="board">게시판</button><button data-t="room" style="display:none">생활관</button><button data-t="guide">안내·자료</button>
     </nav>
     <div class="tbu" id="tbu"></div>
   </div></header>
@@ -453,6 +453,7 @@ function renderHome(){
   $('#pg').innerHTML=`${prevBar()}<div class="hero"><div><p class="org">경기도교육청율곡연수원 · 미래인재 ${esc(H.gen||'')}</p><h1>${esc(st.name||ME.name)}님, ${pre?'곧 만나요':'반가워요'}</h1><p class="dates">${fmtD(H.date)} · ${pre?'입교 전':mode}</p></div>${stat}</div>
   <div class="hgrid"><div class="hcol">${att}${today}${ups}</div><div class="hcol">${hw}${nt}${bd}</div></div>
   <p class="stamp"><span class="mob">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br></span>${STAMP}</p>`;
+  if(window.roomHome)roomHome();
   api('apiBoard',ADM_GEN||'').then(B=>{BD=B;const L=$('#hbd');if(!L)return;const P=B.posts.filter(p=>!p.hid).slice(0,5);L.innerHTML=P.length?P.map(p=>`<li><span class="tag" style="margin:0 6px 0 0">${esc(p.cat)}</span>${esc(p.title)} <span class="small muted">· ${esc(p.by)}${p.cmts.length?' · 댓글 '+p.cmts.length:''}</span></li>`).join(''):'<li class="muted">첫 글을 남겨 보세요.</li>'}).catch(()=>{const L=$('#hbd');if(L)L.innerHTML='<li class="muted">게시판을 불러오지 못했어요.</li>'});
 }
 function prevBar(){return ME&&ME.admin?`<div class="card prev"><span class="small"><b>관리자 미리보기</b> · 연수생에게 보이는 화면이에요</span><button class="b2 mini" id="toAdm">관리자 화면으로</button></div>`:''}
@@ -647,7 +648,7 @@ function openBulk(date){
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
 function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#pg').dataset.t=t;scrollTo(0,0);
-  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else renderGuide()}
+  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault();logout()}if(e.target.id==='toAdm2'){FORCE_STU=false;LS.del('stu_view');$('#stu').hidden=true;showAdmin()}});
@@ -847,7 +848,7 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
   else if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});
@@ -861,8 +862,8 @@ function admTab(t){
   if(document.body.classList.contains('admm')){mTab(MTAB);return}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1177,5 +1178,6 @@ setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&d
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
 if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
 </script>
+<script src="room.js?v=1"></script>
 </body>
 </html>
