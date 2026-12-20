@@ -120,6 +120,11 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
   .addk{display:none}
 }
 [data-todo]:focus-visible,.gl[data-gt]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.todo.cur,tr.row.cur td,.gl.cur{background:var(--acc-t)}
+/* 내 업무 표시(12.20): 나만 맡음 = 금빛 바탕, 함께 맡음 = 옅은 금빛, 남의 업무 = 그대로(달력 막대는 흐리게) */
+:root{--mineb:rgba(255,205,40,.26);--shareb:rgba(255,205,40,.11)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--mineb:rgba(226,189,98,.22);--shareb:rgba(226,189,98,.09)}}:root[data-theme="dark"]{--mineb:rgba(226,189,98,.22);--shareb:rgba(226,189,98,.09)}.todo.mine,tr.row.mine td,.gr.mine .gb{background:var(--mineb)}.todo.shared,tr.row.shared td,.gr.shared .gb{background:var(--shareb)}.gr.mine .gl{background:linear-gradient(var(--mineb),var(--mineb)),var(--card)}.gr.shared .gl{background:linear-gradient(var(--shareb),var(--shareb)),var(--card)}
+.todo.mine.cur,.todo.shared.cur,tr.row.cur td,.gr .gl.cur{background:var(--acc-t)}.bar.oth{opacity:.4}
+.leg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}.leg i.mine{background:var(--mineb)}.leg i.shared{background:var(--shareb);margin-left:8px}
+@media(max-width:700px){.leg{display:none}}
 /* 할 일 대화(12.20): 말풍선, 내 말은 오른쪽 */
 #tdr .chat{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
 #tdr .chat .day{align-self:center;font-size:11.5px;color:var(--muted);margin:8px 0 4px}
@@ -181,7 +186,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const md=d=>{const m=/^\d{4}-(\d\d)-(\d\d)/.exec(d||'');return m?(+m[1])+'.'+(+m[2])+'.':''};
 const mdw=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');return m?md(d)+'('+DOW[new Date(+m[1],+m[2]-1,+m[3]).getDay()]+')':''};
 const when=at=>{const d=(at||'').slice(0,10),t=(at||'').slice(11,16);return (d===today()?'오늘':md(d))+(t?' '+t:'')};
-const ws=t=>String(t.who||'').split(',').filter(Boolean),nms=t=>ws(t).map(nm).join(', '),nmsMe=t=>ws(t).map(w=>w===ME.email?'나':nm(w)).join(', ');
+const ws=t=>String(t.who||'').split(',').filter(Boolean),mineC=t=>{const w=ws(t);return w.includes(ME.email)?(w.length>1?' shared':' mine'):''},LEG='<span class="leg"><i class="mine"></i>내 업무<i class="shared"></i>함께 맡은 업무</span>',nms=t=>ws(t).map(nm).join(', '),nmsMe=t=>ws(t).map(w=>w===ME.email?'나':nm(w)).join(', ');
 const kidsOf=id=>D.todos.filter(t=>t.pid===id);
 /* 나눈 할 일을 상위 아래로 펼친 순서 [{t,d}] — L 안에 상위가 없으면 맨 위로 */
 function tree(L,sort){const S=new Set(L.map(t=>t.id)),out=[],seen=new Set(),srt=sort||(x=>x);
@@ -242,7 +247,7 @@ function go(tab,bid){if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
   const nc=(CHN[t.id]||0)+(t.memo?1:0),sub=[par?'↳ '+par.text:'',t.who?'담당 '+nmsMe(t):'담당 미정',K.length?'세부 '+kd+'/'+K.length:'',nc?'대화 '+nc:''].filter(Boolean).join(' · ');
-  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><div class="l1"><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${dueH(t)}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div>${sub?`<span>${esc(sub)}</span>`:''}</div></div>`}
+  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}${mineC(t)}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><div class="l1"><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${dueH(t)}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div>${sub?`<span>${esc(sub)}</span>`:''}</div></div>`}
 function ordersH(L,title,full){
   return `<h2>${title} <small>${full?L.length:'확인 전 '+L.length}</small><span class="sp"></span>${CAN()?`<button class="btn" data-new="order">+ 지시</button>`:''}</h2>`+
    (L.length?L.map(o=>{const b=o.bid&&bOf(o.bid),mine=o.to.includes(ME.email),acked=!!o.ack[ME.email],all=o.to.length>=D.members.filter(m=>m.role!=='보기'&&m.email!==o.from).length&&o.to.length>1;
@@ -271,7 +276,7 @@ function vHome(){
   /* 기한 묶음은 맨 위 할 일 기준, 나눈 할 일은 상위 아래에 그대로 */
   const grp=(ttl,f)=>{const H=[];R.forEach((x,i)=>{if(x.d)return;if(!f(x.t))return;H.push(todoRow(x.t,true,0));for(let j=i+1;j<R.length&&R[j].d;j++)H.push(todoRow(R[j].t,true,R[j].d))});return H.length?`<div class="grp">${ttl}</div>`+H.join(''):''};
   const done=D.todos.filter(t=>t.st==='끝').sort((a,b)=>(b.done||'').localeCompare(a.done||''));
-  return `<section><h2>할 일 <small>남은 것 ${open.length} · 내 담당 ${nMine}</small><span class="sp"></span>${CAN()?'<button class="btn" data-new="todo">+ 할 일</button>':''}</h2>
+  return `<section><h2>할 일 <small>남은 것 ${open.length} · 내 담당 ${nMine}</small>${LEG}<span class="sp"></span>${CAN()?'<button class="btn" data-new="todo">+ 할 일</button>':''}</h2>
    ${grp('기한 지남',t=>t.due&&t.due<td)}${grp('이번 주',t=>t.due&&t.due>=td&&t.due<=wk)}${grp('나중',t=>t.due>wk)}${grp('기한 없음',t=>!t.due)}
    ${roots.length?'':'<div class="note">남은 할 일이 없습니다.</div>'}
    ${done.length?`<button class="more" id="shd">${SHOWDONE?'▾':'▸'} 완료 ${done.length}</button>${SHOWDONE?done.map(t=>todoRow(t,true,0)).join(''):''}`:''}</section>
@@ -290,9 +295,9 @@ function vCal(){
   const mons=[];days.forEach((d,i)=>{if(!i||d.getDate()===1)mons.push([i,d.getFullYear()+'.'+(d.getMonth()+1)+'.'])});
   const bg=days.map((d,i)=>d.getDay()%6===0?`<i class="we" style="left:${i*cw}px;width:${cw}px"></i>`:'').join('')+(ti>=0&&ti<n?`<i class="now" style="left:${ti*cw+cw/2}px"></i>`:'');
   const row=({t,d})=>{let bar='';if(t.due){const a=Math.max(0,ix(st(t))),u=ix(day(t.due)),c=day(t.due)<td?' late':u-ti<=3?' soon':'';
-      bar=`<div class="bar${c}" data-gt="${t.id}" data-a="${ix(st(t))}" data-u="${u}" style="left:${a*cw+2}px;width:${(u-a+1)*cw-4}px" title="${esc(t.text)} · ${mdw(ymd(st(t)))}~${mdw(t.due)} · 끌어서 옮기기, 양 끝을 끌면 기간 바꾸기"></div><span class="bl" style="left:${(u+1)*cw+4}px">${mdw(t.due)}${t.who?' · '+esc(nmsMe(t)):''}</span>`}
-    return `<div class="gr"><div class="gl${d?' kid':''}${t.id===TDR?' cur':''}" style="--d:${d}" tabindex="0" data-gt="${t.id}"><b>${d?'↳ ':''}${esc(t.text)}</b>${t.st==='하는 중'?' <span class="tag g">하는 중</span>':''}</div><div class="gb"${bar?'':` data-nb="${t.id}"`}>${bar}</div></div>`};
-  return `<section><h2>달력 <small>할 일 ${open.length} · ${MX?'가장 늦은 기한 '+mdw(ymd(MX))+'까지':'기한 있는 할 일 없음'}</small><span class="sp"></span>${CAN()?'<button class="btn" data-new="todo">+ 할 일</button>':''}</h2>
+      bar=`<div class="bar${c}${mineC(t)?'':' oth'}" data-gt="${t.id}" data-a="${ix(st(t))}" data-u="${u}" style="left:${a*cw+2}px;width:${(u-a+1)*cw-4}px" title="${esc(t.text)} · ${mdw(ymd(st(t)))}~${mdw(t.due)} · 끌어서 옮기기, 양 끝을 끌면 기간 바꾸기"></div><span class="bl" style="left:${(u+1)*cw+4}px">${mdw(t.due)}${t.who?' · '+esc(nmsMe(t)):''}</span>`}
+    return `<div class="gr${mineC(t)}"><div class="gl${d?' kid':''}${t.id===TDR?' cur':''}" style="--d:${d}" tabindex="0" data-gt="${t.id}"><b>${d?'↳ ':''}${esc(t.text)}</b>${t.st==='하는 중'?' <span class="tag g">하는 중</span>':''}</div><div class="gb"${bar?'':` data-nb="${t.id}"`}>${bar}</div></div>`};
+  return `<section><h2>달력 <small>할 일 ${open.length} · ${MX?'가장 늦은 기한 '+mdw(ymd(MX))+'까지':'기한 있는 할 일 없음'}</small>${LEG}<span class="sp"></span>${CAN()?'<button class="btn" data-new="todo">+ 할 일</button>':''}</h2>
    <div class="gtw" id="gtw" data-ti="${ti}" data-cw="${cw}" data-s="${ymd(S)}" style="--cw:${cw}px;--lw:${LW}px"><div class="gt" style="width:${LW+n*cw}px">
     <div class="gh"><div class="gl hd"></div><div class="gb hd">${mons.map(([i,t])=>`<span class="mo" style="left:${i*cw}px">${t}</span>`).join('')}${days.map((d,i)=>`<span class="dd${d.getDay()%6===0?' w':''}${i===ti?' t':''}" style="left:${i*cw}px;width:${cw}px">${d.getDate()}</span>`).join('')}</div></div>
     <div class="gbg" style="left:${LW}px">${bg}</div>
@@ -367,7 +372,7 @@ function vOne(){
     ${CAN()?`<button class="btn" data-bedit="${b.id}">이름·메모</button><button class="btn" data-bclose="${b.id}">${b.st==='닫힘'?'다시 열기':'묶음 닫기'}</button>`:''}${BOSS()?`<button class="btn dan" data-bdel="${b.id}">지우기</button>`:''}
     ${b.memo?`<div class="small muted" style="flex-basis:100%">${esc(b.memo)}</div>`:''}</div>
   <section><h2>할 일 <small>${dn} / ${T.length}</small><span class="sp"></span>${CAN()?'<button class="btn pri" data-new="todo">+ 할 일</button>':''}</h2>
-   ${T.length?`<table><tr><th style="width:34px"></th><th>할 일</th><th style="width:100px">담당</th><th style="width:80px">기한</th><th style="width:80px">상태</th></tr>${tree(T).map(({t,d})=>`<tr class="row${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"><td><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button></td><td class="${t.st==='끝'?'done':''}"><span class="${d?'kid':''}" style="--d:${d}"><b>${d?'↳ ':''}${esc(t.text)}</b>${t.memo||t.oid?`<small>${esc([t.memo,t.oid?'지시에서 만든 할 일':'',kidsOf(t.id).length?'세부 '+kidsOf(t.id).filter(k=>k.st==='끝').length+'/'+kidsOf(t.id).length:''].filter(Boolean).join(' · '))}</small>`:''}</span></td><td>${t.who?esc(nms(t)):'<span class="muted">미정</span>'}</td><td>${dueH(t)}</td><td>${stTag(t.st)}</td></tr>`).join('')}</table>`:'<div class="note">아직 할 일이 없습니다.</div>'}</section>
+   ${T.length?`<table><tr><th style="width:34px"></th><th>할 일</th><th style="width:100px">담당</th><th style="width:80px">기한</th><th style="width:80px">상태</th></tr>${tree(T).map(({t,d})=>`<tr class="row${mineC(t)}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"><td><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button></td><td class="${t.st==='끝'?'done':''}"><span class="${d?'kid':''}" style="--d:${d}"><b>${d?'↳ ':''}${esc(t.text)}</b>${t.memo||t.oid?`<small>${esc([t.memo,t.oid?'지시에서 만든 할 일':'',kidsOf(t.id).length?'세부 '+kidsOf(t.id).filter(k=>k.st==='끝').length+'/'+kidsOf(t.id).length:''].filter(Boolean).join(' · '))}</small>`:''}</span></td><td>${t.who?esc(nms(t)):'<span class="muted">미정</span>'}</td><td>${dueH(t)}</td><td>${stTag(t.st)}</td></tr>`).join('')}</table>`:'<div class="note">아직 할 일이 없습니다.</div>'}</section>
   <section>
    <h2>자료 폴더 <small>드라이브</small><span class="sp"></span>${F&&F.url?`<a class="btn" href="${esc(F.url)}" target="_blank" rel="noopener">폴더 열기</a>`:''}${CAN()&&b.folder?'<button class="btn" data-fold="">연결 끊기</button>':''}</h2>
    ${!b.folder?(CAN()?`<div class="note">자료 폴더가 아직 없습니다.</div><div class="inp"><input class="f" id="furl" placeholder="드라이브 폴더 주소 붙여넣기"><button class="btn" id="fset">연결</button></div><div class="note" style="padding-top:0"><button class="btn" data-fold="new">새 폴더 만들기</button></div>`:'<div class="note">자료 폴더가 없습니다.</div>'):!F?'<div class="note">불러오는 중…</div>':F.err?`<div class="note c-no">${esc(F.err)}</div>`:F.files.length?F.files.map(f=>`<div class="feed"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>${f.dir?' <span class="tag n">폴더</span>':''}<time>${when(f.at)}</time></div>`).join(''):'<div class="note">폴더가 비어 있습니다.</div>'}
@@ -427,7 +432,7 @@ function tdInfo(t){const b=t.bid&&bOf(t.bid),o=t.oid&&D.orders.find(x=>x.id===t.
   return (rows.length?`<div class="lbl">연결된 정보</div><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`:'')+(L.length?`<div class="lbl">이 묶음의 최근 기록</div><div class="box">${L.map(l=>`<div class="sk" style="grid-template-columns:1fr auto;cursor:default"><span>${esc(l.text)}</span><small>${esc(nm(l.who))} · ${esc(when(l.at))}</small></div>`).join('')}</div>`:'')}
 function openTodo(t,pre){
   if(dlg.open)dlg.close();
-  t=t||Object.assign({bid:TAB==='one'?BID:'',who:ME.email,st:'할 일',text:'',memo:'',due:'',start:''},pre||{});
+  t=t||Object.assign({bid:TAB==='one'?BID:'',who:ME.email,st:'할 일',text:'',memo:'',due:today(),start:today()},pre||{});if(!t.id&&!ws(t).includes(ME.email)&&CAN())t.who=[ME.email,...ws(t)].join(',');
   const par=t.pid&&D.todos.find(x=>x.id===t.pid);TDR=t.id||'';curMark();
   tdr.innerHTML=`<div class="th"><h3>${t.id?(t.pid?'세부 업무':'할 일'):par?'세부 업무 추가':'할 일 추가'}</h3>${t.id?stTag(t.st):''}<button type="button" class="btn" id="tdx" aria-label="닫기">닫기</button></div>
   <form id="tfm"><div class="tb">
