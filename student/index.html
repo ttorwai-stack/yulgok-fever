@@ -245,6 +245,7 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .hstat div{padding:10px 18px;border-left:1px solid var(--line);text-align:center;min-width:110px}.hstat div:first-child{border-left:0}
 .hstat span{display:block;font-size:.8rem;color:var(--muted);font-weight:700}
 .hstat b{font-family:var(--serif);font-size:1.25rem;font-weight:800;color:var(--acc);white-space:nowrap}
+.hstat b.rng{white-space:normal}/* (12.21) 연수 기간은 칸이 모자랄 때만 '~' 뒤에서 줄바꿈(날짜 안쪽 띄어쓰기는 &nbsp;) */
 .hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
 .hcol{display:flex;flex-direction:column;gap:22px;min-width:0}
 .bx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
@@ -260,7 +261,8 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .ud time{color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px}
 .bdmini li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.bdmini li:first-child{border-top:0}
 @media (max-width:1000px){.hgrid{grid-template-columns:1fr}.hstat{margin-left:0}}
-@media (max-width:760px){.updays{grid-template-columns:1fr}.hero{border:0;margin-bottom:6px}.hstat div{padding:8px 10px;min-width:0;flex:1}.hstat{width:100%}.bx{padding:14px 16px}.hgrid,.hcol{gap:16px}}
+/* (12.21) 폰: 숫자 칸 셋을 똑같이 나누면 '1. 4. ~ 6. 23.'이 옆 칸으로 넘침 → 글자 길이만큼 나눠 갖고, 숫자 글자는 화면 폭 따라 조금 줄임 */
+@media (max-width:760px){.updays{grid-template-columns:1fr}.hero{border:0;margin-bottom:6px}.hstat div{padding:8px 6px;min-width:auto;flex:1 1 auto}.hstat{width:100%}.hstat b{font-size:clamp(.95rem,4.8vw,1.25rem)}.bx{padding:14px 16px}.hgrid,.hcol{gap:16px}}
 /* 일정: 주 단위 칸 */
 .wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:22px}
 .wk.w7{grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -477,7 +479,8 @@ function renderHome(){
       :`<button class="btn ghost" id="devBtn">🔳 이 폰으로 출석 QR 띄우기 신청<small>${esc(st.role||'')} · 담당자가 한 번 승인하면 쓸 수 있어요</small></button>`;
   }
   const nts=(H.notices||[]).slice(0,3);
-  const stat=sp.first?`<div class="hstat"><div><span>연수 기간</span><b>${fmtD(sp.first).replace(/\(.\)/,'')} ~ ${fmtD(sp.last).replace(/\(.\)/,'')}</b></div><div><span>${pre?'입교까지':over?'수료':'수료까지'}</span><b>${pre?'D-'+dLeft(sp.first):over?'완료':'D-'+dLeft(sp.last)}</b></div><div><span>남은 교육일</span><b>${sp.left} / ${sp.days}일</b></div></div>`:'';
+  const md=d=>fmtD(d).replace(/\(.\)/,'').replace(/ /g,'&nbsp;');
+  const stat=sp.first?`<div class="hstat"><div><span>연수 기간</span><b class="rng">${md(sp.first)}&nbsp;~ ${md(sp.last)}</b></div><div><span>${pre?'입교까지':over?'수료':'수료까지'}</span><b>${pre?'D-'+dLeft(sp.first):over?'완료':'D-'+dLeft(sp.last)}</b></div><div><span>남은 교육일</span><b>${sp.left} / ${sp.days}일</b></div></div>`:'';
   // 왼쪽: 출석(또는 입교 안내) · 오늘 일정 · 다가오는 교육일
   const att=pre?`<section class="bx"><h2>🌕 입교를 기다리고 있어요</h2><p>첫 교육일은 <b>${fmtD(sp.first)}</b>이에요. 입교 전 준비물과 생활 안내는 [안내·자료]에서 볼 수 있어요.</p><button class="btn ghost sm" data-go="guide">안내·자료 보기</button></section>`
     :`<section class="bx"><h2>📍 오늘의 출석</h2>${mainBtn()}<div class="two">${halfCard('오전')}${halfCard('오후')}</div>${qr?`<div style="margin-top:12px">${qr}</div>`:''}</section>`;
