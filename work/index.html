@@ -477,7 +477,7 @@ function openTodo(t,pre){
   if(t.id)chatBind(t);
 }
 /* 대화: 「대화」 탭에서 따로 불러옴. 예전 메모는 만든 사람의 첫 말풍선으로 */
-let CHAT={};const pcol=e=>{const L=(D.members||[]).map(m=>m.email).filter(x=>x!==ME.email);let i=L.indexOf(e);if(i<0){i=0;for(const c of String(e||''))i=(i*31+c.charCodeAt(0))>>>0}return 'var(--p'+(i%8)+')'};const TOUCH=()=>matchMedia('(hover:none)').matches;
+let CHAT={};const pcol=e=>{const L=(D.members||[]).map(m=>m.email).filter(x=>x!==ME.email);let i=L.indexOf(e);if(i<0){i=0;for(const c of String(e||''))i=(i*31+c.charCodeAt(0))>>>0}return 'var(--p'+(i%8)+')'};const TOUCH=()=>matchMedia('(hover:none) and (pointer:coarse)').matches;
 function chatH(t){
   const L=(t.memo?[{id:'',by:t.by,who:nm(t.by),at:t.at||'',text:t.memo,old:1}]:[]).concat(CHAT[t.id]||[]);
   if(!CHAT[t.id]&&!L.length)return '<div class="note" style="padding:0">대화 불러오는 중…</div>';
@@ -493,7 +493,7 @@ function chatBind(t){
   chatLoad(t,true);const x=$('#cmsg'),b=$('#csend');
   const grow=()=>{x.style.height='auto';x.style.height=Math.min(160,x.scrollHeight+2)+'px'};
   const send=async()=>{const v=x.value.trim();if(!v||b.disabled)return;b.disabled=true;try{const r=await api('apiChatAdd',{tid:t.id,text:v});x.value='';grow();CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,true)}catch(e){toast(e.message,4000)}finally{b.disabled=false;x.focus()}};
-  if(x){x.oninput=grow;x.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!TOUCH()){e.preventDefault();send()}};b.onclick=send}
+  if(x){x.oninput=grow;let wait=0;x.onkeydown=e=>{if(!(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')||e.shiftKey||TOUCH())return;e.preventDefault();if(e.isComposing||e.keyCode===229){wait=1;return}send()};x.addEventListener('compositionend',()=>{if(wait){wait=0;setTimeout(send,0)}});b.onclick=send}
   $('#tdchat').onclick=async e=>{const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;try{const r=await api('apiChatDel',d.dataset.cdel);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
 }
 setInterval(()=>{if(TDR&&!document.hidden&&D){const t=D.todos.find(z=>z.id===TDR);if(t&&$('#tdchat'))chatLoad(t)}},20000);
