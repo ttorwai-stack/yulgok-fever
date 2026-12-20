@@ -134,6 +134,8 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 .gfill{position:sticky;left:0;z-index:2;width:var(--lw);height:100vh;background:var(--card);border-right:1px solid var(--line)}
 .vctl{display:inline-flex;align-items:center;gap:10px;font-weight:500}.vctl label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}.vctl select.f{width:auto;padding:4px 6px;font-size:12.5px}
 @media(max-width:700px){h2.hv{flex-wrap:wrap}h2.hv .vctl{order:9;flex-basis:100%;gap:8px}.vctl label{flex:1;min-width:0}.vctl .lt,.vctl .k2{display:none}.vctl select.f{width:100%;min-width:0}}
+.bar .hd{position:absolute;top:-3px;bottom:-3px;width:10px;cursor:ew-resize;z-index:1}.bar .hd.l{left:-4px}.bar .hd.r{right:-4px}.bar .hd::after{content:"";position:absolute;top:5px;bottom:5px;left:4px;width:2px;border-radius:1px;background:rgba(255,255,255,.75);opacity:0}.bar:hover .hd::after{opacity:1}.bar{cursor:grab}.gtw.drg .bar.mv{cursor:grabbing}
+html.wlock body{cursor:progress}html.wlock body>*:not(#ypill){pointer-events:none}
 /* 할 일 대화(12.20): 말풍선, 내 말은 오른쪽 */
 #tdr .chat{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
 #tdr .chat .day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--paper);border-radius:10px;padding:2px 10px;margin:12px 0 2px}
@@ -187,7 +189,10 @@ async function check(o,x){
   if(hide){await new Promise(r=>setTimeout(r,450));row.style.maxHeight=row.offsetHeight+'px';row.offsetHeight;row.classList.add('bye');await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?0:420))}
   o.st=st;o.done=st==='끝'?new Date().toISOString():'';if(hide)frame();
   try{await p;await load(true)}catch(e){if(!e.relogin)toast(e.message,4000);await load(true)}}
-async function act(fn,...args){try{const r=await api(fn,...args);await load(true);return r}catch(e){if(!e.relogin)toast(e.message,4000);return null}}
+/* 저장 중(12.20 사용자): 끝날 때까지 다른 조작 막음 */
+let LOCK=0;const lockOn=()=>{LOCK++;document.documentElement.classList.add('wlock')},lockOff=()=>{LOCK=Math.max(0,LOCK-1);if(!LOCK)document.documentElement.classList.remove('wlock')};
+document.addEventListener('keydown',e=>{if(LOCK){e.preventDefault();e.stopImmediatePropagation()}},true);
+async function act(fn,...args){lockOn();try{const r=await api(fn,...args);await load(true);return r}catch(e){if(!e.relogin)toast(e.message,4000);return null}finally{lockOff()}}
 function theme(t){if(t)LS.set('wk_theme',t);t=LS.get('wk_theme')||'system';if(t==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;return t}
 theme();
 const CAN=()=>ME.role!=='보기',BOSS=()=>ME.role==='총괄';
@@ -316,7 +321,7 @@ function vCal(){
   const mons=[];days.forEach((d,i)=>{if(!i||d.getDate()===1)mons.push([i,d.getFullYear()+'.'+(d.getMonth()+1)+'.'])});
   const bg=days.map((d,i)=>d.getDay()%6===0?`<i class="we" style="left:${i*cw}px;width:${cw}px"></i>`:'').join('')+(ti>=0&&ti<n?`<i class="now" style="left:${ti*cw+cw/2}px"></i>`:'');
   const row=({t,d})=>{let bar='';if(t.due){const a=Math.max(0,ix(st(t))),u=ix(day(t.due)),c=day(t.due)<td?' late':u-ti<=3?' soon':'';
-      bar=`<div class="bar${c}${mineC(t)?'':' oth'}" data-gt="${t.id}" data-a="${ix(st(t))}" data-u="${u}" style="left:${a*cw+2}px;width:${(u-a+1)*cw-4}px" title="${esc(t.text)} · ${mdw(ymd(st(t)))}~${mdw(t.due)} · 끌어서 옮기기, 양 끝을 끌면 기간 바꾸기"></div><span class="bl" style="left:${(u+1)*cw+4}px">${mdw(t.due)}${t.who?' · '+esc(nmsMe(t)):''}</span>`}
+      bar=`<div class="bar${c}${mineC(t)?'':' oth'}" data-gt="${t.id}" data-a="${ix(st(t))}" data-u="${u}" style="left:${a*cw+2}px;width:${(u-a+1)*cw-4}px" title="${esc(t.text)} · ${mdw(ymd(st(t)))}~${mdw(t.due)} · 끌어서 옮기기, 양 끝을 끌면 기간 바꾸기"><i class="hd l"></i><i class="hd r"></i></div><span class="bl" style="left:${(u+1)*cw+4}px">${mdw(t.due)}${t.who?' · '+esc(nmsMe(t)):''}</span>`}
     const K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,nc=(CHN[t.id]||0)+(t.memo?1:0),sub=[t.who?'담당 '+nmsMe(t):'담당 미정',K.length?'세부 '+kd+'/'+K.length:'',nc?'대화 '+nc:''].filter(Boolean).join(' · ');
     return `<div class="gr${mineC(t)}${t.st==='끝'?' done':''}"><div class="gl${d?' kid':''}${t.id===TDR?' cur':''}" style="--d:${d}" tabindex="0" data-gt="${t.id}"><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div class="gx"><div class="l1"><b>${esc(t.text)}</b>${t.st==='하는 중'?'<span class="tag g">하는 중</span>':''}${gTag(t)}${dueH(t)}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div><span class="s2">${esc(sub)}</span></div></div><div class="gb"${bar?'':` data-nb="${t.id}"`}>${bar}</div></div>`};
   const done=SHOWDONE?tree(D.todos.filter(t=>t.st==='끝').sort((a,b)=>(b.done||'').localeCompare(a.done||''))):[],nDone=D.todos.filter(t=>t.st==='끝').length;
@@ -511,7 +516,7 @@ const gSave=(t,start,due)=>act('apiSaveTodo',{id:t.id,g:t.g||gDef(),text:t.text,
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse'||e.button!==0||!D||!CAN()||TAB!=='cal')return;const c=$('#gtw');if(!c||!c.contains(e.target))return;const cw=parseFloat(c.dataset.cw);
   const bar=e.target.closest('.bar[data-gt]');
-  if(bar){const r=bar.getBoundingClientRect(),ox=e.clientX-r.left,mode=r.width>18&&ox<6?'l':r.width>18&&ox>r.width-6?'r':'m';GDRAG={kind:'bar',bar,mode,x:e.clientX,cw,a:+bar.dataset.a,u:+bar.dataset.u,dd:0,id:bar.dataset.gt};e.preventDefault();return}
+  if(bar){const r=bar.getBoundingClientRect(),ox=e.clientX-r.left,hd=e.target.closest('.hd'),mode=hd?(hd.classList.contains('l')?'l':'r'):r.width>18&&ox<8?'l':r.width>18&&ox>r.width-8?'r':'m';GDRAG={kind:'bar',bar,mode,x:e.clientX,cw,a:+bar.dataset.a,u:+bar.dataset.u,dd:0,id:bar.dataset.gt};e.preventDefault();return}
   const gb=e.target.closest('.gb[data-nb]');
   if(gb){const r=gb.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/cw),g=document.createElement('div');g.className='bar ghost';gb.appendChild(g);GDRAG={kind:'new',gb,g,cw,i0:i,i1:i,left:r.left,id:gb.dataset.nb};g.style.left=i*cw+2+'px';g.style.width=cw-4+'px';c.classList.add('drg');e.preventDefault()}
 });
