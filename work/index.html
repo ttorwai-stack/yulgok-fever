@@ -125,6 +125,13 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 .todo.mine.cur,.todo.shared.cur,tr.row.cur td,.gr .gl.cur{background:var(--acc-t)}.bar.oth{opacity:.4}
 .leg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}.leg i.mine{background:var(--mineb)}.leg i.shared{background:var(--shareb);margin-left:8px}
 @media(max-width:700px){.leg{display:none}}
+/* PC 할 일 = 목록+달력(12.20): 왼쪽 반은 두 줄 목록 */
+.gr{display:flex}.gr .gl[data-gt]{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;padding:8px 14px 8px 18px;white-space:normal}.gr .gl.kid[data-gt]{padding-left:calc(18px + var(--d)*26px)}
+.gl .gx{min-width:0}.gl .l1{display:flex;align-items:center;gap:4px 10px;min-width:0}.gl .l1 b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.gl.kid .l1 b{font-weight:500;color:var(--ink)}
+.gl .l1 .tag,.gl .l1 .due,.gl .l1 .plus{flex:none}.gl .s2{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.gl .plus{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.gl .plus:hover{opacity:1;border-color:var(--acc)}
+.gr .gb{min-height:32px}.gr .bar{top:calc(50% - 8px)}.gr .bl{top:calc(50% - 8px)}.gr.done .l1 b{color:var(--muted);text-decoration:line-through;font-weight:500}.gr.done .bar{opacity:.3}
+.gfill{position:sticky;left:0;z-index:2;width:var(--lw);height:100vh;background:var(--card);border-right:1px solid var(--line)}
 /* 할 일 대화(12.20): 말풍선, 내 말은 오른쪽 */
 #tdr .chat{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
 #tdr .chat .day{align-self:center;font-size:11.5px;color:var(--muted);margin:8px 0 4px}
@@ -170,7 +177,7 @@ async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'C
 async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}}
 /* 체크: 바로 표시 → (한눈에서 끝낸 것은) 줄이 밀려나며 접힘 → 서버 저장 뒤 새로 읽기 */
 async function check(o,x){
-  const st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr'),p=api('apiSaveTodo',Object.assign({},o,{st}));x.dataset.busy='1';
+  const st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr,.gr'),p=api('apiSaveTodo',Object.assign({},o,{st}));x.dataset.busy='1';
   x.setAttribute('aria-checked',st==='끝');if(row){row.classList.toggle('done',st==='끝');const c=row.querySelector('td:nth-child(2)');if(c)c.classList.toggle('done',st==='끝')}
   const hide=row&&row.classList.contains('todo')&&TAB==='home'&&!(SHOWDONE&&st!=='끝');
   if(hide){await new Promise(r=>setTimeout(r,450));row.style.maxHeight=row.offsetHeight+'px';row.offsetHeight;row.classList.add('bye');await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?0:420))}
@@ -225,11 +232,11 @@ async function load(quiet){
 }
 
 /* ---------- 틀 ---------- */
-let CHN={};async function loadChN(){try{const r=await api('apiChatN');const a=JSON.stringify(r||{});if(a!==JSON.stringify(CHN)){CHN=r||{};if(TAB==='home'||TAB==='one')frame()}}catch(e){}}
+let CHN={};async function loadChN(){try{const r=await api('apiChatN');const a=JSON.stringify(r||{});if(a!==JSON.stringify(CHN)){CHN=r||{};if(TAB==='home'||TAB==='one'||TAB==='cal')frame()}}catch(e){}}
 const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email]);
 function frame(){
   $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
-  const PH=matchMedia('(max-width:700px)').matches;if(TAB==='ord'||PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';const tabs=[['home','할 일'],...(PH?[]:[['cal','달력']]),['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],cur=TAB==='one'||TAB==='list'?'home':TAB;
+  const PH=matchMedia('(max-width:700px)').matches;if(TAB==='ord'||PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';if(!PH&&TAB==='home')TAB='cal';const tabs=[PH?['home','할 일']:['cal','할 일'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],cur=TAB==='one'||TAB==='list'?'home':TAB;
   h.innerHTML=`<a class="mback" href="${HUB}" title="도구함으로"><i>‹</i>워크스페이스</a><a class="logo" href="${HUB}" title="율곡FEVER!로"><img src="../icons/fever-192.png" alt=""><span>율곡<i>FEVER!</i></span></a><div class="app">워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}</button>`).join('')}</nav><div class="sp"></div>
    <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(c.name)} ${esc(k)}</option>`).join(''):`<option value="${esc(c.codes[0])}">${esc(c.name)}</option>`).join('')}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
@@ -280,7 +287,7 @@ function vHome(){
    ${grp('기한 지남',t=>t.due&&t.due<td)}${grp('이번 주',t=>t.due&&t.due>=td&&t.due<=wk)}${grp('나중',t=>t.due>wk)}${grp('기한 없음',t=>!t.due)}
    ${roots.length?'':'<div class="note">남은 할 일이 없습니다.</div>'}
    ${done.length?`<button class="more" id="shd">${SHOWDONE?'▾':'▸'} 완료 ${done.length}</button>${SHOWDONE?done.map(t=>todoRow(t,true,0)).join(''):''}`:''}</section>
-   <section>${logsH(D.logs.slice(0,30),'최근 기록',true)}<p class="stamp">${STAMP}</p></section>`}
+   <p class="stamp">${STAMP}</p></section>`}
 /* 달력(기한 막대): 오늘~가장 늦은 기한까지, 길면 옆으로 스크롤 */
 function vCal(){
   const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null},ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),DAY=864e5;
@@ -290,20 +297,23 @@ function vCal(){
   let S=new Date(td),E=new Date(td.getTime()+13*DAY);
   let MX=null;withDue.forEach(({t})=>{const a=st(t),u=day(t.due);if(a<S)S=a;if(u>E)E=u;if(!MX||u>MX)MX=u});
   const minS=new Date(td.getTime()-30*DAY);if(S<minS)S=minS;S=new Date(S.getTime()-1*DAY);E=new Date(E.getTime()+3*DAY);
-  const n=Math.round((E-S)/DAY)+1,LW=($('#app').clientWidth||1200)<700?150:280,cw=Math.max(26,Math.floor((($('#app').clientWidth||1200)-LW-20)/n)),ix=d=>Math.round((d-S)/DAY),ti=ix(td);
+  const n=Math.round((E-S)/DAY)+1,AW=$('#app').clientWidth||1200,LW=AW<700?150:Math.max(440,Math.floor(AW*.5)),cw=Math.max(26,Math.floor((($('#app').clientWidth||1200)-LW-20)/n)),ix=d=>Math.round((d-S)/DAY),ti=ix(td);
   const days=[...Array(n)].map((_,i)=>new Date(S.getTime()+i*DAY));
   const mons=[];days.forEach((d,i)=>{if(!i||d.getDate()===1)mons.push([i,d.getFullYear()+'.'+(d.getMonth()+1)+'.'])});
   const bg=days.map((d,i)=>d.getDay()%6===0?`<i class="we" style="left:${i*cw}px;width:${cw}px"></i>`:'').join('')+(ti>=0&&ti<n?`<i class="now" style="left:${ti*cw+cw/2}px"></i>`:'');
   const row=({t,d})=>{let bar='';if(t.due){const a=Math.max(0,ix(st(t))),u=ix(day(t.due)),c=day(t.due)<td?' late':u-ti<=3?' soon':'';
       bar=`<div class="bar${c}${mineC(t)?'':' oth'}" data-gt="${t.id}" data-a="${ix(st(t))}" data-u="${u}" style="left:${a*cw+2}px;width:${(u-a+1)*cw-4}px" title="${esc(t.text)} · ${mdw(ymd(st(t)))}~${mdw(t.due)} · 끌어서 옮기기, 양 끝을 끌면 기간 바꾸기"></div><span class="bl" style="left:${(u+1)*cw+4}px">${mdw(t.due)}${t.who?' · '+esc(nmsMe(t)):''}</span>`}
-    return `<div class="gr${mineC(t)}"><div class="gl${d?' kid':''}${t.id===TDR?' cur':''}" style="--d:${d}" tabindex="0" data-gt="${t.id}"><b>${d?'↳ ':''}${esc(t.text)}</b>${t.st==='하는 중'?' <span class="tag g">하는 중</span>':''}</div><div class="gb"${bar?'':` data-nb="${t.id}"`}>${bar}</div></div>`};
-  return `<section><h2>달력 <small>할 일 ${open.length} · ${MX?'가장 늦은 기한 '+mdw(ymd(MX))+'까지':'기한 있는 할 일 없음'}</small>${LEG}<span class="sp"></span>${CAN()?'<button class="btn" data-new="todo">+ 할 일</button>':''}</h2>
+    const K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,nc=(CHN[t.id]||0)+(t.memo?1:0),sub=[t.who?'담당 '+nmsMe(t):'담당 미정',K.length?'세부 '+kd+'/'+K.length:'',nc?'대화 '+nc:''].filter(Boolean).join(' · ');
+    return `<div class="gr${mineC(t)}${t.st==='끝'?' done':''}"><div class="gl${d?' kid':''}${t.id===TDR?' cur':''}" style="--d:${d}" tabindex="0" data-gt="${t.id}"><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div class="gx"><div class="l1"><b>${esc(t.text)}</b>${t.st==='하는 중'?'<span class="tag g">하는 중</span>':''}${gTag(t)}${dueH(t)}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div><span class="s2">${esc(sub)}</span></div></div><div class="gb"${bar?'':` data-nb="${t.id}"`}>${bar}</div></div>`};
+  const done=SHOWDONE?tree(D.todos.filter(t=>t.st==='끝').sort((a,b)=>(b.done||'').localeCompare(a.done||''))):[],nDone=D.todos.filter(t=>t.st==='끝').length;
+  return `<section><h2>할 일 <small>남은 것 ${open.length} · 내 담당 ${open.filter(t=>ws(t).includes(ME.email)).length}${MX?' · 가장 늦은 기한 '+mdw(ymd(MX)):''}</small>${LEG}<span class="sp"></span>${CAN()?'<button class="btn" data-new="todo">+ 할 일</button>':''}</h2>
    <div class="gtw" id="gtw" data-ti="${ti}" data-cw="${cw}" data-s="${ymd(S)}" style="--cw:${cw}px;--lw:${LW}px"><div class="gt" style="width:${LW+n*cw}px">
     <div class="gh"><div class="gl hd"></div><div class="gb hd">${mons.map(([i,t])=>`<span class="mo" style="left:${i*cw}px">${t}</span>`).join('')}${days.map((d,i)=>`<span class="dd${d.getDay()%6===0?' w':''}${i===ti?' t':''}" style="left:${i*cw}px;width:${cw}px">${d.getDate()}</span>`).join('')}</div></div>
     <div class="gbg" style="left:${LW}px">${bg}</div>
     ${CAN()?`<div class="gr newl"><div class="gl"><small>＋ 새 할 일 — 오른쪽 칸을 끌어 기간 정하기</small></div><div class="gb" data-nb=""></div></div>`:''}
     ${withDue.map(row).join('')}${noDue.length?`<div class="gr sep"><div class="gl"><small>기한 없음</small></div><div class="gb"></div></div>`+noDue.map(row).join(''):''}
-    ${R.length?'':'<div class="note">남은 할 일이 없습니다.</div>'}</div></div></section>`}
+    ${nDone?`<div class="gr sep"><div class="gl" style="cursor:pointer"><button class="more" id="shd" style="padding:0">${SHOWDONE?'▾':'▸'} 완료 ${nDone}</button></div><div class="gb"></div></div>`+done.map(row).join(''):''}
+    ${R.length?'':'<div class="note">남은 할 일이 없습니다.</div>'}<div class="gfill"></div></div></div></section>`}
 /* ---------- 공유 자료(12.18): 폴더 구성 ---------- */
 let DOCS=null,DOCUP=0,DOCDIR='';
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
