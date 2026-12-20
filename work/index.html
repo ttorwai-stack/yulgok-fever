@@ -137,7 +137,7 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 #tdr .msg .x{border:0;background:none;color:var(--muted);font-size:11px;padding:0;cursor:pointer;opacity:0}#tdr .msg:hover .x{opacity:1}
 #tdr .cmp{display:flex;gap:6px;align-items:flex-end;margin-top:10px}#tdr .cmp textarea{flex:1;resize:none;min-height:38px;max-height:160px;border-radius:18px;padding:8px 14px;line-height:1.45}
 #tdr .cmp .btn{border-radius:18px;padding:8px 14px}
-.todo .plus{display:flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:4px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
+.todo{grid-template-columns:20px 1fr}.todo .l1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}.todo .l1 b{display:inline}.todo .plus{display:flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;margin:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
 @media(max-width:700px){.todo .plus{display:none}#tdr .msg{max-width:88%}#tdr .msg.me .x{opacity:.6}#tdr .msg:not(.me) .x{display:none}}
 </style>
 </head>
@@ -242,7 +242,7 @@ function go(tab,bid){if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
   const nc=(CHN[t.id]||0)+(t.memo?1:0),sub=[par?'↳ '+par.text:'',t.who?'담당 '+nmsMe(t):'담당 미정',K.length?'세부 '+kd+'/'+K.length:'',nc?'대화 '+nc:''].filter(Boolean).join(' · ');
-  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div>${dueH(t)}</div>`}
+  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><div class="l1"><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${dueH(t)}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div>${sub?`<span>${esc(sub)}</span>`:''}</div></div>`}
 function ordersH(L,title,full){
   return `<h2>${title} <small>${full?L.length:'확인 전 '+L.length}</small><span class="sp"></span>${CAN()?`<button class="btn" data-new="order">+ 지시</button>`:''}</h2>`+
    (L.length?L.map(o=>{const b=o.bid&&bOf(o.bid),mine=o.to.includes(ME.email),acked=!!o.ack[ME.email],all=o.to.length>=D.members.filter(m=>m.role!=='보기'&&m.email!==o.from).length&&o.to.length>1;
