@@ -91,6 +91,7 @@ p{margin-bottom:10px}
 .dgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}@media (max-width:900px){.dgrid{grid-template-columns:1fr;gap:8px}}
 .dt{width:100%;border-collapse:collapse}.dt th,.dt td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}.dt tr:last-child th,.dt tr:last-child td{border-bottom:0}.dt th{width:8.5em;font-weight:700;color:var(--muted);white-space:nowrap}
 .dl{display:block;font-weight:700;margin-top:12px}.dl .in{display:block;width:100%;margin-top:4px;font-weight:400}.dr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dck{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700}.dck input{width:20px;height:20px}
+.regbox{border-color:var(--late,#c98a00)}.regbox .rgAct{max-width:26em}
 .dtot td.tl,.dtot th.tl{text-align:left}.dtot td{padding:6px 9px;white-space:nowrap}.dtot td.why{white-space:pre-wrap;min-width:14em;max-width:28em}.dcnt{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:9px;background:var(--no);color:#fff;font-size:.78rem;text-align:center}
 .prev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:16px}
 .nt h3{margin-bottom:2px}.nt .small{margin-bottom:6px}.nt p{white-space:pre-wrap;margin:0}
@@ -372,18 +373,53 @@ async function login(msg){
   const g=$('#gate');g.hidden=false;
   g.innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>율곡FEVER!<br>연수생</h1>
   <p class="dates">출석 · 일정 · 공지</p>
-  <p>연수 담당자에게 알려 준 <b>구글 계정</b>으로 로그인해 주세요.</p>
+  <p><b>구글 계정</b>으로 로그인해 주세요. 처음이면 로그인한 뒤 이름·소속을 적어 등록 신청을 하면, 담당자가 확인하고 열어 드립니다.</p>
   <div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p>
   <p class="small muted">한 번 로그인하면 30일 동안 이 폰에서 바로 열립니다. 홈 화면에 추가해 두면 앱처럼 쓸 수 있어요.</p><p class="stamp">${STAMP}</p>`;
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,callback:async r=>{
     $('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
-    try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('stu_sess',SESS);ME=o.me;LS.set('stu_me',JSON.stringify(ME));g.hidden=true;start()}
+    try{const o=await post({fn:'login',idToken:r.credential,reg:true});SESS=o.sess;LS.set('stu_sess',SESS);ME=o.me;if(o.reg){ME.reg=1;REG=o.reg}LS.set('stu_me',JSON.stringify(ME));g.hidden=true;if(o.reg){showReg();return}start()}
     catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:280});
   if(!msg)google.accounts.id.prompt();
 }
 function logout(){LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+
+
+/* ---------- (12.20) 명단 밖 계정: 등록 신청 → 담당자 승인 ---------- */
+let REG=null;
+async function showReg(){
+  $('#stu').hidden=true;admOff();closeSheet();const g=$('#gate');g.hidden=false;
+  if(!REG){g.innerHTML='<p class="muted">불러오는 중…</p>';try{REG=await post({sess:SESS,fn:'apiRegMine'})}catch(e){if(e.relogin||/로그인/.test(e.message)){LS.del('stu_sess');LS.del('stu_me');SESS=null;login(e.message);return}if(await regDone())return;g.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}}
+  const R=REG,m=R.mine;if(m&&m.st==='승인'&&await regDone())return;const edit=!m||m.st==='거절'||showReg.edit;
+  const head=`<p class="org">경기도교육청율곡연수원</p><h1>연수생<br>등록 신청</h1><p class="small muted" style="margin-top:6px">로그인한 계정 <b>${esc(R.email)}</b></p>`;
+  const foot=`<p class="small" style="margin-top:22px"><a href="#" id="rgOut">다른 구글 계정으로 로그인</a></p><p class="stamp">${STAMP}</p>`;
+  if(!R.gens.length){g.innerHTML=head+'<p style="margin-top:18px">지금은 등록 신청을 받는 기수가 없어요. 연수 담당자에게 문의해 주세요.</p>'+foot;bindRegOut();return}
+  if(!edit){
+    g.innerHTML=head+`<div class="card" style="margin-top:18px"><b>승인을 기다리고 있어요</b><p class="small muted" style="margin-top:6px">${esc(m.gen)} · ${esc(m.name)} · ${esc(m.org)}<br>신청 ${esc(m.at)}</p><p class="small" style="margin-top:8px">담당자가 확인하면 바로 쓸 수 있어요. 승인된 뒤 아래 단추를 누르거나 다시 열어 주세요.</p></div>
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="b2 pri" id="rgChk">승인됐는지 확인</button><button class="b2" id="rgEd">신청 내용 고치기</button></div>`+foot;
+    $('#rgChk').onclick=async e=>{e.target.disabled=true;if(!(await regDone())){toast('아직 승인 전이에요');e.target.disabled=false}};
+    $('#rgEd').onclick=()=>{showReg.edit=true;showReg()};bindRegOut();return}
+  const v=m||{};
+  g.innerHTML=head+(m&&m.st==='거절'?`<div class="card" style="margin-top:16px"><b class="c-no">신청이 반려됐어요</b>${m.memo?`<p class="small" style="margin-top:6px">${esc(m.memo)}</p>`:''}<p class="small muted" style="margin-top:6px">내용을 확인해 다시 신청하거나, 연수생 명단에 있는 다른 구글 계정으로 로그인해 주세요.</p></div>`:'')+
+   `<form id="rgF" style="margin-top:16px">
+    ${R.gens.length>1?`<label class="dl">기수<select class="in" id="rgGen">${R.gens.map(x=>`<option ${x===v.gen?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:`<p class="small muted">${esc(R.gens[0])} 연수생으로 신청합니다.</p>`}
+    <label class="dl">이름<input class="in" id="rgName" maxlength="30" autocomplete="name" value="${esc(v.name||'')}" placeholder="실명"></label>
+    <label class="dl">소속<input class="in" id="rgOrg" maxlength="60" value="${esc(v.org||'')}" placeholder="예: ○○초등학교 행정실"></label>
+    <div class="row" style="gap:8px;margin-top:16px">${m&&m.st==='신청'?'<button type="button" class="b2" id="rgCancel">취소</button>':''}<button class="b2 pri" id="rgGo">등록 신청</button></div></form>`+foot;
+  bindRegOut();
+  if($('#rgCancel'))$('#rgCancel').onclick=()=>{showReg.edit=false;showReg()};
+  $('#rgName').focus();
+  $('#rgF').onsubmit=async e=>{e.preventDefault();const b=$('#rgGo');b.disabled=true;
+    try{REG=await post({sess:SESS,fn:'apiRegSubmit',args:[{gen:$('#rgGen')?$('#rgGen').value:R.gens[0],name:$('#rgName').value,org:$('#rgOrg').value}]});showReg.edit=false;toast('신청했어요. 담당자가 확인하면 열립니다.',3500);showReg()}
+    catch(x){if(/이미 승인/.test(x.message)&&await regDone())return;toast(x.message,4000);b.disabled=false}};
+}
+function bindRegOut(){const a=$('#rgOut');if(a)a.onclick=e=>{e.preventDefault();logout()}}
+/** 승인됐으면 연수생 화면으로 넘어감 */
+async function regDone(){
+  try{const H=await post({sess:SESS,fn:'apiHome',args:[DEV,'']});HOME=H;ME=H.me;REG=null;LS.set('stu_me',JSON.stringify(ME));LS.set('stu_home',JSON.stringify(HOME));toast('승인됐어요. 환영합니다!',3000);start();return true}catch(e){return false}
+}
 
 /* ---------- 연수생: 출석(첫 화면) ---------- */
 async function loadHome(quiet){
@@ -851,7 +887,7 @@ function showAdmin(){
    <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
-  else if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});
+  else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
   $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
   $('#out').onclick=e=>{e.preventDefault();logout()};
@@ -932,14 +968,27 @@ async function xls(){
 }
 async function aRoster(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
-  try{ROSTER=await api('apiRoster')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let RG=[];try{[ROSTER,RG]=await Promise.all([api('apiRoster'),api('apiRegList').catch(()=>[])])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  regBadge(RG.length);
   let L=ROSTER.filter(p=>p.gen===ADM_GEN);
-  const draw=()=>{B.innerHTML=`<div class="grid2"><div><div class="scroll"><table><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>메모</th><th></th></tr></thead><tbody>
+  const regBox=()=>{if(!RG.length)return'';const pick={};
+    return `<div class="card regbox"><div class="tools" style="margin-bottom:8px"><b>등록 신청 ${RG.length}건</b><span class="small muted">명단에 없는 구글 계정으로 들어온 사람입니다. 승인하면 그 기수 명단에 들어갑니다(연수번호는 명단에서 채워 주세요).</span></div>
+     <div class="scroll"><table class="dtot"><thead><tr><th><input type="checkbox" id="rgAll" title="모두 고르기"></th><th>신청</th><th>기수</th><th class="tl">이름</th><th class="tl">소속</th><th class="tl">구글 계정</th><th class="tl">처리</th></tr></thead><tbody>
+     ${RG.map((x,i)=>`<tr data-ri="${i}"><td><input type="checkbox" class="rgCk"></td><td class="tl small">${esc(x.at.slice(5,16))}</td><td>${esc(x.gen)}</td><td class="tl"><b>${esc(x.name)}</b></td><td class="tl">${esc(x.org)}</td><td class="tl">${esc(x.email)}</td>
+      <td class="tl"><select class="in rgAct">${x.inRoster?'<option value="add">이미 명단에 있음 → 승인만</option>':`${x.same.map(p=>`<option value="swap|${esc(p.email)}">명단 ${esc(p.no||'')} ${esc(x.name)}(${esc(p.org||'소속 없음')}) 계정을 이걸로 바꾸기</option>`).join('')}<option value="add">새 줄로 명단에 넣기</option>`}<option value="no">반려</option></select>${x.same.length&&!x.inRoster?' <span class="small c-late">같은 이름 있음</span>':''}</td></tr>`).join('')}
+     </tbody></table></div><div class="tools" style="margin-top:10px"><button class="b2 pri" id="rgDo">고른 신청 처리</button><span class="small muted">반려는 사유를 물어봅니다</span></div></div>`};
+  const draw=()=>{B.innerHTML=regBox()+`<div class="grid2"><div><div class="scroll"><table><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>메모</th><th></th></tr></thead><tbody>
     ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email)}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">아직 명단이 없습니다.</td></tr>'}
     </tbody></table></div><div class="tools" style="margin-top:12px"><button class="b2 pri" id="rSave">${esc(ADM_GEN)} 명단 저장</button><span class="small muted">${L.length}명 · 저장해야 반영됩니다</span></div></div>
     <div class="side"><div class="card"><b>엑셀에서 붙여 넣기</b><p class="small muted">열 순서: 연수번호 · 성명 · 소속 · 구글 계정 · 역할(비우면 연수생). 첫 줄이 제목이면 건너뜁니다. 붙여 넣으면 지금 목록을 바꿉니다.</p>
     <textarea class="in" id="rPaste" placeholder="1&#9;홍길동&#9;○○초&#9;hong@gmail.com&#9;대표"></textarea><button class="b2" id="rApply" style="margin-top:8px">목록에 넣기</button></div>
     <p class="small muted">대표·부대표는 연수생 앱에 [출석 QR 띄우기]가 생깁니다. 폰은 [QR 기기 승인]에서 한 번 승인해야 씁니다. 기수가 끝나면 [설정] 운영기수에서 빼면 로그인이 막힙니다.</p></div></div>`;
+    if($('#rgAll'))$('#rgAll').onchange=e=>B.querySelectorAll('.rgCk').forEach(c=>c.checked=e.target.checked);
+    if($('#rgDo'))$('#rgDo').onclick=async e=>{const rows=[...B.querySelectorAll('tr[data-ri]')].filter(tr=>tr.querySelector('.rgCk').checked);
+      if(!rows.length){toast('처리할 신청을 골라 주세요');return}
+      let memo='';if(rows.some(tr=>tr.querySelector('.rgAct').value==='no')){memo=prompt('반려 사유(연수생에게 보입니다)','명단에서 확인되지 않습니다. 연수 담당자에게 문의해 주세요.');if(memo===null)return}
+      const list=rows.map(tr=>{const x=RG[+tr.dataset.ri],v=tr.querySelector('.rgAct').value;return v.startsWith('swap|')?{email:x.email,act:'swap',to:v.slice(5)}:{email:x.email,act:v,memo:v==='no'?memo:''}});
+      e.target.disabled=true;try{const r=await api('apiRegDecide',list);RG=r.list;ROSTER=r.roster;L=ROSTER.filter(p=>p.gen===ADM_GEN);regBadge(RG.length);draw();toast(r.done+'건 처리했습니다')}catch(x){toast(x.message,5000);e.target.disabled=false}};
     B.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{L[+el.closest('tr').dataset.i][el.dataset.k]=el.value});
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1);draw()});
     $('#rApply').onclick=()=>{const t=$('#rPaste').value.trim();if(!t)return;
@@ -1140,6 +1189,7 @@ function openDuty(){
 }
 /* 결재자·관리자: 복무 결재, 기수 총 출결 */
 let ADUTY='list';
+function regBadge(n){const b=document.querySelector('#aTabs [data-t=roster]');if(b)b.innerHTML='명단·대표 지정'+(n?` <span class="dcnt">${n}</span>`:'')}
 function dutyBadge(n){const b=document.querySelector('#aTabs [data-t=duty]');if(b)b.innerHTML='복무·총 출결'+(n?` <span class="dcnt">${n}</span>`:'')}
 async function aDuty(){
   const B=$('#aBody');B.innerHTML=`<div class="tools"><button class="b2 ${ADUTY==='list'?'pri':''}" data-dv="list">복무 결재</button><button class="b2 ${ADUTY==='tot'?'pri':''}" data-dv="tot">총 출결·미이수 시간</button><span class="small muted" id="dInfo"></span></div><div id="dIn"><p class="muted">불러오는 중…</p></div>`;
@@ -1176,7 +1226,7 @@ function start(){
 }
 setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&document.visibilityState==='visible')loadHome(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
-if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
+if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
 </script>
 <script src="room.js?v=1"></script>
 </body>
