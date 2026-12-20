@@ -136,17 +136,20 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 @media(max-width:700px){h2.hv{flex-wrap:wrap}h2.hv .vctl{order:9;flex-basis:100%;gap:8px}.vctl label{flex:1;min-width:0}.vctl .lt,.vctl .k2{display:none}.vctl select.f{width:100%;min-width:0}}
 /* 할 일 대화(12.20): 말풍선, 내 말은 오른쪽 */
 #tdr .chat{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
-#tdr .chat .day{align-self:center;font-size:11.5px;color:var(--muted);margin:8px 0 4px}
-#tdr .msg{display:flex;flex-direction:column;align-items:flex-start;max-width:82%;margin-top:6px}
-#tdr .msg.me{align-self:flex-end;align-items:flex-end}#tdr .msg.cont{margin-top:1px}
+#tdr .chat .day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--paper);border-radius:10px;padding:2px 10px;margin:12px 0 2px}
+#tdr .msg{display:flex;flex-direction:column;align-items:flex-start;max-width:82%;margin-top:10px}
+#tdr .msg.me{align-self:flex-end;align-items:flex-end}#tdr .msg.cont{margin-top:3px}
 #tdr .msg .who{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 3px 2px}
 #tdr .msg .row{display:flex;align-items:flex-end;gap:6px}#tdr .msg.me .row{flex-direction:row-reverse}
-#tdr .msg .bub{background:var(--bb,var(--paper));border:0;border-radius:14px 14px 14px 4px;padding:7px 11px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
-#tdr .msg.me .bub{background:#ffe17a;color:#2b2410;border-radius:14px 14px 4px 14px}
+#tdr .msg .bub{background:var(--bb,var(--paper));border:0;border-radius:14px;padding:7px 11px;position:relative;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+#tdr .msg.me .bub{background:#ffe17a;color:#2b2410}
 :root{--p0:#dcebff;--p1:#dcf3e3;--p2:#fde2ea;--p3:#ece3fb;--p4:#ffe7d1;--p5:#d6f2f2;--p6:#eef0d6;--p7:#f1e4da}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p0:#23395c;--p1:#1f4430;--p2:#4f2433;--p3:#3a2d55;--p4:#4d3420;--p5:#1d4446;--p6:#3d4220;--p7:#45342a}:root:not([data-theme="light"]) #tdr .msg.me .bub{background:#c9a23e;color:#16120a}}
 :root[data-theme="dark"]{--p0:#23395c;--p1:#1f4430;--p2:#4f2433;--p3:#3a2d55;--p4:#4d3420;--p5:#1d4446;--p6:#3d4220;--p7:#45342a}:root[data-theme="dark"] #tdr .msg.me .bub{background:#c9a23e;color:#16120a}
-#tdr .msg.cont .bub{border-radius:14px}
+#tdr .msg:not(.cont) .bub::before{content:"";position:absolute;top:0;width:10px;height:12px;background:inherit}
+#tdr .msg:not(.cont):not(.me) .bub{border-top-left-radius:4px}#tdr .msg:not(.cont):not(.me) .bub::before{left:-6px;clip-path:polygon(0 0,100% 0,100% 100%)}
+#tdr .msg.me:not(.cont) .bub{border-top-right-radius:4px}#tdr .msg.me:not(.cont) .bub::before{right:-6px;clip-path:polygon(0 0,100% 0,0 100%)}
+#tdr .msg:not(.cont):not(.me){margin-left:6px}#tdr .msg.me:not(.cont){margin-right:6px}#tdr .msg.cont:not(.me){margin-left:6px}#tdr .msg.me.cont{margin-right:6px}
 #tdr .msg time{font-size:11px;color:var(--muted);white-space:nowrap}
 #tdr .msg .x{border:0;background:none;color:var(--muted);font-size:11px;padding:0;cursor:pointer;opacity:0}#tdr .msg:hover .x{opacity:1}
 #tdr .cmp{display:flex;gap:6px;align-items:flex-end;margin-top:10px}#tdr .cmp textarea{flex:1;resize:none;min-height:38px;max-height:160px;border-radius:18px;padding:8px 14px;line-height:1.45}
@@ -482,11 +485,13 @@ function chatH(t){
   const L=(t.memo?[{id:'',by:t.by,who:nm(t.by),at:t.at||'',text:t.memo,old:1}]:[]).concat(CHAT[t.id]||[]);
   if(!CHAT[t.id]&&!L.length)return '<div class="note" style="padding:0">대화 불러오는 중…</div>';
   if(!L.length)return '<div class="small muted" style="align-self:center">아직 대화가 없습니다. 아래에 첫 말을 남겨 보세요.</div>';
-  let day='',prev=null;
-  return L.map(m=>{const d=(m.at||'').slice(0,10),me=m.by===ME.email,cont=prev&&prev.by===m.by&&d===day&&!m.old&&!prev.old;let h='';
+  /* 메신저처럼: 같은 사람이 5분 안에 이어 말하면 한 덩어리(이름·꼬리는 첫 말풍선에만), 시각은 같은 분의 마지막 말풍선 옆에만 */
+  const tm=m=>Date.parse(String(m.at||'').replace(' ','T'))||0,run=(a,b)=>a&&b&&!a.old&&!b.old&&a.by===b.by&&(a.at||'').slice(0,10)===(b.at||'').slice(0,10)&&tm(b)-tm(a)<=3e5,mk=m=>m.by+'|'+(m.at||'').slice(0,16);let day='';
+  return L.map((m,i)=>{const d=(m.at||'').slice(0,10),me=m.by===ME.email,pv=L[i-1],nx=L[i+1];let h='';
     if(d&&d!==day){day=d;h+=`<div class="day">${esc(mdw(d))}</div>`}
-    h+=`<div class="msg${me?' me':''}${cont&&!h?' cont':''}"${me?'':` style="--bb:${pcol(m.by)}"`}>${!me&&!(cont&&!h)?`<div class="who">${esc(m.who||nm(m.by))}</div>`:''}<div class="row"><div class="bub">${esc(m.text)}</div><time>${esc((m.at||'').slice(11,16))}${m.old?' · 메모':''}</time>${m.id&&(me||BOSS())&&CAN()?`<button type="button" class="x" data-cdel="${m.id}" aria-label="지우기">지우기</button>`:''}</div></div>`;
-    prev=m;return h}).join('')}
+    const first=!!h||!run(pv,m),last=!run(m,nx)||mk(nx)!==mk(m);
+    h+=`<div class="msg${me?' me':''}${first?'':' cont'}"${me?'':` style="--bb:${pcol(m.by)}"`}>${!me&&first?`<div class="who">${esc(m.who||nm(m.by))}</div>`:''}<div class="row"><div class="bub">${esc(m.text)}</div>${last?`<time>${esc((m.at||'').slice(11,16))}${m.old?' · 메모':''}</time>`:''}${m.id&&(me||BOSS())&&CAN()?`<button type="button" class="x" data-cdel="${m.id}" aria-label="지우기">지우기</button>`:''}</div></div>`;
+    return h}).join('')}
 function chatPaint(t,stick){const c=$('#tdchat');if(!c||TDR!==t.id)return;const body=tdr.querySelector('.tb'),end=body&&body.scrollHeight-body.scrollTop-body.clientHeight<60;c.innerHTML=chatH(t);if(body&&(stick||end))body.scrollTop=body.scrollHeight}
 async function chatLoad(t,stick){try{const r=await api('apiChat',t.id);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]){CHAT[t.id]=[];chatPaint(t)}}}
 function chatBind(t){
