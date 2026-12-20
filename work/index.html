@@ -138,7 +138,7 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 #tdr .chat{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
 #tdr .chat .day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--paper);border-radius:10px;padding:2px 10px;margin:12px 0 2px}
 #tdr .msg{display:flex;flex-direction:column;align-items:flex-start;max-width:82%;margin-top:10px}
-#tdr .msg.me{align-self:flex-end;align-items:flex-end}#tdr .msg.cont{margin-top:3px}
+#tdr .msg.me{align-self:flex-end;align-items:flex-end}#tdr .msg.cont{margin-top:2px}
 #tdr .msg .who{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 3px 2px}
 #tdr .msg .row{display:flex;align-items:flex-end;gap:6px}#tdr .msg.me .row{flex-direction:row-reverse}
 #tdr .msg .bub{background:var(--bb,var(--paper));border:0;border-radius:14px;padding:7px 11px;position:relative;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
@@ -146,10 +146,9 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 :root{--p0:#dcebff;--p1:#dcf3e3;--p2:#fde2ea;--p3:#ece3fb;--p4:#ffe7d1;--p5:#d6f2f2;--p6:#eef0d6;--p7:#f1e4da}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p0:#23395c;--p1:#1f4430;--p2:#4f2433;--p3:#3a2d55;--p4:#4d3420;--p5:#1d4446;--p6:#3d4220;--p7:#45342a}:root:not([data-theme="light"]) #tdr .msg.me .bub{background:#c9a23e;color:#16120a}}
 :root[data-theme="dark"]{--p0:#23395c;--p1:#1f4430;--p2:#4f2433;--p3:#3a2d55;--p4:#4d3420;--p5:#1d4446;--p6:#3d4220;--p7:#45342a}:root[data-theme="dark"] #tdr .msg.me .bub{background:#c9a23e;color:#16120a}
-#tdr .msg:not(.cont) .bub::before{content:"";position:absolute;top:0;width:10px;height:12px;background:inherit}
-#tdr .msg:not(.cont):not(.me) .bub{border-top-left-radius:4px}#tdr .msg:not(.cont):not(.me) .bub::before{left:-6px;clip-path:polygon(0 0,100% 0,100% 100%)}
-#tdr .msg.me:not(.cont) .bub{border-top-right-radius:4px}#tdr .msg.me:not(.cont) .bub::before{right:-6px;clip-path:polygon(0 0,100% 0,0 100%)}
-#tdr .msg:not(.cont):not(.me){margin-left:6px}#tdr .msg.me:not(.cont){margin-right:6px}#tdr .msg.cont:not(.me){margin-left:6px}#tdr .msg.me.cont{margin-right:6px}
+/* 말풍선(12.20 사용자): 한 마디면 내 말은 오른쪽 아래만 각짐(남 말은 왼쪽 아래). 이어 말하면 말하는 쪽 모서리가 위아래 모두 각져서 한 줄로 붙어 보임 */
+#tdr .msg .bub{border-radius:14px 14px 14px 4px}#tdr .msg.cont .bub{border-radius:4px 14px 14px 4px}
+#tdr .msg.me .bub{border-radius:14px 14px 4px 14px}#tdr .msg.me.cont .bub{border-radius:14px 4px 4px 14px}
 #tdr .msg time{font-size:11px;color:var(--muted);white-space:nowrap}
 #tdr .msg .x{border:0;background:none;color:var(--muted);font-size:11px;padding:0;cursor:pointer;opacity:0}#tdr .msg:hover .x{opacity:1}
 #tdr .cmp{display:flex;gap:6px;align-items:flex-end;margin-top:10px}#tdr .cmp textarea{flex:1;resize:none;min-height:38px;max-height:160px;border-radius:18px;padding:8px 14px;line-height:1.45}
