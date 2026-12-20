@@ -127,14 +127,17 @@ table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto
 #tdr .msg.me{align-self:flex-end;align-items:flex-end}#tdr .msg.cont{margin-top:1px}
 #tdr .msg .who{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 3px 2px}
 #tdr .msg .row{display:flex;align-items:flex-end;gap:6px}#tdr .msg.me .row{flex-direction:row-reverse}
-#tdr .msg .bub{background:var(--paper);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:7px 11px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
-#tdr .msg.me .bub{background:var(--acc);border-color:var(--acc);color:var(--on-acc);border-radius:14px 14px 4px 14px}
+#tdr .msg .bub{background:var(--bb,var(--paper));border:0;border-radius:14px 14px 14px 4px;padding:7px 11px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+#tdr .msg.me .bub{background:#ffe17a;color:#2b2410;border-radius:14px 14px 4px 14px}
+:root{--p0:#dcebff;--p1:#dcf3e3;--p2:#fde2ea;--p3:#ece3fb;--p4:#ffe7d1;--p5:#d6f2f2;--p6:#eef0d6;--p7:#f1e4da}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p0:#23395c;--p1:#1f4430;--p2:#4f2433;--p3:#3a2d55;--p4:#4d3420;--p5:#1d4446;--p6:#3d4220;--p7:#45342a}:root:not([data-theme="light"]) #tdr .msg.me .bub{background:#c9a23e;color:#16120a}}
+:root[data-theme="dark"]{--p0:#23395c;--p1:#1f4430;--p2:#4f2433;--p3:#3a2d55;--p4:#4d3420;--p5:#1d4446;--p6:#3d4220;--p7:#45342a}:root[data-theme="dark"] #tdr .msg.me .bub{background:#c9a23e;color:#16120a}
 #tdr .msg.cont .bub{border-radius:14px}
 #tdr .msg time{font-size:11px;color:var(--muted);white-space:nowrap}
 #tdr .msg .x{border:0;background:none;color:var(--muted);font-size:11px;padding:0;cursor:pointer;opacity:0}#tdr .msg:hover .x{opacity:1}
 #tdr .cmp{display:flex;gap:6px;align-items:flex-end;margin-top:10px}#tdr .cmp textarea{flex:1;resize:none;min-height:38px;max-height:160px;border-radius:18px;padding:8px 14px;line-height:1.45}
 #tdr .cmp .btn{border-radius:18px;padding:8px 14px}
-.todo{grid-template-columns:20px 1fr auto auto}.todo .plus{width:22px;height:22px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:15px;line-height:1;padding:0;opacity:.3;align-self:start;margin-top:-1px}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
+.todo .plus{display:flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:4px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
 @media(max-width:700px){.todo .plus{display:none}#tdr .msg{max-width:88%}#tdr .msg.me .x{opacity:.6}#tdr .msg:not(.me) .x{display:none}}
 </style>
 </head>
@@ -239,7 +242,7 @@ function go(tab,bid){if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
   const nc=(CHN[t.id]||0)+(t.memo?1:0),sub=[par?'↳ '+par.text:'',t.who?'담당 '+nmsMe(t):'담당 미정',K.length?'세부 '+kd+'/'+K.length:'',nc?'대화 '+nc:''].filter(Boolean).join(' · ');
-  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${dueH(t)||'<span></span>'}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:'<span></span>'}</div>`}
+  return `<div class="todo${t.st==='끝'?' done':''}${d?' kid':''}${t.id===TDR?' cur':''}" tabindex="0" data-todo="${t.id}"${d?` style="--d:${d}"`:''}><button class="cb" role="checkbox" aria-checked="${t.st==='끝'}" data-chk="${t.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><div><b>${esc(t.text)}${t.st==='하는 중'?' <span class="tag g st">하는 중</span>':''}${gTag(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}${CAN()&&t.st!=='끝'?`<button class="plus" data-kid="${t.id}" title="이 업무 아래에 하위 업무 추가" aria-label="하위 업무 추가">+</button>`:''}</div>${dueH(t)}</div>`}
 function ordersH(L,title,full){
   return `<h2>${title} <small>${full?L.length:'확인 전 '+L.length}</small><span class="sp"></span>${CAN()?`<button class="btn" data-new="order">+ 지시</button>`:''}</h2>`+
    (L.length?L.map(o=>{const b=o.bid&&bOf(o.bid),mine=o.to.includes(ME.email),acked=!!o.ack[ME.email],all=o.to.length>=D.members.filter(m=>m.role!=='보기'&&m.email!==o.from).length&&o.to.length>1;
@@ -447,7 +450,7 @@ function openTodo(t,pre){
   if(t.id)chatBind(t);
 }
 /* 대화: 「대화」 탭에서 따로 불러옴. 예전 메모는 만든 사람의 첫 말풍선으로 */
-let CHAT={};const TOUCH=()=>matchMedia('(hover:none)').matches;
+let CHAT={};const pcol=e=>{const L=(D.members||[]).map(m=>m.email).filter(x=>x!==ME.email);let i=L.indexOf(e);if(i<0){i=0;for(const c of String(e||''))i=(i*31+c.charCodeAt(0))>>>0}return 'var(--p'+(i%8)+')'};const TOUCH=()=>matchMedia('(hover:none)').matches;
 function chatH(t){
   const L=(t.memo?[{id:'',by:t.by,who:nm(t.by),at:t.at||'',text:t.memo,old:1}]:[]).concat(CHAT[t.id]||[]);
   if(!CHAT[t.id]&&!L.length)return '<div class="note" style="padding:0">대화 불러오는 중…</div>';
@@ -455,7 +458,7 @@ function chatH(t){
   let day='',prev=null;
   return L.map(m=>{const d=(m.at||'').slice(0,10),me=m.by===ME.email,cont=prev&&prev.by===m.by&&d===day&&!m.old&&!prev.old;let h='';
     if(d&&d!==day){day=d;h+=`<div class="day">${esc(mdw(d))}</div>`}
-    h+=`<div class="msg${me?' me':''}${cont&&!h?' cont':''}">${!me&&!(cont&&!h)?`<div class="who">${esc(m.who||nm(m.by))}</div>`:''}<div class="row"><div class="bub">${esc(m.text)}</div><time>${esc((m.at||'').slice(11,16))}${m.old?' · 메모':''}</time>${m.id&&(me||BOSS())&&CAN()?`<button type="button" class="x" data-cdel="${m.id}" aria-label="지우기">지우기</button>`:''}</div></div>`;
+    h+=`<div class="msg${me?' me':''}${cont&&!h?' cont':''}"${me?'':` style="--bb:${pcol(m.by)}"`}>${!me&&!(cont&&!h)?`<div class="who">${esc(m.who||nm(m.by))}</div>`:''}<div class="row"><div class="bub">${esc(m.text)}</div><time>${esc((m.at||'').slice(11,16))}${m.old?' · 메모':''}</time>${m.id&&(me||BOSS())&&CAN()?`<button type="button" class="x" data-cdel="${m.id}" aria-label="지우기">지우기</button>`:''}</div></div>`;
     prev=m;return h}).join('')}
 function chatPaint(t,stick){const c=$('#tdchat');if(!c||TDR!==t.id)return;const body=tdr.querySelector('.tb'),end=body&&body.scrollHeight-body.scrollTop-body.clientHeight<60;c.innerHTML=chatH(t);if(body&&(stick||end))body.scrollTop=body.scrollHeight}
 async function chatLoad(t,stick){try{const r=await api('apiChat',t.id);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]){CHAT[t.id]=[];chatPaint(t)}}}
