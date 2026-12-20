@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="../common/busy.js?v=8"></script>
+<script src="../common/nav.js?v=3"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fbf7ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1340" media="(prefers-color-scheme: dark)">
+<title>미래인재 15기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="미래인재 15기">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;800&display=swap">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="../common/brand.js?v=3"></script>
+<style>
+/* 5급 승진예정자 연수 안내 페이지(yeonsu-guide-page)와 같은 글꼴·색·글자 크기 */
+:root{
+  /* 보름달 톤: 밤하늘 남색 + 달빛 금색(15기 아이콘에서 뽑은 색) */
+  --ink:#171c3f; --paper:#fbf7ea; --card:#fffdf7; --line:#eadfbf; --muted:#615f75;
+  --acc:#1c2a7a; --acc-t:#fcefc2; --on-acc:#ffe696; --moon:#f2c94c;
+  --ok:#2c6b4a; --warn:#99560f; --no:#a3302a;
+  --serif:"Noto Serif KR","Nanum Myeongjo",serif;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --bot:64px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#f4eed6; --paper:#0b1340; --card:#121d55; --line:#26336f; --muted:#b4b6cf;
+    --acc:#f2cf5b; --acc-t:#1c2a6a; --on-acc:#0b1340; --moon:#f2cf5b; --ok:#86d1a4; --warn:#f0b866; --no:#f59a90;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--sans);font-size:18px;line-height:1.65;word-break:keep-all;-webkit-text-size-adjust:100%;min-height:100dvh}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2{font-family:var(--serif);font-weight:800;line-height:1.3;letter-spacing:-.01em}
+h1{font-size:2rem;margin:6px 0 8px}
+h2{font-size:1.45rem;margin:26px 0 12px}
+h3{font-size:1.1rem;font-weight:800;line-height:1.4;margin:0 0 6px}
+p{margin-bottom:10px}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+.org{font-weight:700;color:var(--muted);font-size:.95rem}
+.dates{font-family:var(--serif);font-size:1.3rem;font-weight:600;margin-bottom:16px}
+.stamp{margin:30px 0 8px;text-align:center;color:var(--muted);font-size:.75rem;letter-spacing:.02em;opacity:.85}
+.btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;width:100%;padding:12px 20px;border-radius:12px;border:2px solid var(--acc);background:var(--acc);color:var(--on-acc);font-weight:800;text-decoration:none;font-size:1.15rem;line-height:1.35;text-align:center}
+.btn small{font-size:.86rem;font-weight:600;opacity:.92}
+.btn.big{min-height:96px;font-size:1.45rem}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn.sm{min-height:46px;font-size:1rem;padding:8px 14px}
+.btn.off{border-style:dashed;background:transparent;color:var(--muted);border-color:var(--line);cursor:default}
+.btn.done{background:var(--acc-t);color:var(--acc);border-color:var(--acc-t);cursor:default}
+.btn:disabled{opacity:.6;cursor:default}
+.btn+.btn{margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}
+.two .card{margin:0;text-align:center;padding:10px 8px}
+.two b{display:block;font-family:var(--serif);font-size:1.3rem;font-weight:800;line-height:1.4}
+.c-ok{color:var(--ok)}.c-late{color:var(--warn)}.c-no{color:var(--no)}
+/* 타임라인(지난 일정 흐림) */
+.tl{list-style:none;border-left:3px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:0 0 16px 20px}
+.tl li::before{content:"";position:absolute;left:-9px;top:8px;width:15px;height:15px;border-radius:50%;background:var(--acc);border:3px solid var(--paper)}
+.tl time{font-weight:800;font-size:1.02rem;font-variant-numeric:tabular-nums;display:block;color:var(--acc)}
+.tl b{display:block;font-size:1.1rem;line-height:1.4}
+.tl small{display:block;color:var(--muted);font-size:.86rem;line-height:1.5}
+.tl .past{opacity:.38}.tl .past::before{background:var(--muted)}
+.tl .now time::after{content:"  진행 중";font-size:.78rem;font-weight:700;background:var(--acc);color:var(--on-acc);border-radius:6px;padding:1px 8px;margin-left:6px}
+.tl .remote::before{background:var(--card);border-color:var(--acc)}
+.dayhead{font-family:var(--serif);font-weight:800;font-size:1.15rem;margin:18px 0 10px}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--muted);vertical-align:2px}
+.empty{color:var(--muted);padding:6px 0 10px}
+/* 연수생 화면 */
+.page{max-width:44rem;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 22px calc(var(--bot) + env(safe-area-inset-bottom) + 24px)}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;align-items:center;height:calc(var(--bot) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line)}
+.bottom button{flex:1;border:0;background:none;font-size:.8rem;font-weight:700;color:var(--muted);line-height:1.25;padding:6px 0}
+.bottom button i{display:block;font-style:normal;font-size:1.25rem}
+.bottom button.on{color:var(--acc)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.no{border-color:var(--no);color:var(--no)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}@media (max-width:900px){.dgrid{grid-template-columns:1fr;gap:8px}}
+.dt{width:100%;border-collapse:collapse}.dt th,.dt td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}.dt tr:last-child th,.dt tr:last-child td{border-bottom:0}.dt th{width:8.5em;font-weight:700;color:var(--muted);white-space:nowrap}
+.dl{display:block;font-weight:700;margin-top:12px}.dl .in{display:block;width:100%;margin-top:4px;font-weight:400}.dr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dck{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700}.dck input{width:20px;height:20px}
+.regbox{border-color:var(--late,#c98a00)}.regbox .rgAct{max-width:26em}
+.dtot td.tl,.dtot th.tl{text-align:left}.dtot td{padding:6px 9px;white-space:nowrap}.dtot td.why{white-space:pre-wrap;min-width:14em;max-width:28em}.dcnt{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:9px;background:var(--no);color:#fff;font-size:.78rem;text-align:center}
+.prev{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px;padding:10px 14px;margin-bottom:16px}.prev>span{flex:1 1 12em}.prev select{width:auto;min-height:34px;padding:4px 8px}
+.nt h3{margin-bottom:2px}.nt .small{margin-bottom:6px}.nt p{white-space:pre-wrap;margin:0}
+/* 전체 화면 창(스캐너·QR) */
+.sheet{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto}
+.sheet .page{padding-bottom:30px}
+.cam{position:relative;width:100%;aspect-ratio:1/1;max-height:62vh;background:#0b1340;border-radius:14px;overflow:hidden;margin-bottom:16px}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:16%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.cam p{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:.9rem;margin:0}
+.huge{font-family:var(--serif);font-weight:800;font-size:2.6rem;line-height:1.2;margin:8px 0 10px}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;width:min(100%,330px);margin:6px auto 10px}
+.qrbox svg,.qrbox img{display:block;width:100%;height:auto}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:16px 0}
+.cnt b{display:block;font-family:var(--serif);font-size:2rem;font-weight:800;color:var(--acc);line-height:1.2}
+.cnt span{font-size:.88rem;color:var(--muted)}
+.center{text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--bot) + env(safe-area-inset-bottom) + 16px);transform:translate(-50%,12px);background:rgba(30,36,40,.94);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#gate{max-width:30rem;margin:0 auto;padding:12vh 24px 40px}
+#gbtn{margin:22px 0 10px;min-height:44px}
+/* 관리자 화면(PC 큰 화면 기준) */
+/* 폰 담당자 화면 */
+body.admm .adm{padding:0;max-width:none}
+.mbar{position:sticky;top:var(--ybh,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center}
+.mseg{flex:1;display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.mseg button{flex:1;border:0;background:none;padding:8px 0;font:inherit;font-size:.92rem;color:var(--ink)}.mseg button+button{border-left:1px solid var(--line)}.mseg button.on{background:var(--acc);color:var(--on-acc);font-weight:700}
+.mbar select{width:auto;flex:none;padding:7px 8px}
+.mdate{display:flex;gap:8px;align-items:center;padding:10px 12px 0}.mdate input{flex:1;min-width:0}.mdate .b2{flex:none}
+.mpad{padding:14px 16px}
+.msum{margin:10px 0 0;padding:10px 16px;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.9rem;line-height:1.7}.msum span{display:inline-block;min-width:4.2em;color:var(--muted)}
+.mlist{list-style:none;margin:8px 0 0;padding:0;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mlist>li{display:flex;align-items:center;gap:6px;padding:8px 12px 8px 16px;border-top:1px solid var(--line)}.mlist>li:first-child{border-top:0}
+.mn{flex:1;min-width:0}.mn b{display:block;font-size:1rem}.mn span{display:block;font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcell{flex:none;width:82px;min-height:46px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font:inherit;font-size:.82rem;color:var(--ink);padding:4px 2px;line-height:1.3}.mcell i{display:block;font-style:normal;font-size:.7rem;color:var(--muted)}
+.mlist.tot>li{display:block;padding:0}.mlist.tot summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 16px;cursor:pointer}.mlist.tot summary::-webkit-details-marker{display:none}
+.mr{text-align:right}.mr b{display:block;font-size:.95rem}.mr span{font-size:.8rem;color:var(--muted)}.mr span.c-no{color:var(--no,#c0392b);font-weight:700}
+.mgz{grid-column:1/3;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.mgz i{display:block;height:100%;background:var(--acc)}.mgz i.warn{background:#d98a1f}.mgz i.over{background:#c0392b}
+.md{padding:0 16px 12px;font-size:.84rem;color:var(--muted);line-height:1.6}.md b{color:var(--ink)}
+body.admm #pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.22)}
+body.admm #pop .row{flex-wrap:wrap}body.admm #pop [data-s]{flex:1 1 0;padding:10px 0;font-size:.95rem}
+body.admm .stamp{padding:16px;text-align:center}
+:root:has(body.admv){--ink:#1b2333;--paper:#f3f4f7;--card:#fff;--line:#e2e5ec;--muted:#6b7487;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--serif:var(--sans)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):has(body.admv){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a}}
+:root[data-theme="dark"]:has(body.admv){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a}
+.adm{padding:18px 26px 10px;max-width:1600px;margin:0 auto;font-size:15px;line-height:1.55}
+.adm h1{font-size:1.75rem;margin:2px 0 0}
+.ahead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.ahead .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:8px 2px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.in{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;min-height:38px}
+.b2{border:1px solid var(--acc);background:var(--card);color:var(--acc);border-radius:8px;padding:6px 14px;font-weight:700;min-height:38px}
+.b2.pri{background:var(--acc);color:var(--on-acc)}
+.b2.dang{border-color:var(--no);color:var(--no)}
+.b2.mini{padding:2px 10px;min-height:30px;font-size:.85rem}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:middle}
+th{background:var(--acc-t);color:var(--muted);font-size:.85rem;position:sticky;top:var(--ybh,0px);z-index:1}
+tr:last-child td{border-bottom:0}
+td.cell{cursor:pointer}td.cell:hover{background:var(--acc-t)}
+.o{color:var(--ok);font-weight:700}.l{color:var(--warn);font-weight:700}.x{color:var(--no);font-weight:700}.e{color:var(--acc);font-weight:700}
+.side .card{padding:14px}
+.side .cnt{margin:6px 0 10px}
+.mon th,.mon td{padding:4px 5px;text-align:center;font-size:.85rem;border-right:1px solid var(--line)}
+.mon td.nm,.mon th.nm{text-align:left;white-space:nowrap;position:sticky;left:0;background:var(--card);z-index:2}
+.mon th.nm{background:var(--acc-t);z-index:3}
+.legend{font-size:.85rem;color:var(--muted);margin:8px 0}
+textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
+.pop{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);width:280px}
+.pop .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.pop .row button.on{background:var(--acc);color:var(--on-acc)}
+.tag.new{border-color:var(--acc);color:var(--acc)}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fl .b2{flex:none}
+.hw .meta{font-size:.88rem;color:var(--muted);margin-bottom:6px}
+.hw .desc{white-space:pre-wrap;margin-bottom:10px}
+.fin{display:block;width:100%;margin:6px 0 10px;font-size:.95rem}
+.files{list-style:none;margin:6px 0 0;font-size:.9rem}
+.cfg td:first-child{white-space:nowrap;font-weight:700}
+.cfg input{width:100%}
+.mnote{background:var(--acc-t);border-color:var(--acc-t);font-size:.95rem}
+.mtodo{display:flex;justify-content:space-between;align-items:center;gap:12px}.mtodo .b2{flex:none}
+.mwk{font-size:1.2rem;margin:22px 0 2px}.mwkd{margin-bottom:8px}
+.mday{border-top:1px solid var(--line);padding:10px 0}.mday.past{opacity:.45}
+.mdh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.mdh .small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mdh .b2{margin-left:auto}
+.mchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mchip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;border-radius:10px;border:2px solid var(--acc);background:var(--acc);color:var(--on-acc);font-weight:800;font-size:1rem;line-height:1.25;padding:4px}
+.mchip small{font-size:.78rem;font-weight:600;opacity:.92}.mchip em{font-style:normal;font-size:.74rem;font-weight:700;opacity:.9}
+.mchip.off{background:transparent;color:var(--muted);border-color:var(--line);text-decoration:none}
+.mchip.chg{outline:3px dashed var(--warn);outline-offset:1px}
+.mchip.none{border:1px dashed var(--line);background:transparent;color:var(--muted);font-weight:600;opacity:.6}
+.mchip:disabled{opacity:.55;cursor:default}
+.mpicks{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mpick{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-weight:700}
+.msave{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.15);width:min(92vw,26rem);justify-content:space-between;font-weight:700}
+.msave .btn{width:auto;min-height:44px}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+.toc a{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);cursor:pointer}
+.toc a i{font-style:normal;font-size:1.5rem;line-height:1.2}
+.toc a b{font-size:1.02rem;line-height:1.4}.toc a span{font-size:.8rem;color:var(--muted);line-height:1.4}
+.gback{display:inline-block;font-weight:700;text-decoration:none;margin-bottom:6px;cursor:pointer}
+.gb h3{font-family:var(--serif);font-size:1.2rem;margin:20px 0 8px}
+.gb ul{margin:0 0 12px 1.2em}.gb li{margin-bottom:4px}
+.gb .btn{margin:8px 0 12px}
+.gb img{display:block;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:8px 0 12px;min-height:60px;background:var(--acc-t)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+.pn a{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:.9rem;cursor:pointer;background:var(--card)}
+.pn a.r{text-align:right;grid-column:2}
+.pn a small{display:block;color:var(--muted);font-size:.75rem}
+.gtab td{vertical-align:top}.gtab tr.hid td{opacity:.5}
+.gtab tr.on td{background:var(--acc-t)}
+.mk{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;line-height:1.6;min-height:300px}
+.gprev{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:14px 16px;font-size:16px;max-height:520px;overflow:auto}
+.gprev .gb img{max-height:240px}
+.gwide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}.adm{padding:16px}}
+/* ===== (12.14) PC 기본 화면: 위쪽 메뉴 + 넓은 2단. 폰(760px 아래)은 아래 메뉴·한 단 ===== */
+.tb{position:sticky;top:var(--ybh,0px);z-index:12;background:var(--acc);color:var(--on-acc)}
+.tbw{max-width:1240px;margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;gap:26px}
+.tbb{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tbb img{width:38px;height:38px;border-radius:10px}
+.tbb b{display:block;font-family:var(--serif);font-size:1.15rem;line-height:1.2}
+.tbb small{display:block;font-size:.74rem;opacity:.8;font-weight:600}
+.tbm{display:flex;gap:2px;height:100%}
+.tbm button{border:0;background:none;color:inherit;opacity:.78;font-weight:700;font-size:.98rem;padding:0 14px;height:100%;border-bottom:3px solid transparent;white-space:nowrap}
+.tbm button:hover{opacity:1}
+.tbm button.on{opacity:1;border-bottom-color:var(--moon)}
+.tbu{margin-left:auto;font-size:.86rem;white-space:nowrap;opacity:.9}
+.tbu a{color:inherit;margin-left:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tb{background:#121d55;color:var(--ink)}}
+@media (min-width:761px){
+  body{font-size:16px}
+  .bottom{display:none}
+  .page{max-width:1240px;padding:26px 28px 40px}
+  .page[data-t=notice],.page[data-t=hw],.page[data-t=guide],.page[data-t=board]{max-width:940px}
+  h1{font-size:1.75rem}
+  h2{font-size:1.2rem;margin:0 0 12px}
+  .toast{bottom:28px}
+}
+@media (max-width:760px){.tb{display:none}.bottom button{font-size:.72rem}}
+/* 첫 화면 */
+.hero{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.hero h1{margin:2px 0 4px}.hero .dates{margin:0}
+.hstat{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.hstat div{padding:10px 18px;border-left:1px solid var(--line);text-align:center;min-width:110px}.hstat div:first-child{border-left:0}
+.hstat span{display:block;font-size:.8rem;color:var(--muted);font-weight:700}
+.hstat b{font-family:var(--serif);font-size:1.25rem;font-weight:800;color:var(--acc);white-space:nowrap}
+.hstat b.rng{white-space:normal}/* (12.21) 연수 기간은 칸이 모자랄 때만 '~' 뒤에서 줄바꿈(날짜 안쪽 띄어쓰기는 &nbsp;) */
+.hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.hcol{display:flex;flex-direction:column;gap:22px;min-width:0}
+.bx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.bx h2{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.mob{display:none}@media (max-width:760px){.mob{display:inline}}
+.bx h2 .lk{margin-left:auto;font-family:var(--sans);font-size:.85rem;font-weight:700;color:var(--muted);background:none;border:0;cursor:pointer}
+.bx .card{background:var(--paper)}
+.bx .card:last-child{margin-bottom:0}
+.updays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.updays .ud{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}
+.ud .dh{font-family:var(--serif);font-weight:800;margin-bottom:6px}
+.ud li{list-style:none;font-size:.9rem;line-height:1.45;padding:4px 0;border-top:1px dashed var(--line)}.ud li:first-of-type{border-top:0}
+.ud time{color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px}
+.bdmini li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.bdmini li:first-child{border-top:0}
+@media (max-width:1000px){.hgrid{grid-template-columns:1fr}.hstat{margin-left:0}}
+/* (12.21) 폰: 숫자 칸 셋을 똑같이 나누면 '1. 4. ~ 6. 23.'이 옆 칸으로 넘침 → 글자 길이만큼 나눠 갖고, 숫자 글자는 화면 폭 따라 조금 줄임 */
+@media (max-width:760px){.updays{grid-template-columns:1fr}.hero{border:0;margin-bottom:6px}.hstat div{padding:8px 6px;min-width:auto;flex:1 1 auto}.hstat{width:100%}.hstat b{font-size:clamp(.95rem,4.8vw,1.25rem)}.bx{padding:14px 16px}.hgrid,.hcol{gap:16px}}
+/* 일정: 주 단위 칸 */
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.wk.w7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.wd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:120px}
+.wd.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.wd.none{background:transparent;border-style:dashed}
+.wd .dh{font-family:var(--serif);font-weight:800;margin-bottom:6px}
+.wd li{list-style:none;font-size:.88rem;line-height:1.4;padding:6px 0;border-top:1px dashed var(--line)}.wd li:first-of-type{border-top:0}
+.wd time{display:block;color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;font-size:.82rem}
+.wd small{display:block;color:var(--muted);font-size:.78rem}
+.wkh{font-weight:800;color:var(--muted);font-size:.9rem;margin:0 0 8px}
+@media (max-width:760px){.wk,.wk.w7{grid-template-columns:1fr}.wd.none{display:none}.wd{min-height:0}}
+/* 일정 달력(12.15) */
+.calh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.calh h1{margin:0}
+.b3:disabled{opacity:.35;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--card)}
+.cw{padding:6px 8px;font-weight:800;font-size:.85rem;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper)}
+.cd{min-height:112px;padding:6px 7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.8rem;line-height:1.35;min-width:0}
+.cd.out{background:var(--paper)}.cd.off{background:var(--paper)}.cd.off .cn b{opacity:.5}
+.cd .cn{display:flex;gap:6px;align-items:baseline;margin:0 0 4px}.cd .cn b{font-size:.95rem}.cd .cn span{font-size:.75rem;font-weight:700}
+.cw.sun,.cd.sun .cn{color:#c0392b}.cw.sat,.cd.sat .cn{color:#2456b5}
+.cd.today{box-shadow:inset 0 0 0 2px var(--acc)}
+.cd ul{list-style:none}.cd li{padding:2px 4px;margin-bottom:3px;border-radius:5px;background:var(--acc-t);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cd li.rm{background:transparent;border:1px dashed var(--line)}.cd li.rm em{font-style:normal;font-size:.72em;color:var(--muted);margin-left:4px;white-space:nowrap}
+.cd time{font-weight:800;color:var(--acc);margin-right:4px;font-variant-numeric:tabular-nums}
+.calm{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cw.sun,:root:not([data-theme="light"]) .cd.sun .cn{color:#ff8a80}:root:not([data-theme="light"]) .cw.sat,:root:not([data-theme="light"]) .cd.sat .cn{color:#8ab4ff}}
+@media (max-width:760px){.cal{display:none}.calm{display:block}.calm .wd{margin-bottom:10px;min-height:0}}
+/* 식사 표(12.15, PC) */
+.mtbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:.92rem}
+.mtbl th,.mtbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+.mtbl thead th{background:var(--paper);font-size:.82rem;color:var(--muted)}
+.mtbl tr.wkr td{background:var(--paper);font-weight:800;padding:9px 8px}.mtbl tr.wkr small{font-weight:600;color:var(--muted);margin-left:8px}
+.mtbl td.dt{white-space:nowrap;font-weight:800;width:110px}.mtbl td.tt{color:var(--muted);font-size:.85rem}
+.mtbl td.mc{width:120px;text-align:center}.mtbl tr.past td{opacity:.45}
+.mtbl .sun{color:#c0392b}.mtbl .sat{color:#2456b5}
+.mb{width:100%;border:1px solid var(--acc);border-radius:8px;padding:3px 6px;font-weight:800;font-size:.85rem;background:var(--acc);color:var(--on-acc);line-height:1.3}
+.mb.off{background:transparent;color:var(--muted);border-color:var(--line)}.mb.chg{outline:2px solid var(--moon)}
+.mb:disabled{opacity:.55;cursor:default}.mb em{font-style:normal;font-weight:600;font-size:.75rem;margin-left:4px;opacity:.85}
+.mb.none{border:1px dashed var(--line);background:transparent;color:var(--muted);font-weight:600}
+.mwrapM{display:none}
+@media (max-width:760px){.mtbl{display:none}.mwrapM{display:block}}
+/* 게시판 */
+.bdtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px;font-size:.9rem;font-weight:700;color:var(--muted)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.bp h3 .tag{margin-left:0;margin-right:6px}
+.bp .bb{white-space:pre-wrap;margin:6px 0 8px}
+.bp .bm{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.bp .bm button{border:0;background:none;color:var(--muted);font-size:.85rem;text-decoration:underline}
+.bp.hid{opacity:.55}
+.cm{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.cm p{font-size:.92rem;margin:4px 0}.cm p b{margin-right:6px}.cm p span{color:var(--muted);font-size:.8rem;margin-left:6px}
+.cm form{display:flex;gap:6px;margin-top:6px}
+.in{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--paper)}
+textarea.in{min-height:120px;resize:vertical}
+.b3{border:1px solid var(--acc);background:var(--acc);color:var(--on-acc);border-radius:10px;padding:8px 16px;font-weight:800;white-space:nowrap}
+.b3.gh{background:transparent;color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="gate" hidden></div>
+<div id="stu" hidden>
+  <header class="tb"><div class="tbw">
+    <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>미래인재 15기</b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
+    <nav class="tbm" id="tbm">
+      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="duty">출결·복무</button><button data-t="board">게시판</button><button data-t="room" style="display:none">생활관</button><button data-t="guide">안내·자료</button>
+    </nav>
+    <div class="tbu" id="tbu"></div>
+  </div></header>
+  <main class="page" id="pg" data-t="home"></main>
+  <nav class="bottom" id="nav">
+    <button data-t="home" class="on"><i>📍</i>출석</button>
+    <button data-t="sched"><i>📅</i>일정</button>
+    <button data-t="meal"><i>🍚</i>식사</button>
+    <button data-t="notice"><i>📢</i>공지</button>
+    <button data-t="hw"><i>📝</i>과제</button>
+    <button data-t="duty"><i>🗂️</i>복무</button>
+    <button data-t="board"><i>💬</i>게시판</button>
+    <button data-t="guide"><i>📖</i>안내·자료</button>
+  </nav>
+</div>
+<div id="adm" class="adm" hidden></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="pop" class="pop" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const API_URL='https://script.google.com/macros/s/AKfycbzNy-ctdmp6mOxd680Fd_wq5zsDgZ27W-fiK_KvyDGEDdLdVDbBPPQo597EjdeJ9JXl/exec';
+const CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercontent.com';
+const STAMP='Prompted by kidsreturn_79 · © 2026.12';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let SESS=LS.get('stu_sess'),ME=null,HOME=null,TAB='home';
+let DEV=LS.get('stu_dev');if(!DEV){DEV='d'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');LS.set('stu_dev',DEV)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
+async function post(body){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
+let PVGEN='';
+async function api(fn,...args){try{return await post(PVGEN?{sess:SESS,fn,args,pv:PVGEN}:{sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('stu_sess');SESS=null;login(e.message)}throw e}}
+const fmtD=d=>{const[y,m,dd]=d.split('-').map(Number);return m+'. '+dd+'.('+'일월화수목금토'[new Date(y,m-1,dd).getDay()]+')'};
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const sc=s=>s==='출석'?'c-ok':s==='지각'?'c-late':s==='결석'?'c-no':'';
+
+/* ---------- 로그인 ---------- */
+function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.accounts&&google.accounts.id?r():setTimeout(t,100)})()})}
+async function login(msg){
+  $('#stu').hidden=true;admOff();closeSheet();
+  const g=$('#gate');g.hidden=false;
+  g.innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>미래인재<br>15기</h1>
+  <p class="dates">출석 · 일정 · 공지</p>
+  <p><b>구글 계정</b>으로 로그인해 주세요. 처음이면 로그인한 뒤 이름·소속을 적어 등록 신청을 하면, 담당자가 확인하고 열어 드립니다.</p>
+  <div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p>
+  <p class="small muted">한 번 로그인하면 30일 동안 이 폰에서 바로 열립니다. 홈 화면에 추가해 두면 앱처럼 쓸 수 있어요.</p><p class="stamp">${STAMP}</p>`;
+  await gsiReady();
+  google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,callback:async r=>{
+    $('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
+    try{const o=await post({fn:'login',idToken:r.credential,reg:true});SESS=o.sess;LS.set('stu_sess',SESS);ME=o.me;if(o.reg){ME.reg=1;REG=o.reg}LS.set('stu_me',JSON.stringify(ME));g.hidden=true;if(o.reg){showReg();return}start()}
+    catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
+  google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:280});
+  if(!msg)google.accounts.id.prompt();
+}
+function logout(){LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+
+
+/* ---------- (12.20) 명단 밖 계정: 등록 신청 → 담당자 승인 ---------- */
+let REG=null;
+async function showReg(){
+  $('#stu').hidden=true;admOff();closeSheet();const g=$('#gate');g.hidden=false;
+  if(!REG){g.innerHTML='<p class="muted">불러오는 중…</p>';try{REG=await post({sess:SESS,fn:'apiRegMine'})}catch(e){if(e.relogin||/로그인/.test(e.message)){LS.del('stu_sess');LS.del('stu_me');SESS=null;login(e.message);return}if(await regDone())return;g.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}}
+  const R=REG,m=R.mine;if(m&&m.st==='승인'&&await regDone())return;const edit=!m||m.st==='거절'||showReg.edit;
+  const head=`<p class="org">경기도교육청율곡연수원</p><h1>연수생<br>등록 신청</h1><p class="small muted" style="margin-top:6px">로그인한 계정 <b>${esc(R.email)}</b></p>`;
+  const foot=`<p class="small" style="margin-top:22px"><a href="#" id="rgOut">다른 구글 계정으로 로그인</a></p><p class="stamp">${STAMP}</p>`;
+  if(!R.gens.length){g.innerHTML=head+'<p style="margin-top:18px">지금은 등록 신청을 받는 기수가 없어요. 연수 담당자에게 문의해 주세요.</p>'+foot;bindRegOut();return}
+  if(!edit){
+    g.innerHTML=head+`<div class="card" style="margin-top:18px"><b>승인을 기다리고 있어요</b><p class="small muted" style="margin-top:6px">${esc(m.gen)} · ${esc(m.name)} · ${esc(m.org)}<br>신청 ${esc(m.at)}</p><p class="small" style="margin-top:8px">담당자가 확인하면 바로 쓸 수 있어요. 승인된 뒤 아래 단추를 누르거나 다시 열어 주세요.</p></div>
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="b2 pri" id="rgChk">승인됐는지 확인</button><button class="b2" id="rgEd">신청 내용 고치기</button></div>`+foot;
+    $('#rgChk').onclick=async e=>{e.target.disabled=true;if(!(await regDone())){toast('아직 승인 전이에요');e.target.disabled=false}};
+    $('#rgEd').onclick=()=>{showReg.edit=true;showReg()};bindRegOut();return}
+  const v=m||{};
+  g.innerHTML=head+(m&&m.st==='거절'?`<div class="card" style="margin-top:16px"><b class="c-no">신청이 반려됐어요</b>${m.memo?`<p class="small" style="margin-top:6px">${esc(m.memo)}</p>`:''}<p class="small muted" style="margin-top:6px">내용을 확인해 다시 신청하거나, 연수생 명단에 있는 다른 구글 계정으로 로그인해 주세요.</p></div>`:'')+
+   `<form id="rgF" style="margin-top:16px">
+    ${R.gens.length>1?`<label class="dl">기수<select class="in" id="rgGen">${R.gens.map(x=>`<option ${x===v.gen?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:`<p class="small muted">${esc(R.gens[0])} 연수생으로 신청합니다.</p>`}
+    <label class="dl">이름<input class="in" id="rgName" maxlength="30" autocomplete="name" value="${esc(v.name||'')}" placeholder="실명"></label>
+    <label class="dl">소속<input class="in" id="rgOrg" maxlength="60" value="${esc(v.org||'')}" placeholder="예: ○○초등학교 행정실"></label>
+    <div class="row" style="gap:8px;margin-top:16px">${m&&m.st==='신청'?'<button type="button" class="b2" id="rgCancel">취소</button>':''}<button class="b2 pri" id="rgGo">등록 신청</button></div></form>`+foot;
+  bindRegOut();
+  if($('#rgCancel'))$('#rgCancel').onclick=()=>{showReg.edit=false;showReg()};
+  $('#rgName').focus();
+  $('#rgF').onsubmit=async e=>{e.preventDefault();const b=$('#rgGo');b.disabled=true;
+    try{REG=await post({sess:SESS,fn:'apiRegSubmit',args:[{gen:$('#rgGen')?$('#rgGen').value:R.gens[0],name:$('#rgName').value,org:$('#rgOrg').value}]});showReg.edit=false;toast('신청했어요. 담당자가 확인하면 열립니다.',3500);showReg()}
+    catch(x){if(/이미 승인/.test(x.message)&&await regDone())return;toast(x.message,4000);b.disabled=false}};
+}
+function bindRegOut(){const a=$('#rgOut');if(a)a.onclick=e=>{e.preventDefault();logout()}}
+/** 승인됐으면 연수생 화면으로 넘어감 */
+async function regDone(){
+  try{const H=await post({sess:SESS,fn:'apiHome',args:[DEV,'']});HOME=H;ME=H.me;REG=null;LS.set('stu_me',JSON.stringify(ME));LS.set('stu_home',JSON.stringify(HOME));toast('승인됐어요. 환영합니다!',3000);start();return true}catch(e){return false}
+}
+
+/* ---------- 연수생: 출석(첫 화면) ---------- */
+async function loadHome(quiet){
+  try{HOME=await api('apiHome',DEV,ADM_GEN||'');ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){if(!quiet)toast(e.message);return}
+  if(ME.admin&&!FORCE_STU){if($('#adm').hidden)showAdmin();return}
+  if(TAB==='home')renderHome();
+}
+function halfState(k){
+  const w=HOME.sess&&HOME.sess[k];if(!w)return{st:'none'};
+  const my=HOME.my&&HOME.my[k],t=nowHM();
+  if(my)return{st:'done',w,my};
+  if(HOME.date!==todayStr())return{st:'stale',w};
+  if(t<w.from)return{st:'before',w};
+  if(t>w.to)return{st:'closed',w};
+  return{st:'open',w};
+}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function mainBtn(){
+  const A=halfState('오전'),P=halfState('오후');
+  const open=[['오전',A],['오후',P]].find(x=>x[1].st==='open');
+  if(open)return `<button class="btn big" id="scanBtn">${open[0]} 출석하기${open[1].w.subj?`<small>${esc(open[1].w.subj)}${open[1].w.room?' · '+esc(open[1].w.room):''}</small>`:''}<small>${open[1].w.from}~${open[1].w.to} · ${open[1].w.lateAt} 넘으면 지각 · 대표님 QR을 찍어 주세요</small></button>`;
+  const next=[['오전',A],['오후',P]].find(x=>x[1].st==='before');
+  if(next)return `<span class="btn big off">${next[0]} 출석은 ${next[1].w.from}부터 열려요${next[1].w.subj?`<small>${esc(next[1].w.subj)}</small>`:''}<small>대면 교시 ${next[1].w.start} 시작 30분 전</small></span>`;
+  if(HOME.sess&&HOME.sess.holiday)return `<span class="btn big off">오늘은 쉬는 날이에요<small>${esc(HOME.sess.holiday)}</small></span>`;
+  if(!HOME.sess||(!HOME.sess['오전']&&!HOME.sess['오후']))return `<span class="btn big off">오늘은 대면 출석이 없어요<small>${HOME.sess&&HOME.sess.mode==='비대면'?'비대면 연수일 · 원격 출석은 담당자가 확인합니다':'연수 일정이 없는 날'}</small></span>`;
+  const done=[A,P].every(x=>x.st==='done'||x.st==='none');
+  return `<span class="btn big done">${done?'오늘 출석을 마쳤어요':'오늘 출석 시간이 끝났어요'}<small>${done?'수고 많으셨습니다':'빠진 출석은 연수 담당자에게 말씀해 주세요'}</small></span>`;
+}
+function halfCard(k){
+  const s=halfState(k);let v='—',c='';
+  if(s.st==='done'){v=(s.my.time?s.my.time+' ':'')+s.my.status;c=sc(s.my.status)}
+  else if(s.st==='open')v='출석 전';else if(s.st==='before')v=s.w.from+' 열림';else if(s.st==='closed'){v='미출석';c='c-no'}else if(s.st==='none')v='없음';
+  return `<div class="card"><span class="small muted">${k}</span><b class="${c}">${esc(v)}</b></div>`;
+}
+function tlItems(items,isToday){
+  const t=nowHM();
+  return `<ul class="tl">${items.map(x=>{const cls=isToday?(x.e&&t>x.e?'past':(t>=x.s&&(!x.e||t<=x.e)?'now':'')):'';
+    return `<li class="${cls} ${x.f2f?'':'remote'}"><time>${esc(x.s)}${x.e?' ~ '+esc(x.e):''}</time><b>${esc(x.subj||x.title)}${x.f2f?'':'<span class="tag">비대면</span>'}</b>${x.sub&&x.sub!==x.subj?`<small>${esc(x.sub)}</small>`:''}${x.room&&x.f2f?`<small>${esc(x.room)}</small>`:''}</li>`}).join('')}</ul>`;
+}
+function dLeft(d){const t=new Date(todayStr()+'T00:00:00'),x=new Date(d+'T00:00:00');return Math.round((x-t)/864e5)}
+function tbUser(){const st=ME&&ME.st||{};$('#tbu').innerHTML=ME?`${esc(st.name||ME.name)}님${ME.admin?' · <a href="#" id="toAdm2">관리자 화면</a>':''}<a href="#" id="out2">로그아웃</a>`:''}
+function udCard(d){return `<div class="ud"><p class="dh">${fmtD(d.date)} <span class="small muted">${dLeft(d.date)===1?'내일':dLeft(d.date)+'일 뒤'}</span></p>${d.holiday?`<p class="small muted">${esc(d.holiday)}</p>`:`<ul>${d.items.map(x=>`<li><time>${esc(x.s)}</time>${esc(x.subj||x.title)}${x.f2f?(x.room?` <span class="small muted">· ${esc(x.room)}</span>`:''):'<span class="tag">비대면</span>'}</li>`).join('')}</ul>`}</div>`}
+function renderHome(){
+  tbUser();
+  const H=HOME,st=ME.st||{},s=H.sched||{items:[]},sp=H.span||{},up=H.up||[];
+  const pre=sp.first&&sp.first>H.date,over=sp.last&&sp.last<H.date;
+  const mode=H.sess&&H.sess.holiday?'쉬는 날':(H.sess&&H.sess.mode)==='대면'?'대면 연수일':(H.sess&&H.sess.mode)==='비대면'?'비대면 연수일':'연수 없는 날';
+  let qr='';
+  if(ME.qrRole){
+    const d=H.device;
+    qr=d==='승인'?`<button class="btn ghost" id="qrBtn">🔳 출석 QR 띄우기<small>${esc(st.role||'담당자')} · 승인된 폰</small></button>`
+      :d==='대기'?`<span class="btn off">🔳 출석 QR 띄우기<small>이 폰은 담당자 승인을 기다리는 중이에요</small></span>`
+      :d==='차단'?`<span class="btn off">🔳 출석 QR 띄우기<small>이 폰은 쓸 수 없어요. 담당자에게 문의해 주세요</small></span>`
+      :`<button class="btn ghost" id="devBtn">🔳 이 폰으로 출석 QR 띄우기 신청<small>${esc(st.role||'')} · 담당자가 한 번 승인하면 쓸 수 있어요</small></button>`;
+  }
+  const nts=(H.notices||[]).slice(0,3);
+  const md=d=>fmtD(d).replace(/\(.\)/,'').replace(/ /g,'&nbsp;');
+  const stat=sp.first?`<div class="hstat"><div><span>연수 기간</span><b class="rng">${md(sp.first)}&nbsp;~ ${md(sp.last)}</b></div><div><span>${pre?'입교까지':over?'수료':'수료까지'}</span><b>${pre?'D-'+dLeft(sp.first):over?'완료':'D-'+dLeft(sp.last)}</b></div><div><span>남은 교육일</span><b>${sp.left} / ${sp.days}일</b></div></div>`:'';
+  // 왼쪽: 출석(또는 입교 안내) · 오늘 일정 · 다가오는 교육일
+  const att=pre?`<section class="bx"><h2>🌕 입교를 기다리고 있어요</h2><p>첫 교육일은 <b>${fmtD(sp.first)}</b>이에요. 입교 전 준비물과 생활 안내는 [안내·자료]에서 볼 수 있어요.</p><button class="btn ghost sm" data-go="guide">안내·자료 보기</button></section>`
+    :`<section class="bx"><h2>📍 오늘의 출석</h2>${mainBtn()}<div class="two">${halfCard('오전')}${halfCard('오후')}</div>${qr?`<div style="margin-top:12px">${qr}</div>`:''}</section>`;
+  const today=s.items&&s.items.length?`<section class="bx"><h2>🗓️ 오늘 일정<button class="lk" data-go="sched">전체 일정 ›</button></h2>${tlItems(s.items,true)}</section>`:'';
+  const ups=up.length?`<section class="bx"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${up.map(udCard).join('')}</div></section>`:'';
+  // 오른쪽: 과제 · 공지 · 게시판
+  const hw=(H.hwTodo||[]).length?`<section class="bx"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
+  const nt=`<section class="bx"><h2>📢 공지${(H.notices||[]).length>3?'<button class="lk" data-go="notice">모두 보기 ›</button>':''}</h2>${nts.length?nts.map(noticeCard).join(''):'<p class="empty">아직 공지가 없어요.</p>'}</section>`;
+  const bd=`<section class="bx"><h2>💬 게시판<button class="lk" data-go="board">게시판 가기 ›</button></h2><ul class="bdmini" id="hbd"><li class="muted">불러오는 중…</li></ul></section>`;
+  $('#pg').innerHTML=`${prevBar()}<div class="hero"><div><p class="org">경기도교육청율곡연수원</p><h1>${esc(ME.pv?'연수생':(st.name||ME.name))}님, ${pre?'곧 만나요':'반가워요'}</h1><p class="dates">${fmtD(H.date)} · ${pre?'입교 전':mode}</p></div>${stat}</div>
+  <div class="hgrid"><div class="hcol">${att}${today}${ups}</div><div class="hcol">${hw}${nt}${bd}</div></div>
+  <p class="stamp"><span class="mob">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br></span>${STAMP}</p>`;
+  if(window.roomHome)roomHome();
+  api('apiBoard',ADM_GEN||'').then(B=>{BD=B;const L=$('#hbd');if(!L)return;const P=B.posts.filter(p=>!p.hid).slice(0,5);L.innerHTML=P.length?P.map(p=>`<li><span class="tag" style="margin:0 6px 0 0">${esc(p.cat)}</span>${esc(p.title)} <span class="small muted">· ${esc(p.by)}${p.cmts.length?' · 댓글 '+p.cmts.length:''}</span></li>`).join(''):'<li class="muted">첫 글을 남겨 보세요.</li>'}).catch(()=>{const L=$('#hbd');if(L)L.innerHTML='<li class="muted">게시판을 불러오지 못했어요.</li>'});
+}
+function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);return `<div class="card prev"><span class="small"><b>미리보기</b> · 연수생에게 보이는 화면이에요${ME.st?' (내 시험 계정)':' · 내기·바꾸기는 안 돼요'}</span><select class="in" id="pvGen" aria-label="볼 기수">${gs.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>${ME.admin?'<button class="b2 mini" id="toAdm">관리자 화면으로</button>':''}</div>`}
+/* (12.20) 미리보기 기수: 관리자(?stu=1)·FEVER! 담당자. 99기는 관리자 본인 시험 계정 그대로 */
+function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;const gs=ME.gens||[];let g=LS.get('stu_pvgen');if(!gs.includes(g))g=gs.find(x=>x!=='99기')||gs[0]||'';ADM_GEN=g;PVGEN=g==='99기'?'':g}
+document.addEventListener('change',e=>{if(e.target.id==='pvGen'){LS.set('stu_pvgen',e.target.value);LS.del('stu_home');location.reload()}});
+function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}${ME&&ME.st&&n.read===false?'<span class="tag new">새 글</span>':''}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
+/* (12.15) 일정 = 월 달력. 일요일·공휴일 빨강, 토요일 파랑, 연수 기간 밖은 흐리게. 폰은 날짜 목록 */
+let CALYM='';
+async function renderSched(){
+  tbUser();
+  const head=`${prevBar()}`;
+  if(!$('#cal'))$('#pg').innerHTML=head+'<h1>📅 연수 일정</h1><p class="empty">불러오는 중…</p>';
+  let R;try{R=await api('apiSchedMonth',CALYM,ADM_GEN||'')}catch(e){$('#pg').innerHTML=head+`<h1>📅 연수 일정</h1><p class="empty c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='sched')return;
+  CALYM=R.ym;const[y,m]=R.ym.split('-').map(Number),today=todayStr(),by={};R.days.forEach(d=>by[d.date]=d);
+  const ym=(yy,mm)=>yy+'-'+String(mm).padStart(2,'0'),prev=m===1?ym(y-1,12):ym(y,m-1),next=m===12?ym(y+1,1):ym(y,m+1);
+  const canP=!R.first||prev>=R.first.slice(0,7),canN=!R.last||next<=R.last.slice(0,7);
+  const n=new Date(y,m,0).getDate(),lead=new Date(y,m-1,1).getDay(),cells=[];
+  for(let i=0;i<lead;i++)cells.push('<div class="cd out"></div>');
+  for(let i=1;i<=n;i++){const ds=ym(y,m)+'-'+String(i).padStart(2,'0'),w=(lead+i-1)%7,x=by[ds],hol=x&&x.holiday,inP=(!R.first||ds>=R.first)&&(!R.last||ds<=R.last);
+    cells.push(`<div class="cd${w===0||hol?' sun':w===6?' sat':''}${ds===today?' today':''}${inP?'':' off'}"><p class="cn"><b>${i}</b>${hol?`<span>${esc(hol)}</span>`:''}</p>${x&&x.items.length?`<ul>${x.items.map(it=>`<li class="${it.f2f?'':'rm'}"><time>${esc(it.s)}</time>${esc(it.subj||it.title)}${it.f2f?'':'<em>비대면</em>'}</li>`).join('')}</ul>`:''}</div>`)}
+  while(cells.length%7)cells.push('<div class="cd out"></div>');
+  const list=R.days.filter(d=>d.items.length||d.holiday).map(d=>`<div class="wd${d.date===today?' today':''}"><p class="dh">${fmtD(d.date)}${d.date===today?' · 오늘':''}</p>${d.holiday?`<p class="small c-no">${esc(d.holiday)}</p>`:`<ul>${d.items.map(i=>`<li><time>${esc(i.s)}~${esc(i.e||'')}</time>${esc(i.subj||i.title)}${i.f2f?'':'<span class="tag">비대면</span>'}${i.room&&i.f2f?`<small>${esc(i.room)}</small>`:''}</li>`).join('')}</ul>`}</div>`).join('');
+  $('#pg').innerHTML=head+`<div class="calh"><h1>📅 ${y}년 ${m}월</h1><span class="small muted">${R.first?'연수 기간 '+fmtD(R.first)+' ~ '+fmtD(R.last):''}</span><span style="flex:1"></span><button class="b3 gh" data-cal="${prev}" ${canP?'':'disabled'}>‹ 지난달</button><button class="b3 gh" data-cal="${today.slice(0,7)}">이번 달</button><button class="b3 gh" data-cal="${next}" ${canN?'':'disabled'}>다음 달 ›</button></div>
+  <div class="cal" id="cal"><div class="cw sun">일</div><div class="cw">월</div><div class="cw">화</div><div class="cw">수</div><div class="cw">목</div><div class="cw">금</div><div class="cw sat">토</div>${cells.join('')}</div>
+  <div class="calm">${list||'<p class="empty">이 달에는 일정이 없어요.</p>'}</div>
+  <p class="stamp">${STAMP}</p>`;
+}
+$('#pg').addEventListener('click',e=>{if(TAB!=='sched')return;const b=e.target.closest('[data-cal]');if(b&&!b.disabled){CALYM=b.dataset.cal;renderSched()}});
+function renderNotice(){
+  const L=(HOME&&HOME.notices)||[];
+  const un=L.filter(n=>n.read===false).map(n=>n.id);
+  if(ME&&ME.st&&un.length)api('apiReadNotices',un).then(()=>{L.forEach(n=>{if(un.includes(n.id))n.read=true});LS.set('stu_home',JSON.stringify(HOME))}).catch(()=>{});
+  $('#pg').innerHTML=`${prevBar()}<h1>📢 공지</h1>${L.length?L.map(noticeCard).join(''):'<p class="empty">공지가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
+}
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+const dueTxt=d=>d?fmtD(d.slice(0,10))+' '+(d.slice(11)||'23:59'):'';
+const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('파일을 읽지 못했어요'));r.readAsDataURL(f)});
+const MAXF=15*1024*1024;
+function saveBlob(o){const b=atob(o.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u],{type:o.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=o.name||'파일';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+async function getFile(id,btn){const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='받는 중…'}
+  try{saveBlob(await api('apiGetFile',id))}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
+function fileCard(f){return `<div class="card fl"><div><b>${esc(f.title)}</b><br><span class="small muted">${esc(f.cat)} · ${esc(f.name)} · ${kb(f.size)} · ${esc(f.at.slice(0,10))}</span>${f.desc?`<p class="small" style="margin:4px 0 0">${esc(f.desc)}</p>`:''}</div><button class="b2" data-file="${esc(f.id)}">받기</button></div>`}
+/* 안내 본문 표기: ## 소제목, - 목록, **굵게**, [이름](https://주소), [버튼: 이름](https://주소), [사진:ID] */
+function gmark(src){
+  const inl=t=>t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out=[];let para=[],list=[];
+  const flush=()=>{if(para.length){out.push('<p>'+para.map(inl).join('<br>')+'</p>');para=[]}if(list.length){out.push('<ul>'+list.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ul>');list=[]}};
+  esc(src||'').split(/\r?\n/).forEach(l=>{const t=l.trim();let m;
+    if(!t){flush();return}
+    if((m=t.match(/^#{2,3}\s+(.+)$/))){flush();out.push('<h3>'+inl(m[1])+'</h3>');return}
+    if((m=t.match(/^\[버튼:\s*([^\]]+)\]\((https:\/\/[^\s)]+)\)$/))){flush();out.push(`<a class="btn sm" href="${m[2]}" target="_blank" rel="noopener">${m[1]}</a>`);return}
+    if((m=t.match(/^\[사진:([\w-]+)\]$/))){flush();out.push(`<img data-gimg="${m[1]}" alt="안내 사진">`);return}
+    if((m=t.match(/^[-·•]\s+(.+)$/))){if(para.length){out.push('<p>'+para.map(inl).join('<br>')+'</p>');para=[]}list.push(m[1]);return}
+    if(list.length)flush();para.push(t)});
+  flush();return '<div class="gb">'+out.join('')+'</div>';
+}
+const GIMG={};
+function loadImgs(root){(root||document).querySelectorAll('img[data-gimg]:not([src])').forEach(async im=>{const id=im.dataset.gimg;
+  try{if(!GIMG[id])GIMG[id]=api('apiGuideImg',id).then(o=>'data:'+o.mime+';base64,'+o.b64);im.src=await GIMG[id]}catch(e){delete GIMG[id];im.alt='사진을 불러오지 못했어요'}})}
+let GUIDES=null,GFILES=null,GSEC='';
+async function renderGuide(){
+  const u=HOME&&HOME.guide,org=`${prevBar()}`;
+  if(!GUIDES)$('#pg').innerHTML=org+'<h1>📖 안내·자료</h1><p class="empty">불러오는 중…</p>';
+  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||'')])}catch(e){if(!GUIDES)return}
+  if(TAB!=='guide')return;
+  const i=GUIDES.findIndex(g=>g.id===GSEC);
+  if(i>=0){const g=GUIDES[i],p=GUIDES[i-1],n=GUIDES[i+1];
+    $('#pg').innerHTML=`${org}<a class="gback" data-gsec="">‹ 안내 목차</a><h1>${esc(g.icon||'')} ${esc(g.title)}</h1>${gmark(g.body)}
+    <div class="bx">${p?`<a data-gsec="${esc(p.id)}"><small>‹ 이전</small>${esc(p.title)}</a>`:''}${n?`<a class="r" data-gsec="${esc(n.id)}"><small>다음 ›</small>${esc(n.title)}</a>`:''}</div><p class="stamp">${STAMP}</p>`;
+    loadImgs($('#pg'));return}
+  GSEC='';
+  $('#pg').innerHTML=`${org}<h1>📖 안내·자료</h1>
+  ${GUIDES.length?`<div class="toc">${GUIDES.map(g=>`<a data-gsec="${esc(g.id)}"><i>${esc(g.icon||'📄')}</i><b>${esc(g.title)}</b>${g.sum?`<span>${esc(g.sum)}</span>`:''}</a>`).join('')}</div>`:'<p class="empty">안내 항목이 아직 없습니다.</p>'}
+  ${u?`<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener" style="margin-top:10px">연수 안내 페이지 열기</a>`:''}
+  <h2>📎 자료</h2>${GFILES.length?GFILES.map(fileCard).join(''):'<p class="empty">올라온 자료가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
+}
+let HW=[];
+function hwCard(h){
+  const m=h.mine,now=todayStr()+' '+nowHM(),over=h.due<now;
+  const st=m?`<span class="${m.late?'c-late':'c-ok'}"><b>${m.late?'늦게 냄':'냈어요'}</b> · ${esc(m.at)}</span>`:over?'<span class="c-no"><b>마감 지남</b></span>':'<span class="muted">아직 안 냈어요</span>';
+  return `<div class="card hw"><h3>${esc(h.title)}</h3><p class="meta">마감 ${dueTxt(h.due)} · ${esc(h.how)}로 내기</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
+   <p class="small" style="margin-bottom:8px">${st}</p>
+   ${m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
+   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${m?'다시 내기':'제출하기'}</button></div>`;
+}
+async function renderHw(){
+  const head=`${prevBar()}<h1>📝 과제</h1>`;
+  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  try{HW=await api('apiHw',ADM_GEN||'')}catch(e){return}
+  if(TAB!=='hw')return;
+  const now=todayStr()+' '+nowHM(),open=HW.filter(h=>h.due>=now),past=HW.filter(h=>h.due<now).reverse();
+  $('#pg').innerHTML=head+(HW.length?`${open.length?open.map(hwCard).join(''):'<p class="empty">마감 전인 과제가 없습니다.</p>'}${past.length?`<h2>지난 과제</h2>${past.map(hwCard).join('')}`:''}`:'<p class="empty">아직 나온 과제가 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`;
+}
+function openSubmit(id){
+  const h=HW.find(x=>x.id===id);if(!h)return;
+  if(!ME.st){toast('미리보기에서는 제출되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}
+  const m=h.mine,useF=h.how!=='글',useT=h.how!=='파일';
+  const s=sheet(`<p class="org">과제 제출</p><h1>📝 ${esc(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${dueTxt(h.due)}</p>
+   ${h.desc?`<p class="desc" style="white-space:pre-wrap">${esc(h.desc)}</p>`:''}
+   ${useT?`<h3 style="margin-top:16px">글</h3><textarea class="in" id="sText" placeholder="여기에 적어 주세요" style="width:100%;min-height:160px">${esc(m&&m.text||'')}</textarea>`:''}
+   ${useF?`<h3 style="margin-top:16px">파일 <span class="small muted">(5개까지, 한 개 15MB까지)</span></h3><input type="file" class="fin" id="sFile" multiple>
+   ${m&&m.files.length?`<p class="small muted">이미 낸 파일: ${m.files.map(esc).join(', ')}<br>새 파일을 고르면 이전 파일은 바뀝니다. 글만 고치면 파일은 그대로예요.</p>`:''}`:''}
+   <button class="btn" id="sGo" style="margin-top:14px">${m?'다시 내기':'제출하기'}</button><button class="btn ghost" id="close">닫기</button>`);
+  s.querySelector('#close').onclick=closeSheet;
+  s.querySelector('#sGo').onclick=async e=>{
+    const b=e.currentTarget,fs=useF?Array.from($('#sFile').files).slice(0,5):[],text=useT?$('#sText').value.trim():'';
+    if(!text&&!fs.length){toast('글을 쓰거나 파일을 골라 주세요');return}
+    const big=fs.find(f=>f.size>MAXF);if(big){toast(big.name+' 파일이 15MB를 넘어요',4000);return}
+    b.disabled=true;b.textContent='보내는 중…';
+    try{const files=[];for(const f of fs)files.push({name:f.name,mime:f.type,b64:await toB64(f)});
+      const r=await api('apiSubmit',h.id,text,files);h.mine={text:r.text,files:r.files,at:r.at,late:r.late};
+      closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
+      if(HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);renderHw()}
+    catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'다시 내기':'제출하기'}};
+}
+/* ---------- 연수생: 식사(식수 체크) ---------- */
+let MEAL=null,MEAL_CH={};
+const MEALS=['조식','중식','석식'];
+const wkLabel=mon=>{const[y,m,d]=mon.split('-').map(Number),f=new Date(y,m-1,d+4);return fmtD(mon)+' ~ '+fmtD(f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0'))};
+async function renderMeal(quiet){
+  const head=`${prevBar()}<h1>🍚 식사</h1>`;
+  if(!quiet||!MEAL)$('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  try{MEAL=await api('apiMealMine',ADM_GEN||'');MEAL_CH={}}catch(e){if(TAB==='meal')$('#pg').innerHTML=head+`<p class="empty c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='meal')return;drawMeal();
+}
+function mealPending(){return Object.keys(MEAL_CH).length}
+function drawMeal(){
+  const M=MEAL,t=M.today,T=M.todo,rep=M.rep;
+  const todo=(k,lbl,sub)=>{const x=T[k];if(!x.has)return'';
+    const late=t>x.due&&!x.done;
+    return `<div class="card mtodo"><div><b>${lbl}</b><br><span class="small ${late?'c-no':'muted'}">${sub} · ${fmtD(x.due)}까지${late?' · 마감 지남':''}</span></div>
+      ${x.done?`<span class="tag">✓ ${esc(x.done.slice(5,16).replace('-','.'))} 확인</span>`:`<button class="b2 pri" data-msub="${k}">확인 완료</button>`}</div>`};
+  const weeks={};M.days.forEach(d=>{(weeks[d.dues.mon]=weeks[d.dues.mon]||[]).push(d)});Object.keys(weeks).forEach(k=>{if(!weeks[k].some(d=>MEALS.some(m=>d.meals[m].k)))delete weeks[k]});
+  const chip=(d,m)=>{const x=d.meals[m];if(!x.k)return`<span class="mchip none">${m}<small>없음</small></span>`;
+    const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,fix=!ME.admin&&d.locked&&!x.eat,lock=!ME.admin&&d.date<=t||fix;
+    return `<button class="mchip ${eat?'on':'off'}${key in MEAL_CH?' chg':''}" data-mk="${key}" ${lock?'disabled':''} aria-pressed="${eat}">${m}<small>${eat?(x.k==='외부'?'외부 식사':'먹어요'):'안 먹어요'}${fix?' 🔒':''}</small>${rep&&x.n!=null?`<em>${x.n}명</em>`:''}</button>`};
+  const body=Object.keys(weeks).sort().map(mon=>{const L=weeks[mon],du=L[0].dues;
+    return `<h2 class="mwk">${wkLabel(mon)}</h2><p class="small muted mwkd">${L[0].locked?'🔒 식수가 고정된 주예요. "안 먹어요"로만 바꿀 수 있어요.':fmtD(du.week)+' '+(M.lockTime||'17:00')+'에 고정돼요. 그 전에 다시 확인해 주세요.'}</p>
+    ${L.map(d=>`<div class="mday${d.date<t?' past':''}"><div class="mdh"><b>${fmtD(d.date)}</b>${d.date===t?'<span class="tag new">오늘</span>':''}<span class="small muted">${esc(d.holiday||d.titles.slice(0,2).join(' · '))}</span>
+      ${rep&&!d.holiday&&d.date>=t?`<button class="b2 mini" data-bulk="${d.date}">일괄</button>`:''}</div>
+      ${d.holiday?'':`<div class="mchips">${MEALS.map(m=>chip(d,m)).join('')}</div>`}${MEALS.some(m=>d.meals[m].bulk)?`<p class="small muted" style="margin:4px 0 0">${MEALS.filter(m=>d.meals[m].bulk).map(m=>m+': '+esc(d.meals[m].bulk)).join(' / ')}</p>`:''}</div>`).join('')}`}).join('');
+  $('#pg').innerHTML=`${prevBar()}<h1>🍚 식사</h1>
+   <p>먹는 끼니는 모두 <b>먹어요</b>로 되어 있어요. 안 먹는 끼니만 눌러서 바꾸고 저장해 주세요.</p>
+   ${M.note?`<div class="card mnote">⚠️ ${esc(M.note)}</div>`:''}
+   ${todo('month',fmtYM(T.month.target)+' 식사 확인','다음 달 식수')}${todo('week',wkLabel(T.week.target)+' 확인','다다음 주 식수')}
+   ${body?mealTable(weeks)+`<div class="mwrapM">${body}</div>`:'<p class="empty">앞으로 잡힌 식사가 없습니다.</p>'}
+   <p class="small muted" style="margin-top:14px">매주 금요일 ${M.lockTime||'17:00'}에 다음 2주 식수가 고정돼요. 고정된 끼니는 "안 먹어요"로만 바꿀 수 있고, 한번 빼면 다시 "먹어요"로 돌릴 수 없어요(급식실에 이미 알린 인원이라서요). 꼭 드셔야 하면 연수 담당자에게 알려 주세요. 이미 지난 끼니와 오늘 끼니는 고칠 수 없어요. 갑자기 회식 등으로 바뀌면 대표·부대표가 한꺼번에 고칩니다. 고친 내용은 모두 기록돼 담당자가 봅니다.</p>
+   <p class="stamp">${STAMP}</p><div id="msave" class="msave" hidden><span id="mcnt"></span><button class="btn sm" id="mGo">저장</button></div>`;
+  mealBar();
+}
+function mealTable(weeks){
+  const M=MEAL,t=M.today,rep=M.rep;
+  const cell=(d,m)=>{const x=d.meals[m];if(d.holiday)return '';if(!x.k)return '<span class="mb none">없음</span>';
+    const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,fix=!ME.admin&&d.locked&&!x.eat,lock=!ME.admin&&d.date<=t||fix;
+    return `<button class="mb ${eat?'on':'off'}${key in MEAL_CH?' chg':''}" data-mk="${key}" ${lock?'disabled':''} aria-pressed="${eat}">${eat?(x.k==='외부'?'외부':'먹어요'):'안 먹어요'}${fix?' 🔒':''}${rep&&x.n!=null?`<em>${x.n}명</em>`:''}</button>`};
+  return `<table class="mtbl"><thead><tr><th>날짜</th><th>그날 일정</th>${MEALS.map(m=>`<th style="text-align:center">${m}</th>`).join('')}${rep?'<th></th>':''}</tr></thead><tbody>${Object.keys(weeks).sort().map(mon=>{const L=weeks[mon],du=L[0].dues;
+    return `<tr class="wkr"><td colspan="${rep?6:5}">${wkLabel(mon)}<small>${L[0].locked?'🔒 고정된 주 · "안 먹어요"로만 바꿀 수 있어요':fmtD(du.week)+' '+(M.lockTime||'17:00')+'에 고정돼요'}</small></td></tr>`+L.map(d=>{const w=new Date(d.date+'T00:00:00').getDay();
+      return `<tr class="${d.date<t?'past':''}"><td class="dt ${w===0||d.holiday?'sun':w===6?'sat':''}">${fmtD(d.date)}${d.date===t?' <span class="tag new">오늘</span>':''}</td><td class="tt">${esc(d.holiday||d.titles.slice(0,3).join(' · '))}${MEALS.some(m=>d.meals[m].bulk)?`<br><small>${MEALS.filter(m=>d.meals[m].bulk).map(m=>m+': '+esc(d.meals[m].bulk)).join(' / ')}</small>`:''}</td>${MEALS.map(m=>`<td class="mc">${cell(d,m)}</td>`).join('')}${rep?`<td>${!d.holiday&&d.date>=t?`<button class="b2 mini" data-bulk="${d.date}">일괄</button>`:''}</td>`:''}</tr>`}).join('')}).join('')}</tbody></table>`;
+}
+const fmtYM=ym=>{const[y,m]=ym.split('-').map(Number);return y+'년 '+m+'월'};
+function mealBar(){const n=mealPending(),b=$('#msave');if(!b)return;b.hidden=!n;$('#mcnt').textContent=n+'곳 바꿈'}
+$('#pg').addEventListener('click',async e=>{
+  if(TAB!=='meal'||!MEAL)return;
+  const c=e.target.closest('[data-mk]');
+  if(c){if(!ME.st){toast('미리보기에서는 바꿀 수 없어요');return}const k=c.dataset.mk,[d,m]=k.split('|'),x=MEAL.days.find(y=>y.date===d).meals[m],cur=k in MEAL_CH?MEAL_CH[k]:x.eat;
+    if(!cur===x.eat)delete MEAL_CH[k];else MEAL_CH[k]=!cur;const y=scrollY;drawMeal();scrollTo(0,y);return}
+  if(e.target.id==='mGo'){const b=e.target;
+    const fx=ME.admin?[]:Object.entries(MEAL_CH).filter(([k,v])=>!v&&MEAL.days.find(d=>d.date===k.split('|')[0]).locked).map(([k])=>{const[d,m]=k.split('|');return fmtD(d)+' '+m});
+    if(fx.length&&!confirm('🔒 고정된 끼니를 "안 먹어요"로 바꿉니다.\n'+fx.join(', ')+'\n\n저장하면 다시 "먹어요"로 돌릴 수 없어요. 그래도 저장할까요?'))return;
+    b.disabled=true;b.textContent='저장 중…';
+    try{const L=Object.entries(MEAL_CH).map(([k,v])=>{const[date,meal]=k.split('|');return{date,meal,eat:v}});
+      await api('apiMealSet',L);L.forEach(x=>{MEAL.days.find(d=>d.date===x.date).meals[x.meal].eat=x.eat});MEAL_CH={};const y=scrollY;drawMeal();scrollTo(0,y);toast('저장했어요')}
+    catch(err){toast(err.message,4000);b.disabled=false;b.textContent='저장'}return}
+  const s=e.target.closest('[data-msub]');
+  if(s){if(!ME.st){toast('미리보기에서는 제출되지 않아요');return}if(mealPending()){toast('바꾼 내용을 먼저 저장해 주세요');return}
+    const k=s.dataset.msub,x=MEAL.todo[k];s.disabled=true;
+    try{x.done=await api('apiMealSubmit',k==='month'?'월':'주',x.target);drawMeal();toast('확인했어요. 고마워요!')}catch(err){toast(err.message);s.disabled=false}return}
+  const bk=e.target.closest('[data-bulk]');if(bk)openBulk(bk.dataset.bulk);
+});
+function openBulk(date){
+  const d=MEAL.days.find(x=>x.date===date),ms=MEALS.filter(m=>d.meals[m].k);
+  sheet(`<p class="org">대표·부대표 일괄 고치기</p><h1>${fmtD(date)}</h1><p class="muted">우리 기수 ${MEAL.total}명 전원의 식사를 한꺼번에 바꿉니다. 누가 언제 고쳤는지 기록에 남아요.</p>
+   <div class="card"><b>끼니</b><div class="mpicks">${ms.map(m=>`<label class="mpick"><input type="checkbox" value="${m}" ${m==='석식'?'checked':''}> ${m}${d.meals[m].n!=null?` <span class="small muted">(지금 ${d.meals[m].n}명)</span>`:''}</label>`).join('')}</div>
+   <b style="display:block;margin-top:12px">바꿀 내용</b><div class="mpicks"><label class="mpick"><input type="radio" name="bEat" value="0" checked> 모두 안 먹어요</label><label class="mpick"><input type="radio" name="bEat" value="1" ${d.locked&&!ME.admin?'disabled':''}> 모두 먹어요${d.locked&&!ME.admin?' <span class="small muted">(🔒 고정된 날이라 안 돼요)</span>':''}</label></div>
+   <b style="display:block;margin-top:12px">사유</b><input class="in" id="bWhy" maxlength="60" placeholder="예: 분임 회식, 일정 변경" style="width:100%;margin-top:6px"></div>
+   <button class="btn" id="bGo">한꺼번에 바꾸기</button><button class="btn ghost" id="close">닫기</button>`);
+  $('#close').onclick=closeSheet;
+  $('#bGo').onclick=async e=>{const meals=[...document.querySelectorAll('.mpick input[type=checkbox]:checked')].map(x=>x.value),eat=document.querySelector('[name=bEat]:checked').value==='1',why=$('#bWhy').value.trim();
+    if(!meals.length){toast('끼니를 골라 주세요');return}if(!why){toast('사유를 적어 주세요');return}
+    if(!eat&&d.locked&&!ME.admin&&!confirm('🔒 고정된 날이에요. 안 먹음으로 바꾸면 다시 먹음으로 돌릴 수 없어요. 그래도 바꿀까요?'))return;
+    const b=e.currentTarget;b.disabled=true;b.textContent='바꾸는 중…';
+    try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
+}
+function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#pg').dataset.t=t;scrollTo(0,0);
+  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else renderGuide()}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+$('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+$('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault();logout()}if(e.target.id==='toAdm2'){e.preventDefault();location.href='./'}});
+/* 옆으로 쓸어 넘기기: 하단 메뉴 순서대로 */
+(()=>{let x0=0,y0=0,t0=0,on=false;const pg=$('#pg');
+  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.scroll')){on=false;return}on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  pg.addEventListener('touchend',e=>{if(!on||!$('#sheet').hidden)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-t0>800)return;
+    const L=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.t),i=L.indexOf(TAB)+(dx<0?1:-1);
+    if(i>=0&&i<L.length)showTab(L[i])},{passive:true});
+})();
+$('#pg').addEventListener('click',async e=>{
+  if(e.target.id==='out'){e.preventDefault();logout();return}
+  const go=e.target.closest('[data-go]');if(go){showTab(go.dataset.go);return}
+  const gs=e.target.closest('[data-gsec]');if(gs){GSEC=gs.dataset.gsec;scrollTo(0,0);renderGuide();return}
+  const fb=e.target.closest('[data-file]');if(fb){getFile(fb.dataset.file,fb);return}
+  const hb=e.target.closest('[data-hw]');if(hb){openSubmit(hb.dataset.hw);return}
+  if(e.target.id==='toAdm'){location.href='./';return}
+  if(e.target.closest('#scanBtn')){if(!ME.st){toast('미리보기에서는 출석이 기록되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}openScanner()}
+  else if(e.target.closest('#qrBtn'))openQr();
+  else if(e.target.closest('#devBtn')){try{HOME.device=await api('apiDevRequest',DEV,devLabel());renderHome();toast('승인 요청을 보냈어요. 담당자가 승인하면 쓸 수 있어요.')}catch(e){toast(e.message)}}
+});
+function devLabel(){const u=navigator.userAgent;const m=/\(([^)]+)\)/.exec(u);let s=m?m[1].split(';').map(x=>x.trim()).filter(x=>!/^(Linux|U|K|wv|Mobile)$/.test(x)).slice(-1)[0]:'';
+  return ((/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows PC':/Mac/.test(u)?'Mac':'')+' '+(s||'')).trim().slice(0,60)}
+
+/* ---------- 연수생 게시판(12.14): 우리 기수끼리 글·댓글. 내 글은 고치기·지우기, 담당자는 숨기기 ---------- */
+let BD=null,BDCAT='전체',BDEDIT=null;
+async function renderBoard(fresh){
+  tbUser();
+  if(!BD||fresh){$('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="empty">불러오는 중…</p>`;try{BD=await api('apiBoard',ADM_GEN||'')}catch(e){$('#pg').innerHTML=`<h1>💬 게시판</h1><p class="empty">${esc(e.message)}</p>`;return}}
+  const P=BD.posts.filter(p=>BDCAT==='전체'||p.cat===BDCAT),E=BDEDIT;
+  const form=E?`<div class="card"><div style="display:flex;gap:8px;margin-bottom:8px"><select class="in" id="bdCat" style="width:auto">${BD.cats.map(c=>`<option ${E.cat===c?'selected':''}>${c}</option>`).join('')}</select><input class="in" id="bdTitle" maxlength="80" placeholder="제목" value="${esc(E.title||'')}"></div><textarea class="in" id="bdBody" maxlength="3000" placeholder="내용">${esc(E.body||'')}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="b3 gh" id="bdCancel">취소</button><button class="b3" id="bdSave">${E.id?'고치기':'올리기'}</button></div></div>`:'';
+  $('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="muted">우리 기수끼리 묻고 나누는 곳이에요. 이름이 함께 보여요.</p>
+  <div class="bdtop">${['전체'].concat(BD.cats).map(c=>`<button class="chip${c===BDCAT?' on':''}" data-bdc="${c}">${c}</button>`).join('')}<span style="flex:1"></span>${E?'':'<button class="b3" id="bdNew">글쓰기</button>'}</div>
+  ${form}
+  ${P.length?P.map(p=>`<div class="card bp${p.hid?' hid':''}" data-bp="${esc(p.id)}"><h3><span class="tag">${esc(p.cat)}</span>${esc(p.title)}${p.hid?' <span class="tag">숨김</span>':''}</h3><div class="bm"><span>${esc(p.by)} · ${esc(p.at)}${p.edited?' (고침)':''}</span><span style="flex:1"></span>${p.mine?`<button data-bed="${esc(p.id)}">고치기</button><button data-bdel="${esc(p.id)}">지우기</button>`:BD.admin?`<button data-bhide="${esc(p.id)}">${p.hid?'보이기':'숨기기'}</button>`:''}</div>${p.body?`<p class="bb">${esc(p.body)}</p>`:''}
+    <div class="cm">${p.cmts.map(c=>`<p class="${c.hid?'muted':''}"><b>${esc(c.by)}</b>${esc(c.body)}<span>${esc(c.at.slice(5))}</span>${c.mine?` <button class="b2 mini" data-cdel="${esc(c.id)}">지우기</button>`:BD.admin?` <button class="b2 mini" data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</p>`).join('')}<form data-cf="${esc(p.id)}"><input class="in" name="c" maxlength="1000" placeholder="댓글 달기"><button class="b3 gh">달기</button></form></div></div>`).join(''):'<p class="empty">아직 글이 없어요. 첫 글을 남겨 보세요.</p>'}
+  <p class="stamp">${STAMP}</p>`;
+}
+$('#pg').addEventListener('click',async e=>{
+  if(TAB!=='board')return;const t=e.target;
+  if(t.dataset.bdc){BDCAT=t.dataset.bdc;renderBoard();return}
+  if(t.id==='bdNew'){BDEDIT={cat:BDCAT!=='전체'?BDCAT:'자유'};renderBoard();return}
+  if(t.id==='bdCancel'){BDEDIT=null;renderBoard();return}
+  if(t.dataset.bed){const p=BD.posts.find(x=>x.id===t.dataset.bed);BDEDIT={id:p.id,cat:p.cat,title:p.title,body:p.body};renderBoard();scrollTo(0,0);return}
+  try{
+    if(t.id==='bdSave'){t.disabled=true;await api('apiBoardSave',{id:BDEDIT.id||'',cat:$('#bdCat').value,title:$('#bdTitle').value,body:$('#bdBody').value},ADM_GEN||'');BDEDIT=null;await renderBoard(true);toast('올렸어요');return}
+    if(t.dataset.bdel||t.dataset.cdel){if(!confirm('지울까요?'))return;await api('apiBoardDel',t.dataset.bdel||t.dataset.cdel,t.dataset.cdel?'c':'p');await renderBoard(true);return}
+    if(t.dataset.bhide||t.dataset.chide){await api('apiBoardDel',t.dataset.bhide||t.dataset.chide,t.dataset.chide?'c':'p');await renderBoard(true);return}
+  }catch(x){t.disabled=false;toast(x.message)}
+});
+$('#pg').addEventListener('submit',async e=>{
+  const f=e.target.closest('form[data-cf]');if(!f)return;e.preventDefault();const v=f.c.value.trim();if(!v)return;
+  try{f.querySelector('button').disabled=true;await api('apiBoardCmt',f.dataset.cf,v);await renderBoard(true)}catch(x){toast(x.message);f.querySelector('button').disabled=false}
+});
+
+/* ---------- 위치 ---------- */
+function getLoc(ms){return new Promise(res=>{if(!navigator.geolocation)return res(null);let done=false;const t=setTimeout(()=>{if(!done){done=true;res(null)}},ms||7000);
+  navigator.geolocation.getCurrentPosition(p=>{if(done)return;done=true;clearTimeout(t);res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},()=>{if(done)return;done=true;clearTimeout(t);res(null)},{enableHighAccuracy:true,timeout:ms||7000,maximumAge:30000})})}
+
+/* ---------- 스캐너(앱 안에서만 QR 읽기) ---------- */
+let CAM=null,SCAN_RAF=0;
+function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';YNav.done('s')}
+function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';YNav.go('s');return s}
+async function openScanner(){
+  const half=['오전','오후'].find(k=>halfState(k).st==='open')||'';
+  const s=sheet(`<p class="org">${fmtD(HOME.date)} ${half}</p><h1>📷 QR 출석</h1>
+   <div class="cam"><video id="vid" playsinline muted></video><div class="frame"></div><p id="camMsg">카메라를 켜는 중…</p></div>
+   <div id="scanRes"><p class="small muted">대표님 폰에 뜬 QR을 네모 안에 맞춰 주세요. 위치는 출석 확인용으로 한 번만 보냅니다.</p></div>
+   <button class="btn ghost" id="close">닫기</button>`);
+  s.querySelector('#close').onclick=()=>{closeSheet();loadHome(true)};
+  const locP=getLoc(8000);
+  try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}
+  catch(e){$('#camMsg').textContent='카메라를 쓸 수 없어요. 브라우저 설정에서 카메라를 허용해 주세요.';return}
+  const v=$('#vid');v.srcObject=CAM;await v.play().catch(()=>{});$('#camMsg').textContent='QR을 네모 안에 맞춰 주세요';
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let busy=false,last='';
+  const tick=async()=>{
+    if(!CAM)return;
+    if(v.readyState>=2&&!busy){const w=Math.min(720,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;x.drawImage(v,0,0,w,h);
+      const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+      if(q&&q.data&&q.data!==last){last=q.data;
+        if(!/^YFA1\./.test(q.data)){$('#camMsg').textContent='출석 QR이 아니에요';}
+        else{busy=true;$('#camMsg').textContent='확인 중…';if(navigator.vibrate)navigator.vibrate(60);
+          const loc=await locP;
+          try{const r=await api('apiScan',q.data,loc);showScanResult(r);return}
+          catch(e){$('#scanRes').innerHTML=`<p class="huge c-no" style="font-size:1.6rem">다시 찍어 주세요</p><p>${esc(e.message)}</p>`;$('#camMsg').textContent='QR을 네모 안에 맞춰 주세요';busy=false;setTimeout(()=>last='',2500)}}}}
+    SCAN_RAF=requestAnimationFrame(tick)};
+  tick();
+}
+function showScanResult(r){
+  if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}
+  const ok=!r.already;
+  sheet(`<p class="org">${fmtD(HOME.date)}</p><h1>📷 QR 출석</h1>
+   <p class="huge ${ok?(r.status==='지각'?'c-late':'c-ok'):'muted'}">${ok?'✔ '+(r.status==='지각'?'지각 출석':'출석 완료'):'이미 출석했어요'}</p>
+   ${ok?`<p><b>${esc(r.time)}</b>에 ${esc(r.half)} ${r.status==='지각'?'출석(지각)':'출석'}이 확인되었습니다.</p>`:`<p>${esc(r.msg)}</p>`}
+   ${ok&&r.dist!=null?`<p class="small muted">QR 띄운 폰과 거리 약 ${r.dist}m</p>`:''}
+   ${ok&&r.warn?`<p class="small c-late">${esc(r.warn)} · 담당자가 확인할 수 있어요</p>`:''}
+   <button class="btn ghost" id="close" style="margin-top:18px">첫 화면으로</button>`).querySelector('#close').onclick=()=>{closeSheet();loadHome()};
+}
+
+/* ---------- 출석 QR 띄우기(대표·부대표·담당자) ---------- */
+let QR_T=0,QR_I=0,QR_WATCH=null,QR_LOC=null,WAKE=null,QR_GEN='';
+async function openQr(gen){
+  QR_GEN=gen||'';
+  const s=sheet(`<div class="center"><p class="org" id="qrHead">출석 QR</p><h1 id="qrTitle">🔳 출석 QR</h1>
+   <div class="qrbox" id="qrImg"><p class="muted" style="padding:40px 0">불러오는 중…</p></div>
+   <div class="bar"><i id="qrBar" style="width:100%"></i></div>
+   <p class="small muted" id="qrLeft">&nbsp;</p>
+   <div class="cnt" id="qrCnt"></div></div>
+   <div id="qrMiss"></div>
+   <button class="btn ghost" id="miss">미출석자 보기</button><button class="btn ghost" id="close">QR 끄기</button>
+   <p class="small muted" style="margin-top:14px">QR은 몇 초마다 바뀌어서 캡처해 보낸 QR로는 출석되지 않아요. 연수생은 율곡FEVER! 연수생 앱 안의 [출석하기]로 찍어야 합니다.</p>`);
+  s.querySelector('#close').onclick=()=>{closeSheet();if(ME.admin&&!FORCE_STU)admTab(ADM_TAB);else loadHome(true)};
+  s.querySelector('#miss').onclick=async()=>{try{const L=await api('apiMissing',QR_GEN);$('#qrMiss').innerHTML=`<div class="card"><h3>미출석 ${L.length}명</h3><p class="small">${L.map(x=>esc((x.no?x.no+' ':'')+x.name)).join(', ')||'모두 출석했어요'}</p></div>`}catch(e){toast(e.message)}};
+  try{if('wakeLock' in navigator)WAKE=await navigator.wakeLock.request('screen')}catch(e){}
+  if(navigator.geolocation)QR_WATCH=navigator.geolocation.watchPosition(p=>{QR_LOC={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}},()=>{},{enableHighAccuracy:true,maximumAge:20000});
+  QR_LOC=QR_LOC||await getLoc(5000);
+  refreshQr();
+}
+async function refreshQr(){
+  clearTimeout(QR_T);clearInterval(QR_I);if($('#sheet').hidden)return;
+  let r;try{r=await api('apiQr',DEV,QR_LOC,QR_GEN)}catch(e){$('#qrImg').innerHTML=`<p class="c-no" style="padding:30px 6px">${esc(e.message)}</p>`;QR_T=setTimeout(refreshQr,10000);return}
+  if($('#sheet').hidden)return;
+  if(r.closed){$('#qrHead').textContent='미래인재 '+r.gen;$('#qrTitle').textContent='🔳 출석 QR';
+    const S=r.sess||{},nx=['오전','오후'].map(k=>S[k]?`${k} ${S[k].from}~${S[k].to}`:'').filter(Boolean).join(' · ');
+    $('#qrImg').innerHTML=`<p class="muted" style="padding:30px 6px">${esc(r.msg)}<br>${esc(nx||'오늘은 대면 출석이 없습니다')}</p>`;$('#qrLeft').innerHTML='&nbsp;';$('#qrCnt').innerHTML='';QR_T=setTimeout(refreshQr,30000);return}
+  $('#qrHead').textContent=`미래인재 ${r.gen} · ${r.w.from}~${r.w.to}${r.w.subj?' · '+r.w.subj:''}`;$('#qrTitle').textContent=`🔳 ${r.half} 출석 QR`;
+  const q=qrcode(0,'M');q.addData(r.code);q.make();$('#qrImg').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});
+  $('#qrCnt').innerHTML=`<div><b>${r.counts.ok}</b><span>출석</span></div><div><b>${r.counts.late}</b><span>지각</span></div><div><b>${r.counts.none}</b><span>미출석</span></div>`;
+  let left=r.left;const bar=$('#qrBar'),lt=$('#qrLeft');
+  const draw=()=>{bar.style.width=Math.max(0,left/r.per*100)+'%';lt.innerHTML=`QR이 <b>${Math.max(0,left)}초</b> 뒤 바뀝니다`};
+  bar.style.transition='none';draw();requestAnimationFrame(()=>bar.style.transition='');
+  QR_I=setInterval(()=>{left--;draw()},1000);
+  QR_T=setTimeout(refreshQr,Math.max(1,left)*1000+150);
+}
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!$('#sheet').hidden&&$('#qrImg')){try{if('wakeLock' in navigator&&!WAKE)WAKE=await navigator.wakeLock.request('screen')}catch(e){}refreshQr()}});
+
+/* ---------- 관리자 ---------- */
+/* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
+LS.del('stu_view');let FORCE_STU=/[?&]stu=1/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');if(window.YBrand)YBrand.hide()}
+/* ===== 폰 담당자 화면(12.19) =====
+   PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
+let MTAB='chk';
+/* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
+let NAVB=0;YNav.swipe('#nav button,#mTabs button');
+YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh)closeSheet();if(pp)hidePop();
+  if(k==='s'||k==='p'){if(!op)history.back();return}
+  if(!ME)return;NAVB=1;try{
+    if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
+    else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
+  }finally{NAVB=0}});
+function showAdminM(){
+  $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
+  document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('출결 관리');
+  {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g} /* 99기 시험판은 고르는 목록에서 뺌 */
+  ADM_GEN=ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
+  a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button><button data-t="stu">연수생 화면</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
+   <div id="aBody"></div><p class="stamp"><a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
+  if($('#aGen'))$('#aGen').onchange=e=>{ADM_GEN=e.target.value;mTab(MTAB)};
+  $('#out').onclick=e=>{e.preventDefault();logout()};
+  $('#mTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t==='stu'){location.href='./?stu=1';return}mTab(b.dataset.t)};
+  mTab(MTAB);
+}
+function mTab(t){if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
+async function mChk(quiet){
+  const B=$('#aBody');
+  if(!quiet){B.innerHTML=`<div class="mdate"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted mpad">불러오는 중…</p></div>`;
+    $('#aDate').onchange=e=>{ADM_DATE=e.target.value;mChk()};$('#aToday').onclick=()=>{ADM_DATE=todayStr();mChk()}}
+  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){if($('#aDayIn'))$('#aDayIn').innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
+  if(MTAB!=='chk'||!$('#aDayIn'))return;
+  const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',HS=['오전','오후'].filter(k=>S[k]);
+  const cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return `<div><span>${k}</span> 출석 <b>${o}</b> · 지각 <b>${l}</b> · 미출석 <b class="${n?'c-no':''}">${n}</b></div>`};
+  $('#aDayIn').innerHTML=(HS.length?`<div class="msum">${HS.map(cnt).join('')}</div>`:`<p class="muted mpad">${esc(DAY.sched&&DAY.sched.holiday||'이 날은 대면 출석이 없어요.')}</p>`)+
+   (HS.length?(DAY.list.length?`<ul class="mlist">${DAY.list.map(p=>`<li data-e="${esc(p.email)}"><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div>${HS.map(k=>`<button class="mcell" data-h="${k}"><i>${k}</i>${cellTxt(p[k],pre(k))}</button>`).join('')}</li>`).join('')}</ul><p class="small muted mpad">칸을 누르면 출석·지각·조퇴·공결·결석으로 고칠 수 있어요.</p>`:'<p class="muted mpad">명단이 없습니다.</p>'):'');
+  $('#aUpd').textContent=DAY.hm+' 기준';
+  $('#aDayIn').querySelectorAll('.mcell').forEach(b=>b.onclick=()=>{const li=b.closest('li');editPop(b,DAY.date,b.dataset.h,li.dataset.e,DAY.list.find(p=>p.email===li.dataset.e)[b.dataset.h],()=>mChk(true))});
+  if(!quiet&&ADM_DATE===todayStr())ADM_POLL=setInterval(()=>{if(document.visibilityState==='visible'&&$('#pop').hidden)mChk(true)},30000);
+}
+async function mTot(){
+  const B=$('#aBody');B.innerHTML='<p class="muted mpad">불러오는 중…</p>';let T;
+  try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
+  if(MTAB!=='tot')return;
+  const pct=(a,b)=>b?Math.round(a/b*1000)/10:0,P=T.people.slice().sort((a,b)=>(b.miss||0)-(a.miss||0));
+  B.innerHTML=`<div class="msum"><div><span>지금까지</span> <b>${hTxt(T.sofar)}</b> / 총 ${hTxt(T.total)}</div>${T.need?`<div><span>이수 기준</span> <b>${T.need}%</b> · 빠질 수 있는 시간 <b>${hTxt(T.allow)}</b></div>`:'<div class="muted">이수 기준이 아직 없어요.</div>'}</div>`+
+   (P.length?`<ul class="mlist tot">${P.map(p=>{const miss=p.miss||0,left=T.allow-miss,use=T.need&&T.allow?Math.min(100,Math.round(miss/T.allow*100)):0,c=p.cnt||{};
+     return `<li><details><summary><div class="mn"><b>${esc(p.name)}</b><span>${esc(p.no)}${p.org?' · '+esc(p.org):''}</span></div><div class="mr"><b>출석률 ${T.sofar?pct(T.sofar-miss,T.sofar):100}%</b><span class="${T.need&&left<0?'c-no':''}">${T.need?(left<0?hTxt(-left)+' 넘음':'여유 '+hTxt(left)):(miss?'빠진 시간 '+hTxt(miss):'')}</span></div>${T.need?`<div class="mgz"><i class="${left<0?'over':use>=70?'warn':''}" style="width:${use}%"></i></div>`:''}</summary>
+      <div class="md">빠진 시간 <b>${hTxt(miss)}</b> · 결석률 ${pct(miss,T.sofar)}%<br>출석 ${c['출석']||0} · 지각 ${c['지각']||0} · 조퇴 ${c['조퇴']||0} · 공결 ${c['공결']||0} · 결석 ${c['결석']||0}${p.none?' · 기록 없음 '+p.none:''}${byTxt(p.by)?'<br>'+byTxt(p.by):''}</div></details></li>`}).join('')}</ul>
+     <p class="small muted mpad">빠진 시간이 많은 순서입니다. 빠진 시간 = 결석한 대면 교시 + 승인된 복무 시간(점심 제외). 출석률·결석률은 지금까지 진행된 교육시간 기준, 막대는 빠질 수 있는 시간을 얼마나 썼는지입니다.</p>`:'<p class="muted mpad">명단이 비어 있습니다.</p>');
+}
+function showAdmin(){
+  if(ME.admin&&matchMedia('(max-width:700px)').matches){showAdminM();return}
+  $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
+  /* (12.18) 담당자 화면은 율곡FEVER! 공통 톤(남색 머리 띠·회색 바탕·Pretendard). 연수생 화면은 보름달 디자인 그대로 */
+  document.body.classList.add('admv');if(window.YBrand)YBrand.show('출결 관리');
+  ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
+  a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
+   <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
+   <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)}${ME.admin?' · <a href="./?stu=1">연수생 화면 보기</a>':''} · <a href="#" id="out">로그아웃</a></span></div></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
+  if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
+  else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
+  $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
+  $('#aQr').onclick=()=>openQr(ADM_GEN);
+  $('#out').onclick=e=>{e.preventDefault();logout()};
+  $('#aTabs').onclick=e=>{const b=e.target.closest('button');if(b)admTab(b.dataset.t)};
+  admTab(ADM_TAB);
+}
+function admTab(t){
+  if(document.body.classList.contains('admm')){mTab(MTAB);return}
+  ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
+  document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+}
+const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
+async function aDay(quiet){
+  const B=$('#aBody');
+  if(!quiet)B.innerHTML=`<div class="tools"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted">불러오는 중…</p></div>`;
+  if(!quiet){$('#aDate').onchange=e=>{ADM_DATE=e.target.value;aDay()};$('#aToday').onclick=()=>{ADM_DATE=todayStr();aDay()}}
+  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){$('#aDayIn').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(ADM_TAB!=='day')return;
+  const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return{o,l,n}};
+  const side=['오전','오후'].map(k=>S[k]?(c=>`<div class="card"><b>${k} 출석</b> <span class="small muted">${S[k].from}~${S[k].to} · ${S[k].lateAt}부터 지각${S[k].subj?'<br>'+esc(S[k].subj):''}</span><div class="cnt"><div><b>${c.o}</b><span>출석</span></div><div><b>${c.l}</b><span>지각</span></div><div><b>${c.n}</b><span>미출석</span></div></div></div>`)(cnt(k)):`<div class="card"><b>${k}</b> <span class="small muted">대면 출석 없음</span></div>`).join('');
+  const sc2=DAY.sched,sched=sc2.holiday?`<p class="small muted">${esc(sc2.holiday)}</p>`:sc2.items.length?`<ul class="small" style="list-style:none">${sc2.items.map(x=>`<li>${esc(x.s)}~${esc(x.e)} ${esc(x.subj||x.title)}${x.f2f?'':' <span class="tag">비대면</span>'}</li>`).join('')}</ul>`:'<p class="small muted">일정 없음</p>';
+  $('#aDayIn').innerHTML=`<div class="grid2"><div class="scroll" style="max-height:calc(100vh - 230px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>역할</th><th>오전</th><th>오후</th><th>비고</th></tr></thead><tbody>
+   ${DAY.list.length?DAY.list.map(p=>`<tr data-e="${esc(p.email)}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${p.role&&p.role!=='연수생'?esc(p.role):''}</td>
+   ${['오전','오후'].map(k=>S[k]?`<td class="cell" data-h="${k}">${cellTxt(p[k],pre(k))}</td>`:'<td class="muted">—</td>').join('')}
+   <td class="small">${['오전','오후'].map(k=>p[k]&&(p[k].memo||p[k].how==='QR 띄움'||p[k].how==='수정')?`${k} ${p[k].how==='QR 띄움'?'QR 띄움':p[k].how==='수정'?'수정('+esc(p[k].by)+')':''} <span class="${/거리 약|확인 안 됨|위치 없음/.test(p[k].memo)?'l':''}">${esc(p[k].memo||'')}</span>`:'').filter(Boolean).join(' · ')}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">명단이 없습니다. [명단·대표 지정]에서 붙여 넣어 주세요.</td></tr>'}
+   </tbody></table></div><div class="side">${side}<div class="card"><b>${fmtD(DAY.date)} 일정</b>${sched}</div><p class="small muted">칸을 누르면 상태를 고칠 수 있어요. 이 화면은 15초마다 새로 고칩니다.</p></div></div>`;
+  $('#aUpd').textContent=DAY.hm+' 기준';
+  $('#aDayIn').querySelectorAll('td.cell').forEach(td=>td.onclick=e=>{const tr=td.closest('tr');editPop(td,DAY.date,td.dataset.h,tr.dataset.e,DAY.list.find(p=>p.email===tr.dataset.e)[td.dataset.h],()=>aDay(true))});
+  if(!quiet&&ADM_DATE===todayStr())ADM_POLL=setInterval(()=>{if(document.visibilityState==='visible'&&$('#pop').hidden)aDay(true)},15000);
+}
+function editPop(anchor,date,half,email,cur,after){
+  const p=$('#pop'),r=anchor.getBoundingClientRect();let st=cur?cur.status:'';
+  p.innerHTML=`<b>${fmtD(date)} ${half}</b><div class="row">${['출석','지각','조퇴','공결','결석'].map(s=>`<button class="b2 mini ${s===st?'on':''}" data-s="${s}">${s}</button>`).join('')}</div>
+   <input class="in" id="pMemo" placeholder="메모(예: 병가, 지각 사유)" style="width:100%" value="${esc(cur&&cur.how==='수정'?cur.memo:'')}"><div class="row" style="justify-content:flex-end"><button class="b2" id="pX">닫기</button><button class="b2 pri" id="pOk">저장</button></div>`;
+  p.hidden=false;YNav.go('p');p.style.left=Math.min(innerWidth-300,r.left)+'px';p.style.top=Math.min(innerHeight-200,r.bottom+4)+'px';
+  p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st=b.dataset.s;p.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#pX').onclick=hidePop;
+  $('#pOk').onclick=async()=>{if(!st){toast('상태를 골라 주세요');return}try{await api('apiAdminSet',date,half,email,st,$('#pMemo').value);hidePop();toast('저장했습니다');after()}catch(e){toast(e.message)}};
+}
+function hidePop(){$('#pop').hidden=true;YNav.done('p')}
+document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell,.mcell')&&!e.target.closest('[data-rd]'))hidePop()});
+const MK={'출석':'○','지각':'△','조퇴':'조','공결':'공','결석':'×'};
+async function aMonth(){
+  const B=$('#aBody');B.innerHTML=`<div class="tools"><input type="month" class="in" id="aYm" value="${ADM_YM}"><button class="b2 pri" id="aXls">엑셀 내려받기</button><span class="legend">○ 출석 · △ 지각 · 조 조퇴 · 공 공결 · × 결석 · 빈칸 미출석</span></div><div id="aMonIn"><p class="muted">불러오는 중…</p></div>`;
+  $('#aYm').onchange=e=>{ADM_YM=e.target.value;aMonth()};$('#aXls').onclick=xls;
+  try{MON=await api('apiAdminMonth',ADM_GEN,ADM_YM)}catch(e){$('#aMonIn').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  const D=MON.days,cols=[];D.forEach(d=>{if(d.am)cols.push([d.date,'오전']);if(d.pm)cols.push([d.date,'오후'])});
+  if(!D.length){$('#aMonIn').innerHTML='<p class="muted">이 달에는 대면 출석일이 없습니다.</p>';return}
+  const tot=p=>{let n=0;cols.forEach(c=>{const x=p.cells[c[0]+'|'+c[1]];if(x&&x.s!=='결석')n++});return n};
+  $('#aMonIn').innerHTML=`<div class="scroll" style="max-height:calc(100vh - 220px)"><table class="mon"><thead>
+   <tr><th class="nm" rowspan="2">번호 이름</th>${D.map(d=>`<th colspan="${(d.am?1:0)+(d.pm?1:0)}">${+d.date.slice(8)}(${'일월화수목금토'[new Date(d.date).getDay()]})</th>`).join('')}<th rowspan="2">출석<br>/${cols.length}</th></tr>
+   <tr>${cols.map(c=>`<th>${c[1]==='오전'?'오전':'오후'}</th>`).join('')}</tr></thead><tbody>
+   ${MON.people.map(p=>`<tr data-e="${esc(p.email)}"><td class="nm">${esc(p.no)} <b>${esc(p.name)}</b></td>${cols.map(c=>{const x=p.cells[c[0]+'|'+c[1]];return `<td class="cell ${x?(x.s==='출석'?'o':x.s==='지각'?'l':x.s==='결석'?'x':'e'):''}" data-d="${c[0]}" data-h="${c[1]}" title="${x?esc(x.s+' '+(x.t||'')+' '+(x.m||'')):'미출석'}">${x?MK[x.s]||x.s:''}</td>`}).join('')}<td><b>${tot(p)}</b></td></tr>`).join('')}
+   </tbody></table></div>`;
+  $('#aMonIn').querySelectorAll('td.cell').forEach(td=>td.onclick=()=>{const e=td.closest('tr').dataset.e,p=MON.people.find(x=>x.email===e),x=p.cells[td.dataset.d+'|'+td.dataset.h];
+    editPop(td,td.dataset.d,td.dataset.h,e,x?{status:x.s,memo:x.m,how:''}:null,aMonth)});
+}
+async function xls(){
+  if(!MON)return;
+  if(!window.XLSX){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)}).catch(()=>toast('엑셀 도구를 불러오지 못했어요'))}
+  if(!window.XLSX)return;
+  const D=MON.days,cols=[];D.forEach(d=>{if(d.am)cols.push([d.date,'오전']);if(d.pm)cols.push([d.date,'오후'])});
+  const [y,m]=MON.ym.split('-');
+  const r1=[`미래인재 ${MON.gen} ${+y}년 ${+m}월 출석부`],r2=['번호','성명','소속'],r3=['','',''];
+  cols.forEach((c,i)=>{const d=c[0];r2.push(i===0||cols[i-1][0]!==d?`${+d.slice(5,7)}.${+d.slice(8)}.(${'일월화수목금토'[new Date(d).getDay()]})`:'');r3.push(c[1])});
+  r2.push('출석','지각','조퇴','공결','결석·미출석');r3.push('','','','','');
+  const rows=MON.people.map(p=>{const n={'출석':0,'지각':0,'조퇴':0,'공결':0,'결석':0};const r=[p.no,p.name,p.org];
+    cols.forEach(c=>{const x=p.cells[c[0]+'|'+c[1]];if(x){n[x.s]=(n[x.s]||0)+1;r.push(x.s==='출석'||x.s==='지각'?(MK[x.s]+(x.t?' '+x.t:'')):x.s)}else{if(c[0]<=todayStr())n['결석']++;r.push('')}});
+    return r.concat([n['출석'],n['지각'],n['조퇴'],n['공결'],n['결석']])});
+  const ws=XLSX.utils.aoa_to_sheet([r1,[],r2,r3].concat(rows,[[],['○ 출석 · △ 지각(시각 함께 표시) · 빈칸 = 미출석 · 출석 열림 = 대면 교시만']]));
+  const merges=[{s:{r:0,c:0},e:{r:0,c:Math.min(10,r2.length-1)}}];let i=0;
+  while(i<cols.length){let j=i;while(j+1<cols.length&&cols[j+1][0]===cols[i][0])j++;if(j>i)merges.push({s:{r:2,c:3+i},e:{r:2,c:3+j}});i=j+1}
+  ws['!merges']=merges;ws['!cols']=[{wch:5},{wch:8},{wch:16}].concat(cols.map(()=>({wch:8})),[{wch:5},{wch:5},{wch:5},{wch:5},{wch:9}]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,`${+m}월`);
+  XLSX.writeFile(wb,`출석부_미래인재${MON.gen}_${y}년${+m}월.xlsx`);
+}
+async function aRoster(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
+  let RG=[];try{[ROSTER,RG]=await Promise.all([api('apiRoster'),api('apiRegList').catch(()=>[])])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  regBadge(RG.length);
+  let L=ROSTER.filter(p=>p.gen===ADM_GEN);
+  const regBox=()=>{if(!RG.length)return'';const pick={};
+    return `<div class="card regbox"><div class="tools" style="margin-bottom:8px"><b>등록 신청 ${RG.length}건</b><span class="small muted">명단에 없는 구글 계정으로 들어온 사람입니다. 승인하면 그 기수 명단에 들어갑니다(연수번호는 명단에서 채워 주세요).</span></div>
+     <div class="scroll"><table class="dtot"><thead><tr><th><input type="checkbox" id="rgAll" title="모두 고르기"></th><th>신청</th><th>기수</th><th class="tl">이름</th><th class="tl">소속</th><th class="tl">구글 계정</th><th class="tl">처리</th></tr></thead><tbody>
+     ${RG.map((x,i)=>`<tr data-ri="${i}"><td><input type="checkbox" class="rgCk"></td><td class="tl small">${esc(x.at.slice(5,16))}</td><td>${esc(x.gen)}</td><td class="tl"><b>${esc(x.name)}</b></td><td class="tl">${esc(x.org)}</td><td class="tl">${esc(x.email)}</td>
+      <td class="tl"><select class="in rgAct">${x.inRoster?'<option value="add">이미 명단에 있음 → 승인만</option>':`${x.same.map(p=>`<option value="swap|${esc(p.email)}">명단 ${esc(p.no||'')} ${esc(x.name)}(${esc(p.org||'소속 없음')}) 계정을 이걸로 바꾸기</option>`).join('')}<option value="add">새 줄로 명단에 넣기</option>`}<option value="no">반려</option></select>${x.same.length&&!x.inRoster?' <span class="small c-late">같은 이름 있음</span>':''}</td></tr>`).join('')}
+     </tbody></table></div><div class="tools" style="margin-top:10px"><button class="b2 pri" id="rgDo">고른 신청 처리</button><span class="small muted">반려는 사유를 물어봅니다</span></div></div>`};
+  const draw=()=>{B.innerHTML=regBox()+`<div class="grid2"><div><div class="scroll"><table><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>메모</th><th></th></tr></thead><tbody>
+    ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email)}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">아직 명단이 없습니다.</td></tr>'}
+    </tbody></table></div><div class="tools" style="margin-top:12px"><button class="b2 pri" id="rSave">${esc(ADM_GEN)} 명단 저장</button><span class="small muted">${L.length}명 · 저장해야 반영됩니다</span></div></div>
+    <div class="side"><div class="card"><b>엑셀에서 붙여 넣기</b><p class="small muted">열 순서: 연수번호 · 성명 · 소속 · 구글 계정 · 역할(비우면 연수생). 첫 줄이 제목이면 건너뜁니다. 붙여 넣으면 지금 목록을 바꿉니다.</p>
+    <textarea class="in" id="rPaste" placeholder="1&#9;홍길동&#9;○○초&#9;hong@gmail.com&#9;대표"></textarea><button class="b2" id="rApply" style="margin-top:8px">목록에 넣기</button></div>
+    <p class="small muted">대표·부대표는 연수생 앱에 [출석 QR 띄우기]가 생깁니다. 폰은 [QR 기기 승인]에서 한 번 승인해야 씁니다. 기수가 끝나면 [설정] 운영기수에서 빼면 로그인이 막힙니다.</p></div></div>`;
+    if($('#rgAll'))$('#rgAll').onchange=e=>B.querySelectorAll('.rgCk').forEach(c=>c.checked=e.target.checked);
+    if($('#rgDo'))$('#rgDo').onclick=async e=>{const rows=[...B.querySelectorAll('tr[data-ri]')].filter(tr=>tr.querySelector('.rgCk').checked);
+      if(!rows.length){toast('처리할 신청을 골라 주세요');return}
+      let memo='';if(rows.some(tr=>tr.querySelector('.rgAct').value==='no')){memo=prompt('반려 사유(연수생에게 보입니다)','명단에서 확인되지 않습니다. 연수 담당자에게 문의해 주세요.');if(memo===null)return}
+      const list=rows.map(tr=>{const x=RG[+tr.dataset.ri],v=tr.querySelector('.rgAct').value;return v.startsWith('swap|')?{email:x.email,act:'swap',to:v.slice(5)}:{email:x.email,act:v,memo:v==='no'?memo:''}});
+      e.target.disabled=true;try{const r=await api('apiRegDecide',list);RG=r.list;ROSTER=r.roster;L=ROSTER.filter(p=>p.gen===ADM_GEN);regBadge(RG.length);draw();toast(r.done+'건 처리했습니다')}catch(x){toast(x.message,5000);e.target.disabled=false}};
+    B.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{L[+el.closest('tr').dataset.i][el.dataset.k]=el.value});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1);draw()});
+    $('#rApply').onclick=()=>{const t=$('#rPaste').value.trim();if(!t)return;
+      const rows=t.split(/\r?\n/).map(l=>l.split('\t').map(x=>x.trim())).filter(r=>r.some(Boolean)).filter(r=>!/성명|이름/.test(r[1]||''));
+      L=rows.map(r=>({no:r[0]||'',name:r[1]||'',org:r[2]||'',email:(r[3]||'').toLowerCase(),role:['대표','부대표'].includes(r[4])?r[4]:'연수생',memo:''}));draw();toast(L.length+'명을 목록에 넣었어요. [명단 저장]을 눌러야 반영됩니다.',4000)};
+    $('#rSave').onclick=async()=>{try{ROSTER=await api('apiSaveRoster',ADM_GEN,L);L=ROSTER.filter(p=>p.gen===ADM_GEN);draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
+  };draw();
+}
+async function aNotice(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
+  try{NOTICES=await api('apiNotices')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let ed=null;
+  const draw=()=>{const n=ed||{gen:ADM_GEN};B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>제목</th><th>내용</th><th>게시</th><th>읽음</th><th></th></tr></thead><tbody>
+    ${NOTICES.length?NOTICES.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${x.pin?'📌 ':''}${esc(x.title)}</b></td><td class="small" style="white-space:pre-wrap">${esc(x.body)}</td><td class="small">${esc(x.at)}<br>${esc(x.by)}</td><td style="white-space:nowrap"><button class="b2 mini" data-rd="${esc(x.id)}" title="안 읽은 사람 보기">${x.reads}/${x.total}</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">공지가 없습니다.</td></tr>'}
+    </tbody></table></div><div class="side"><div class="card"><b>${ed?'공지 고치기':'새 공지'}</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="nGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===n.gen?'selected':''}>${esc(g)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="nPin" ${n.pin?'checked':''}> 위에 고정</label></div>
+    <input class="in" id="nTitle" placeholder="제목" style="width:100%;margin-bottom:8px" value="${esc(n.title||'')}"><textarea class="in" id="nBody" placeholder="내용">${esc(n.body||'')}</textarea>
+    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="nCancel">취소</button>':''}<button class="b2 pri" id="nSave">게시</button></div></div></div></div>`;
+    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=NOTICES.find(x=>x.id===b.dataset.ed);draw()});
+    B.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{let L;try{L=await api('apiNoticeReads',b.dataset.rd)}catch(e){toast(e.message);return}
+      const no=L.filter(x=>!x.at),p=$('#pop'),r=b.getBoundingClientRect();
+      p.innerHTML=`<b>안 읽은 사람 ${no.length}명</b> <span class="small muted">/ ${L.length}명</span><p class="small" style="margin:8px 0;max-height:300px;overflow:auto">${no.length?no.map(x=>`${esc(x.no)} ${esc(x.name)}${ME.gens.length>1?' <span class="muted">'+esc(x.gen)+'</span>':''}`).join('<br>'):'모두 읽었어요'}</p><div class="row" style="justify-content:flex-end"><button class="b2 mini" id="pX">닫기</button></div>`;
+      p.hidden=false;p.style.left=Math.max(8,Math.min(innerWidth-300,r.right-280))+'px';p.style.top=Math.min(innerHeight-380,r.bottom+4)+'px';$('#pX').onclick=hidePop});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{NOTICES=await api('apiDelNotice',b.dataset.del);ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    if($('#nCancel'))$('#nCancel').onclick=()=>{ed=null;draw()};
+    $('#nSave').onclick=async()=>{try{NOTICES=await api('apiSaveNotice',{id:ed&&ed.id,gen:$('#nGen').value,title:$('#nTitle').value,body:$('#nBody').value,pin:$('#nPin').checked});ed=null;draw();toast('게시했습니다')}catch(e){toast(e.message)}};
+  };draw();
+}
+async function aGuide(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+  try{L=await api('apiGuidesAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let ed=null;
+  const blank=()=>({gen:'전체',icon:'',title:'',sum:'',body:'',show:true});
+  const draw=()=>{const g=ed||blank();
+    B.innerHTML=`<div class="grid2 gwide"><div><div class="scroll"><table class="gtab"><thead><tr><th style="width:70px">순서</th><th>항목</th><th>기수</th><th>보임</th><th></th></tr></thead><tbody>
+    ${L.length?L.map((x,i)=>`<tr class="${x.show?'':'hid'} ${ed&&ed.id===x.id?'on':''}"><td style="white-space:nowrap"><button class="b2 mini" data-up="${i}" ${i?'':'disabled'} title="위로">▲</button> <button class="b2 mini" data-dn="${i}" ${i<L.length-1?'':'disabled'} title="아래로">▼</button></td>
+     <td><b>${esc(x.icon||'📄')} ${esc(x.title)}</b>${x.sum?`<br><span class="small muted">${esc(x.sum)}</span>`:''}<br><span class="small muted">${esc(x.at)} ${esc(x.by)}</span></td><td class="small">${esc(x.gen)}</td>
+     <td><button class="b2 mini" data-sh="${esc(x.id)}">${x.show?'보임':'숨김'}</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">안내 항목이 없습니다. 오른쪽에서 새 항목을 써 주세요.</td></tr>'}
+    </tbody></table></div><p class="small muted" style="margin-top:8px">연수생 앱 [안내·자료] 탭에 이 순서대로 칸이 뜹니다. 숨김은 연수생에게 안 보이고 내용은 남습니다.</p>
+    <p class="small"><b>쓰는 법</b> · <code>## 소제목</code> · <code>- 목록</code> · <code>**굵게**</code> · <code>[버튼: 이름](https://주소)</code> · 글 속 링크 <code>[이름](https://주소)</code> · 사진은 [사진 넣기] 단추로 · 빈 줄 = 문단 나눔</p></div>
+    <div class="side"><div class="card"><b>${ed?'안내 고치기':'새 안내 항목'}</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="gGen">${['전체'].concat(ME.gens).map(x=>`<option ${x===g.gen?'selected':''}>${esc(x)}</option>`).join('')}</select>
+     <input class="in" id="gIcon" placeholder="아이콘" style="width:80px;text-align:center" value="${esc(g.icon)}" title="이모지 하나(예: 🛏️)"><label class="small"><input type="checkbox" id="gShow" ${g.show?'checked':''}> 연수생에게 보임</label></div>
+    <input class="in" id="gTitle" placeholder="제목(예: 생활관)" style="width:100%;margin-bottom:8px" value="${esc(g.title)}">
+    <input class="in" id="gSum" placeholder="한 줄 요약(목차 칸에 작게 보임)" style="width:100%;margin-bottom:8px" value="${esc(g.sum)}">
+    <textarea class="in mk" id="gBody" placeholder="본문">${esc(g.body)}</textarea>
+    <div class="tools" style="margin-top:8px"><button class="b2" id="gImg">🖼️ 사진 넣기</button><input type="file" accept="image/*" id="gImgF" hidden><span class="small muted" id="gImgS"></span>
+     <span style="flex:1"></span>${ed?'<button class="b2" id="gCancel">취소</button>':''}<button class="b2 pri" id="gSave">저장</button></div>
+    <p class="small muted" style="margin:10px 0 4px">미리보기(연수생 화면)</p><div class="gprev" id="gPrev"></div></div></div></div>`;
+    const prev=()=>{$('#gPrev').innerHTML=`<h1 style="font-size:1.5rem">${esc($('#gIcon').value)} ${esc($('#gTitle').value||'제목')}</h1>`+gmark($('#gBody').value);loadImgs($('#gPrev'))};
+    let pt=0;['gIcon','gTitle','gBody'].forEach(id=>$('#'+id).oninput=()=>{clearTimeout(pt);pt=setTimeout(prev,250)});prev();
+    const move=async(i,d)=>{const ids=L.map(x=>x.id),t=ids[i];ids[i]=ids[i+d];ids[i+d]=t;try{L=await api('apiMoveGuide',ids);draw()}catch(e){toast(e.message)}};
+    B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
+    B.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>move(+b.dataset.dn,1));
+    B.querySelectorAll('[data-sh]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.sh);try{L=await api('apiShowGuide',x.id,!x.show);if(ed&&ed.id===x.id)ed=L.find(y=>y.id===x.id);draw()}catch(e){toast(e.message)}});
+    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(`「${x.title}」 항목을 지울까요? 숨기기만 하려면 [보임]을 누르세요.`))return;try{L=await api('apiDelGuide',x.id);if(ed&&ed.id===x.id)ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    if($('#gCancel'))$('#gCancel').onclick=()=>{ed=null;draw()};
+    $('#gImg').onclick=()=>$('#gImgF').click();
+    $('#gImgF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>MAXF){toast('15MB를 넘는 사진은 넣을 수 없어요');return}
+      $('#gImgS').textContent='사진 올리는 중…';
+      try{const id=await api('apiGuideImgUp',{gen:$('#gGen').value,name:f.name,mime:f.type},await toB64(f));GIMG[id]=Promise.resolve(URL.createObjectURL(f));
+        const t=$('#gBody'),p=t.selectionStart||t.value.length,ins=(p&&t.value[p-1]!=='\n'?'\n':'')+'[사진:'+id+']\n';t.value=t.value.slice(0,p)+ins+t.value.slice(p);t.focus();t.selectionStart=t.selectionEnd=p+ins.length;prev();
+        $('#gImgS').textContent='넣었어요. 저장해야 연수생에게 보입니다'}catch(err){$('#gImgS').textContent='';toast(err.message,4000)}};
+    $('#gSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+      try{L=await api('apiSaveGuide',{id:ed&&ed.id,gen:$('#gGen').value,icon:$('#gIcon').value,title:$('#gTitle').value,sum:$('#gSum').value,body:$('#gBody').value,show:$('#gShow').checked});ed=null;GUIDES=null;draw();toast('저장했습니다')}catch(err){toast(err.message);b.disabled=false}};
+  };draw();
+}
+async function aHw(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+  try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let ed=null;const now=()=>todayStr()+' '+nowHM();
+  const draw=()=>{const h=ed||{gen:ADM_GEN,how:'파일·글',due:''};const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59';
+    B.innerHTML=`<div class="grid2"><div id="hwL"><div class="scroll"><table><thead><tr><th>기수</th><th>과제</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
+    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${esc(x.title)}</b>${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(x.how)}</td>
+     <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">낸 과제가 없습니다. 오른쪽에서 새 과제를 내 주세요.</td></tr>'}
+    </tbody></table></div></div><div class="side"><div class="card"><b>${ed?'과제 고치기':'새 과제'}</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="hGen">${ME.gens.concat(['전체']).map(g=>`<option ${g===h.gen?'selected':''}>${esc(g)}</option>`).join('')}</select>
+    <select class="in" id="hHow">${['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>
+    <input class="in" id="hTitle" placeholder="과제 제목" style="width:100%;margin-bottom:8px" value="${esc(h.title||'')}"><textarea class="in" id="hDesc" placeholder="설명(분량, 양식, 파일 이름 규칙 등)">${esc(h.desc||'')}</textarea>
+    <div class="tools" style="margin:8px 0 0"><span class="small">마감</span><input type="date" class="in" id="hDate" value="${dd}"><input type="time" class="in" id="hTime" value="${dt}"></div>
+    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':''}<button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
+    <p class="small muted">연수생 앱 [과제]와 첫 화면에 뜹니다. 낸 파일은 내 드라이브 「율곡FEVER! 연수생 자료·과제」 폴더에 과제별로 모이고, 파일 이름 앞에 연수번호_이름이 붙습니다.</p></div></div>`;
+    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(x.n&&!confirm(`제출이 ${x.n}건 있어요. 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
+    if($('#hCancel'))$('#hCancel').onclick=()=>{ed=null;draw()};
+    $('#hSave').onclick=async()=>{const d=$('#hDate').value;if(!d){toast('마감 날짜를 골라 주세요');return}
+      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59')});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
+  };
+  const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
+    try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+    const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at);
+    W.innerHTML=`<div class="tools"><button class="b2" id="hBack">← 과제 목록</button><b>${esc(x.title)}</b><span class="small muted">마감 ${dueTxt(x.due)} · 제출 ${n}/${R.list.length} · 늦음 ${R.list.filter(p=>p.late).length}</span>${R.folder?`<a class="b2" href="${esc(R.folder)}" target="_blank" rel="noopener" style="text-decoration:none">드라이브 폴더 열기</a>`:''}</div>
+     ${miss.length?`<p class="small"><b class="x">미제출 ${miss.length}명</b> · ${miss.map(p=>esc(p.no+' '+p.name)).join(', ')}</p>`:'<p class="small o">모두 냈어요</p>'}
+     <div class="scroll" style="max-height:calc(100vh - 280px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>제출</th><th>파일</th><th>글</th></tr></thead><tbody>
+     ${R.list.map(p=>`<tr><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td class="small">${esc(p.org)}</td><td class="small" style="white-space:nowrap">${p.at?`<span class="${p.late?'l':'o'}">${esc(p.at.slice(5))}${p.late?' 늦음':''}</span>`:'<span class="x">미제출</span>'}</td>
+      <td class="small">${p.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('<br>')}</td><td class="small" style="white-space:pre-wrap;max-width:420px">${esc(p.text)}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#hBack').onclick=draw};
+  draw();
+}
+async function aFile(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+  try{L=await api('apiFiles','')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  const draw=()=>{B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>분류</th><th>제목</th><th>파일</th><th>올림</th><th></th></tr></thead><tbody>
+    ${L.length?L.map(f=>`<tr><td>${esc(f.gen)}</td><td class="small">${esc(f.cat)}</td><td><b>${esc(f.title)}</b>${f.desc?`<br><span class="small muted">${esc(f.desc)}</span>`:''}</td><td class="small">${esc(f.name)} · ${kb(f.size)}</td><td class="small">${esc(f.at)}<br>${esc(f.by)}</td>
+    <td style="white-space:nowrap"><button class="b2 mini" data-file="${esc(f.id)}">받기</button> <button class="b2 mini dang" data-del="${esc(f.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">올린 자료가 없습니다.</td></tr>'}
+    </tbody></table></div><div class="side"><div class="card"><b>자료 올리기</b>
+    <div class="tools" style="margin:8px 0"><select class="in" id="fGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
+    <select class="in" id="fCat">${['강의자료','서식','안내문','기타'].map(c=>`<option>${c}</option>`).join('')}</select></div>
+    <input type="file" class="fin" id="fFile"><input class="in" id="fTitle" placeholder="제목(비우면 파일 이름)" style="width:100%;margin-bottom:8px"><input class="in" id="fDesc" placeholder="설명(선택)" style="width:100%">
+    <div class="tools" style="margin-top:10px"><button class="b2 pri" id="fSave">올리기</button><span class="small muted">15MB까지</span></div></div>
+    <p class="small muted">연수생 앱 [안내·자료]에 뜨고, 연수생은 앱 안에서만 받을 수 있습니다(드라이브 공유 안 함).</p></div></div>`;
+    B.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>getFile(b.dataset.file,b));
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{L=await api('apiDelFile',b.dataset.del);draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    $('#fSave').onclick=async e=>{const f=$('#fFile').files[0];if(!f){toast('파일을 골라 주세요');return}if(f.size>MAXF){toast('15MB를 넘는 파일은 올릴 수 없어요');return}
+      const b=e.currentTarget;b.disabled=true;b.textContent='올리는 중…';
+      try{L=await api('apiSaveFile',{gen:$('#fGen').value,cat:$('#fCat').value,title:$('#fTitle').value,desc:$('#fDesc').value,name:f.name,mime:f.type},await toB64(f));draw();toast('올렸습니다')}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='올리기'}};
+  };draw();
+}
+async function aDev(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
+  try{DEVS=await api('apiDevices')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  const draw=()=>{B.innerHTML=`<div class="scroll"><table><thead><tr><th>상태</th><th>이름</th><th>계정</th><th>기기</th><th>요청</th><th>처리</th><th></th></tr></thead><tbody>
+    ${DEVS.length?DEVS.slice().reverse().map(d=>`<tr><td class="${d.status==='승인'?'o':d.status==='차단'?'x':'l'}">${esc(d.status)}</td><td><b>${esc(d.name)}</b></td><td>${esc(d.email)}</td><td>${esc(d.label)}</td><td class="small">${esc(d.at)}</td><td class="small">${esc(d.done)} ${esc(d.by)}</td>
+    <td style="white-space:nowrap">${d.status!=='승인'?`<button class="b2 mini pri" data-s="승인" data-id="${esc(d.id)}" data-e="${esc(d.email)}">승인</button> `:''}${d.status!=='차단'?`<button class="b2 mini" data-s="차단" data-id="${esc(d.id)}" data-e="${esc(d.email)}">차단</button> `:''}<button class="b2 mini dang" data-s="삭제" data-id="${esc(d.id)}" data-e="${esc(d.email)}">삭제</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">요청이 없습니다. 대표·부대표가 앱에서 [출석 QR 띄우기 신청]을 누르면 여기 뜹니다.</td></tr>'}
+    </tbody></table></div><p class="small muted" style="margin-top:10px">담당자(관리자)는 승인 없이 어느 기기에서나 QR을 띄울 수 있습니다. 폰을 바꾸면 새 폰을 다시 승인해 주세요.</p>`;
+    B.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{try{DEVS=await api('apiSetDevice',b.dataset.id,b.dataset.e,b.dataset.s);draw()}catch(e){toast(e.message)}});
+  };draw();
+}
+async function aCfg(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let C;
+  try{C=await api('apiCfg')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  B.innerHTML=`<div class="scroll" style="max-width:1000px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>
+   ${C.rows.map(r=>`<tr><td>${esc(r.k)}</td><td><input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}"></td><td class="small muted">${esc(r.d)}</td><td><button class="b2 mini" data-save="${esc(r.k)}">저장</button></td></tr>`).join('')}
+   </tbody></table></div>${ME.owner!==false?`<p class="small muted" style="margin-top:10px"><a href="${esc(C.sheet)}" target="_blank" rel="noopener">출석 시트 열기</a> · 출석 시간은 「2027 미래인재 일정」의 대면 교시(방식이 비대면이 아니고 교시방식도 비대면이 아닌 교시)를 따릅니다.</p>`:''}`;
+  B.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save;try{await api('apiSaveCfg',k,B.querySelector(`[data-k="${CSS.escape(k)}"]`).value);toast('저장했습니다');if(k==='운영기수'){loadHome(true)}}catch(e){toast(e.message)}});
+  B.insertAdjacentHTML('beforeend',`<div class="card" style="max-width:1000px;margin-top:16px"><b>🧪 시험 운영(99기 가상 데이터)</b>
+   <p class="small" style="margin:6px 0 10px">실제 「2027 미래인재 일정」은 건드리지 않고, 출석 시트의 '시험일정' 탭에 12월 가상 일정을 만들어 99기로 돌립니다. 본인 계정이 99기 대표로 들어가고, 가상 연수생 24명의 지난 출석이 채워집니다. 주말은 13:00~22:00 오후 출석이 열려 바로 찍어 볼 수 있어요. 지우면 99기 명단·출석·공지·안내·과제·식수가 모두 사라집니다.</p>
+   <div class="tools" style="margin:0"><button class="b2 pri" id="tMake">시험 데이터 만들기(다시 만들기)</button><button class="b2 dang" id="tClear">시험 데이터 모두 지우기</button><span class="small muted" id="tMsg"></span></div></div>`);
+  const tRun=async(act,b)=>{if(act==='clear'&&!confirm('99기 시험 데이터를 모두 지울까요?'))return;b.disabled=true;$('#tMsg').textContent='처리 중…(10~30초)';
+    try{const r=await api('apiTestData',act);ME.gens=r.gens;ADM_GEN=r.gens[0]||'';$('#tMsg').textContent=act==='clear'?'지웠습니다':`만들었습니다: 일정 ${r.sched}교시, 명단 ${r.roster}명, 출석 ${r.att}건`;
+      setTimeout(()=>location.reload(),1500)}catch(e){$('#tMsg').textContent='';toast(e.message,4000);b.disabled=false}};
+  $('#tMake').onclick=e=>tRun('make',e.currentTarget);$('#tClear').onclick=e=>tRun('clear',e.currentTarget);
+}
+
+/* ---------- 출결·복무(12.17): 연수생 복무 신청 → 결재, 총 출결·미이수 시간 ---------- */
+const hTxt=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h&&r?h+'시간 '+r+'분':h?h+'시간':r+'분'};
+const dSpan=d=>fmtD(d.from)+(d.to!==d.from?' ~ '+fmtD(d.to):'')+(d.s?' '+d.s+'~'+d.e:' 종일');
+const dSt=s=>`<span class="tag ${s==='승인'?'ok':s==='반려'?'no':s==='신청'?'new':''}" style="margin-left:0">${s==='신청'?'결재 대기':esc(s)}</span>`;
+const byTxt=(by,skip)=>Object.keys(by||{}).map(k=>`${esc(k)} ${hTxt(by[k])}`).join(' · ');
+let DUTY=null;
+async function renderDuty(){
+  const head=`${prevBar()}<h1>🗂️ 출결·복무</h1>`;
+  $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  try{DUTY=await api('apiDutyMine',ADM_GEN||'')}catch(e){if(TAB==='duty')$('#pg').innerHTML=head+`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(TAB!=='duty')return;const D=DUTY,S=D.sum;
+  if(!S){$('#pg').innerHTML=head+`<p class="empty">명단에 있는 연수생 계정으로 들어오면 내 출결과 복무 신청이 보입니다. 총 교육시간은 ${hTxt(D.total)}입니다.</p><p class="stamp">${STAMP}</p>`;return}
+  const c=S.cnt,left=D.need?D.allow-S.miss:null;
+  $('#pg').innerHTML=head+`<div class="dgrid"><section>
+   <h2>총 출결</h2>
+   <div class="scroll"><table class="dt"><tbody>
+    <tr><th>총 교육시간</th><td><b>${hTxt(D.total)}</b> <span class="small muted">${D.first?fmtD(D.first)+' ~ '+fmtD(D.last):''}</span></td></tr>
+    <tr><th>지금까지 진행</th><td>${hTxt(D.sofar)}</td></tr>
+    <tr><th>미이수 시간</th><td><b class="${S.miss?'c-no':'c-ok'}">${S.miss?hTxt(S.miss):'없음'}</b>${S.miss||S.excl?` <span class="small muted">${byTxt(S.by)}${S.excl?' (미이수에서 빼는 복무 '+hTxt(S.excl)+')':''}</span>`:''}</td></tr>
+    ${D.need?`<tr><th>이수 기준</th><td>출석률 ${D.need}% 이상 · 빠질 수 있는 시간 ${hTxt(D.allow)} 중 <b class="${left<0?'c-no':''}">${left<0?hTxt(-left)+' 넘음':hTxt(left)+' 남음'}</b></td></tr>`:''}
+    <tr><th>출석 기록</th><td>출석 ${c['출석']} · 지각 ${c['지각']} · 조퇴 ${c['조퇴']} · 공결 ${c['공결']} · 결석 ${c['결석']}${S.none?` · <span class="c-late">기록 없음 ${S.none}</span>`:''} <span class="small muted">(오전·오후 한 번씩)</span></td></tr>
+   </tbody></table></div>
+   <p class="small muted" style="margin:8px 0 18px">미이수 시간은 결석한 대면 교시와 승인된 복무 시간을 더한 값입니다(점심 12~13시 제외). 기록 없음은 담당자 확인 뒤 정리됩니다.</p>
+   ${S.rows.length?`<h2>출석이 아닌 기록</h2><div class="scroll"><table class="dt"><tbody>${S.rows.slice().reverse().map(r=>`<tr><th>${fmtD(r.date)} ${r.half}</th><td><span class="${r.st==='결석'?'c-no':r.st==='기록 없음'||r.st==='지각'?'c-late':''}"><b>${esc(r.st)}</b></span>${r.time?' '+esc(r.time):''}${r.memo?` <span class="small muted">${esc(r.memo)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+  </section><section>
+   <h2>복무 신청</h2>
+   <p class="small muted" style="margin-bottom:10px">부득이하게 출석하지 못하면 여기서 신청하고 결재를 받습니다. 승인되면 출결에 반영됩니다.</p>
+   <button class="btn sm" id="dNew" style="margin-bottom:14px">복무 신청하기</button>
+   ${D.list.length?D.list.map(d=>`<div class="card"><p>${dSt(d.st)} <b>${esc(d.kind)}</b> · ${dSpan(d)}</p><p class="small" style="margin-top:4px;white-space:pre-wrap">${esc(d.why)}</p>
+     <p class="small muted" style="margin-top:4px">신청 ${esc(d.at)}${d.by?` · ${esc(d.st)} ${esc(d.by)} ${esc(d.byAt)}`:''}${d.memo?` · ${esc(d.memo)}`:''}</p>
+     ${d.st==='신청'?`<button class="b2 mini" data-dcancel="${esc(d.id)}" style="margin-top:8px">신청 취소</button>`:''}</div>`).join(''):'<p class="empty">신청한 복무가 없습니다.</p>'}
+  </section></div><p class="stamp">${STAMP}</p>`;
+  $('#dNew').onclick=openDuty;
+  $('#pg').querySelectorAll('[data-dcancel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 신청을 취소할까요?'))return;b.disabled=true;try{await api('apiDutyCancel',b.dataset.dcancel);toast('취소했어요');renderDuty()}catch(e){toast(e.message,4000);b.disabled=false}});
+}
+function openDuty(){
+  const D=DUTY,t=todayStr();
+  const s=sheet(`<p class="org">복무 신청</p><h1>🗂️ 복무 신청</h1>
+   <label class="dl">종류<select class="in" id="dKind">${D.kinds.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
+   <div class="dr"><label class="dl">시작일<input type="date" class="in" id="dFrom" value="${t}" min="${esc(D.first)}" max="${esc(D.last)}"></label><label class="dl">종료일<input type="date" class="in" id="dTo" value="${t}" min="${esc(D.first)}" max="${esc(D.last)}"></label></div>
+   <label class="dck"><input type="checkbox" id="dAll" checked> 종일</label>
+   <div class="dr" id="dTm" hidden><label class="dl">시작 시각<input type="time" class="in" id="dS" value="09:00"></label><label class="dl">종료 시각<input type="time" class="in" id="dE" value="12:00"></label></div>
+   <label class="dl">사유<textarea class="in" id="dWhy" maxlength="300" placeholder="사유를 적어 주세요" style="min-height:110px"></textarea></label>
+   <button class="btn" id="dGo" style="margin-top:14px">신청하기</button><button class="btn ghost" id="close">닫기</button>`);
+  const q=x=>s.querySelector(x);q('#close').onclick=closeSheet;
+  q('#dAll').onchange=e=>{q('#dTm').hidden=e.target.checked};
+  q('#dFrom').onchange=e=>{if(q('#dTo').value<e.target.value)q('#dTo').value=e.target.value};
+  q('#dGo').onclick=async e=>{const b=e.currentTarget,o={kind:q('#dKind').value,from:q('#dFrom').value,to:q('#dTo').value||q('#dFrom').value,allDay:q('#dAll').checked,s:q('#dS').value,e:q('#dE').value,why:q('#dWhy').value.trim()};
+    if(!o.from){toast('날짜를 골라 주세요');return}if(o.to<o.from){toast('종료일이 시작일보다 빠릅니다');return}if(!o.allDay&&!(o.s<o.e)){toast('시간을 확인해 주세요');return}if(!o.why){toast('사유를 적어 주세요');return}
+    b.disabled=true;b.textContent='보내는 중…';
+    try{await api('apiDutySave',o);closeSheet();toast('신청했어요. 결재되면 여기에 표시됩니다.',3500);renderDuty()}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='신청하기'}};
+}
+/* 결재자·관리자: 복무 결재, 기수 총 출결 */
+let ADUTY='list';
+function regBadge(n){const b=document.querySelector('#aTabs [data-t=roster]');if(b)b.innerHTML='명단·대표 지정'+(n?` <span class="dcnt">${n}</span>`:'')}
+function dutyBadge(n){const b=document.querySelector('#aTabs [data-t=duty]');if(b)b.innerHTML='복무·총 출결'+(n?` <span class="dcnt">${n}</span>`:'')}
+async function aDuty(){
+  const B=$('#aBody');B.innerHTML=`<div class="tools"><button class="b2 ${ADUTY==='list'?'pri':''}" data-dv="list">복무 결재</button><button class="b2 ${ADUTY==='tot'?'pri':''}" data-dv="tot">총 출결·미이수 시간</button><span class="small muted" id="dInfo"></span></div><div id="dIn"><p class="muted">불러오는 중…</p></div>`;
+  B.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{ADUTY=b.dataset.dv;aDuty()});
+  const In=$('#dIn');
+  if(ADUTY==='tot'){let T;try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+    if(ADM_TAB!=='duty'||ADUTY!=='tot')return;
+    $('#dInfo').textContent=`총 교육시간 ${hTxt(T.total)} · 지금까지 ${hTxt(T.sofar)}${T.need?` · 이수 기준 ${T.need}%(빠질 수 있는 시간 ${hTxt(T.allow)})`:''}`;
+    In.innerHTML=T.people.length?`<div class="scroll" style="max-height:calc(100vh - 230px)"><table class="mon dtot"><thead><tr><th class="nm">번호 이름</th><th>소속</th><th>출석</th><th>지각</th><th>조퇴</th><th>공결</th><th>결석</th><th>기록 없음</th><th>미이수 시간</th>${T.need?'<th>남은 여유</th>':''}<th>내역</th></tr></thead><tbody>
+     ${T.people.map(p=>{const l=T.allow-p.miss;return `<tr><td class="nm">${esc(p.no)} <b>${esc(p.name)}</b></td><td class="tl">${esc(p.org||'')}</td><td>${p.cnt['출석']}</td><td>${p.cnt['지각']||''}</td><td>${p.cnt['조퇴']||''}</td><td>${p.cnt['공결']||''}</td><td class="${p.cnt['결석']?'c-no':''}">${p.cnt['결석']||''}</td><td class="${p.none?'c-late':''}">${p.none||''}</td><td><b>${p.miss?hTxt(p.miss):''}</b></td>${T.need?`<td class="${l<0?'c-no':''}">${l<0?hTxt(-l)+' 넘음':hTxt(l)}</td>`:''}<td class="tl small">${byTxt(p.by)}${p.excl?` (제외 ${hTxt(p.excl)})`:''}</td></tr>`}).join('')}
+     </tbody></table></div><p class="small muted" style="margin-top:8px">미이수 시간 = 결석한 대면 교시 + 승인된 복무 시간(점심 12~13시 제외). 횟수는 오전·오후 한 번씩 셉니다. 이수 기준·미이수에서 뺄 복무 종류는 [설정]에서 정합니다.</p>`:'<p class="muted">명단이 비어 있습니다.</p>';
+    return}
+  let L;try{L=await api('apiDutyList',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(ADM_TAB!=='duty'||ADUTY!=='list')return;
+  dutyBadge(L.wait[L.gen]||0);
+  $('#dInfo').textContent=`결재자: ${L.approvers.length?L.approvers.join(', '):'지정 안 됨(관리자만 결재)'}${ME.admin?' · [설정]의 복무결재자에서 바꿉니다':''}`;
+  const W=L.list.filter(d=>d.st==='신청'),Z=L.list.filter(d=>d.st!=='신청');
+  const row=d=>`<tr><td class="tl">${esc(d.at)}</td><td class="nm">${esc(d.no||'')} <b>${esc(d.name)}</b></td><td>${esc(d.kind)}</td><td class="tl">${dSpan(d)}</td><td class="tl why">${esc(d.why)}</td><td>${dSt(d.st)}</td><td class="tl">${d.st==='신청'?`<button class="b2 mini pri" data-dok="${esc(d.id)}">승인</button> <button class="b2 mini dang" data-dno="${esc(d.id)}">반려</button>`:`<span class="small muted">${esc(d.by)} ${esc(d.byAt)}${d.memo?' · '+esc(d.memo):''}</span> <button class="b2 mini" data-dvoid="${esc(d.id)}">결재 취소</button>`}</td></tr>`;
+  const tbl=a=>`<div class="scroll"><table class="mon dtot"><thead><tr><th>신청</th><th class="nm">번호 이름</th><th>종류</th><th>기간</th><th>사유</th><th>상태</th><th>결재</th></tr></thead><tbody>${a.map(row).join('')}</tbody></table></div>`;
+  In.innerHTML=`<h3 style="margin:4px 0 8px">결재 대기 ${W.length}건</h3>${W.length?tbl(W):'<p class="muted" style="margin-bottom:14px">기다리는 신청이 없습니다.</p>'}${Z.length?`<h3 style="margin:18px 0 8px">처리한 신청</h3>${tbl(Z)}`:''}`;
+  const run=async(b,fn,...a)=>{b.disabled=true;try{const r=await api(fn,...a);toast(fn==='apiDutyVoid'?'결재를 취소했습니다. 출석부에 공결로 적힌 칸이 있으면 월별 출석부에서 고쳐 주세요.':r.st==='승인'?'승인했습니다'+(r.att?` · 출석부 공결 ${r.att}칸`:''):'반려했습니다',4500);aDuty()}catch(e){toast(e.message,4000);b.disabled=false}};
+  In.querySelectorAll('[data-dok]').forEach(b=>b.onclick=()=>{if(confirm('승인할까요?'))run(b,'apiDutyDecide',b.dataset.dok,true,'')});
+  In.querySelectorAll('[data-dno]').forEach(b=>b.onclick=()=>{const m=prompt('반려 사유를 적어 주세요');if(m&&m.trim())run(b,'apiDutyDecide',b.dataset.dno,false,m.trim())});
+  In.querySelectorAll('[data-dvoid]').forEach(b=>b.onclick=()=>{if(confirm('이 결재를 없던 일로 할까요? 미이수 집계에서 빠집니다.'))run(b,'apiDutyVoid',b.dataset.dvoid)});
+}
+
+/* ---------- 시작 ---------- */
+function start(){
+  if(ME&&!ME.admin&&!ME.st&&ME.duty){$('#gate').hidden=true;showAdmin();return} /* 복무 결재자 전용 화면 */
+  if(ME&&ME.admin&&!FORCE_STU){$('#gate').hidden=true;showAdmin();if(!document.body.classList.contains('admm'))loadHome(true);return} /* (12.19) 관리자는 연수생 명단에 들어 있어도 관리자 화면. 폰은 필요한 자료만 받음 */
+  $('#gate').hidden=true;admOff();$('#stu').hidden=false;pvSet();
+  const c=LS.get('stu_home');if(c&&!HOME){try{HOME=JSON.parse(c);if(HOME.date===todayStr()&&(HOME.gen||'')===(PVGEN||HOME.gen)){ME=HOME.me;renderHome()}}catch(e){}}
+  loadHome();
+}
+setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&document.visibilityState==='visible')loadHome(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
+if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
+</script>
+<script src="room.js?v=1"></script>
+</body>
+</html>

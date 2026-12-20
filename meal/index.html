@@ -145,7 +145,7 @@ function logout(){LS.del('stu_sess');LS.del('meal_me');SESS=null;try{google.acco
 /* ---------- 화면 틀 ---------- */
 const TABS=()=>[...(ME.meal==='영양'?[['guide','이용 안내']]:[]),['board','식수표'],['kitchen','급식실 통보'],...(ME.meal!=='영양'?[['pumui','품의 서식']]:[]),['hist','고친 기록'],...(ME.meal==='총괄'||ME.meal==='담당'?[['staff','권한'],['cfg','단가·설정']]:[]),...(ME.meal!=='영양'?[['guide','급식실 안내(미리보기)']]:[])];
 function start(){
-  if(!ME.meal){$('#gate').hidden=false;$('#app').hidden=true;$('#gate').innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>급식 식수</h1><p style="margin:12px 0">이 화면은 급식 담당자용이에요. 식사 체크는 연수생 앱에서 합니다.</p><a class="b2 pri" href="../student/">연수생 앱 열기</a> <a href="#" id="out" class="small">다른 계정으로</a>`;$('#out').onclick=e=>{e.preventDefault();logout()};return}
+  if(!ME.meal){$('#gate').hidden=false;$('#app').hidden=true;$('#gate').innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>급식 식수</h1><p style="margin:12px 0">이 화면은 급식 담당자용이에요. 식사 체크는 연수생 앱에서 합니다.</p><a class="b2 pri" href="../mirae15/">연수생 앱 열기</a> <a href="#" id="out" class="small">다른 계정으로</a>`;$('#out').onclick=e=>{e.preventDefault();logout()};return}
   $('#gate').hidden=true;const a=$('#app');a.hidden=false;
   ME.realMeal=ME.realMeal||ME.meal;
   /* (12.19) 99기 시험판은 이 화면에서 뺌(자료는 그대로, 고르는 목록에서만) */
