@@ -652,7 +652,8 @@ function lecOpen() {
   });
   loadRoom(true).catch(e => { if (!L.sess) return; $('#app').innerHTML = '<div class="card center"><h2>열 수 없어요</h2><div class="sub">' + esc(e.message) + '</div></div>'; });
   if (L.timer) clearInterval(L.timer);
-  L.timer = setInterval(() => { if (L.sess) loadRoom(true).catch(() => { }); }, 12000);
+  /* (12.21 속도) 숨은 탭에서는 쉼(간격은 그대로 12초, 탭으로 돌아오면 바로 새로 받음) */
+  L.timer = setInterval(() => { if (L.sess && !document.hidden) loadRoom(true).catch(() => { }); }, 12000);
   if (!L.vis) { L.vis = 1; document.addEventListener('visibilitychange', () => { if (!document.hidden && L.sess && L.room) loadRoom(true).catch(() => { }); }); }
 }
 function lecShell() {
