@@ -65,7 +65,7 @@ header nav button{white-space:nowrap}main.cal section{overflow:hidden;display:fl
 .dd{position:absolute;top:22px;text-align:center;font-size:11px;color:var(--muted)}.dd.w{color:var(--no)}.gbg .hl{position:absolute;top:52px;writing-mode:vertical-rl;font-size:10.5px;letter-spacing:1px;color:var(--no);opacity:.9;font-weight:600;display:flex;justify-content:center;white-space:nowrap}.dd.t{color:var(--on-acc);background:var(--acc);border-radius:4px;font-weight:700}
 .gbg{position:absolute;top:0;bottom:0;right:0;z-index:0;pointer-events:none}.gbg .we{position:absolute;top:0;bottom:0;background:var(--n-t);opacity:.6}.gbg .now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold-l)}
 .bar{position:absolute;top:8px;height:16px;border-radius:4px;background:var(--acc);cursor:pointer}.bar.soon{background:var(--gold-l)}.bar.late{background:var(--no)}
-.bar.ghost{opacity:.45;pointer-events:none}.bar.mv{opacity:.75;z-index:2}.gr.newl .gl{cursor:default;color:var(--muted)}.gr.newl .gb,.gb[data-nb]{cursor:crosshair;min-height:32px}.gtw.drg{user-select:none}.gtw.drg .bl{visibility:hidden}
+.bar.ghost{opacity:.45;pointer-events:none}.bar.mv{opacity:.75;z-index:2}.gr.newl .gl{cursor:default;color:var(--muted)}.gr.newl .gb,.gb[data-nb]{cursor:crosshair;min-height:32px}.gtw.drg{user-select:none}html.rdrg,html.rdrg *{cursor:grabbing!important;user-select:none}.rghost{position:fixed;z-index:9999;pointer-events:none;background:var(--acc);color:var(--on-acc);font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:6px;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.25)}#gtw .gl.dropin{outline:2px solid var(--acc);outline-offset:-2px;background:var(--acc-t)!important}#gtw .gr.dropt>.gl,#gtw .gr.dropt>.gb{box-shadow:inset 0 3px 0 var(--acc)}#gtw .gr.dropb>.gl,#gtw .gr.dropb>.gb{box-shadow:inset 0 -3px 0 var(--acc)}.gtw.drg .bl{visibility:hidden}
 #tdr{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);background:var(--card);color:var(--ink);border-left:1px solid var(--line);box-shadow:-10px 0 28px rgba(10,15,25,.14);z-index:40;transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
 #tdr:not(.on){box-shadow:none}#tdr.on{transform:none}@media(prefers-reduced-motion:reduce){#tdr{transition:none}}
 #tdr .th{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line)}#tdr .th h3{font-size:15px;flex:1}
@@ -548,6 +548,26 @@ document.addEventListener('pointerup',async e=>{const g=GDRAG;if(!g)return;GDRAG
   const a=Math.max(0,Math.min(g.i0,g.i1)),u=Math.max(g.i0,g.i1),start=gDate(a),due=gDate(u);g.g.remove();GSKIP=Date.now();
   if(g.id){const t=D.todos.find(z=>z.id===g.id);if(t&&await gSave(t,start,due))toast('기간을 넣었습니다')}else openTodo(null,{start,due});
 });
+/* 목록 줄 끌어 놓기(12.21 사용자, PC 마우스): 다른 업무 가운데에 놓으면 그 업무의 세부 업무로, 줄과 줄 사이에 놓으면 맨 위(상위) 업무로 */
+let RDRAG=null;
+const isUnder=(id,anc)=>{let c=D.todos.find(z=>z.id===id),n=0;while(c&&c.pid&&n++<50){if(c.pid===anc)return true;c=D.todos.find(z=>z.id===c.pid)}return false};
+function rdClear(){document.querySelectorAll('#gtw .dropin,#gtw .dropt,#gtw .dropb').forEach(x=>x.classList.remove('dropin','dropt','dropb'))}
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0||!D||!CAN()||TAB!=='cal'||LOCK)return;const gl=e.target.closest&&e.target.closest('#gtw .gl[data-gt]');
+  if(!gl||e.target.closest('.cb,.plus,button,a,input'))return;RDRAG={id:gl.dataset.gt,x:e.clientX,y:e.clientY,on:false}});
+document.addEventListener('pointermove',e=>{const R=RDRAG;if(!R)return;
+  if(!R.on){if(Math.abs(e.clientX-R.x)+Math.abs(e.clientY-R.y)<7)return;const t=D.todos.find(z=>z.id===R.id);if(!t){RDRAG=null;return}R.on=true;R.t=t;
+    const g=document.createElement('div');g.className='rghost';g.textContent=t.text;document.body.appendChild(g);R.g=g;document.documentElement.classList.add('rdrg')}
+  R.g.style.left=e.clientX+12+'px';R.g.style.top=e.clientY+10+'px';rdClear();R.to=undefined;
+  const el=document.elementFromPoint(e.clientX,e.clientY),gr=el&&el.closest('#gtw .gr');if(!gr)return;const gl=gr.querySelector('.gl[data-gt]');
+  const r=gr.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;
+  if(gl&&y>.28&&y<.72){const id=gl.dataset.gt,o=D.todos.find(z=>z.id===id);if(id===R.id||isUnder(id,R.id)||!o||o.g!==R.t.g||o.st==='끝')return;gl.classList.add('dropin');R.to=id}
+  else if(gr.classList.contains('newl')){gr.classList.add('dropb');R.to=''}else{gr.classList.add(y<=.28?'dropt':'dropb');R.to=''}});
+document.addEventListener('pointerup',async()=>{const R=RDRAG;RDRAG=null;if(!R||!R.on)return;GSKIP=Date.now();R.g.remove();document.documentElement.classList.remove('rdrg');rdClear();
+  if(R.to===undefined||R.to===(R.t.pid||''))return;const p=R.to&&D.todos.find(z=>z.id===R.to);
+  const r=await act('apiMoveTodo',{id:R.id,pid:R.to});if(r)toast(p?`「${p.text}」의 세부 업무로 옮겼습니다`:'상위 업무로 올렸습니다',2500)});
+document.addEventListener('click',e=>{if(Date.now()-GSKIP<350&&e.target.closest&&e.target.closest('#gtw .gl')){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RDRAG){const R=RDRAG;RDRAG=null;if(R.g)R.g.remove();document.documentElement.classList.remove('rdrg');rdClear();e.stopImmediatePropagation()}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TDR!==null&&!dlg.open&&!GDRAG)closeTodo()});
 async function openBundle(b){
   if(b){dlg.innerHTML=`<form method="dialog" id="fm"><h3>일 묶음 이름·메모</h3><label>이름<input class="f" name="name" maxlength="60" required value="${esc(b.name)}"></label><label>메모<input class="f" name="memo" maxlength="500" value="${esc(b.memo)}"></label><div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">저장</button></div></form>`;
