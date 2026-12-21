@@ -94,7 +94,8 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .bar.drag{cursor:grabbing;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 .bar .hl,.bar .hr{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
 .bar .hl{left:0}.bar .hr{right:0}
-#lecV textarea:disabled,#drB .ctc:disabled{opacity:.45;cursor:not-allowed}
+#lecV textarea:disabled,#drB .ctc:disabled,#drB .ctcl:disabled{opacity:.45;cursor:not-allowed}
+#drB .tcr{display:flex;gap:4px;align-items:center;margin-top:3px}#drB .tcr .tn{flex:0 0 38px;font-size:11.5px;color:var(--sub)}#drB .tcr input{flex:1;min-width:0}#drB .tcb{flex:0 0 auto;height:26px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;padding:0 6px;font-size:12px;cursor:pointer}#drB .tcb:hover{border-color:var(--acc)}#drB .tcs{flex:0 0 84px;font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}#drB .tcs.ok{color:var(--mkok,#1f8a4c)}#drB .tcs.no{color:var(--bad)}#drB .ivl{font-size:12px;font-weight:600;margin:0 0 3px;color:var(--gold,#b8891f)}
 .bar.sel{box-shadow:0 0 0 2px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent);z-index:3}
 #bkL li.sel{border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .bar.cp{outline:2px dashed var(--acc);outline-offset:1px;opacity:.92}
@@ -567,11 +568,30 @@ function invOf(s){if(!INVOK||PUB||!s.id)return null;const L=lecById(s.id);if(!L|
   if(done===live.length)return {t:'초빙 완료',c:'ok',tip};
   if(live.length>1)return {t:'초빙 '+done+'/'+live.length,c:'go',tip};
   return {t:live[0].roomSt==='accepted'?'초빙 수락':'초빙 중',c:'go',tip};}
-const invH=s=>{const v=invOf(s);return v?` <b class="iv ${v.c}" title="강사 초빙: ${esc(v.tip)}">${v.c==='ok'?'✓ ':''}${v.t}</b>`:''};
-async function invLoad(){if(PUB||SNAPV||!SESS)return;try{const r=await pcall('led_overview');if(r&&(!INVOK||JSON.stringify(r)!==JSON.stringify(INV))){INV=r;INVOK=true;render()}}catch(e){}}
-setInterval(()=>{if(!document.hidden)invLoad()},180000);
+/* (12.21) 강사 초빙 잠금: 초빙 방이 살아 있는 강좌(제안·수락·확정·서류)는 그 교시의 날짜·시간을 못 바꿉니다.
+   끌기·시간 고치기·바구니로 빼기·지우기·다른 교시에 밀려나기 모두 막고, 관리자만 확인창을 거쳐 바꿀 수 있습니다. */
+const INV_LIVE=['proposed','accepted','confirmed','docs_requested','docs_submitted'];
+const invLive=(g,id)=>id&&INVOK?(INV[g+'|'+id]||[]).filter(x=>INV_LIVE.includes(x.roomSt)):[];
+const lkOf=(id,g)=>invLive(g||G,id).length>0;
+const lkWho=(id,g)=>invLive(g||G,id).map(x=>x.name+(x.role&&x.role!=='강사'?'('+x.role+')':'')+' '+(INV_LB[x.roomSt]||x.roomSt)).join(', ');
+// 초빙 강사 이름: 초빙 방이 있으면 그 사람(대장 이름). 추천강사 1순위가 '소속 이름'이고 같은 사람이면 그 줄을 그대로 씀
+function invName(s,g){const L=lecById(s.id,g||G),rows=invLive(g||G,s.id);if(!rows.length)return '';
+  const m=SRM.get(s),ins=m&&m.ins?insParse(m.ins).map(x=>x.name):[];const mine=ins.length?rows.filter(x=>ins.some(n=>n===x.name||n.endsWith(x.name))):rows;
+  const use=mine.length?mine:rows,t1=L?(linesOf(L.tc)[0]||''):'';
+  return use.map(x=>t1&&t1.endsWith(x.name)?t1:x.name).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}
+const invH=s=>{const v=invOf(s);return v?` <b class="iv ${v.c}" title="강사 초빙: ${esc(v.tip)}${lkOf(s.id)?' · 🔒 날짜·시간 잠김':''}">${lkOf(s.id)?'🔒 ':v.c==='ok'?'✓ ':''}${v.t}</b>`:''};
+let INVAT=0;
+async function invLoad(){if(PUB||SNAPV||!SESS)return;try{const r=await pcall('led_overview');INVAT=Date.now();if(r&&(!INVOK||JSON.stringify(r)!==JSON.stringify(INV))){INV=r;INVOK=true;render()}}catch(e){}}
+setInterval(()=>{if(!document.hidden)invLoad()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-INVAT>30000)invLoad()});
+// 저장 직전 검사: 바뀌는 날짜들에서 잠긴 교시(강의코드·시작·끝)가 하나라도 사라지거나 바뀌면 막음(새로 넣거나 복사는 됨)
+function lockViol(changes){const out=[];
+  for(const [date,nd] of Object.entries(changes)){const g=cohortOf(date);if(!g)continue;const od=getDay(date)||{s:[]};
+    const k=x=>x.id+'|'+x.st+'|'+x.en,nw=(nd.s||[]).filter(x=>lkOf(x.id,g)).map(k);
+    for(const x of (od.s||[]).filter(x=>lkOf(x.id,g))){const j=nw.indexOf(k(x));if(j>=0)nw.splice(j,1);else out.push({date,g,s:x})}}
+  return out}
 const noInv=L=>!!L&&L.inv==='불필요'; // 강사를 부르지 않는 강좌(강의목록 '강사초빙' 칸 = 불필요)
-const tc1=s=>{const L=lecById(s.id,G);if(L&&noInv(L))return '';const m=SRM.get(s);if(m&&m.ins)return m.ins;return L?(linesOf(L.tc)[0]||''):''};
+const tc1=s=>{const L=lecById(s.id,G);if(L&&noInv(L))return '';const iv=invName(s);if(iv)return iv;const m=SRM.get(s);if(m&&m.ins)return m.ins;return L?(linesOf(L.tc)[0]||''):''};
 const bmT=s=>[tc1(s),s.memo].filter(Boolean).join(' · ');
 // 강좌 목록 작성 규칙: 교수요목 15자 이내 2줄, 추천강사 3순위까지 각 10자 이내
 function lecWarn(x){const w=[],y=linesOf(x.y),t=linesOf(x.tc);if(y.length>2)w.push('교수요목 2줄 넘음');if(y.some(l=>l.length>15))w.push('교수요목 15자 넘음');if(t.length>3)w.push('강사 3순위 넘음');if(t.some(l=>l.length>10))w.push('강사 10자 넘음');return w.join(' · ')}
@@ -975,6 +995,12 @@ function syncCourse(changes,pool,gg){
       if(!out[o.date])out[o.date]=clone(getDay(o.date));const tgt=out[o.date].s[o.i];if(!tgt)return;tgt.t=c.t;if(sr)tgt.sr=sr;else delete tgt.sr})}
   return out}
 async function commitDays(changes,sum,logDate,pool,isUndo){
+  if(SESS&&!INVOK&&!PUB)await invLoad();
+  {const v=lockViol(changes||{});if(v.length){
+    const tx=v.map(o=>`· ${md(o.date)} ${o.s.st}~${o.s.en} '${short(o.s.t)}' — ${lkWho(o.s.id,o.g)}`).join('\n');
+    if(!(ME&&ME.role==='관리자')||!confirm(`🔒 강사 초빙이 진행 중인 교시라 날짜·시간을 바꾸면 안 됩니다.\n${tx}\n\n강사와 일정 변경을 합의했을 때만 [확인]을 누르세요(관리자만 가능).\n바꾼 뒤에는 초빙 포털에서 그 초빙의 일정을 고쳐 강사에게 다시 알려야 합니다.`)){
+      setSt(`🔒 강사 초빙 진행 중인 교시라 옮기지 않았습니다: '${short(v[0].s.t)}'(${lkWho(v[0].s.id,v[0].g)})`+(v.length>1?` 외 ${v.length-1}개`:''),true);render();return false}
+    sum=(sum||'')+` · 🔒 초빙 진행 교시 변경(관리자 확인: ${v.map(o=>"'"+short(o.s.t)+"'").join(', ')})`}}
   SELK.clear();SELP.clear();
   changes=syncCourse(changes,pool);
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
@@ -1001,7 +1027,7 @@ const bumpPool=(o,base)=>o.length?{g:G,items:(base||pools[G]||[]).concat(o)}:und
 // 타임라인 교시는 내용 열쇠(SELK), 바구니 항목은 번호(SELP)로 기억합니다. 저장이 한 번 일어나면 묶음은 풀립니다.
 const SELK=new Set(),SELP=new Set();
 const sKey=(date,s)=>date+'|'+s.st+'|'+s.en+'|'+(s.id||'')+'|'+(s.t||'');
-const sessLocked=(s,date)=>false; // 강사 초빙 잠금 자리: 잠긴 교시는 묶음 이동·빼기에서 제외하고 몇 건인지 알림
+const sessLocked=(s,date)=>lkOf(s.id,cohortOf(date)); // 강사 초빙 잠금: 잠긴 교시는 묶음 이동·빼기에서 제외하고 몇 건인지 알림
 function selList(){const out=[];for(const [date,d] of allDays(G))(d.s||[]).forEach(s=>{if(SELK.has(sKey(date,s)))out.push({date,s})});return out}
 function selSay(){const n=SELK.size+SELP.size;if(n)setSt(`묶음 ${n}개 · 끌어서 한꺼번에 옮기기 · `+(SELK.size?'Del 바구니로 · ':'')+'Esc 풀기')}
 function selClear(quiet){if(!SELK.size&&!SELP.size)return false;SELK.clear();SELP.clear();document.querySelectorAll('#tl .bar.sel,#bkL li.sel').forEach(b=>b.classList.remove('sel'));if(!quiet)setSt('묶음을 풀었습니다');return true}
@@ -1069,6 +1095,7 @@ $('#tl').addEventListener('pointerdown',e=>{
     const date=bar.dataset.d,i=+bar.dataset.i,s=getDay(date).s[i];
     drag={kind:'ses',mode:e.target.classList.contains('hl')?'l':e.target.classList.contains('hr')?'r':'move',date,i,el:bar,x0:e.clientX,y0:e.clientY,st:mins(s.st),en:mins(s.en),moved:false,grab:minAt(bar.parentElement,e.clientX)-mins(s.st),copy:e.ctrlKey||e.metaKey};
     if(drag.mode==='move'&&SELK.size>1&&SELK.has(sKey(date,s))){drag.group=true;drag.copy=false}
+    drag.lk=!drag.group&&lkOf(s.id,cohortOf(date))&&!(ME&&ME.role==='관리자');
     bar.setPointerCapture(e.pointerId);e.preventDefault();
   }else if(trk&&trk.dataset.d&&!trk.closest('.hol')){
     drag={kind:'new',date:trk.dataset.d,x0:e.clientX,y0:e.clientY,at:Math.min(Math.floor(minAt(trk,e.clientX)/30)*30,axis()[1]-60),moved:false};
@@ -1132,6 +1159,7 @@ function dragMove(e){
   drag.lastE={clientX:e.clientX,clientY:e.clientY};
   if(!drag.moved&&Math.abs(e.clientX-drag.x0)+Math.abs(e.clientY-drag.y0)<5)return;
   if(drag.kind==='new')return;
+  if(drag.lk&&!(drag.mode==='move'&&(drag.copy||e.ctrlKey||e.metaKey))){drag.moved=true;drag.blk=true;const S0=((getDay(drag.date)||{}).s||[])[drag.i]||{};showTip(e.clientX,e.clientY,'🔒 강사 초빙 진행 중이라 옮길 수 없습니다 · '+lkWho(S0.id,cohortOf(drag.date)));return}
   drag.moved=true;autoscroll(e.clientY);
   const [A,B]=axis();
   if(drag.kind==='ses'&&drag.mode!=='move'){
@@ -1174,6 +1202,7 @@ document.addEventListener('pointerup',async e=>{
     if(pendingRender){pendingRender=false;render()}
     return;
   }
+  if(d.blk){pendingRender=false;setSt('🔒 강사 초빙이 진행 중인 교시는 옮기거나 시간을 바꿀 수 없습니다. 강사와 합의했으면 관리자에게 요청하세요',true);render();return}
   if(d.kind==='ses'&&d.mode!=='move'){
     const day=clone(getDay(d.date));const s=day.s[d.i];const was=s.st+'~'+s.en;s.st=hhmm(d.nst);s.en=hhmm(d.nen);
     pendingRender=false;
@@ -1206,7 +1235,7 @@ document.addEventListener('pointerup',async e=>{
   }else{
     const x=d.item;const dst=clone(getDay(t.date));const s={st:hhmm(t.st),en:hhmm(t.en),t:x.t,c:x.c||'',k:x.k||''};if(x.auto)s.auto=true;if(x.f)s.f=x.f;if(x.id)s.id=x.id;if(x.memo)s.memo=x.memo;if(x.sr)s.sr=x.sr;if(x.y)s.y=x.y;if(x.m)s.m=x.m;if(x.ln)s.ln=x.ln;if(x.rm)s.rm=x.rm;
     dst.s=(dst.s||[]).concat(s);const o=bumpOv(dst,s,t.date);
-    const items=(pools[G]||[]).filter((_,i)=>i!==d.pi).concat(o);pools[G]=items;
+    const items=(pools[G]||[]).filter((_,i)=>i!==d.pi).concat(o);
     await commitDays({[t.date]:sortS(dst)},(d.pi<0?`강좌 '${short(x.t)}' 넣기 ${s.st}`:`${inBask(x)?'바구니':'빠진 교시'} '${short(x.t)}' 배치 ${s.st}`)+bumpMsg(o),t.date,d.pi<0&&!o.length?undefined:{g:G,items});
   }
   pendingRender=false;render();
@@ -1251,9 +1280,9 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   if(!L)return h;
   const ss=edit.data.s,host=edit.focus!=null&&ss[edit.focus]&&ss[edit.focus].id===s.id?edit.focus:ss.findIndex(x=>x.id===s.id);if(i!==host)return h;
   const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),ib=(edit.ins&&edit.ins[L.id])||insOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||''),ni=edit.invs&&edit.invs[L.id]!=null?edit.invs[L.id]==='불필요':noInv(L);
-  const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);if(!ni)setTimeout(()=>{ledPrefetch(edit&&edit.g,L.id);ledPaint()},0);
+  const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);if(!ni)setTimeout(()=>{ledPrefetch(edit&&edit.g,L.id);ledPaint();tcPaint()},0);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
-  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label><textarea class="ctc" data-id="${esc(L.id)}" rows="3" style="width:100%" placeholder="${ni?'강사 초빙 없음':'1순위&#10;2순위&#10;3순위 (각 10자 이내)'}"${ni?' disabled':''}>${esc(tc)}</textarea>${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:3px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
+  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label>${ni?'':(()=>{const w=lkWho(L.id,edit.g);return w?`<div class="ivl" title="초빙 방이 살아 있는 동안 일정 막대·문서에는 초빙한 강사가 나오고, 이 강좌 교시의 날짜·시간은 잠깁니다">🔒 초빙 강사: ${esc(w)} · 날짜·시간 잠김</div>`:''})()}${(()=>{const a=linesOf(tc);while(a.length<3)a.push('');return a.map((v,r)=>`<div class="tcr"><span class="tn">${r+1}순위</span><input type="text" class="ctcl" data-id="${esc(L.id)}" data-r="${r}" value="${esc(v)}" placeholder="${ni?'강사 초빙 없음':r?'👤로 대장에서 고르기':'👤로 대장에서 고르기(정하면 대장에 배정)'}"${ni?' disabled':''}>${ni?'':`<button type="button" class="tcb" data-id="${esc(L.id)}" data-r="${r}" title="${r?'강사 대장에서 찾아 '+(r+1)+'순위로 넣기':'강사 대장에서 찾아 1순위로 정하기(대장 배정·초빙 요청까지)'}">👤</button><i class="tcs"></i>`}</div>`).join('')})()}${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:4px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
    <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다. 여럿이면 쉼표로: 홍길동, 김철수(분반), 이영희(보조)">${ni?'':`<button type="button" class="ledb" data-id="${esc(L.id)}" data-n="${n}" title="강사 대장에서 찾기·초빙 요청">👤</button>`}${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
    <label class="fl" title="이 강좌의 강사 초빙·예약 등 준비를 누가 하고 있는지 표시합니다. 일정 막대 오른쪽 위에 이름이 뜨고, 완료하면 체크로 바뀝니다">준비 담당</label><div class="inl">${mkPanel(L.id,edit.g)}</div>
    
@@ -1269,7 +1298,7 @@ document.addEventListener('pointerdown',e=>{const hd=e.target.closest&&e.target.
 function crsPull(){edit.subs=edit.subs||{};edit.ins=edit.ins||{};edit.tcs=edit.tcs||{};const open=new Set();
   document.querySelectorAll('#drB .srx:not(.cmx)').forEach(x=>{const id=x.dataset.id;if(x.open)open.add(id);edit.subs[id]=[...x.querySelectorAll('.cs')].map(i=>i.value.trim());edit.ins[id]=[...x.querySelectorAll('.ci')].map(i=>i.value.replace(/\|/g,' ').trim())});
   edit.mms=edit.mms||{};const mo=new Set();document.querySelectorAll('#drB .cmx').forEach(x=>{if(x.open)mo.add(x.dataset.id);edit.mms[x.dataset.id]=x.querySelector('.cmm').value});edit.mmOpen=mo;
-  document.querySelectorAll('#drB .ctc').forEach(x=>{edit.tcs[x.dataset.id]=x.value});
+  {const by={};document.querySelectorAll('#drB .ctcl').forEach(x=>{(by[x.dataset.id]=by[x.dataset.id]||[])[+x.dataset.r]=x.value.replace(/\s+/g,' ').trim()});for(const [id,a] of Object.entries(by))edit.tcs[id]=a.filter(Boolean).join('\n')}
   edit.invs=edit.invs||{};document.querySelectorAll('#drB .cinv').forEach(x=>{edit.invs[x.dataset.id]=x.checked?'':'불필요'});
   edit.csOpen=open}
 // 저장할 때: 상세 창에서 고친 강좌 정보(이름·교수요목·추천강사·세부강좌명)를 강의 목록에 적용. 바뀐 것이 있으면 개수를 돌려줍니다.
@@ -2034,6 +2063,25 @@ async function ledOpen(id,n){
   try{rows=await ledCourse(g,id,true);ledPaint();LedUI.refresh()}catch(e){LedUI.msg(e.message||String(e),true)}
 }
 $('#drB').addEventListener('click',e=>{const b=e.target.closest('.ledb');if(!b)return;e.preventDefault();e.stopPropagation();ledOpen(b.dataset.id,+b.dataset.n)},true);
+// (12.21) 추천강사 1~3순위: 메모처럼 적지 않고 강사 대장에서 골라 '소속 이름'으로 넣습니다. 칸 옆에 대장 연결 여부(T번호) 표시.
+const LEDF={}; // 이름 → 대장 찾기 결과(Promise)
+const tcName=v=>{const w=String(v||'').replace(/\(.*?\)/g,' ').trim().split(/\s+/);return w[w.length-1]||''};
+const tcLine=p=>{const o=(p.orgs||[]).find(x=>x.kind==='현재')||(p.orgs||[])[0]||{};const org=p.org||o.org||'';return [org,p.name].filter(Boolean).join(' ')};
+function tcFind(nm){if(!nm||!SESS)return Promise.resolve(null);if(!LEDF[nm])LEDF[nm]=pcall('led_find',nm).catch(e=>{delete LEDF[nm];return null});return LEDF[nm]}
+function tcPaint(){document.querySelectorAll('#drB .tcr').forEach(r=>{const i=r.querySelector('.ctcl'),b=r.querySelector('.tcs');if(!i||!b)return;const v=i.value.trim(),nm=tcName(v);
+  if(!v){b.textContent='';b.className='tcs';b.title='';return}if(!SESS){b.textContent='';return}
+  b.textContent='확인 중…';b.className='tcs';tcFind(nm).then(L=>{if(i.value.trim()!==v)return;const hit=(L||[]).filter(p=>p.name===nm),one=hit.find(p=>p.org&&v.includes(p.org))||hit[0];
+    if(one){b.textContent='대장 '+one.t+(hit.length>1?' 외':'');b.className='tcs ok';b.title=`대장: ${one.t} ${one.name} ${[one.org,one.pos].filter(Boolean).join(' ')}`+(hit.length>1?`\n같은 이름 ${hit.length}명 — 👤로 정확한 분을 고르세요`:'')}
+    else{b.textContent='대장에 없음';b.className='tcs no';b.title='강사 대장에 없는 이름입니다. 👤를 눌러 대장에서 고르거나 새로 등록하세요'}})})}
+function tcPick(id,r){if(!edit)return;if(RO){setSt('열람 권한이라 강사를 정할 수 없습니다',true);return}
+  if(!SESS){setSt('강사 대장은 율곡FEVER!에서 연 일정 앱(GitHub 화면)에서 쓸 수 있습니다',true);return}
+  if(r===0)return ledOpen(id,-1);
+  const g=edit.g,L=lecById(id,g);if(!L)return;const inp=document.querySelector(`#drB .ctcl[data-id="${CSS.escape(id)}"][data-r="${r}"]`);
+  LedUI.open({call:pcall,q:tcName(inp&&inp.value),title:`${g}기 · ${L.t} · 추천강사 ${r+1}순위`,via:'미래인재 일정',picks:[{label:`${r+1}순위로 넣기`}],
+    onPick:async p=>{const el=document.querySelector(`#drB .ctcl[data-id="${CSS.escape(id)}"][data-r="${r}"]`);if(!el)throw new Error('교시 창이 닫혔습니다');el.value=tcLine(p);delete LEDF[p.name];tcPaint();
+      return `${p.name}님을 ${r+1}순위로 넣었습니다. 교시 창의 [저장]을 눌러야 강의 목록에 반영됩니다.`}})}
+$('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)return;e.preventDefault();e.stopPropagation();tcPick(b.dataset.id,+b.dataset.r)},true);
+{let tq=0;$('#drB').addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('ctcl'))return;clearTimeout(tq);tq=setTimeout(tcPaint,600)})}
 // ---------- boot ----------
 (async()=>{
   // 지난번 내용을 먼저 그려서 바로 보이게 하고(보기 전용), 서버 확인이 끝나면 최신으로 바꿉니다.
