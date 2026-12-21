@@ -4,7 +4,10 @@
    방금 누른 단추는 끝날 때까지 흐려지고 다시 눌리지 않음(바람개비는 안 붙임). 위쪽 막대는 쓰지 않음.
    자동으로 몇 초마다 새로 받아 오는 일(배경 갱신)은 표시하지 않음: 사람이 누르거나 고른 직후, 화면을 처음 열 때, 이미 표시 중인 일에 이어진 것만 표시
    쓰는 법: <script src="../common/busy.js"></script> (fetch는 자동으로 잡힘)
-   fetch가 아닌 오래 걸리는 일은 YBusy.track(promise, '파일 읽는 중') 으로 감쌈 */
+   fetch가 아닌 오래 걸리는 일은 YBusy.track(promise, '파일 읽는 중') 으로 감쌈
+   (12.21 사용자) 처리 중에는 화면 전체를 흑백으로 바꾸고 먹통으로: 누르기·끌기·키 입력이 모두 무효(창 안 단추 포함).
+   알림이 사라지고 색이 돌아오면 다시 쓸 수 있는 상태. 흑백은 0.15초 넘게 걸릴 때만(짧은 일은 깜빡이지 않게), 입력 막기는 바로.
+   끝나지 않는 요청에 갇히지 않게 60초가 지나면 저절로 풀림 */
 (function () {
   if (window.YBusy) return;
   var css =
@@ -14,6 +17,8 @@
     '@supports(-webkit-touch-callout:none){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:16px!important}}' + /* 아이폰: 16px보다 작은 입력칸에 들어가면 화면이 확대된 채 안 돌아옴 */
     '@media(max-width:700px){html{overflow-x:clip;touch-action:pan-y}body{overflow-x:clip;overscroll-behavior-x:none}}' + /* 폰: 스크롤은 세로 하나만. 화면이 가로로 밀리거나 확대돼 돌아다니지 않게(안쪽 가로 넘김 칸은 그대로 움직임) */
     'html{-webkit-tap-highlight-color:transparent}.ybusy{pointer-events:none;opacity:.7}' +
+    'html.ylock,html.ylock *{cursor:progress!important}html.ygray body,html.ygray dialog[open]{filter:grayscale(1) brightness(.97);transition:filter .15s}' +
+    '#ypill[popover]{margin:0;inset:auto;left:50%;border:0}#ypill.lk{background:#2b2f38}' +
     '@keyframes yspin{to{transform:rotate(360deg)}}' +
     '@media(prefers-reduced-motion:reduce){#ypill b{animation-duration:1.6s}}';
   var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
@@ -21,6 +26,7 @@
   function els() {
     if (pill || !document.body) return;
     pill = document.createElement('div'); pill.id = 'ypill'; pill.setAttribute('role', 'status'); pill.appendChild(document.createElement('b')); pill.appendChild(document.createElement('span'));
+    try { if (pill.showPopover) pill.popover = 'manual'; } catch (x) { } /* 열린 창(dialog) 위에도 보이게 맨 위 층에 */
     document.body.appendChild(pill);
   }
   /* 아래에 붙어 있는 메뉴·단추 줄이 있으면 그 바로 위에 띄움(가리지 않게) */
@@ -37,16 +43,35 @@
     } catch (x) { }
     pill.style.bottom = bot + 'px';
   }
+  /* 먹통: 처리 중엔 사람 입력을 모두 버림(스크롤만 허용) */
+  var lk = 0, grayT = 0, lockT = 0, root = document.documentElement;
+  function setLock(on) {
+    if (on === !!lk) return; lk = on ? 1 : 0;
+    clearTimeout(grayT); clearTimeout(lockT);
+    if (on) {
+      root.classList.add('ylock'); grayT = setTimeout(function () { root.classList.add('ygray'); }, 150);
+      lockT = setTimeout(function () { n = 0; upd(); }, 60000);
+      try { var a = document.activeElement; if (a && a !== document.body && a.blur && !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur(); } catch (x) { }
+    } else { root.classList.remove('ylock', 'ygray'); }
+  }
+  function eat(e) {
+    if (!lk) return;
+    if (e.type === 'keydown' && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && /^[rR]$/.test(e.key)))) return; /* 새로고침은 둠 */
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+  ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'touchstart', 'keydown', 'keypress', 'beforeinput', 'dragstart', 'drop', 'submit', 'paste', 'cut'].forEach(function (t) {
+    window.addEventListener(t, eat, { capture: true, passive: false });
+  });
   function upd() {
     els(); if (!pill) return;
-    clearTimeout(pillT);
+    clearTimeout(pillT); setLock(n > 0);
     if (n > 0) {
-      pillT = setTimeout(function () { pill.lastChild.textContent = label || '처리 중…'; place(); pill.classList.add('on'); }, 400);
-    } else { pill.classList.remove('on'); label = ''; }
+      pillT = setTimeout(function () { pill.lastChild.textContent = (label || '처리 중…') + ' 잠시 기다려 주세요'; place(); pill.classList.add('on'); try { if (pill.showPopover && !pill.matches(':popover-open')) pill.showPopover(); } catch (x) { } }, 150);
+    } else { pill.classList.remove('on'); label = ''; try { if (pill.hidePopover && pill.matches(':popover-open')) pill.hidePopover(); } catch (x) { } }
   }
   /* 방금 누른 단추 기억 */
   var lastBtn = null, lastAt = 0, userAt = 0;
-  ['click', 'submit', 'change', 'drop', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (t !== 'keydown' || e.key === 'Enter') userAt = Date.now(); }, true); });
+  ['click', 'submit', 'change', 'drop', 'pointerup', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (t !== 'keydown' || e.key === 'Enter') userAt = Date.now(); }, true); });
   function wanted() { return Date.now() - userAt < 1500 || (window.performance && performance.now() < 6000) || n > 0; }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('button,.btn,[role=button],a[data-act],input[type=submit]');
