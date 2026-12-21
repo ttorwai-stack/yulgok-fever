@@ -101,7 +101,7 @@ const F=JSON.parse(LS.get('bud_f')||'{}');
 function saveF(){LS.set('bud_f',JSON.stringify(F))}
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
-async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('bud_sess');SESS=null;login(e.message)}throw e}}
+async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('bud_sess');LS.del('bud_last');SESS=null;login(e.message)}throw e}}
 function theme(t){if(t)LS.set('bud_theme',t);t=LS.get('bud_theme')||'system';if(t==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;return t}
 theme();
 
@@ -146,10 +146,12 @@ async function login(msg){
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:280});
   if(!msg)google.accounts.id.prompt();
 }
-function logout(){LS.del('bud_sess');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+function logout(){LS.del('bud_last');LS.del('bud_sess');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
 async function load(force){
+  /* (12.21 속도) 지난번 자료가 이 기기에 있으면 먼저 그리고, 서버 자료가 오면 바꿈(로그아웃하면 지움) */
+  if(!D&&SESS){const c=LS.get('bud_last');if(c){try{D=JSON.parse(c);ME=D.me;build();EDIT=null;frame()}catch(e){D=null}}}
   if(!D){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  try{D=await api('apiAll',!!force);ME=D.me;build();EDIT=null;frame()}catch(e){if(!e.relogin){$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'</p>'}}
+  try{const nd=await api('apiAll',!!force);LS.set('bud_last',JSON.stringify(nd));D=nd;ME=D.me;build();EDIT=null;frame()}catch(e){if(!e.relogin){$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'</p>'}}
 }
 const CAN=()=>ME.role!=='보기',BOSS=()=>ME.role==='총괄';
 
