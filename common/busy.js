@@ -7,7 +7,10 @@
    fetch가 아닌 오래 걸리는 일은 YBusy.track(promise, '파일 읽는 중') 으로 감쌈
    (12.21 사용자) 처리 중에는 화면 전체를 흑백으로 바꾸고 먹통으로: 누르기·끌기·키 입력이 모두 무효(창 안 단추 포함).
    알림이 사라지고 색이 돌아오면 다시 쓸 수 있는 상태. 흑백은 0.15초 넘게 걸릴 때만(짧은 일은 깜빡이지 않게), 입력 막기는 바로.
-   끝나지 않는 요청에 갇히지 않게 60초가 지나면 저절로 풀림 */
+   끝나지 않는 요청에 갇히지 않게 60초가 지나면 저절로 풀림
+   (12.21 사용자) 잠깐 열어 보는 일(창·카드 열기, 목록 보기 등 읽기)은 흑백·잠금 없이 그대로 둠(깜빡임이 보기 싫음).
+   흑백·잠금은 시간이 걸리는 일만: 저장·지우기·옮기기·복사·올리기·보내기 같은 쓰기 요청, 화면을 처음 여는 첫 불러오기, YBusy.track.
+   읽기는 1초가 넘을 때만 아래 '불러오는 중…' 알림만 띄움. 요청마다 직접 정하려면 fetch 옵션 yheavy:true(흑백) / ylight:true(가볍게). */
 (function () {
   if (window.YBusy) return;
   var css =
@@ -92,9 +95,28 @@
       upd();
     };
   }
+  /* 가벼운 읽기: 잠금·흑백 없이, 1초 넘으면 알림만 */
+  var ln = 0, lnT = 0;
+  function startLight() {
+    ln++;
+    if (ln === 1) { clearTimeout(lnT); lnT = setTimeout(function () { if (ln > 0 && n === 0) { els(); if (!pill) return; pill.lastChild.textContent = '불러오는 중…'; place(); pill.classList.add('on'); try { if (pill.showPopover && !pill.matches(':popover-open')) pill.showPopover(); } catch (x) { } } }, 1000); }
+    var done = false;
+    return function () { if (done) return; done = true; ln = Math.max(0, ln - 1); if (!ln) { clearTimeout(lnT); if (n === 0 && pill) { pill.classList.remove('on'); try { if (pill.hidePopover && pill.matches(':popover-open')) pill.hidePopover(); } catch (x) { } } } };
+  }
+  /* 쓰기로 보는 동사(함수 이름을 낱말로 나눠 하나라도 같으면): apiSaveTodo → save, apiDocUp → up, adm_delRoom → del */
+  var WRITE_W = ' save add del delete set move copy up upload link unlink exclude make order rename mkdir rmdir send post submit apply approve reject lock unlock book cancel clear reset import sync create remove update write mark reg register join edit ack confirm pay clone purge extend respond bulk decide restore scan sub unsub off hide show request start done mail cmt ';
+  function heavyOf(o) {
+    if (o && o.yheavy) return true; if (o && o.ylight) return false;
+    if (window.performance && performance.now() < 6000) return true; /* 화면을 처음 여는 중 */
+    var b = o && o.body, m = typeof b === 'string' ? /"fn"\s*:\s*"([^"]+)"/.exec(b) : null;
+    if (!m) return !!(o && o.method && String(o.method).toUpperCase() !== 'GET'); /* 이름을 모르면 POST는 무거운 쪽으로 */
+    var w = m[1].replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+    for (var i = 0; i < w.length; i++) if (w[i] && WRITE_W.indexOf(' ' + w[i] + ' ') >= 0) return true;
+    return false;
+  }
   var of = window.fetch;
   if (of) window.fetch = function () {
-    var o = arguments[1], end = (!(o && o.ybg) && wanted()) ? start() : function () { }, p; /* ybg:true = 배경 갱신(표시·잠금 안 함) */
+    var o = arguments[1], end = (o && o.ybg) || !wanted() ? function () { } : (heavyOf(o) ? start() : startLight()), p; /* ybg:true = 배경 갱신(표시·잠금 안 함) */
     try { p = of.apply(this, arguments); } catch (e) { end(); throw e; }
     return p.then(function (r) { end(); return r; }, function (e) { end(); throw e; });
   };
