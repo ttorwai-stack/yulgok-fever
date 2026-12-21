@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="common/busy.js?v=9"></script>
+<script src="common/busy.js?v=10"></script>
 <script src="common/nav.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>율곡FEVER!</title>
@@ -338,19 +338,22 @@ async function loginScreen(done){
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});
   google.accounts.id.prompt();
 }
-function logout(){if(SESS){try{fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:SESS,fn:'endSess'}),keepalive:true})}catch(e){}}dropSess();try{sessionStorage.removeItem('yf_tok')}catch(e){};TOK=null;try{google.accounts.id.disableAutoSelect()}catch(e){};location.reload()}
-async function api(fn,...args){
-  busy(1);
+function logout(){try{localStorage.removeItem('yf_last')}catch(e){}if(SESS){try{fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:SESS,fn:'endSess'}),keepalive:true})}catch(e){}}dropSess();try{sessionStorage.removeItem('yf_tok')}catch(e){};TOK=null;try{google.accounts.id.disableAutoSelect()}catch(e){};location.reload()}
+async function api(fn,...args){return call_(false,fn,args)}
+/* 배경 갱신용: 처리 중 표시·잠금 없이 부름(지난 자료를 먼저 그려 둔 뒤 새 자료로 바꿀 때) */
+async function apiBg(fn,...args){return call_(true,fn,args)}
+async function call_(bg,fn,args){
+  if(!bg)busy(1);
   try{
     const tok=await needLogin();
-    const r=await fetch(BACKEND,{method:'POST',body:JSON.stringify({tok,fn,args})});
+    const r=await fetch(BACKEND,{method:'POST',body:JSON.stringify({tok,fn,args}),ybg:bg});
     const o=JSON.parse(await r.text());
     if(!o.ok){
       if(/로그인/.test(o.err)){if(tok===SESS)dropSess();else{TOK=null;try{sessionStorage.removeItem('yf_tok')}catch(e){}}}
       throw new Error(o.err);
     }
     return o.data;
-  }finally{busy(-1)}
+  }finally{if(!bg)busy(-1)}
 }
 function errMsg(e){return String(e&&e.message||e).replace(/^Error:\s*/,'').replace(/^Exception:\s*/,'')}
 function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),err?4200:2200)}
@@ -379,7 +382,7 @@ async function openApp(ev,el){
   const sa=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
   const w=sa?null:window.open('about:blank','_blank');
   if(sa)el.classList.add('ybusy');
-  try{const p=await api('apiPass',el.dataset.app);if(Date.now()-(S.at||0)>60000){try{await reload()}catch(e){}}const cur=((S.data&&S.data.apps)||[]).find(x=>x.id===el.dataset.app);if(cur&&cur.url)url=cur.url;const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
+  try{const p=await api('apiPass',el.dataset.app);if(Date.now()-(S.at||0)>60000)reload(true).catch(()=>{});const cur=((S.data&&S.data.apps)||[]).find(x=>x.id===el.dataset.app);if(cur&&cur.url)url=cur.url;const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
   catch(e){if(w)w.location.href=url;else location.href=url}
   return false;
 }
@@ -396,27 +399,46 @@ function size(n){if(!n)return'';if(n<1024)return n+'B';if(n<1048576)return Math.
 function fext(f){if(f.kind==='링크')return['링크','#6b7a99'];const e=(f.fname.split('.').pop()||'').toLowerCase();const m={hwp:['HWP','#2e7bd6'],hwpx:['HWP','#2e7bd6'],xlsx:['XLS','#1f8a4c'],xls:['XLS','#1f8a4c'],csv:['CSV','#1f8a4c'],docx:['DOC','#2b579a'],doc:['DOC','#2b579a'],pptx:['PPT','#c75a2a'],ppt:['PPT','#c75a2a'],pdf:['PDF','#c43b3b'],zip:['ZIP','#7a6a4f'],png:['IMG','#8a5bd6'],jpg:['IMG','#8a5bd6']};return m[e]||[(e||'FILE').slice(0,4).toUpperCase(),'#6b7a99']}
 
 /* ---------- 시작 ---------- */
+/* (12.21 속도) 지난번 받은 도구함 자료를 이 기기에 두고 먼저 그린 뒤, 새 자료(apiGetAll 한 번, 내 정보 포함)로 바꿈.
+   예전엔 whoami → apiGetAll 을 차례로 불러 첫 화면까지 약 7.7초. 승인 전 사용자는 apiGetAll 이 막히므로 그때만 whoami 로 안내 화면. */
+const LAST_KEY='yf_last';
+function lastLoad(){try{const o=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(o&&o.data&&o.data.me&&o.data.me.status==='승인'&&Date.now()-o.at<14*864e5)return o}catch(e){}return null}
+function lastSave(){try{localStorage.setItem(LAST_KEY,JSON.stringify({at:Date.now(),data:S.data}))}catch(e){}}
 async function boot(){
+  const go=new URLSearchParams(location.search).get('go');
+  const last=(SESS||(TOK&&tokLeft()>60000))?lastLoad():null;
+  if(last){
+    S.data=last.data;S.me=last.data.me;S.at=0;
+    if(go)return goApp(go,true);
+    start();
+    reload(true).then(()=>{if(S.me.status!=='승인')return location.reload();start2()}).catch(e=>{if(/승인|권한|로그인/.test(errMsg(e))){try{localStorage.removeItem(LAST_KEY)}catch(x){}location.reload()}});
+    return;
+  }
   try{
-    S.me=await api('whoami');
-    if(S.me.status!=='승인')return gate();
-    await reload();
-    const go=new URLSearchParams(location.search).get('go');
+    try{await reload()}catch(e){
+      if(!/승인|권한/.test(errMsg(e)))throw e;
+      S.me=await api('whoami');
+      if(S.me.status!=='승인')return gate();
+      await reload();
+    }
     if(go)return goApp(go);
     start();
   }catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>접속하지 못했습니다</h2><p class="lead">${esc(errMsg(e))}</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>`}
 }
-async function goApp(id){
+async function goApp(id,cached){
   if(id===EQUIP){history.replaceState(null,'',location.pathname+'#equip');return start()}
   const a=(S.data.apps||[]).find(x=>x.id===id);
   const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p><a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a></div>`};
+  if(cached&&(!a||!a.url||a.perm==='없음')){try{await reload()}catch(e){}return goApp(id)}
   if(!a||!a.url||a.perm==='없음')return msg(a?esc(a.name)+' 권한이 없습니다':'열 수 없는 앱입니다');
   $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">'+esc(a.name)+' 여는 중…</p></div>';
   try{const p=await api('apiPass',id),h=/^#room=[\w-]+$/.test(location.hash)?location.hash:'';location.replace(a.url+(a.url.includes('?')?'&':'?')+'yp='+p+h)}catch(e){msg(esc(errMsg(e)))}
 }
-async function reload(){S.data=await api('apiGetAll');S.me=S.data.me;S.at=Date.now()}
+async function reload(bg){S.data=await (bg?apiBg:api)('apiGetAll');S.me=S.data.me;S.at=Date.now();lastSave()}
 /* 도구함을 오래 열어 둔 채로 앱 주소가 바뀌면 예전 주소로 열리는 일이 없게: 탭으로 돌아올 때 1분 지났으면 새로 받음 */
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!S.at||Date.now()-S.at<60000)return;reload().then(()=>{S.hi='';if(S.tab==='home')vHome()}).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!S.at||Date.now()-S.at<60000)return;reload(true).then(()=>{S.hi='';if(S.tab==='home'&&!$('#modal-root').innerHTML)vHome()}).catch(()=>{})});
+/* 새 자료가 오면 지금 보고 있는 화면만 조용히 다시 그림(창이 열려 있거나 미래인재·설비 화면이면 그대로 둠) */
+function start2(){$('#tab-admin').classList.toggle('hidden',!isEd());$('#tab-mirae').classList.toggle('hidden',!canMirae());if($('#modal-root').innerHTML||!['home','files','board'].includes(S.tab)){who();return}const y=scrollY;render(S.tab);scrollTo(0,y)}
 function start(){
   $('#tabs').classList.remove('hidden');
   $('#tab-admin').classList.toggle('hidden',!isEd());

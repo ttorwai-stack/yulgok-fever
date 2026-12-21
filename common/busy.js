@@ -94,7 +94,7 @@
   }
   var of = window.fetch;
   if (of) window.fetch = function () {
-    var end = wanted() ? start() : function () { }, p;
+    var o = arguments[1], end = (!(o && o.ybg) && wanted()) ? start() : function () { }, p; /* ybg:true = 배경 갱신(표시·잠금 안 함) */
     try { p = of.apply(this, arguments); } catch (e) { end(); throw e; }
     return p.then(function (r) { end(); return r; }, function (e) { end(); throw e; });
   };
