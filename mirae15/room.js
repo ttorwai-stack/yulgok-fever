@@ -167,19 +167,21 @@ const RmDnD = (() => {
 })();
 
 /* ───────── 관리자 [생활관] 탭 ───────── */
-let RMA = null, RMT = 'assign', RM_EDIT = null, RM_PCH = {};
+let RMA = null, RMT = 'assign', RM_EDIT = null, RM_PCH = {}, RM_MGRS = [], RM_UMODE = 'mine'; /* (12.21) RM_MGRS = 방 배정 맡은 사람, RM_UMODE = 맡은 연수생 화면 '내 신청'|'방 배정' */
+const rmIsAdm = () => !!(ME && ME.admin);
 const rmDirty = () => !!RM_EDIT || Object.keys(RM_PCH).length > 0;
 async function aRoom(fresh) {
   const B = $('#aBody');
   if (RMA && RMA.gen !== ADM_GEN) { RMA = null; RM_EDIT = null; RM_PCH = {}; }
   if (!RMA || fresh) {
     if (!RMA) B.innerHTML = '<p class="muted">불러오는 중…</p>';
-    try { RMA = await api('apiRoomState', ADM_GEN); } catch (e) { B.innerHTML = `<p class="c-no">${esc(e.message)}</p>`; return; }
-    if (ADM_TAB !== 'room') return;
+    try { [RMA, RM_MGRS] = await Promise.all([api('apiRoomState', ADM_GEN), rmIsAdm() ? api('apiRoomMgrs', ADM_GEN).catch(() => []) : Promise.resolve([])]); } catch (e) { B.innerHTML = `<p class="c-no">${esc(e.message)}</p>`; return; }
+    if (ADM_TAB !== 'room' || !$('#aBody')) return;
   }
   rmADraw();
 }
 function rmADraw() {
+  if (!rmIsAdm() && RMT === 'cfg') RMT = 'assign';
   const S = RMA, c = S.config, ps = S.people, ch = S.choices, cnt = k => ps.filter(p => ((ch[p.id] || {}).status || 'none') === k).length;
   const stay = cnt('mate') + cnt('stay') + cnt('style'), assigned = Object.keys(S.assign).length;
   const head = `<div class="rstat noprint">
@@ -187,8 +189,8 @@ function rmADraw() {
     <span class="pill ${S.published ? 'ok' : 'warn'}">${S.published ? '배정 공개 중' : '배정 비공개'}</span>
     ${c.deadline ? `<span class="small muted">마감 ${esc(c.deadline.replace('T', ' '))}${S.closed ? ' (지남)' : ''}</span>` : ''}
     <span class="small">명단 <b>${ps.length}</b> · 숙박 <b>${stay}</b> · 출퇴근 <b>${cnt('commute')}</b> · 미응답 <b>${cnt('none')}</b> · 배정 <b>${assigned}</b> · 성별 미입력 <b>${ps.filter(p => !p.gender).length}</b></span></div>
-    <div class="rsub noprint">${[['assign', '배정'], ['status', '신청 현황'], ['cfg', '설정']].map(([k, l]) => `<button data-rt="${k}" class="${RMT === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  const B = $('#aBody');
+    <div class="rsub noprint">${[['assign', '배정'], ['status', '신청 현황'], ['cfg', '설정']].filter(x => rmIsAdm() || x[0] !== 'cfg').map(([k, l]) => `<button data-rt="${k}" class="${RMT === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const B = $('#aBody'); if (!B) return;
   B.innerHTML = `<div class="rmw">${head}<div id="rmIn">${RMT === 'cfg' ? rmVCfg() : RMT === 'status' ? rmVStatus() : rmVAssign()}</div></div>`;
   B.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { if (rmDirty() && !confirm('저장하지 않은 변경이 있어요. 버리고 옮길까요?')) return; RM_EDIT = null; RM_PCH = {}; RMT = b.dataset.rt; rmADraw(); });
   rmBind();
@@ -199,6 +201,9 @@ function rmVCfg() {
   const gsel = f => `<select class="in" data-fg="${f}">${[['M', '남자 층'], ['F', '여자 층'], ['', '남녀 혼용']].map(([v, l]) => `<option value="${v}" ${(c.floorGender[f] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const circ = '①②③④⑤⑥⑦⑧⑨⑩';
   return `<div class="rrow noprint" style="margin-bottom:12px"><button class="b2 pri" id="rmSave" ${rmDirty() ? '' : 'disabled'}>저장</button><span class="small muted" id="rmDirtyMsg">${rmDirty() ? '저장하지 않은 변경이 있어요' : '바꾼 뒤 저장을 누르세요'}</span></div>
+  <div class="card rsec"><h3>방 배정 맡기기</h3>
+    <div class="rrow">${RMA.people.map(p => `<label><input type="checkbox" data-mg="${esc(p.id)}" ${RM_MGRS.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('') || '<span class="small muted">명단이 없어요</span>'}</div>
+    <div class="rrow" style="margin-top:8px"><button class="b2" id="rmMgSave">맡기기 저장</button><span class="small muted">고른 사람은 연수생 화면 [생활관]에서 배정·신청 현황·공개를 할 수 있어요. 설정과 지우기는 관리자만.</span></div></div>
   <div class="grid2"><div>
    <div class="card rsec"><h3>신청</h3>
     <div class="rrow"><label><input type="checkbox" id="rmOpen" ${c.open ? 'checked' : ''}> 연수생에게 생활관 신청 화면 열기</label>
@@ -229,7 +234,7 @@ function rmVStatus() {
   const S = RMA, ps = S.people, byId = {}; ps.forEach(p => { byId[p.id] = p; });
   const tl = id => (S.config.traits.find(t => t.id === id) || {}).short || id;
   return `<div class="rrow noprint" style="margin-bottom:12px"><button class="b2 pri" id="rmSave" ${rmDirty() ? '' : 'disabled'}>저장</button><span class="small muted" id="rmDirtyMsg">${rmDirty() ? '저장하지 않은 변경이 있어요' : '성별·선택을 대신 고친 뒤 저장을 누르세요'}</span>
-   <span style="flex:1"></span><button class="b2" id="rmResetAll">신청·배정 모두 지우기</button></div>
+   <span style="flex:1"></span>${rmIsAdm() ? '<button class="b2" id="rmResetAll">신청·배정 모두 지우기</button>' : ''}</div>
    <div class="card"><div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>성별</th><th>선택</th><th>같은 방 희망</th><th>생활 유형</th><th>메모</th><th>고친 때</th></tr></thead><tbody>
    ${ps.map(p => { const k = Object.assign({ status: 'none', mates: [], traits: [] }, S.choices[p.id] || {}), pc = RM_PCH[p.id] || {}, g = pc.gender !== undefined ? pc.gender : p.gender, s = pc.status !== undefined ? pc.status : k.status;
      const mates = (k.mates || []).map(id => { const o = S.choices[id] || {}; const mu = ['mate', 'stay', 'style'].includes(o.status) && (o.mates || []).includes(p.id); return esc((byId[id] || {}).name || '?') + (mu ? ' ✔' : ' ⏳'); }).join(', ');
@@ -250,7 +255,7 @@ function rmVAssign() {
   const floors = [...new Set(c.rooms.map(r => r.floor))].sort((a, b) => b - a), bad = {}; S.warnings.forEach(w => { if (w.room) bad[w.room] = 1; });
   const un = S.unplaced.map(id => byId[id]).filter(Boolean);
   return `<div class="card noprint"><div class="rrow">
-    <button class="b2 pri" id="rmRun">자동 배정(📌 고정 유지)</button><button class="b2" id="rmRunAll">처음부터 다시(고정 풀기)</button><button class="b2" id="rmClear">배정 지우기</button>
+    <button class="b2 pri" id="rmRun">자동 배정(📌 고정 유지)</button><button class="b2" id="rmRunAll">처음부터 다시(고정 풀기)</button>${rmIsAdm() ? '<button class="b2" id="rmClear">배정 지우기</button>' : ''}
     <button class="b2 ${S.published ? '' : 'pri'}" id="rmPub">${S.published ? '공개 취소' : '확정·연수생에게 공개'}</button>
     <span style="flex:1"></span><button class="b2" id="rmCsv">CSV</button><button class="b2" id="rmPrint">인쇄</button><button class="b2" id="rmHwpx">숙소배치도 한글</button><button class="b2" id="rmKey">카드키 수불부 엑셀</button></div>
     <p class="small muted" style="margin:8px 0 0">이름표를 끌어 다른 방에 놓으면 📌 고정돼서 자동 배정을 다시 해도 그대로예요. 자동 배정을 다시 하면 공개가 풀려요. 이름표를 누른 뒤 방을 눌러도 옮겨져요.</p></div>
@@ -283,6 +288,7 @@ function rmBind() {
   if (RMT === 'cfg') {
     const upd = f => { f(rmEditCfg()); rmMark(); };
     B.querySelectorAll('#rmIn input,#rmIn select').forEach(el => el.addEventListener('change', () => {
+      if (el.hasAttribute('data-mg')) return;
       const c = rmEditCfg(), oi = el.closest('[data-oi]'), rr = el.closest('[data-rid]');
       if (el.id === 'rmOpen') c.open = el.checked; else if (el.id === 'rmDl') c.deadline = el.value; else if (el.id === 'rmPer') c.perRoom = +el.value; else if (el.id === 'rmOnd') c.ondolCap = +el.value;
       else if (el.id === 'rmCross') c.allowCross = el.checked; else if (el.name === 'rmUnd') c.undecided = el.value;
@@ -292,6 +298,7 @@ function rmBind() {
       else if (rr) { const r = c.rooms.find(x => x.id === rr.dataset.rid); if (el.hasAttribute('data-ru')) { r.use = el.checked; rr.classList.toggle('off', !r.use); } else if (el.hasAttribute('data-rc')) r.cap = el.value ? +el.value : null; }
       rmMark();
     }));
+    on('rmMgSave', async () => { const L = [...B.querySelectorAll('[data-mg]')].filter(x => x.checked).map(x => x.dataset.mg); try { RM_MGRS = await api('apiRoomSetMgrs', ADM_GEN, L); toast(L.length ? L.length + '명에게 맡겼어요' : '맡긴 사람을 모두 뺐어요'); } catch (e) { toast(e.message, 4000); } });
     on('rmDlX', () => { upd(c => { c.deadline = ''; }); $('#rmDl').value = ''; });
     on('rmOptAdd', () => { upd(c => c.options.push({ id: 'o' + Date.now().toString(36), title: '새 선택지', desc: '', kind: 'stay', traits: [], use: true })); rmADraw(); });
     B.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => { const i = +b.closest('[data-oi]').dataset.oi; upd(c => { const o = c.options, a = b.dataset.oa; if (a === 'del') o.splice(i, 1); else { const j = a === 'up' ? i - 1 : i + 1; [o[i], o[j]] = [o[j], o[i]]; } }); rmADraw(); });
@@ -354,20 +361,22 @@ async function rmKey() {
 /* ───────── 연수생 [생활관] 화면 ───────── */
 let RMV = null, RMV_AT = 0, RMV_STEP = '', RMV_Q = '';
 async function rmLoad(fresh) { if (!RMV || fresh || Date.now() - RMV_AT > 60000) { RMV = await api('apiRoomMine', ADM_GEN || ''); RMV_AT = Date.now(); } return RMV; }
-function rmNavShow() { const b = document.querySelector('#tbm [data-t=room]'); if (b) b.style.display = RMV && RMV.open ? '' : 'none'; }
+function rmNavShow() { const b = document.querySelector('#tbm [data-t=room]'); if (b) b.style.display = RMV && (RMV.open || (ME && ME.rmMgr)) ? '' : 'none'; }
 /* 첫 화면 칸(신청 열렸을 때만) */
 async function roomHome() {
   try { await rmLoad(); } catch (e) { return; }
-  rmNavShow(); if (!RMV.open || TAB !== 'home') return;
+  const mg = !!(ME && ME.rmMgr && ME.st); rmNavShow(); if ((!RMV.open && !mg) || TAB !== 'home') return;
   const cols = document.querySelectorAll('#pg .hcol'), col = matchMedia('(max-width:760px)').matches ? cols[0] : cols[1]; /* 폰은 맨 위, PC는 오른쪽 칸 맨 위 */
   if (!col || document.querySelector('#pg .rmhome')) return;
   const v = RMV, c = v.choice || {};
   let body;
-  if (v.published) body = v.room ? `<p class="rbig">${v.room.floor}층 ${esc(v.room.id)}호</p><p class="small muted">${v.room.mates.length ? '같은 방 ' + v.room.mates.map(m => esc(m.name)).join(', ') : '혼자 써요'}</p>` : `<p>${c.status === 'commute' ? '출퇴근이라 배정된 방이 없어요.' : '배정된 방이 없어요. 담당자에게 문의해 주세요.'}</p>`;
+  if (!v.open) body = '<p class="small muted">방 배정을 맡았어요.</p>';
+  else if (v.published) body = v.room ? `<p class="rbig">${v.room.floor}층 ${esc(v.room.id)}호</p><p class="small muted">${v.room.mates.length ? '같은 방 ' + v.room.mates.map(m => esc(m.name)).join(', ') : '혼자 써요'}</p>` : `<p>${c.status === 'commute' ? '출퇴근이라 배정된 방이 없어요.' : '배정된 방이 없어요. 담당자에게 문의해 주세요.'}</p>`;
   else if (!c.status || c.status === 'none') body = `<p>숙박 여부를 알려 주세요.${v.deadline ? ` <span class="small muted">마감 ${esc(v.deadline.replace('T', ' '))}</span>` : ''}</p>`;
   else body = `<p><b>${c.status === 'commute' ? '출퇴근' : '숙박'}</b>으로 신청했어요. <span class="small muted">배정이 확정되면 여기에 방이 보여요.</span></p>`;
   const s = document.createElement('section'); s.className = 'bx rmw rmhome';
-  s.innerHTML = `<h2>🛏️ 생활관<button class="lk" data-go="room">${v.published ? '배치도 보기' : (!c.status || c.status === 'none') ? '신청하기' : '바꾸기'} ›</button></h2>${body}`;
+  s.innerHTML = `<h2>🛏️ 생활관<button class="lk" data-go="room"${!v.open ? ' data-rmadm' : ''}>${!v.open ? '방 배정' : v.published ? '배치도 보기' : (!c.status || c.status === 'none') ? '신청하기' : '바꾸기'} ›</button></h2>${body}`;
+  const ra = s.querySelector('[data-rmadm]'); if (ra) ra.addEventListener('click', () => { RM_UMODE = 'adm'; });
   col.insertBefore(s, col.firstChild);
 }
 async function renderRoom(fresh) {
@@ -377,9 +386,16 @@ async function renderRoom(fresh) {
   try { await rmLoad(fresh); } catch (e) { P.innerHTML = `${prevBar()}<h1>🛏️ 생활관</h1><p class="empty">${esc(e.message)}</p>`; return; }
   if (TAB !== 'room') return;
   rmNavShow();
-  P.innerHTML = `${prevBar()}<div class="rmw"><h1>🛏️ 생활관</h1>${rmUView()}</div><p class="stamp">${STAMP}</p>`;
+  const mgr = !!(ME && ME.rmMgr && ME.st), bar = mgr ? `<div class="rsub noprint">${[['mine', '내 신청'], ['adm', '방 배정']].map(([k, l]) => `<button data-um="${k}" class="${RM_UMODE === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
+  if (mgr && RM_UMODE === 'adm') { /* (12.21) 방 배정을 맡은 연수생: 관리자 배정 화면을 자기 기수로 */
+    P.innerHTML = `${prevBar()}<div class="rmw"><h1>🛏️ 생활관</h1>${bar}</div><div id="aBody"></div><p class="stamp">${STAMP}</p>`;
+    rmUModeBind(P); ADM_GEN = ME.st.gen; ADM_TAB = 'room'; aRoom(!!fresh); return;
+  }
+  P.innerHTML = `${prevBar()}<div class="rmw"><h1>🛏️ 생활관</h1>${bar}${rmUView()}</div><p class="stamp">${STAMP}</p>`;
+  if (mgr) rmUModeBind(P);
   rmUBind(); rmFit(P);
 }
+function rmUModeBind(P) { P.querySelectorAll('[data-um]').forEach(b => b.onclick = () => { if (RM_UMODE === b.dataset.um) return; if (RM_UMODE === 'adm' && rmDirty() && !confirm('저장하지 않은 변경이 있어요. 버리고 옮길까요?')) return; RM_PCH = {}; RM_UMODE = b.dataset.um; renderRoom(b.dataset.um === 'adm'); }); }
 function rmUView() {
   const v = RMV;
   if (!v.open) return '<p class="empty">아직 생활관 신청 기간이 아니에요. 열리면 첫 화면에 알려 드려요.</p>';

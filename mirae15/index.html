@@ -973,22 +973,33 @@ async function xls(){
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,`${+m}월`);
   XLSX.writeFile(wb,`출석부_미래인재${MON.gen}_${y}년${+m}월.xlsx`);
 }
+async function xlsxLib(){if(!window.XLSX){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)}).catch(()=>toast('엑셀 도구를 불러오지 못했어요'))}return window.XLSX||null}
 async function aRoster(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
-  let RG=[];try{[ROSTER,RG]=await Promise.all([api('apiRoster'),api('apiRegList').catch(()=>[])])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let RG=[],PAY={};try{[ROSTER,RG,PAY]=await Promise.all([api('apiRoster'),api('apiRegList').catch(()=>[]),api('apiPayList',ADM_GEN).catch(()=>({}))])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   regBadge(RG.length);
-  let L=ROSTER.filter(p=>p.gen===ADM_GEN);
+  const mix=list=>list.map(p=>{const q=PAY[p.email]||{};return Object.assign({},p,{home:p.home!==undefined?p.home:(q.home||'')})});
+  let L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));
+  const acctTxt=p=>{if(p.acct){const n=String(p.acct).replace(/\D/g,'');return `${esc(p.bank||'')} ****${esc(n.slice(-4))} <span class="small c-late">새로 올림</span>`}const q=PAY[p.email];return q&&q.acct?`${esc(q.bank)} ${esc(q.acct)}<span class="small muted"> ${esc(q.holder)}</span>`:'<span class="muted">—</span>'};
   const regBox=()=>{if(!RG.length)return'';const pick={};
     return `<div class="card regbox"><div class="tools" style="margin-bottom:8px"><b>등록 신청 ${RG.length}건</b><span class="small muted">명단에 없는 구글 계정으로 들어온 사람입니다. 승인하면 그 기수 명단에 들어갑니다(연수번호는 명단에서 채워 주세요).</span></div>
      <div class="scroll"><table class="dtot"><thead><tr><th><input type="checkbox" id="rgAll" title="모두 고르기"></th><th>신청</th><th>기수</th><th class="tl">이름</th><th class="tl">소속</th><th class="tl">구글 계정</th><th class="tl">처리</th></tr></thead><tbody>
      ${RG.map((x,i)=>`<tr data-ri="${i}"><td><input type="checkbox" class="rgCk"></td><td class="tl small">${esc(x.at.slice(5,16))}</td><td>${esc(x.gen)}</td><td class="tl"><b>${esc(x.name)}</b></td><td class="tl">${esc(x.org)}</td><td class="tl">${esc(x.email)}</td>
       <td class="tl"><select class="in rgAct">${x.inRoster?'<option value="add">이미 명단에 있음 → 승인만</option>':`${x.same.map(p=>`<option value="swap|${esc(p.email)}">명단 ${esc(p.no||'')} ${esc(x.name)}(${esc(p.org||'소속 없음')}) 계정을 이걸로 바꾸기</option>`).join('')}<option value="add">새 줄로 명단에 넣기</option>`}<option value="no">반려</option></select>${x.same.length&&!x.inRoster?' <span class="small c-late">같은 이름 있음</span>':''}</td></tr>`).join('')}
      </tbody></table></div><div class="tools" style="margin-top:10px"><button class="b2 pri" id="rgDo">고른 신청 처리</button><span class="small muted">반려는 사유를 물어봅니다</span></div></div>`};
-  const draw=()=>{B.innerHTML=regBox()+`<div class="grid2"><div><div class="scroll"><table><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>메모</th><th></th></tr></thead><tbody>
-    ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email)}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">아직 명단이 없습니다.</td></tr>'}
+  const putRows=rows=>{const t=v=>String(v==null?'':v).trim();
+    const R=rows.map(r=>({no:t(r.no),name:t(r.name),org:t(r.org),email:t(r.email).toLowerCase(),role:['대표','부대표'].includes(t(r.role))?t(r.role):'연수생',home:t(r.home),bank:t(r.bank),acct:t(r.acct),holder:t(r.holder),memo:''}))
+      .filter(r=>r.name&&r.no!=='예시'&&!/^(성명|이름)$/.test(r.name));
+    const old={};L.forEach(p=>old[p.email]=p);R.forEach(r=>{const o=old[r.email];if(o&&o.memo)r.memo=o.memo});
+    const w=[];R.forEach(r=>{if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email))w.push(r.name+' 구글 계정');if(/E\+/i.test(r.acct))w.push(r.name+' 계좌가 숫자로 바뀜(엑셀에서 글자로)');else if(r.acct&&!/^[\d\s-]{6,30}$/.test(r.acct))w.push(r.name+' 계좌번호');if(r.acct&&!r.bank)w.push(r.name+' 은행')});
+    L=R;draw();toast(R.length+'명을 넣었어요. [명단 저장]을 눌러야 반영됩니다.'+(w.length?' 확인할 칸: '+w.join(', '):''),w.length?8000:4000)};
+  const draw=()=>{B.innerHTML=regBox()+`<div class="grid2"><div><div class="scroll"><table><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>실거주지</th><th>지급 계좌</th><th>메모</th><th></th></tr></thead><tbody>
+    ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email)}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="home" value="${esc(p.home||'')}" placeholder="○○시" style="width:80px"></td><td class="small" style="white-space:nowrap">${acctTxt(p)}</td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted">아직 명단이 없습니다.</td></tr>'}
     </tbody></table></div><div class="tools" style="margin-top:12px"><button class="b2 pri" id="rSave">${esc(ADM_GEN)} 명단 저장</button><span class="small muted">${L.length}명 · 저장해야 반영됩니다</span></div></div>
-    <div class="side"><div class="card"><b>엑셀에서 붙여 넣기</b><p class="small muted">열 순서: 연수번호 · 성명 · 소속 · 구글 계정 · 역할(비우면 연수생). 첫 줄이 제목이면 건너뜁니다. 붙여 넣으면 지금 목록을 바꿉니다.</p>
-    <textarea class="in" id="rPaste" placeholder="1&#9;홍길동&#9;○○초&#9;hong@gmail.com&#9;대표"></textarea><button class="b2" id="rApply" style="margin-top:8px">목록에 넣기</button></div>
+    <div class="side"><div class="card"><b>엑셀로 한꺼번에 올리기</b><p class="small muted">서식에 채워 올리면 목록이 바뀝니다. 계좌는 암호화해 저장하고 끝 4자리만 보입니다.</p>
+    <div class="tools"><button class="b2" id="rTpl">서식 내려받기</button><button class="b2 pri" id="rUp">엑셀 파일 올리기</button><input type="file" id="rFile" accept=".xlsx,.xls,.csv" hidden></div>
+    <details style="margin-top:10px"><summary class="small">붙여 넣기로 넣기</summary><p class="small muted">서식과 같은 열 순서로 붙여 넣습니다.</p>
+    <textarea class="in" id="rPaste" placeholder="1&#9;홍길동&#9;○○초&#9;hong@gmail.com&#9;대표&#9;고양시&#9;농협&#9;302-0000-0000-00&#9;홍길동"></textarea><button class="b2" id="rApply" style="margin-top:8px">목록에 넣기</button></details></div>
     <p class="small muted">대표·부대표는 연수생 앱에 [출석 QR 띄우기]가 생깁니다. 폰은 [QR 기기 승인]에서 한 번 승인해야 씁니다. 기수가 끝나면 [설정] 운영기수에서 빼면 로그인이 막힙니다.</p></div></div>`;
     if($('#rgAll'))$('#rgAll').onchange=e=>B.querySelectorAll('.rgCk').forEach(c=>c.checked=e.target.checked);
     if($('#rgDo'))$('#rgDo').onclick=async e=>{const rows=[...B.querySelectorAll('tr[data-ri]')].filter(tr=>tr.querySelector('.rgCk').checked);
@@ -1000,8 +1011,23 @@ async function aRoster(){
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1);draw()});
     $('#rApply').onclick=()=>{const t=$('#rPaste').value.trim();if(!t)return;
       const rows=t.split(/\r?\n/).map(l=>l.split('\t').map(x=>x.trim())).filter(r=>r.some(Boolean)).filter(r=>!/성명|이름/.test(r[1]||''));
-      L=rows.map(r=>({no:r[0]||'',name:r[1]||'',org:r[2]||'',email:(r[3]||'').toLowerCase(),role:['대표','부대표'].includes(r[4])?r[4]:'연수생',memo:''}));draw();toast(L.length+'명을 목록에 넣었어요. [명단 저장]을 눌러야 반영됩니다.',4000)};
-    $('#rSave').onclick=async()=>{try{ROSTER=await api('apiSaveRoster',ADM_GEN,L);L=ROSTER.filter(p=>p.gen===ADM_GEN);draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
+      putRows(rows.map(r=>({no:r[0],name:r[1],org:r[2],email:r[3],role:r[4],home:r[5],bank:r[6],acct:r[7],holder:r[8]})))};
+    $('#rTpl').onclick=async()=>{const X=await xlsxLib();if(!X)return;
+      const H=['연수번호','성명','소속','구글 계정','역할','실거주지(시·군)','은행','계좌번호','예금주'];
+      const body=L.length?L.map(p=>[p.no||'',p.name,p.org||'',p.email,p.role==='연수생'?'':p.role,p.home||'','','','']):[['예시','홍길동','○○초등학교','hong@gmail.com','대표','고양시','농협','302-0000-0000-00','홍길동']];
+      const ws=X.utils.aoa_to_sheet([H].concat(body));const n=Math.max(body.length+1,80);
+      for(let r=1;r<n;r++)[0,7].forEach(c=>{const a=X.utils.encode_cell({r,c});ws[a]=ws[a]||{t:'s',v:''};ws[a].t='s';ws[a].v=String(ws[a].v);ws[a].z='@'});
+      ws['!ref']=X.utils.encode_range({s:{r:0,c:0},e:{r:n-1,c:8}});ws['!cols']=[{wch:8},{wch:10},{wch:20},{wch:26},{wch:7},{wch:14},{wch:10},{wch:20},{wch:10}];
+      const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'명단');X.writeFile(wb,`미래인재${ADM_GEN}_명단서식.xlsx`)};
+    $('#rUp').onclick=()=>$('#rFile').click();
+    $('#rFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const X=await xlsxLib();if(!X)return;
+      try{const wb=X.read(await f.arrayBuffer(),{type:'array'}),A=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+        const hi=A.findIndex(r=>r.some(c=>/^(성명|이름)$/.test(String(c).trim())));if(hi<0){toast('제목 줄(성명)을 찾지 못했어요. 서식을 써 주세요',5000);return}
+        const h=A[hi].map(c=>String(c).replace(/\s/g,'')),col=re=>h.findIndex(c=>re.test(c));
+        const K={no:col(/연수번호|^번호$/),name:col(/^(성명|이름)$/),org:col(/소속/),email:col(/구글|이메일|계정/),role:col(/역할/),home:col(/거주|시·군|시군/),bank:col(/은행|금융기관/),acct:col(/계좌/),holder:col(/예금주/)};
+        putRows(A.slice(hi+1).map(r=>{const o={};Object.keys(K).forEach(k=>o[k]=K[k]>=0?r[K[k]]:'');return o}))}catch(x){toast('파일을 읽지 못했어요: '+x.message,5000)}};
+    $('#rSave').onclick=async()=>{try{const r=await api('apiSaveRosterPay',ADM_GEN,L.map(p=>{const o={no:p.no,name:p.name,org:p.org,email:p.email,role:p.role,memo:p.memo,home:p.home||''};if(p.acct){o.bank=p.bank;o.acct=p.acct;o.holder=p.holder}return o}));
+      ROSTER=r.roster;PAY=r.pay;L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
   };draw();
 }
 async function aNotice(){
