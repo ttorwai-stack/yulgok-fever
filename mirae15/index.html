@@ -846,7 +846,7 @@ YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh)cl
   }finally{NAVB=0}});
 function showAdminM(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
-  document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('출결 관리');
+  document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('미래인재 운영');
   {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g} /* 99기 시험판은 고르는 목록에서 뺌 */
   ADM_GEN=ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
   a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button><button data-t="stu">연수생 화면</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
@@ -886,7 +886,7 @@ function showAdmin(){
   if(ME.admin&&matchMedia('(max-width:700px)').matches){showAdminM();return}
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   /* (12.18) 담당자 화면은 율곡FEVER! 공통 톤(남색 머리 띠·회색 바탕·Pretendard). 연수생 화면은 보름달 디자인 그대로 */
-  document.body.classList.add('admv');if(window.YBrand)YBrand.show('출결 관리');
+  document.body.classList.add('admv');if(window.YBrand)YBrand.show('미래인재 운영');
   ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
