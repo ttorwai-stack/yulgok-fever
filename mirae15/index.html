@@ -463,7 +463,7 @@ function tlItems(items,isToday){
     return `<li class="${cls} ${x.f2f?'':'remote'}"><time>${esc(x.s)}${x.e?' ~ '+esc(x.e):''}</time><b>${esc(x.subj||x.title)}${x.f2f?'':'<span class="tag">비대면</span>'}</b>${x.sub&&x.sub!==x.subj?`<small>${esc(x.sub)}</small>`:''}${x.room&&x.f2f?`<small>${esc(x.room)}</small>`:''}</li>`}).join('')}</ul>`;
 }
 function dLeft(d){const t=new Date(todayStr()+'T00:00:00'),x=new Date(d+'T00:00:00');return Math.round((x-t)/864e5)}
-function tbUser(){const st=ME&&ME.st||{};$('#tbu').innerHTML=ME?`${esc(st.name||ME.name)}님${ME.admin?' · <a href="#" id="toAdm2">관리자 화면</a>':''}<a href="#" id="out2">로그아웃</a>`:''}
+function tbUser(){const st=ME&&ME.st||{};$('#tbu').innerHTML=ME?`${esc(st.name||ME.name)}님<a href="#" id="out2">로그아웃</a>`:''}
 function udCard(d){return `<div class="ud"><p class="dh">${fmtD(d.date)} <span class="small muted">${dLeft(d.date)===1?'내일':dLeft(d.date)+'일 뒤'}</span></p>${d.holiday?`<p class="small muted">${esc(d.holiday)}</p>`:`<ul>${d.items.map(x=>`<li><time>${esc(x.s)}</time>${esc(x.subj||x.title)}${x.f2f?(x.room?` <span class="small muted">· ${esc(x.room)}</span>`:''):'<span class="tag">비대면</span>'}</li>`).join('')}</ul>`}</div>`}
 function renderHome(){
   tbUser();
@@ -496,7 +496,7 @@ function renderHome(){
   if(window.roomHome)roomHome();
   api('apiBoard',ADM_GEN||'').then(B=>{BD=B;const L=$('#hbd');if(!L)return;const P=B.posts.filter(p=>!p.hid).slice(0,5);L.innerHTML=P.length?P.map(p=>`<li><span class="tag" style="margin:0 6px 0 0">${esc(p.cat)}</span>${esc(p.title)} <span class="small muted">· ${esc(p.by)}${p.cmts.length?' · 댓글 '+p.cmts.length:''}</span></li>`).join(''):'<li class="muted">첫 글을 남겨 보세요.</li>'}).catch(()=>{const L=$('#hbd');if(L)L.innerHTML='<li class="muted">게시판을 불러오지 못했어요.</li>'});
 }
-function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);return `<div class="card prev"><span class="small"><b>미리보기</b> · 연수생에게 보이는 화면이에요${ME.st?' (내 시험 계정)':' · 내기·바꾸기는 안 돼요'}</span><select class="in" id="pvGen" aria-label="볼 기수">${gs.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>${ME.admin?'<button class="b2 mini" id="toAdm">관리자 화면으로</button>':''}</div>`}
+function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);return `<div class="card prev"><span class="small"><b>미리보기</b> · 연수생에게 보이는 화면이에요${ME.st?' (내 시험 계정)':' · 내기·바꾸기는 안 돼요'}</span><select class="in" id="pvGen" aria-label="볼 기수">${gs.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select></div>`}
 /* (12.20) 미리보기 기수: 관리자(?stu=1)·FEVER! 담당자. 99기는 관리자 본인 시험 계정 그대로 */
 function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;const gs=ME.gens||[];let g=LS.get('stu_pvgen');if(!gs.includes(g))g=gs.find(x=>x!=='99기')||gs[0]||'';ADM_GEN=g;PVGEN=g==='99기'?'':g}
 document.addEventListener('change',e=>{if(e.target.id==='pvGen'){LS.set('stu_pvgen',e.target.value);LS.del('stu_home');location.reload()}});
