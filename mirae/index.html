@@ -98,7 +98,7 @@ body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .bar .hl,.bar .hr{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
 .bar .hl{left:0}.bar .hr{right:0}
 #lecV textarea:disabled,#drB .ctc:disabled,#drB .ctcl:disabled{opacity:.45;cursor:not-allowed}
-#drB .tcr{display:flex;gap:4px;align-items:center;margin-top:3px}#drB .tcr .tn{flex:0 0 38px;font-size:11.5px;color:var(--sub)}#drB .tcr input{flex:1;min-width:0}#drB .tcb{flex:0 0 auto;height:26px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;padding:0 6px;font-size:12px;cursor:pointer}#drB .tcb:hover{border-color:var(--acc)}#drB .tcs{flex:0 0 84px;font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}#drB .tcs.ok{color:var(--mkok,#1f8a4c)}#drB .tcs.no{color:var(--bad)}#drB .ivl{font-size:12px;font-weight:600;margin:0 0 3px;color:var(--gold,#b8891f)}
+#drB .tcr{display:flex;gap:4px;align-items:center;margin-top:3px}#drB .tcr .tn{flex:0 0 38px;font-size:11.5px;color:var(--sub)}#drB .tcr input{flex:1;min-width:0}#drB .tcb{flex:0 0 auto;height:26px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;padding:0 6px;font-size:12px;cursor:pointer}#drB .tcb:hover{border-color:var(--acc)}#drB .tcs{flex:0 0 84px;font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}#drB .tcs.ok{color:var(--mkok,#1f8a4c)}#drB .tcs.no{color:var(--bad)}#drB .lkn{border:1px solid var(--gold,#b8891f);border-radius:8px;padding:9px 11px;margin:4px 0;font-size:13px;line-height:1.55}#drB .lkn ol{margin:4px 0 6px 18px;padding:0}#drB .lkn .row{display:flex;gap:6px;flex-wrap:wrap}#drB .ivl.lkb{cursor:pointer}#drB .ivl{font-size:12px;font-weight:600;margin:0 0 3px;color:var(--gold,#b8891f)}
 .bar.sel{box-shadow:0 0 0 2px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent);z-index:3}
 #bkL li.sel{border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .bar.cp{outline:2px dashed var(--acc);outline-offset:1px;opacity:.92}
@@ -1025,9 +1025,7 @@ async function commitDays(changes,sum,logDate,pool,isUndo){
   if(SESS&&!INVOK&&!PUB)await invLoad();
   {const v=lockViol(changes||{});if(v.length){
     const tx=v.map(o=>`· ${md(o.date)} ${o.s.st}~${o.s.en} '${short(o.s.t)}' — ${lkWho(o.s.id,o.g)}`).join('\n');
-    if(!(ME&&ME.role==='관리자')||!confirm(`🔒 강사 초빙이 진행 중인 교시라 날짜·시간을 바꾸면 안 됩니다.\n${tx}\n\n강사와 일정 변경을 합의했을 때만 [확인]을 누르세요(관리자만 가능).\n바꾼 뒤에는 초빙 포털에서 그 초빙의 일정을 고쳐 강사에게 다시 알려야 합니다.`)){
-      setSt(`🔒 강사 초빙 진행 중인 교시라 옮기지 않았습니다: '${short(v[0].s.t)}'(${lkWho(v[0].s.id,v[0].g)})`+(v.length>1?` 외 ${v.length-1}개`:''),true);render();return false}
-    sum=(sum||'')+` · 🔒 초빙 진행 교시 변경(관리자 확인: ${v.map(o=>"'"+short(o.s.t)+"'").join(', ')})`}}
+    setSt(`🔒 강사 초빙 진행 중인 교시라 옮길 수 없습니다: '${short(v[0].s.t)}'(${lkWho(v[0].s.id,v[0].g)})`+(v.length>1?` 외 ${v.length-1}개`:'')+' · 바꾸려면 교시 창의 🔒를 누르세요',true);render();return false}}
   SELK.clear();SELP.clear();
   changes=syncCourse(changes,pool);
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
@@ -1122,7 +1120,7 @@ $('#tl').addEventListener('pointerdown',e=>{
     const date=bar.dataset.d,i=+bar.dataset.i,s=getDay(date).s[i];
     drag={kind:'ses',mode:e.target.classList.contains('hl')?'l':e.target.classList.contains('hr')?'r':'move',date,i,el:bar,x0:e.clientX,y0:e.clientY,st:mins(s.st),en:mins(s.en),moved:false,grab:minAt(bar.parentElement,e.clientX)-mins(s.st),copy:e.ctrlKey||e.metaKey};
     if(drag.mode==='move'&&SELK.size>1&&SELK.has(sKey(date,s))){drag.group=true;drag.copy=false}
-    drag.lk=!drag.group&&lkOf(s.id,cohortOf(date))&&!(ME&&ME.role==='관리자');
+    drag.lk=!drag.group&&lkOf(s.id,cohortOf(date));
     bar.setPointerCapture(e.pointerId);e.preventDefault();
   }else if(trk&&trk.dataset.d&&!trk.closest('.hol')){
     drag={kind:'new',date:trk.dataset.d,x0:e.clientX,y0:e.clientY,at:Math.min(Math.floor(minAt(trk,e.clientX)/30)*30,axis()[1]-60),moved:false};
@@ -1186,7 +1184,7 @@ function dragMove(e){
   drag.lastE={clientX:e.clientX,clientY:e.clientY};
   if(!drag.moved&&Math.abs(e.clientX-drag.x0)+Math.abs(e.clientY-drag.y0)<5)return;
   if(drag.kind==='new')return;
-  if(drag.lk&&!(drag.mode==='move'&&(drag.copy||e.ctrlKey||e.metaKey))){drag.moved=true;drag.blk=true;const S0=((getDay(drag.date)||{}).s||[])[drag.i]||{};showTip(e.clientX,e.clientY,'🔒 강사 초빙 진행 중이라 옮길 수 없습니다 · '+lkWho(S0.id,cohortOf(drag.date)));return}
+  if(drag.lk&&!(drag.mode==='move'&&(drag.copy||e.ctrlKey||e.metaKey))){drag.moved=true;drag.blk=true;const S0=((getDay(drag.date)||{}).s||[])[drag.i]||{};showTip(e.clientX,e.clientY,'🔒 잠김: 강사 초빙 진행 중이라 옮길 수 없습니다 · '+lkWho(S0.id,cohortOf(drag.date)));return}
   drag.moved=true;autoscroll(e.clientY);
   const [A,B]=axis();
   if(drag.kind==='ses'&&drag.mode!=='move'){
@@ -1229,7 +1227,7 @@ document.addEventListener('pointerup',async e=>{
     if(pendingRender){pendingRender=false;render()}
     return;
   }
-  if(d.blk){pendingRender=false;setSt('🔒 강사 초빙이 진행 중인 교시는 옮기거나 시간을 바꿀 수 없습니다. 강사와 합의했으면 관리자에게 요청하세요',true);render();return}
+  if(d.blk){pendingRender=false;setSt('🔒 강사 초빙 진행 중인 교시라 옮길 수 없습니다 · 바꾸려면 교시 창의 🔒를 누르세요',true);render();return}
   if(d.kind==='ses'&&d.mode!=='move'){
     const day=clone(getDay(d.date));const s=day.s[d.i];const was=s.st+'~'+s.en;s.st=hhmm(d.nst);s.en=hhmm(d.nen);
     pendingRender=false;
@@ -1309,7 +1307,7 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),ib=(edit.ins&&edit.ins[L.id])||insOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||''),ni=edit.invs&&edit.invs[L.id]!=null?edit.invs[L.id]==='불필요':noInv(L);
   const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);if(!ni)setTimeout(()=>{ledPrefetch(edit&&edit.g,L.id);ledPaint();tcPaint()},0);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
-  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label>${ni?'':(()=>{const w=lkWho(L.id,edit.g);return w?`<div class="ivl" title="초빙 방이 살아 있는 동안 일정 막대·문서에는 초빙한 강사가 나오고, 이 강좌 교시의 날짜·시간은 잠깁니다">🔒 초빙 강사: ${esc(w)} · 날짜·시간 잠김</div>`:''})()}${(()=>{const a=linesOf(tc);while(a.length<3)a.push('');return a.map((v,r)=>`<div class="tcr"><span class="tn">${r+1}순위</span><input type="text" class="ctcl" data-id="${esc(L.id)}" data-r="${r}" value="${esc(v)}" placeholder="${ni?'강사 초빙 없음':r?'👤로 대장에서 고르기':'👤로 대장에서 고르기(정하면 대장에 배정)'}"${ni?' disabled':''}>${ni?'':`<button type="button" class="tcb" data-id="${esc(L.id)}" data-r="${r}" title="${r?'강사 대장에서 찾아 '+(r+1)+'순위로 넣기':'강사 대장에서 찾아 1순위로 정하기(대장 배정·초빙 요청까지)'}">👤</button><i class="tcs"></i>`}</div>`).join('')})()}${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:4px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
+  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label>${ni?'':(()=>{const w=lkWho(L.id,edit.g);return w?`<div class="ivl lkb" data-id="${esc(L.id)}" role="button" tabindex="0" title="누르면 잠금 푸는 방법이 나옵니다">🔒 초빙 강사: ${esc(w)} · 날짜·시간 잠김</div>`:''})()}${(()=>{const a=linesOf(tc);while(a.length<3)a.push('');return a.map((v,r)=>`<div class="tcr"><span class="tn">${r+1}순위</span><input type="text" class="ctcl" data-id="${esc(L.id)}" data-r="${r}" value="${esc(v)}" placeholder="${ni?'강사 초빙 없음':r?'👤로 대장에서 고르기':'👤로 대장에서 고르기(정하면 대장에 배정)'}"${ni?' disabled':''}>${ni?'':`<button type="button" class="tcb" data-id="${esc(L.id)}" data-r="${r}" title="${r?'강사 대장에서 찾아 '+(r+1)+'순위로 넣기':'강사 대장에서 찾아 1순위로 정하기(대장 배정·초빙 요청까지)'}">👤</button><i class="tcs"></i>`}</div>`).join('')})()}${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:4px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
    <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다. 여럿이면 쉼표로: 홍길동, 김철수(분반), 이영희(보조)">${ni?'':`<button type="button" class="ledb" data-id="${esc(L.id)}" data-n="${n}" title="강사 대장에서 찾기·초빙 요청">👤</button>`}${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
    <label class="fl" title="이 강좌의 강사 초빙·예약 등 준비를 누가 하고 있는지 표시합니다. 일정 막대 오른쪽 위에 이름이 뜨고, 완료하면 체크로 바뀝니다">준비 담당</label><div class="inl">${mkPanel(L.id,edit.g)}</div>
    
@@ -1346,8 +1344,8 @@ function drawEditor(){
   if(ovIdx(ss).size)h+='<div class="warnline">교시 시간이 서로 겹칩니다.</div>';
   if(edit.isNew)h+='<div class="sub" style="margin-bottom:6px"><b>맨 위 칸이 새로 넣는 교시입니다.</b> 그 아래는 이날 이미 있는 교시입니다.</div>';
   ss.forEach((s,i)=>{h+=`<div class="sed${edit.focus===i?' focus':''}" style="--c:${colOf(s)}" data-i="${i}">
-   <div class="full shd"><input type="time" step="600" min="08:00" max="22:00" class="st" value="${esc(s.st)}">~<input type="time" step="600" min="08:00" max="22:00" class="en" value="${esc(s.en)}">
-   <span class="hb" title="이 교시 시수">${fmtH(dur(s))}h</span><span class="h">${lunSkip(mins(s.st),mins(s.en),s)?'점심 제외':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span><span class="sp"></span>${edit.isNew&&i===0?'':`<button class="btn sm" type="button" data-cmo="${i}" title="이 교시의 댓글 보기·쓰기">댓글${cmOf(edit.date,s).length?' '+cmOf(edit.date,s).length:''}</button>`}<button class="btn sm danger" data-act="del">삭제</button></div>
+   ${(()=>{const lk=!edit.isNew&&lkOf(s.id,edit.g);edit._lk=lk;return ''})()}<div class="full shd"><input type="time" step="600" min="08:00" max="22:00" class="st" value="${esc(s.st)}"${edit._lk?' disabled title="강사 초빙 진행 중이라 잠김"':''}>~<input type="time" step="600" min="08:00" max="22:00" class="en" value="${esc(s.en)}"${edit._lk?' disabled title="강사 초빙 진행 중이라 잠김"':''}>${edit._lk?`<button type="button" class="btn sm lkb" data-id="${esc(s.id)}" title="잠금 푸는 방법 보기">🔒 잠김</button>`:''}
+   <span class="hb" title="이 교시 시수">${fmtH(dur(s))}h</span><span class="h">${lunSkip(mins(s.st),mins(s.en),s)?'점심 제외':''}${(dur(s)*2)%1?' <b style="color:var(--bad)" title="시수는 30분 단위가 원칙입니다">30분 단위 아님</b>':''}</span><span class="sp"></span>${edit.isNew&&i===0?'':`<button class="btn sm" type="button" data-cmo="${i}" title="이 교시의 댓글 보기·쓰기">댓글${cmOf(edit.date,s).length?' '+cmOf(edit.date,s).length:''}</button>`}<button class="btn sm danger" data-act="del"${edit._lk?' disabled title="강사 초빙 진행 중이라 지울 수 없습니다"':''}>삭제</button></div>${edit._lk?`<div class="full lkn" data-id="${esc(s.id)}" hidden></div>`:''}
    <label class="fl" title="강의 목록에 없는 이름이면 새 강좌로 등록됩니다">강좌명</label><textarea class="t" rows="1" placeholder="강좌명 (강의 목록에 없는 이름이면 새 강좌로 등록됩니다)">${esc(s.t)}</textarea>
    <label class="fl" title="강좌 공통, 15자 이내 2줄">교수요목</label><textarea class="y" rows="2" placeholder="15자 이내 2줄">${esc(s.id&&edit.ys&&edit.ys[s.id]!=null?edit.ys[s.id]:(s.y||yBase(s,edit.g)))}</textarea>
    <label class="fl" title="2027 상반기 운영계획(안)(행정역량과-7393) 교육과정 편성현황의 역량군 › 교육분야">교육분야</label><div class="inl">${fSelect(s)}<label class="fl">방식</label><select class="m">${(()=>{const cur=mOf(s,edit.date)||'대면';return ['대면','비대면'].map(x=>`<option${cur===x?' selected':''}>${x}</option>`).join('')})()}</select></div>
@@ -2107,6 +2105,16 @@ function tcPick(id,r){if(!edit)return;if(RO){setSt('열람 권한이라 강사�
   LedUI.open({call:pcall,q:tcName(inp&&inp.value),title:`${g}기 · ${L.t} · 추천강사 ${r+1}순위`,via:'미래인재 일정',picks:[{label:`${r+1}순위로 넣기`}],
     onPick:async p=>{const el=document.querySelector(`#drB .ctcl[data-id="${CSS.escape(id)}"][data-r="${r}"]`);if(!el)throw new Error('교시 창이 닫혔습니다');el.value=tcLine(p);delete LEDF[p.name];tcPaint();
       return `${p.name}님을 ${r+1}순위로 넣었습니다. 교시 창의 [저장]을 눌러야 강의 목록에 반영됩니다.`}})}
+// (12.21 사용자) 잠긴 교시는 누구도 옮길 수 없음. 🔒를 누르면 푸는 방법: 강사와 협의 → 포털에서 초빙 삭제 → 잠금 자동 해제
+async function lkShow(id){if(!edit)return;const g=edit.g,L=lecById(id,g),box=document.querySelector(`#drB .lkn[data-id="${CSS.escape(id)}"]`)||document.querySelector('#drB .lkn');if(!box)return;
+  if(!box.hidden&&box.dataset.on===id){box.hidden=true;return}box.dataset.on=id;box.hidden=false;
+  const draw=rooms=>{const w=lkWho(id,g);if(!w){box.innerHTML='<b style="color:var(--mkok,#1f8a4c)">잠금이 풀렸습니다.</b> 초빙이 삭제되어 이제 날짜·시간을 고칠 수 있습니다. 교시 창을 닫았다 다시 여세요.';render();return}
+    box.innerHTML=`<b>🔒 강사 초빙이 진행 중이라 이 교시의 날짜·시간을 바꿀 수 없습니다.</b> (${esc(w)})<ol><li>먼저 강사와 일정 변경을 협의하세요.</li><li>강사 초빙 포털에서 이 강좌의 초빙을 삭제하세요.</li><li>초빙을 삭제하면 여기 잠금이 저절로 풀립니다. 일정을 고친 뒤 다시 초빙하세요.</li></ol><div class="row">${(rooms||[]).map(x=>`<button type="button" class="btn sm" data-room="${esc(x.room)}">초빙 포털에서 열기 · ${esc(x.name)}</button>`).join('')}<button type="button" class="btn sm" data-lkre="${esc(id)}">잠금 다시 확인</button></div>`};
+  draw(null);try{const rows=await ledCourse(g,id);draw((rows||[]).filter(x=>x.room&&INV_LIVE.includes(x.roomSt)))}catch(e){}}
+$('#drB').addEventListener('click',async e=>{const b=e.target.closest('.lkb');if(b){e.preventDefault();e.stopPropagation();lkShow(b.dataset.id);return}
+  const r=e.target.closest('[data-room]');if(r){e.preventDefault();e.stopPropagation();try{await ptok()}catch(_){}window.open(ledPortalLink(r.dataset.room),'_blank','noopener');return}
+  const re=e.target.closest('[data-lkre]');if(re){e.preventDefault();e.stopPropagation();const id=re.dataset.lkre;await invLoad();if(edit&&edit.g)await ledCourse(edit.g,id,true).catch(()=>{});const box=re.closest('.lkn');if(box){box.hidden=true;box.dataset.on=''}lkShow(id)}},true);
+$('#drB').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('lkb')){e.preventDefault();lkShow(e.target.dataset.id)}});
 $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)return;e.preventDefault();e.stopPropagation();tcPick(b.dataset.id,+b.dataset.r)},true);
 {let tq=0;$('#drB').addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('ctcl'))return;clearTimeout(tq);tq=setTimeout(tcPaint,600)})}
 // ---------- boot ----------
