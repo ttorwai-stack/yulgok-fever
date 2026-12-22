@@ -6,7 +6,7 @@
 <script src="../common/nav.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#fbf7ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1340" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#14213d">
 <title>미래인재 15기</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -321,13 +321,59 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 textarea.in{min-height:120px;resize:vertical}
 .b3{border:1px solid var(--acc);background:var(--acc);color:var(--on-acc);border-radius:10px;padding:8px 16px;font-weight:800;white-space:nowrap}
 .b3.gh{background:transparent;color:var(--acc)}
+/* ===== (12.22) 율곡FEVER! 관리자 화면과 같은 결: 먹남색 머리 + 밤 금빛 한 가지, 회색 바탕·흰 칸·선(그림자 X), 글꼴 Pretendard 하나.
+   폰도 위쪽 머리(한 줄 이름 + 한 줄 메뉴, 옆으로 밀기), 아래 메뉴 없음. 'FEVER!' 이름은 안 씀 ===== */
+:root{--ink:#1b2333;--paper:#f3f4f7;--card:#fff;--line:#e2e5ec;--muted:#5d6678;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--moon:#c9a45c;--gold:#c9a45c;--gold-ink:#8a6417;--hero-bg:#14213d;
+  --ok:#1f9d6b;--warn:#b87a0c;--no:#c94a44;--serif:var(--sans);--bot:0px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7eaf1;--paper:#0f1524;--card:#171f33;--line:#273149;--muted:#9aa3b8;--acc:#e6c784;--acc-t:#222c45;--on-acc:#14213d;--moon:#e6c784;--ok:#6fcf9f;--warn:#f0b866;--no:#f08a82}}
+body{font-size:15.5px;line-height:1.6}
+h1,h2,.dates,.two b,.hstat b,.dayhead,.ud .dh,.wd .dh{font-family:var(--sans)}
+h1{font-size:1.65rem;font-weight:800;letter-spacing:-.03em}
+h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
+.org{font-size:.82rem;font-weight:600}
+.dates{font-size:1rem;font-weight:500;color:var(--muted)}
+.btn{border-radius:11px;font-weight:700;border-width:1px}
+.btn.big{min-height:86px;font-size:1.25rem}
+.btn.off{border-style:solid;background:var(--card)}
+.card{border-radius:12px}
+.bx{border-radius:16px;padding:18px 20px}
+.bx .card,.updays .ud{background:var(--card)}
+.hero{border-bottom:0;margin-bottom:18px;padding-bottom:0}
+.hero h1{font-size:1.75rem}
+.hstat{border-radius:14px}.hstat b{font-size:1.1rem}
+.tl li::before{border-color:var(--card)}
+.tb,:root:not([data-theme="light"]) .tb{background:var(--hero-bg)!important;color:#fff!important}
+.tbw{height:60px;gap:18px;padding:0 20px}
+.tbb img{width:34px;height:34px}
+.tbb>span{display:flex;align-items:baseline;gap:8px}
+.tbb b{font-family:var(--sans);font-size:1.2rem;font-weight:800;letter-spacing:-.02em;color:#fff}.tbb b em{font-style:normal;color:#e6c784;font-weight:900}
+.tbb small{font-size:.74rem;font-weight:500;color:#aab4cc;opacity:1}
+.tbm{gap:4px;margin-left:12px;overflow-x:auto;scrollbar-width:none}.tbm::-webkit-scrollbar{display:none}
+.tbm button{color:#aeb8cf;opacity:1;font-weight:600;font-size:.95rem;padding:0 14px;border-bottom:0}
+.tbm button:hover{color:#fff}
+.tbm button.on{color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+.tbu{color:#c8d0e2;font-size:.82rem;opacity:1}
+.bottom{display:none!important}
+.page{padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+@media (min-width:761px){body{font-size:15px}.page{padding-top:28px}}
+@media (max-width:760px){
+  .tb{display:block}
+  .tbw{height:auto;flex-wrap:wrap;gap:0 10px;padding:8px 12px 0}
+  .tbb{height:38px}.tbb img{width:28px;height:28px;border-radius:8px}.tbb b{font-size:1.05rem}.tbb small{display:none}
+  .tbu{font-size:0;margin-left:auto}.tbu .bell{font-size:1.15rem;margin:0}
+  .tbm{order:3;width:calc(100% + 24px);margin:0 -12px;padding:0 4px;height:auto}
+  .tbm button{padding:11px 11px 10px;font-size:.9rem;height:auto}
+  .page{padding:18px 16px calc(env(safe-area-inset-bottom) + 24px)}
+  h1{font-size:1.4rem}.hero h1{font-size:1.45rem}
+}
+
 </style>
 </head>
 <body>
 <div id="gate" hidden></div>
 <div id="stu" hidden>
   <header class="tb"><div class="tbw">
-    <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>미래인재 15기</b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
+    <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>미래인재 <em>15기</em></b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
     <nav class="tbm" id="tbm">
       <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="duty">출결·복무</button><button data-t="board">게시판</button><button data-t="room" style="display:none">생활관</button><button data-t="guide">안내·자료</button>
     </nav>
@@ -560,8 +606,10 @@ let GUIDES=null,GFILES=null,GSEC='';
 async function renderGuide(){
   const u=HOME&&HOME.guide,org=`${prevBar()}`;
   if(!GUIDES)$('#pg').innerHTML=org+'<h1>📖 안내·자료</h1><p class="empty">불러오는 중…</p>';
-  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||'')])}catch(e){if(!GUIDES)return}
+  if(GSEC==='faq'&&window.faqView)return faqView(org);
+  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||''),window.faqView?api('apiFaq',ADM_GEN||'').then(L=>FAQ=L).catch(()=>{}):0])}catch(e){if(!GUIDES)return}
   if(TAB!=='guide')return;
+  if(GSEC==='faq'&&window.faqView)return faqView(org);
   const i=GUIDES.findIndex(g=>g.id===GSEC);
   if(i>=0){const g=GUIDES[i],p=GUIDES[i-1],n=GUIDES[i+1];
     $('#pg').innerHTML=`${org}<a class="gback" data-gsec="">‹ 안내 목차</a><h1>${esc(g.icon||'')} ${esc(g.title)}</h1>${gmark(g.body)}
@@ -569,7 +617,7 @@ async function renderGuide(){
     loadImgs($('#pg'));return}
   GSEC='';
   $('#pg').innerHTML=`${org}<h1>📖 안내·자료</h1>
-  ${GUIDES.length?`<div class="toc">${GUIDES.map(g=>`<a data-gsec="${esc(g.id)}"><i>${esc(g.icon||'📄')}</i><b>${esc(g.title)}</b>${g.sum?`<span>${esc(g.sum)}</span>`:''}</a>`).join('')}</div>`:'<p class="empty">안내 항목이 아직 없습니다.</p>'}
+  ${GUIDES.length||(window.faqTocCard&&faqTocCard())?`<div class="toc">${window.faqTocCard?faqTocCard():''}${GUIDES.map(g=>`<a data-gsec="${esc(g.id)}"><i>${esc(g.icon||'📄')}</i><b>${esc(g.title)}</b>${g.sum?`<span>${esc(g.sum)}</span>`:''}</a>`).join('')}</div>`:'<p class="empty">안내 항목이 아직 없습니다.</p>'}
   ${u?`<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener" style="margin-top:10px">연수 안내 페이지 열기</a>`:''}
   <h2>📎 자료</h2>${GFILES.length?GFILES.map(fileCard).join(''):'<p class="empty">올라온 자료가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
 }
@@ -690,7 +738,7 @@ function openBulk(date){
     const b=e.currentTarget;b.disabled=true;b.textContent='바꾸는 중…';
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
-function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#pg').dataset.t=t;scrollTo(0,0);
+function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const ob=document.querySelector('#tbm button.on');if(ob)ob.scrollIntoView({block:'nearest',inline:'center'})}$('#pg').dataset.t=t;scrollTo(0,0);
   if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
@@ -891,7 +939,7 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)}${ME.admin?' · <a href="./?stu=1">연수생 화면 보기</a>':''} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
   else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
@@ -903,10 +951,11 @@ function showAdmin(){
 }
 function admTab(t){
   if(document.body.classList.contains('admm')){mTab(MTAB);return}
+  if(typeof FAQ_DIRTY!=='undefined'&&FAQ_DIRTY){if(!confirm('저장하지 않은 FAQ 변경이 있어요. 그냥 나갈까요?')){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}FAQ_DIRTY=false}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,faq:()=>aFaq(),hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1039,7 +1088,7 @@ async function aNotice(){
     </tbody></table></div><div class="side"><div class="card"><b>${ed?'공지 고치기':'새 공지'}</b>
     <div class="tools" style="margin:8px 0"><select class="in" id="nGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===n.gen?'selected':''}>${esc(g)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="nPin" ${n.pin?'checked':''}> 위에 고정</label></div>
     <input class="in" id="nTitle" placeholder="제목" style="width:100%;margin-bottom:8px" value="${esc(n.title||'')}"><textarea class="in" id="nBody" placeholder="내용">${esc(n.body||'')}</textarea>
-    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="nCancel">취소</button>':''}<button class="b2 pri" id="nSave">게시</button></div></div></div></div>`;
+    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="nCancel">취소</button>':'<label class="small"><input type="checkbox" id="nPush" checked> 폰 알림 보내기</label>'}<span style="flex:1"></span><button class="b2 pri" id="nSave">게시</button></div></div></div></div>`;
     B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=NOTICES.find(x=>x.id===b.dataset.ed);draw()});
     B.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{let L;try{L=await api('apiNoticeReads',b.dataset.rd)}catch(e){toast(e.message);return}
       const no=L.filter(x=>!x.at),p=$('#pop'),r=b.getBoundingClientRect();
@@ -1047,7 +1096,7 @@ async function aNotice(){
       p.hidden=false;p.style.left=Math.max(8,Math.min(innerWidth-300,r.right-280))+'px';p.style.top=Math.min(innerHeight-380,r.bottom+4)+'px';$('#pX').onclick=hidePop});
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{NOTICES=await api('apiDelNotice',b.dataset.del);ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     if($('#nCancel'))$('#nCancel').onclick=()=>{ed=null;draw()};
-    $('#nSave').onclick=async()=>{try{NOTICES=await api('apiSaveNotice',{id:ed&&ed.id,gen:$('#nGen').value,title:$('#nTitle').value,body:$('#nBody').value,pin:$('#nPin').checked});ed=null;draw();toast('게시했습니다')}catch(e){toast(e.message)}};
+    $('#nSave').onclick=async()=>{try{NOTICES=await api('apiSaveNotice',{id:ed&&ed.id,gen:$('#nGen').value,title:$('#nTitle').value,body:$('#nBody').value,pin:$('#nPin').checked,push:!!($('#nPush')&&$('#nPush').checked)});ed=null;draw();toast('게시했습니다')}catch(e){toast(e.message)}};
   };draw();
 }
 async function aGuide(){
@@ -1103,14 +1152,14 @@ async function aHw(){
     <select class="in" id="hHow">${['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>
     <input class="in" id="hTitle" placeholder="과제 제목" style="width:100%;margin-bottom:8px" value="${esc(h.title||'')}"><textarea class="in" id="hDesc" placeholder="설명(분량, 양식, 파일 이름 규칙 등)">${esc(h.desc||'')}</textarea>
     <div class="tools" style="margin:8px 0 0"><span class="small">마감</span><input type="date" class="in" id="hDate" value="${dd}"><input type="time" class="in" id="hTime" value="${dt}"></div>
-    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':''}<button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
+    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':'<label class="small"><input type="checkbox" id="hPush" checked> 폰 알림 보내기</label>'}<span style="flex:1"></span><button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
     <p class="small muted">연수생 앱 [과제]와 첫 화면에 뜹니다. 낸 파일은 내 드라이브 「율곡FEVER! 연수생 자료·과제」 폴더에 과제별로 모이고, 파일 이름 앞에 연수번호_이름이 붙습니다.</p></div></div>`;
     B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(x.n&&!confirm(`제출이 ${x.n}건 있어요. 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
     if($('#hCancel'))$('#hCancel').onclick=()=>{ed=null;draw()};
     $('#hSave').onclick=async()=>{const d=$('#hDate').value;if(!d){toast('마감 날짜를 골라 주세요');return}
-      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59')});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
+      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59'),push:!!($('#hPush')&&$('#hPush').checked)});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
   };
   const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
     try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
@@ -1262,5 +1311,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
 </script>
 <script src="room.js?v=1"></script>
+<script src="faq.js?v=1"></script>
+<script src="push.js?v=1"></script>
 </body>
 </html>
