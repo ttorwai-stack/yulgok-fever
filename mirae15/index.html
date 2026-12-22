@@ -803,6 +803,7 @@ function getLoc(ms){return new Promise(res=>{if(!navigator.geolocation)return re
 /* ---------- 스캐너(앱 안에서만 QR 읽기) ---------- */
 let CAM=null,SCAN_RAF=0;
 function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';YNav.done('s')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!e.defaultPrevented){e.preventDefault();closeSheet()}}); /* (12.22) Esc로 창 닫기 */
 function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';YNav.go('s');return s}
 async function openScanner(){
   const half=['오전','오후'].find(k=>halfState(k).st==='open')||'';
@@ -1314,5 +1315,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="faq.js?v=1"></script>
 <script src="push.js?v=1"></script>
 <script src="survey.js?v=1"></script>
+<script src="menu.js?v=1"></script>
 </body>
 </html>
