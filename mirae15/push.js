@@ -53,13 +53,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#bellPop')){e.pr
 /* 그리기 함수에 덧붙임 */
 const wrap=(n,after)=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(...a){const r=f.apply(this,a);if(r&&r.then)return r.then(v=>{after();return v});after();return r}};
 wrap('tbUser',()=>{const u=$('#tbu');if(u&&bellOk()&&!u.querySelector('[data-bell]'))u.insertAdjacentHTML('afterbegin',bellHtml());bellMark()});
-wrap('renderHome',()=>{bellMark();stuBadges()});
+wrap('renderHome',()=>{bellMark();stuBadges();document.readyState==='loading'?document.addEventListener('DOMContentLoaded',goT,{once:true}):goT()}); /* (12.24) 첫 loadHome은 이 파일보다 먼저 불려서 여기서도 goT */
 wrap('loadHome',()=>{stuBadges();if(TAB==='notice')renderNotice();goT()});
 wrap('renderNotice',()=>{((HOME&&HOME.notices)||[]).forEach(n=>{if(ME&&ME.st)n.read=true});stuBadges()});
 wrap('renderHw',stuBadges);
 /* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴 */
 const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal'];
-function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden)return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t)showTab(t)}
+function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden)return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t){showTab(t);loadHome(true)}}
 if(OK)navigator.serviceWorker.addEventListener('message',e=>{const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden)showTab(t);else if(!$('#stu').hidden)loadHome(true)});
 if(OK&&SESS)reg().then(()=>{if(bellOk())bellState()}).catch(()=>{});
 const st=document.createElement('style');st.textContent=`
