@@ -153,6 +153,16 @@ body.admm .stamp{padding:16px;text-align:center}
 .b2.dang{border-color:var(--no);color:var(--no)}
 .b2.mini{padding:2px 10px;min-height:30px;font-size:.85rem}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+/* (12.25 사용자 "명단도 스크롤") 명단 표는 옆 칸 없이 화면 폭을 다 씀: 엑셀 올리기·안내는 표 아래 두 칸으로. 입력칸은 글자가 보이는 폭을 고정해 줄어들지 않게 */
+.rost{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:761px){#aTabs{flex-wrap:wrap;row-gap:0;overflow:visible}}
+@media (max-width:1180px){#aTabs{gap:16px}}
+.regbox .dtot td:nth-child(5),.regbox .dtot td:nth-child(6){white-space:normal;overflow-wrap:anywhere;min-width:110px}.regbox .dtot td:last-child{white-space:normal;min-width:200px}.regbox select.rgAct{width:100%;max-width:320px;margin:0}.regbox td:last-child .c-late{display:block;margin-top:2px}
+.rost>.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.rost>.side>p{margin:0}
+.rtab select.in{width:96px;margin:0}.rtab input.in{margin:0}.rtab input[data-k=home]{width:100px!important}.rtab input[data-k=memo]{width:100%;min-width:100px}
+.rtab td:nth-child(3){min-width:110px}.rtab td:nth-child(4){overflow-wrap:anywhere;min-width:120px}.rtab td:last-child{white-space:nowrap;width:1%}.rtab td.acct{min-width:120px}.rtab td.acct .nw{white-space:nowrap}.rtab td.acct .muted{display:block}
+@media (max-width:900px){.rost>.side{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:980px){.rtab th,.rtab td{padding-left:7px;padding-right:7px}.rtab select.in{width:92px}.rtab input[data-k=home]{width:84px!important}.rtab input[data-k=memo]{min-width:90px}}
 .scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:middle}
@@ -1119,11 +1129,11 @@ async function aRoster(){
   regBadge(RG.length);
   const mix=list=>list.map(p=>{const q=PAY[p.email]||{};return Object.assign({},p,{home:p.home!==undefined?p.home:(q.home||'')})});
   let L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));
-  const acctTxt=p=>{if(p.acct){const n=String(p.acct).replace(/\D/g,'');return `${esc(p.bank||'')} ****${esc(n.slice(-4))} <span class="small c-late">새로 올림</span>`}const q=PAY[p.email];return q&&q.acct?`${esc(q.bank)} ${esc(q.acct)}<span class="small muted"> ${esc(q.holder)}</span>`:'<span class="muted">—</span>'};
+  const acctTxt=p=>{if(p.acct){const n=String(p.acct).replace(/\D/g,'');return `${esc(p.bank||'')} ****${esc(n.slice(-4))} <span class="small c-late">새로 올림</span>`}const q=PAY[p.email];return q&&q.acct?`<span class="nw">${esc(q.bank)} ${esc(q.acct)}</span><span class="small muted"> ${esc(q.holder)}</span>`:'<span class="muted">—</span>'};
   const regBox=()=>{if(!RG.length)return'';const pick={};
     return `<div class="card regbox"><div class="tools" style="margin-bottom:8px"><b>등록 신청 ${RG.length}건</b><span class="small muted">명단에 없는 구글 계정으로 들어온 사람입니다. 승인하면 그 기수 명단에 들어갑니다(연수번호는 명단에서 채워 주세요).</span></div>
      <div class="scroll"><table class="dtot"><thead><tr><th><input type="checkbox" id="rgAll" title="모두 고르기"></th><th>신청</th><th>기수</th><th class="tl">이름</th><th class="tl">소속</th><th class="tl">구글 계정</th><th class="tl">처리</th></tr></thead><tbody>
-     ${RG.map((x,i)=>`<tr data-ri="${i}"><td><input type="checkbox" class="rgCk"></td><td class="tl small">${esc(x.at.slice(5,16))}</td><td>${esc(x.gen)}</td><td class="tl"><b>${esc(x.name)}</b></td><td class="tl">${esc(x.org)}</td><td class="tl">${esc(x.email)}</td>
+     ${RG.map((x,i)=>`<tr data-ri="${i}"><td><input type="checkbox" class="rgCk"></td><td class="tl small">${esc(x.at.slice(5,16))}</td><td>${esc(x.gen)}</td><td class="tl"><b>${esc(x.name)}</b></td><td class="tl">${esc(x.org)}</td><td class="tl">${esc(x.email).replace('@','<wbr>@')}</td>
       <td class="tl"><select class="in rgAct">${x.inRoster?'<option value="add">이미 명단에 있음 → 승인만</option>':`${x.same.map(p=>`<option value="swap|${esc(p.email)}">명단 ${esc(p.no||'')} ${esc(x.name)}(${esc(p.org||'소속 없음')}) 계정을 이걸로 바꾸기</option>`).join('')}<option value="add">새 줄로 명단에 넣기</option>`}<option value="no">반려</option></select>${x.same.length&&!x.inRoster?' <span class="small c-late">같은 이름 있음</span>':''}</td></tr>`).join('')}
      </tbody></table></div><div class="tools" style="margin-top:10px"><button class="b2 pri" id="rgDo">고른 신청 처리</button><span class="small muted">반려는 사유를 물어봅니다</span></div></div>`};
   const putRows=rows=>{const t=v=>String(v==null?'':v).trim();
@@ -1132,8 +1142,8 @@ async function aRoster(){
     const old={};L.forEach(p=>old[p.email]=p);R.forEach(r=>{const o=old[r.email];if(o&&o.memo)r.memo=o.memo});
     const w=[];R.forEach(r=>{if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email))w.push(r.name+' 구글 계정');if(/E\+/i.test(r.acct))w.push(r.name+' 계좌가 숫자로 바뀜(엑셀에서 글자로)');else if(r.acct&&!/^[\d\s-]{6,30}$/.test(r.acct))w.push(r.name+' 계좌번호');if(r.acct&&!r.bank)w.push(r.name+' 은행')});
     L=R;draw();toast(R.length+'명을 넣었어요. [명단 저장]을 눌러야 반영됩니다.'+(w.length?' 확인할 칸: '+w.join(', '):''),w.length?8000:4000)};
-  const draw=()=>{B.innerHTML=regBox()+`<div class="grid2"><div><div class="scroll"><table><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>실거주지</th><th>지급 계좌</th><th>메모</th><th></th></tr></thead><tbody>
-    ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email)}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="home" value="${esc(p.home||'')}" placeholder="○○시" style="width:80px"></td><td class="small" style="white-space:nowrap">${acctTxt(p)}</td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted">아직 명단이 없습니다.</td></tr>'}
+  const draw=()=>{B.innerHTML=regBox()+`<div class="rost"><div><div class="scroll"><table class="rtab"><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>실거주지</th><th>지급 계좌</th><th>메모</th><th></th></tr></thead><tbody>
+    ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email).replace('@','<wbr>@')}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="home" value="${esc(p.home||'')}" placeholder="○○시" style="width:80px"></td><td class="small acct">${acctTxt(p)}</td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted">아직 명단이 없습니다.</td></tr>'}
     </tbody></table></div><div class="tools" style="margin-top:12px"><button class="b2 pri" id="rSave">${esc(ADM_GEN)} 명단 저장</button><span class="small muted">${L.length}명 · 저장해야 반영됩니다</span></div></div>
     <div class="side"><div class="card"><b>엑셀로 한꺼번에 올리기</b><p class="small muted">서식에 채워 올리면 목록이 바뀝니다. 계좌는 암호화해 저장하고 끝 4자리만 보입니다.</p>
     <div class="tools"><button class="b2" id="rTpl">서식 내려받기</button><button class="b2 pri" id="rUp">엑셀 파일 올리기</button><input type="file" id="rFile" accept=".xlsx,.xls,.csv" hidden></div>

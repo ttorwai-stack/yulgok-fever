@@ -46,6 +46,10 @@ table.t{border-collapse:collapse;width:100%;background:var(--card);border:1px so
 .t th,.t td{border-bottom:1px solid var(--line2);padding:5px 8px;text-align:left;vertical-align:top}
 .t th{background:var(--acc-t);font-weight:700;font-size:.84rem;position:sticky;top:var(--ybh,0px);z-index:1;white-space:nowrap}
 .t td.n,.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t.tk th{white-space:normal;word-break:keep-all;vertical-align:bottom}
+.t.lk select.f{width:100%;max-width:380px}.t.lk td:nth-child(9){min-width:180px}.t.lk td.sj{min-width:150px}
+.t.mx th:first-child,.t.mx td:first-child{position:sticky;left:0;z-index:2;background:var(--card)}.t.mx th:first-child{background:var(--acc-t)}
+@media (max-width:1240px){.t.lk td:last-child{white-space:normal!important;width:1%}.t.lk td:last-child .b2{display:block;width:100%;margin:0 0 3px;white-space:nowrap}.t th,.t td{padding:5px 6px}.t.mx td,.t.mx th,.t.tk td{font-size:.84rem}}
 .t tr.sum td{font-weight:800;border-top:2px solid var(--line);background:var(--acc-t)}
 .t tr:hover td{background:color-mix(in srgb,var(--acc-t) 45%,transparent)}
 .t tr.edit td{background:var(--gold-t)}
@@ -206,8 +210,8 @@ function home(){
   $('#body').innerHTML=`${D.free.length?`<div class="note warn">계획에 연결되지 않은 미래인재 품의가 <b>${D.free.length}건</b>(${won(D.free.reduce((a,p)=>a+p.real,0))}원) 있어요. <a href="#" id="go">품의 연결</a>에서 계획 줄에 이어 주세요.</div>`:''}
    ${!D.pums.length?`<div class="note">${esc(D.yr)}년 미래인재 품의가 아직 없어요. 품의가 올라오면 과 공용 예산추적(에듀파인 확장)으로 모인 자료를 자동으로 가져옵니다.</div>`:''}
    <div class="kpi"><div><span>팀 한도</span><b>${won(T.lim)}</b></div><div><span>예상 총지출</span><b>${won(T.expect)}</b></div><div><span>여유</span><b class="${T.room<0?'c-no':'c-ok'}">${T.lim?won(T.room):'-'}</b></div><div><span>원인행위(집행)</span><b>${won(T.c)}</b></div><div><span>지출</span><b>${won(T.x)}</b></div><div><span>계획 연결</span><b>${T.nl} / ${T.n}줄</b></div></div>
-   <h2>기수별</h2><table class="t"><thead><tr><th>기수</th><th class="n">한도</th><th class="n">계획(초안)</th><th class="n">품의된 금액</th><th class="n">아직 품의 안 한 계획</th><th class="n">계획 밖 품의</th><th class="n">예상 총지출</th><th class="n">여유</th><th class="n">원인행위</th><th class="n">지출</th><th class="n">집행률</th><th class="n">연결 줄</th></tr></thead>
-   <tbody>${rows.map(r=>row(r[0],r[1])).join('')}${row('합계',T)}</tbody></table>
+   <h2>기수별</h2><div class="scroll"><table class="t tk"><thead><tr><th>기수</th><th class="n">한도</th><th class="n">계획(초안)</th><th class="n">품의된 금액</th><th class="n">아직 품의 안 한 계획</th><th class="n">계획 밖 품의</th><th class="n">예상 총지출</th><th class="n">여유</th><th class="n">원인행위</th><th class="n">지출</th><th class="n">집행률</th><th class="n">연결 줄</th></tr></thead>
+   <tbody>${rows.map(r=>row(r[0],r[1])).join('')}${row('합계',T)}</tbody></table></div>
    <details class="help"><summary>계산 방법</summary><p class="small muted">예상 총지출 = 품의된 금액(원인행위가 있으면 원인행위액, 없으면 품의액) + 아직 품의 안 한 계획액 + 계획에 연결 안 된 품의. 여유 = 한도 − 예상 총지출. 집행률 = 원인행위 ÷ 한도.</p></details>
    <h2>항목별</h2><table class="t"><thead><tr><th>항목</th><th class="n">계획</th><th class="n">품의된 금액</th><th class="n">계획 대비(연결된 줄)</th><th class="n">계획 밖 품의</th></tr></thead><tbody>${it}</tbody></table>`;
   const go=$('#go');if(go)go.onclick=e=>{e.preventDefault();TAB='link';LS.set('bud_tab',TAB);frame()};
@@ -268,7 +272,7 @@ function link(){
   $('#body').innerHTML=`<div class="bar"><label class="small"><input type="checkbox" id="lall" ${all?'checked':''}> 연결된 것·제외한 것도 보기</label>
     <span class="small muted">우리 팀 품의 ${D.pums.length}건 · 연결 안 됨 ${D.free.length}건 (찾는 말 '${esc(D.cfg['찾는 말']||'')}', ${esc(D.yr)}년)</span></div>
    ${!L.length?`<div class="note">${D.pums.length?'모든 품의가 계획에 연결되었어요.':esc(D.yr)+'년 미래인재 품의가 아직 없어요.'}</div>`:''}
-   <div class="scroll"><table class="t"><thead><tr><th>품의일</th><th>품의번호</th><th>제목</th><th>기안자</th><th class="n">품의액</th><th class="n">원인행위</th><th class="n">지출</th><th>추정</th><th>계획 줄</th><th></th></tr></thead><tbody>
+   <div class="scroll"><table class="t lk"><thead><tr><th>품의일</th><th>품의번호</th><th>제목</th><th>기안자</th><th class="n">품의액</th><th class="n">원인행위</th><th class="n">지출</th><th>추정</th><th>계획 줄</th><th></th></tr></thead><tbody>
    ${L.map(p=>{const C=p.line?[]:cands(p);return`<tr><td class="small" style="white-space:nowrap">${esc(p.date)}</td><td class="small">${esc(p.short)}</td><td class="sj">${esc(p.sj)}${p.ex?` <span class="pill p-plan">제외: ${esc(p.ex)}</span>`:''}</td><td class="small">${esc(p.man)}</td>
      <td class="n">${won(p.q)}</td><td class="n">${won(p.c)}</td><td class="n">${won(p.x)}</td><td class="small">${esc(p.gi||'?')} · ${esc(p.item)}</td>
      <td>${p.line?`<span class="small">${esc(p.line.gi)} ${esc(p.line.month)} · ${esc(p.line.name.slice(0,30))}</span>`:p.ex?'':`<select class="f" data-sel="${p.no}" style="max-width:380px"><option value="">— 고르기 —</option><optgroup label="추천">${C.map((l,i)=>i===0?opt(l).replace('<option ','<option selected '):opt(l)).join('')}</optgroup><optgroup label="전체">${D.plan.slice().sort((a,b)=>(a.gi+a.month>b.gi+b.month?1:-1)).map(opt).join('')}</optgroup></select>`}</td>
