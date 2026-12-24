@@ -74,7 +74,7 @@ window.stuBadges=function(){
   baseBadges&&baseBadges();
   const n=(ME&&(ME.st||PVGEN)&&HOME)?unseen():0;
   document.querySelectorAll('#tbm [data-t=svy],#nav [data-t=svy]').forEach(b=>{let s=b.querySelector('.nb');if(!n){if(s)s.remove();return}if(!s){s=document.createElement('span');s.className='nb';(b.querySelector('i')||b).appendChild(s)}s.textContent=n});
-  if(n&&navigator.setAppBadge){const nt=(HOME.notices||[]).filter(x=>x.read===false).length,hw=(HOME.hwTodo||[]).length;try{navigator.setAppBadge(nt+hw+n)}catch(e){}}
+  if(n&&navigator.setAppBadge&&!PVGEN){const nt=(HOME.notices||[]).filter(x=>x.read===false).length,hw=(HOME.hwTodo||[]).length;try{navigator.setAppBadge(nt+hw+n)}catch(e){}}
 };
 document.addEventListener('click',e=>{
   const m=e.target.closest('[data-svmine]');if(m){showMine(m.dataset.svmine,m);return}
@@ -100,8 +100,7 @@ async function admBadge(){
   const gs=(ME.gens||[]).filter(x=>!/^99/.test(x)),k=LS.get('stu_pvgen'),g=gs.includes(k)?k:gs[0];if(!g)return;
   try{const H=await post({sess:SESS,fn:'apiHome',args:['',g],pv:g}),L=await svCall('listCohortSurveys',[COURSE,g]).catch(()=>[]);
     const n=(H.notices||[]).filter(x=>x.read===false).length+(L||[]).filter(s=>s.status===OPEN&&!done(s.id)&&!seen(s.id)).length,b=document.querySelector('#mTabs [data-t=stu]');if(!b)return;
-    let e=b.querySelector('.nb');if(!n){if(e)e.remove()}else{if(!e){e=document.createElement('span');e.className='nb';b.appendChild(e)}e.textContent=n}
-    if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
+    let e=b.querySelector('.nb');if(!n){if(e)e.remove()}else{if(!e){e=document.createElement('span');e.className='nb';b.appendChild(e)}e.textContent=n}}catch(e){}
 }
 wrap('showAdminM',admBadge);admBadge();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')admBadge()});
