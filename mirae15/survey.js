@@ -1,43 +1,95 @@
-/* (12.22) 주간 설문: 설문 시스템(연수 사후설문)이 토요일마다 만든 '[미래인재 성장과정 N기] ○주차 주간 설문' 중 진행 중인 것을
-   첫 화면·[과제]에 보여 주고, 안 열어 본 설문은 [과제] 숫자·앱 아이콘 숫자에 더한다 */
+/* (12.22) 주간 설문 → (12.24) [설문] 탭 따로: 설문 시스템(연수 사후설문)의 우리 기수 설문 전부(진행 중 + 지난 설문).
+   첫 화면엔 진행 중인 것만. 안 열어 본 진행 중 설문은 [설문] 숫자·앱 아이콘 숫자에 더한다(과제 숫자와 별개).
+   응답 여부·내 응답은 이 기기의 설문 페이지 기록(같은 사이트 localStorage 'svy-done-설문ID')으로 본다. 무기명이라 서버엔 묻지 않음. */
 (()=>{
 const SVY_API='https://script.google.com/macros/s/AKfycbyUUAH8jsoHkZlngyhJ6pab1aRJy3X7qi1H0665IOJNG7RxVgA21-v33suYtOqjMyGo3Q/exec';
 const SVY_PAGE='https://ttorwai-stack.github.io/yeonsu-survey/?s=';
-const COURSE='미래인재 성장과정';
+const COURSE='미래인재 성장과정',OPEN='진행 중';
 let SV=null,SVAT=0,SVGEN='';
-const seen=id=>{try{return !!localStorage.getItem('svy_seen_'+id)}catch(e){return false}};
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const seen=id=>!!ls('svy_seen_'+id);
 const markSeen=id=>{try{localStorage.setItem('svy_seen_'+id,'1')}catch(e){}};
+const done=id=>{try{const r=JSON.parse(ls('svy-done-'+id)||'null');return r&&r.answers?r:null}catch(e){return null}};
 const gen=()=>(typeof HOME!=='undefined'&&HOME&&HOME.gen)||'';
+const short=t=>String(t||'').replace(/^\[[^\]]*\]\s*/,'');
+const svCall=(action,args)=>fetch(SVY_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,args}),ybg:true}).then(x=>x.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data});
 async function loadSv(force){
   const g=gen();if(!g)return [];
   if(SV&&SVGEN===g&&!force&&Date.now()-SVAT<300000)return SV;
-  try{const r=await fetch(SVY_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'listOpenSurveys',args:[]}),ybg:true}).then(x=>x.json());
-    if(!r.ok)throw new Error(r.error);SV=(r.data||[]).filter(s=>s.course===COURSE&&s.cohort===g);SVAT=Date.now();SVGEN=g}catch(e){SV=SV||[]}
+  try{let L;
+    try{L=await svCall('listCohortSurveys',[COURSE,g])}
+    catch(e){if(!/알 수 없는 요청/.test(e.message))throw e; /* 설문 서버가 아직 옛 버전이면 진행 중인 것만 */
+      L=(await svCall('listOpenSurveys',[])).filter(s=>s.course===COURSE&&s.cohort===g).map(s=>({...s,status:OPEN}))}
+    SV=L||[];SVAT=Date.now();SVGEN=g}catch(e){SV=SV||[]}
   return SV;
 }
-const card=s=>`<div class="card fl svy"><div><b>${esc(s.title.replace(/^\[[^\]]*\]\s*/,''))}</b>${seen(s.id)?'':'<span class="tag new">새 설문</span>'}<br><span class="small muted">무기명 · 약 1분</span></div><a class="b2" href="${SVY_PAGE+encodeURIComponent(s.id)}" target="_blank" rel="noopener" data-svy="${esc(s.id)}">응답하기</a></div>`;
+const openL=()=>(SV||[]).filter(s=>s.status===OPEN);
+const pastL=()=>(SV||[]).filter(s=>s.status!==OPEN);
+const md=d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/);return m?`${+m[2]}.${+m[3]}.${m[4]?' '+m[4]:''}`:''};
+const link=(s,txt,cls)=>`<a class="b2${cls?' '+cls:''}" href="${SVY_PAGE+encodeURIComponent(s.id)}" target="_blank" rel="noopener" data-svy="${esc(s.id)}">${txt}</a>`;
+/* 첫 화면 칸: 진행 중인 것만 */
+const homeCard=s=>{const d=done(s.id);return `<div class="card fl svy"><div><b>${esc(short(s.title))}</b>${d||seen(s.id)?'':'<span class="tag new">새 설문</span>'}<br><span class="small muted">${d?'응답함':'무기명 · 약 1분'}</span></div>${link(s,d?'고치기':'응답하기')}</div>`};
 function paintHome(){
-  if(!SV||!SV.length||TAB!=='home')return;const col=document.querySelectorAll('#pg .hgrid .hcol')[1];if(!col||col.querySelector('.svybx'))return;
-  col.insertAdjacentHTML('afterbegin',`<section class="bx svybx"><h2>🗳️ 설문</h2>${SV.map(card).join('')}</section>`);
+  const L=openL();if(!L.length||TAB!=='home')return;const col=document.querySelectorAll('#pg .hgrid .hcol')[1];if(!col||col.querySelector('.svybx'))return;
+  col.insertAdjacentHTML('afterbegin',`<section class="bx svybx"><h2>🗳️ 설문</h2>${L.map(homeCard).join('')}</section>`);
 }
-function paintHw(){
-  if(!SV||!SV.length||TAB!=='hw')return;const h=$('#pg h1');if(!h||$('#pg .svybx'))return;
-  h.insertAdjacentHTML('afterend',`<section class="svybx"><h2>🗳️ 진행 중인 설문</h2>${SV.map(card).join('')}</section>`);
+/* [설문] 탭 */
+const row=s=>{const d=done(s.id),op=s.status===OPEN;
+  const st=op?(d?'<span class="sv-st ok">응답함</span>':(seen(s.id)?'<span class="sv-st">응답 전</span>':'<span class="sv-st new">새 설문</span>')):(d?'<span class="sv-st ok">응답함</span>':'');
+  const when=op?(s.closeAt?md(s.closeAt)+' 마감':''):(s.closeAt?md(s.closeAt).replace(/ \d\d:\d\d$/,'')+' 마감':'마감');
+  const btn=op?link(s,d?'고치기':'응답하기',d?'':'pri'):(d?`<button class="b2" data-svmine="${esc(s.id)}">내 응답</button>`:'');
+  return `<div class="sv-row" tabindex="-1"><div class="sv-t"><b>${esc(short(s.title))}</b><span class="small muted">${st}${st&&when?' · ':''}${esc(when)}</span></div>${btn}</div>`};
+window.renderSvy=async function(){
+  const head=`${typeof prevBar==='function'?prevBar():''}<h1>🗳️ 설문</h1>`;
+  const draw=()=>{if(TAB!=='svy')return;const o=openL(),p=pastL();
+    $('#pg').innerHTML=head+(SV.length?`${o.length?`<div class="sv-list">${o.map(row).join('')}</div>`:'<p class="empty">진행 중인 설문이 없습니다.</p>'}${p.length?`<h2>지난 설문</h2><div class="sv-list">${p.map(row).join('')}</div>`:''}`:'<p class="empty">아직 나온 설문이 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`};
+  if(SV&&SVGEN===gen())draw();else $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
+  await loadSv(true);draw();stuBadges();
+};
+/* 지난 설문 내 응답 보기(이 기기에서 낸 것) */
+const ansTxt=(b,v,o)=>{if(v==null||v==='')return'';const one=x=>x==='__other'?'기타'+(o?': '+o:''):x;return Array.isArray(v)?v.map(one).join(b.mode==='rank'?' > ':', '):one(String(v))};
+async function showMine(id,btn){
+  const s=(SV||[]).find(x=>x.id===id),r=done(id);if(!s||!r)return;
+  if(btn){btn.disabled=true}
+  let cfg;try{cfg=(await svCall('getSurvey',[id])).config}catch(e){toast(e.message,4000);if(btn)btn.disabled=false;return}
+  if(btn)btn.disabled=false;
+  const A=r.answers.ans||{},O=r.answers.other||{},out=[];
+  (cfg.sections||[]).forEach(sec=>(sec.blocks||[]).forEach(b=>{const v=A[b.id];
+    if(b.type==='scale')(b.items||[]).forEach((it,k)=>{const n=v&&v[k];if(n)out.push([it.text||it.short,b.labels[n-1]||n])});
+    else if(b.type==='timetable')(b.slots||[]).forEach(sl=>{const a=v&&v[sl.id];if(!a)return;const op=sl.options[a.choice]||sl.options[0]||{};
+      out.push(['§',`${sl.date||''} ${op.title||''}`.trim()]);(b.items||[]).forEach(it=>{const n=a.scores&&a.scores[it.key];if(n)out.push([it.text||it.key,b.labels[n-1]||n])})});
+    else if(b.type==='choice'){const t=ansTxt(b,v,O[b.id]);if(t)out.push([b.label,t])}
+    else{const t=String(v||'').trim();if(t)out.push([b.text||b.short,t])}}));
+  const sh=sheet(`<p class="org">내 응답</p><h1>🗳️ ${esc(short(s.title))}</h1>
+   <div class="sv-mine">${out.length?out.map(([q,a])=>q==='§'?`<h3>${esc(a)}</h3>`:`<div class="sv-qa"><span>${esc(q)}</span><b>${esc(a)}</b></div>`).join(''):'<p class="empty">적힌 응답이 없어요.</p>'}</div>
+   <button class="btn ghost" id="close">닫기</button>`);
+  sh.querySelector('#close').onclick=closeSheet;
 }
-const unseen=()=>(SV||[]).filter(s=>!seen(s.id)).length;
+/* 숫자 표시: 과제와 따로 */
+const unseen=()=>openL().filter(s=>!seen(s.id)&&!done(s.id)).length;
 const baseBadges=window.stuBadges;
 window.stuBadges=function(){
   baseBadges&&baseBadges();
-  const n=unseen();if(!n||!(ME&&ME.st&&HOME))return;
-  const hw=(HOME.hwTodo||[]).length,nt=(HOME.notices||[]).filter(x=>x.read===false).length;
-  document.querySelectorAll('#tbm [data-t=hw]').forEach(b=>{let s=b.querySelector('.nb');if(!s){s=document.createElement('span');s.className='nb';(b.querySelector('i')||b).appendChild(s)}s.textContent=hw+n});
-  if(navigator.setAppBadge){try{navigator.setAppBadge(nt+hw+n)}catch(e){}}
+  const n=(ME&&ME.st&&HOME)?unseen():0;
+  document.querySelectorAll('#tbm [data-t=svy],#nav [data-t=svy]').forEach(b=>{let s=b.querySelector('.nb');if(!n){if(s)s.remove();return}if(!s){s=document.createElement('span');s.className='nb';(b.querySelector('i')||b).appendChild(s)}s.textContent=n});
+  if(n&&navigator.setAppBadge){const nt=(HOME.notices||[]).filter(x=>x.read===false).length,hw=(HOME.hwTodo||[]).length;try{navigator.setAppBadge(nt+hw+n)}catch(e){}}
 };
-document.addEventListener('click',e=>{const a=e.target.closest('[data-svy]');if(!a)return;markSeen(a.dataset.svy);const t=a.closest('.svy');if(t){const n=t.querySelector('.tag.new');if(n)n.remove()}stuBadges()});
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-svmine]');if(m){showMine(m.dataset.svmine,m);return}
+  const a=e.target.closest('[data-svy]');if(!a)return;markSeen(a.dataset.svy);const t=a.closest('.svy');if(t){const n=t.querySelector('.tag.new');if(n)n.remove()}stuBadges()});
+/* 설문 창에서 돌아오면 응답 여부 다시 그림 */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof TAB!=='undefined'&&TAB==='svy'&&$('#sheet').hidden)renderSvy()});
+/* ↑↓로 줄 이동 */
+document.addEventListener('keydown',e=>{if(TAB!=='svy'||!$('#sheet').hidden||(e.key!=='ArrowDown'&&e.key!=='ArrowUp'))return;if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement&&document.activeElement.tagName))return;
+  const all=[...document.querySelectorAll('#pg .sv-row')];if(!all.length)return;const cur=document.activeElement&&document.activeElement.closest('.sv-row'),i=all.indexOf(cur);
+  const n=all[e.key==='ArrowDown'?Math.min(all.length-1,i+1):Math.max(0,i-1)];e.preventDefault();const f=n.querySelector('a,button')||n;f.focus()});
 const wrap=(n,after)=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(...a){const r=f.apply(this,a);if(r&&r.then)return r.then(v=>{after();return v});after();return r}};
-const refresh=()=>loadSv().then(()=>{paintHome();paintHw();stuBadges()});
+const refresh=()=>loadSv().then(()=>{paintHome();stuBadges()});
 wrap('renderHome',()=>{paintHome();refresh()});
-wrap('renderHw',()=>{paintHw();refresh()});
-document.head.insertAdjacentHTML('beforeend',`<style>.svybx .tag.new{margin-left:6px}.svybx a.b2{text-decoration:none;display:inline-flex;align-items:center}.svybx>h2{margin:14px 0 8px}#pg>.svybx{margin-bottom:6px}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>.svybx .tag.new{margin-left:6px}.svybx a.b2,.sv-row a.b2{text-decoration:none;display:inline-flex;align-items:center}.svybx>h2{margin:14px 0 8px}#pg[data-t=svy]{max-width:940px}#pg[data-t=svy] h2{margin:28px 0 8px}
+.sv-list{border-top:1px solid var(--line)}.sv-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}.sv-row:focus-within{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.sv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sv-t b{overflow-wrap:anywhere}.sv-row .b2{flex:none;white-space:nowrap}
+.sv-st{font-weight:700}.sv-st.ok{color:var(--acc)}.sv-st.new{color:var(--acc)}
+.sv-mine h3{margin:18px 0 6px;font-size:1rem}.sv-qa{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid var(--line)}.sv-qa span{font-size:.9rem;color:var(--muted)}.sv-qa b{white-space:pre-wrap;overflow-wrap:anywhere}</style>`);
 if(typeof HOME!=='undefined'&&HOME&&!$('#stu').hidden)refresh();
 })();

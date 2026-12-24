@@ -58,7 +58,7 @@ wrap('loadHome',()=>{stuBadges();if(TAB==='notice')renderNotice();goT()});
 wrap('renderNotice',()=>{((HOME&&HOME.notices)||[]).forEach(n=>{if(ME&&ME.st)n.read=true});stuBadges()});
 wrap('renderHw',stuBadges);
 /* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴 */
-const TABS=['notice','hw','sched','home','guide','board','duty','meal'];
+const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal'];
 function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden)return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t)showTab(t)}
 if(OK)navigator.serviceWorker.addEventListener('message',e=>{const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden)showTab(t);else if(!$('#stu').hidden)loadHome(true)});
 if(OK&&SESS)reg().then(()=>{if(ME&&ME.st)bellState()}).catch(()=>{});
