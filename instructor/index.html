@@ -1472,6 +1472,7 @@ function cardFormHtml() {
     '<h3>개인정보 수집·이용 및 제공 동의 <b class="req">*</b></h3><div class="sub" style="color:var(--bad)">아래 네 가지에 모두 \'예\'로 동의하셔야 강사로 위촉될 수 있어요. 하나라도 동의하지 않으면 제출할 수 없습니다.</div><div class="sub priv">' + CARD_PRIV.map(esc).join('<br>') + '<br><b>※ 온라인 제출 안내</b>: 강사카드 파일은 연수 담당자 구글 드라이브에 보관하고, 주민등록번호는 강사료 지급에만 쓰도록 암호화해 보관합니다. 둘 다 율곡연수원에서 맡으신 마지막 강의일로부터 ' + ((L.room && L.room.retainDays) || 60) + '일 뒤 자동 삭제됩니다. 성명·연락처·소속·계좌는 연수원 강사 대장에 위 4)의 기간(5년) 동안 보관됩니다.</div>' +
     '<button type="button" class="pri allyes" data-act="consentAll">✓ 네 가지 모두 동의(예)</button>' +
     CARD_CONSENT.map(x => '<div class="row cons"><span class="grow">' + esc(x[1]) + (x[0] === 'monitor' ? ' <span class="sub">(별도장소, 녹화 안 함)</span>' : '') + '</span><label class="ck"><input type="radio" name="c_' + x[0] + '" value="1"' + (d.consent[x[0]] === true ? ' checked' : '') + '> 예</label><label class="ck"><input type="radio" name="c_' + x[0] + '" value="0"' + (d.consent[x[0]] === false ? ' checked' : '') + '> 아니오</label></div>').join('') +
+    '<div class="row cons"><span class="grow">(선택) 강의 안내를 맡은 연수생 대표에게 성명·휴대폰 번호 제공 <span class="sub">(강의 3일 전부터 당일까지만 보이며, 동의하지 않아도 위촉과 무관해요)</span></span><label class="ck"><input type="radio" name="c_tel" value="1"' + (d.shareTel === true ? ' checked' : '') + '> 예</label><label class="ck"><input type="radio" name="c_tel" value="0"' + (d.shareTel === false ? ' checked' : '') + '> 아니오</label></div>' +
     '<h3>강사 유의사항 <b class="req">*</b></h3><ol class="notes">' + CARD_NOTES.map(n => '<li>' + n.map(esc).join('<br>') + '</li>').join('') + '</ol>' +
     '<label class="ck blk"><input type="checkbox" id="notesOk"' + (d.notesOk ? ' checked' : '') + '> 「강사 유의사항」 및 「강사 사전 교육 자료」를 숙지·확인했습니다.</label>' +
     '<h3>서명 <b class="req">*</b></h3><div class="sub">아래 칸에 손가락이나 마우스로 서명해 주세요.</div>' +
@@ -1729,6 +1730,7 @@ function cardRead() {
   d.grade = ($('select[data-k=grade]', m) || {}).value || '';
   const ms = $('input[name=ms]:checked', m); d.manuscript = ms ? +ms.value : -1;
   d.consent = {}; CARD_CONSENT.forEach(x => { const c = $('input[name=c_' + x[0] + ']:checked', m); if (c) d.consent[x[0]] = c.value === '1'; });
+  { const c = $('input[name=c_tel]:checked', m); d.shareTel = c ? c.value === '1' : undefined; }
   d.notesOk = $('#notesOk').checked;
   cardGate();
   const keep = Object.assign({}, d); delete keep.rrn; delete keep.account; delete keep.sessions; delete keep.date;
@@ -1956,7 +1958,7 @@ A.cardSubmit = b => cardRun(async () => {
   if (String(CF.d.intro || '').trim()) note.push('강사 소개 때 원하는 멘트: ' + CF.d.intro.trim());
   if (note.length) r = await call('pub_send', BOOT.r, '[강사카드 제출]\n' + note.join('\n')) || r;
   // (12.18) 연락처·소속·계좌는 강사 대장, 주민번호는 서버에서 암호화해 보관(품의 엑셀 자동 채움용)
-  await call('pub_cardInfo', BOOT.r, { name: CF.d.name, phone: CF.d.phone, email: CF.d.email, org: CF.d.org, rank: CF.d.rank, rrn: CF.d.rrn, bank: CF.d.bank, account: CF.d.account, holder: CF.d.holder }).catch(() => { });
+  await call('pub_cardInfo', BOOT.r, { name: CF.d.name, phone: CF.d.phone, email: CF.d.email, org: CF.d.org, rank: CF.d.rank, rrn: CF.d.rrn, bank: CF.d.bank, account: CF.d.account, holder: CF.d.holder, career: CF.d.career || [], intro: CF.d.intro || '', shareTel: CF.d.shareTel === true ? true : CF.d.shareTel === false ? false : undefined }).catch(() => { });
   L.room = r; L.sig = ''; lecRender(); cardClose(); toast('강사카드(hwpx·pdf)를 제출했어요.');
 }, b, true);
 
@@ -2523,6 +2525,8 @@ A.cardProxyOpen = () => {
     '<div class="sub">메일로 받은 강사카드를 보고 옮겨 적어 주세요. 연락처·소속·계좌는 강사 대장에, 주민번호는 암호화해 보관되고 품의 엑셀에 자동으로 들어가요. 원본 파일은 위 [메일로 받은 강사카드 파일 올리기]로 따로 올려 주세요.</div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 12px">' + f('name', '성명 *', r.lecName) + f('phone', '휴대폰', '', '숫자만', ' inputmode="numeric"') + f('email', '이메일', r.lecEmail) + f('org', '소속', r.lecOrg) + f('rank', '직위', (r.fee && r.fee.pos) || '') +
     f('rrn', '주민등록번호(재출강이면 생년월일)', '', '000000-0000000', ' inputmode="numeric"') + f('bank', '은행', '', '예: 국민') + f('account', '계좌번호', '', '숫자만', ' inputmode="numeric"') + f('holder', '예금주', r.lecName) + '</div>' +
+    '<label class="f">주요경력 (한 줄에 하나, 연수생 대표가 강사 소개 때 읽어요)<textarea id="cp_career" rows="3" placeholder="예: 현) ○○대학교 교수"></textarea></label>' + f('intro', '소개 때 원하는 멘트', '', '선택') +
+    '<label class="ck blk"><input type="checkbox" id="cp_tel"> 강사카드에서 \'연수생 대표에게 성명·휴대폰 제공\'에 예로 동의함</label>' +
     '<div class="row" style="margin-top:8px"><button class="pri" data-act="cardProxySave">저장</button></div></div>';
   const ph = $('#cp_phone'); ph.addEventListener('input', () => { const v = telFmt(ph.value); if (v !== ph.value) ph.value = v; });
   const rn = $('#cp_rrn'); rn.addEventListener('input', () => { const d = rn.value.replace(/[^0-9*]/g, '').slice(0, 13); rn.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; });
@@ -2530,7 +2534,8 @@ A.cardProxyOpen = () => {
 };
 A.cardProxyClose = () => { $('#cpx').innerHTML = ''; };
 A.cardProxySave = b => {
-  const v = k => ($('#cp_' + k).value || '').trim(), x = { name: v('name'), phone: v('phone'), email: v('email'), org: v('org'), rank: v('rank'), rrn: v('rrn'), bank: v('bank'), account: v('account'), holder: v('holder') };
+  const v = k => ($('#cp_' + k).value || '').trim(), x = { name: v('name'), phone: v('phone'), email: v('email'), org: v('org'), rank: v('rank'), rrn: v('rrn'), bank: v('bank'), account: v('account'), holder: v('holder'), career: ($('#cp_career').value || '').split('\n').map(t => t.trim()).filter(Boolean), intro: v('intro') };
+  if ($('#cp_tel').checked) x.shareTel = true;
   if (!x.name) return toast('성명을 적어 주세요.');
   if (x.rrn && !/^\d{6}(-[\d*]{1,7})?$/.test(x.rrn)) return toast('주민등록번호는 숫자 13자리(또는 생년월일 6자리)로 적어 주세요.');
   b.disabled = true;
