@@ -1,5 +1,5 @@
 /* 율곡FEVER! 공통 머리 띠(12.18) — 안에서 쓰는 앱들이 도구함과 같은 윗줄로 보이게
-   PC: 도구함과 같은 남색 줄(불밤톨 + 율곡FEVER! + 도구함·미래인재·자료실·게시판). 누르면 도구함의 그 탭으로.
+   PC: (12.24부터) 안 보임 — 앱은 FEVER!에서 새 창으로 열림.
    폰(700px 이하): 얇은 한 줄에 ‹ 와 앱 이름만. 도구함 메뉴는 넣지 않음(‹ 를 누르면 도구함).
    쓰는 법: <script src="../common/brand.js" data-app="앱 이름"></script>
    앱이 직접 띄울 때는 data-app 없이 넣고 YBrand.show('앱 이름'), 숨길 때 YBrand.hide()
@@ -19,7 +19,9 @@
     '@media(max-width:700px){html.ybon{--ybh:50px}#ybrand{height:50px;gap:8px;padding:0 14px;position:sticky;top:0;z-index:45}#ybrand .yb-l,#ybrand nav,#ybrand .yb-n{display:none}' +
     '#ybrand .yb-b{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;min-width:0}#ybrand .yb-b i{font-style:normal;font-size:22px;color:#c8d0e2;line-height:1;margin-top:-2px}#ybrand .yb-b span{overflow:hidden;text-overflow:ellipsis}' +
     '#ybrand .yb-m{display:block;margin-left:auto}#ybrand .yb-m img{width:26px;height:26px;border-radius:7px;display:block}}' +
-    '@media print{#ybrand{display:none}}';
+    '@media print{#ybrand{display:none}}' +
+    /* (12.24 사용자) PC에서는 앱이 새 창으로 열리므로 위쪽 포털 메뉴 띠를 없애고 앱을 크게 보여 줌. 폰만 얇은 한 줄 유지 */
+    '@media(min-width:701px){#ybrand{display:none!important}}';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
   function show(name) {
     if (window.top !== window.self || !document.body) return;
