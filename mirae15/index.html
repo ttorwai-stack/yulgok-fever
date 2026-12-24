@@ -19,7 +19,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-<script src="../common/brand.js?v=4"></script>
+<script src="../common/brand.js?v=5"></script>
 <style>
 /* 5급 승진예정자 연수 안내 페이지(yeonsu-guide-page)와 같은 글꼴·색·글자 크기 */
 :root{
@@ -545,7 +545,7 @@ function renderHome(){
 }
 function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);return `<div class="card prev"><span class="small"><b>미리보기</b> · 연수생에게 보이는 화면이에요${ME.st?' (내 시험 계정)':' · 내기·바꾸기는 안 돼요'}</span><select class="in" id="pvGen" aria-label="볼 기수">${gs.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select></div>`}
 /* (12.20) 미리보기 기수: 관리자(?stu=1)·FEVER! 담당자. 99기는 관리자 본인 시험 계정 그대로 */
-function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;const gs=ME.gens||[];let g=LS.get('stu_pvgen');if(!gs.includes(g))g=gs.find(x=>x!=='99기')||gs[0]||'';ADM_GEN=g;PVGEN=g==='99기'?'':g}
+function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;document.title='연수생 화면 미리보기 · 미래인재 15기';const gs=ME.gens||[];let g=LS.get('stu_pvgen');if(!gs.includes(g))g=gs.find(x=>x!=='99기')||gs[0]||'';ADM_GEN=g;PVGEN=g==='99기'?'':g}
 document.addEventListener('change',e=>{if(e.target.id==='pvGen'){LS.set('stu_pvgen',e.target.value);LS.del('stu_home');location.reload()}});
 function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}${ME&&ME.st&&n.read===false?'<span class="tag new">새 글</span>':''}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
 /* (12.15) 일정 = 월 달력. 일요일·공휴일 빨강, 토요일 파랑, 연수 기간 밖은 흐리게. 폰은 날짜 목록 */
@@ -881,8 +881,8 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 
 /* ---------- 관리자 ---------- */
 /* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
-LS.del('stu_view');let FORCE_STU=/[?&]stu=1/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
-function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');if(window.YBrand)YBrand.hide()}
+LS.del('stu_view');const TITLE0='미래인재 15기';let FORCE_STU=/[?&]stu=1/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');document.title=TITLE0;if(window.YBrand)YBrand.hide()}
 /* ===== 폰 담당자 화면(12.19) =====
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
 let MTAB='chk';
@@ -896,7 +896,7 @@ YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh)cl
   }finally{NAVB=0}});
 function showAdminM(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
-  document.body.classList.add('admv','admm');if(window.YBrand)YBrand.show('미래인재 운영');
+  document.body.classList.add('admv','admm');document.title='미래인재 운영';if(window.YBrand)YBrand.show('미래인재 운영');
   {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g} /* 99기 시험판은 고르는 목록에서 뺌 */
   ADM_GEN=ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
   a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button><button data-t="stu">연수생 화면</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
@@ -936,7 +936,7 @@ function showAdmin(){
   if(ME.admin&&matchMedia('(max-width:700px)').matches){showAdminM();return}
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   /* (12.18) 담당자 화면은 율곡FEVER! 공통 톤(남색 머리 띠·회색 바탕·Pretendard). 연수생 화면은 보름달 디자인 그대로 */
-  document.body.classList.add('admv');if(window.YBrand)YBrand.show('미래인재 운영');
+  document.body.classList.add('admv');document.title='미래인재 운영';if(window.YBrand)YBrand.show('미래인재 운영');
   ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>

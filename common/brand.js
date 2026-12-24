@@ -10,13 +10,8 @@
   var F = '"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   var css = '#ybrand{height:60px;background:#14213d;color:#fff;display:flex;align-items:center;gap:18px;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));font:600 15px/1 ' + F + ';letter-spacing:-.2px;white-space:nowrap;overflow:hidden}' +
     '#ybrand a{color:#fff;text-decoration:none}' +
-    '#ybrand .yb-l{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}' +
-    '#ybrand .yb-l img{width:34px;height:34px;border-radius:10px;display:block}#ybrand .yb-l b{color:#e6c784;font-weight:900}#ybrand .yb-l em{font-style:normal}' +
-    '#ybrand nav{display:flex;gap:4px;margin-left:12px;align-self:stretch}' +
-    '#ybrand nav a{display:flex;align-items:center;padding:0 14px;color:#aeb8cf;font-weight:600}#ybrand nav a:hover{color:#fff}' +
-    '#ybrand .yb-n{margin-left:auto;color:#c8d0e2;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis}' +
     '#ybrand .yb-b,#ybrand .yb-m{display:none}' +
-    '@media(max-width:700px){html.ybon{--ybh:50px}#ybrand{height:50px;gap:8px;padding:0 14px;position:sticky;top:0;z-index:45}#ybrand .yb-l,#ybrand nav,#ybrand .yb-n{display:none}' +
+    '@media(max-width:700px){html.ybon{--ybh:50px}#ybrand{height:50px;gap:8px;padding:0 14px;position:sticky;top:0;z-index:45}' +
     '#ybrand .yb-b{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;min-width:0}#ybrand .yb-b i{font-style:normal;font-size:22px;color:#c8d0e2;line-height:1;margin-top:-2px}#ybrand .yb-b span{overflow:hidden;text-overflow:ellipsis}' +
     '#ybrand .yb-m{display:block;margin-left:auto}#ybrand .yb-m img{width:26px;height:26px;border-radius:7px;display:block}}' +
     '@media print{#ybrand{display:none}}' +
@@ -30,14 +25,9 @@
     if (d) { d.hidden = false; return; }
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     d = el('div'); d.id = 'ybrand';
-    var a = el('a', 'yb-l'); a.href = base; a.title = '율곡FEVER! 도구함으로';
-    var i = el('img'); i.src = base + 'icons/fever-192.png'; i.alt = '';
-    var t = el('em'); t.appendChild(document.createTextNode('율곡')); t.appendChild(el('b', '', 'FEVER!')); a.appendChild(i); a.appendChild(t);
-    var n = el('nav');
-    [['도구함', 'home'], ['미래인재', 'mirae'], ['자료실', 'files'], ['게시판', 'board']].forEach(function (x) { var l = el('a', '', x[0]); l.href = base + '#' + x[1]; n.appendChild(l); });
     var b = el('a', 'yb-b'); b.href = base; b.title = '도구함으로'; b.appendChild(el('i', '', '‹')); b.appendChild(el('span', '', name || '율곡FEVER!'));
     var m = el('a', 'yb-m'); m.href = base; var mi = el('img'); mi.src = base + 'icons/fever-192.png'; mi.alt = '도구함'; m.appendChild(mi);
-    d.appendChild(a); d.appendChild(n); d.appendChild(el('span', 'yb-n', name || '')); d.appendChild(b); d.appendChild(m);
+    d.appendChild(b); d.appendChild(m);
     document.body.insertBefore(d, document.body.firstChild);
   }
   /* 폰 맨 위(시계 줄)가 남색 띠와 같은 색으로 이어지게: 띠를 화면 위에 붙여 두고 브라우저 위쪽 색도 맞춤.

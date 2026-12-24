@@ -2,10 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=11"></script><script src="../common/brand.js?v=4"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍚%3C/text%3E%3C/svg%3E">
+<script src="../common/busy.js?v=11"></script><script src="../common/brand.js?v=5"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍚%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>율곡FEVER! 급식 식수</title>
+<title>급식 식수 · 미래인재</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;800&display=swap">
@@ -414,7 +414,6 @@ async function vStaff(){
   const draw=()=>{$('#body').innerHTML=`<div class="grid"><div>
    <h3 style="margin-bottom:6px">율곡FEVER! 권한 <span class="small muted">· FEVER! 관리 › 사용자·권한 › [앱 권한]에서 바꿉니다</span></h3>
    <div class="scroll"><table><thead><tr><th>구글 계정</th><th>이름</th><th>급식 권한</th></tr></thead><tbody>${D.hub.map(p=>`<tr><td>${esc(p.email)}</td><td>${esc(p.name)}</td><td>${esc(ROLE_TXT[p.role]||p.role)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">없음</td></tr>'}</tbody></table></div>
-   ${ed?'<p class="small" style="margin:6px 0 0"><a href="../" target="_blank" rel="noopener">율곡FEVER! 관리 열기</a></p>':''}
    <h3 style="margin:18px 0 6px">FEVER! 가입 안 한 사람 <span class="small muted">· 급식실 등 여기서만 등록</span></h3>
    <div class="scroll"><table><thead><tr><th>구글 계정(이메일)</th><th>이름</th><th>역할</th><th>메모</th>${ed?'<th></th>':''}</tr></thead><tbody>
    ${L.map((p,i)=>ed?`<tr><td><input class="in" data-i="${i}" data-f="email" value="${esc(p.email)}" style="width:100%"></td><td><input class="in" data-i="${i}" data-f="name" value="${esc(p.name)}"></td><td>${roleSel(p,i)}</td><td><input class="in" data-i="${i}" data-f="memo" value="${esc(p.memo)}"></td><td><button class="b2 mini" data-del="${i}">빼기</button></td></tr>`

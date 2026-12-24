@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=11"></script><script src="../common/nav.js?v=3"></script><script src="../common/brand.js?v=4"></script>
+<script src="../common/busy.js?v=11"></script><script src="../common/nav.js?v=3"></script><script src="../common/brand.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[율곡연수원] 강사 초빙</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎤%3C/text%3E%3C/svg%3E">
 <meta property="og:title" content="[율곡연수원] 강사 초빙 안내">
 <meta property="og:description" content="강의 일정 확인·회신, 서류 제출">
 <meta name="robots" content="noindex">
@@ -1915,7 +1916,7 @@ function admList() {
   const draw = () => Promise.all([call('adm_rooms', Adm.tok), call('adm_alerts', Adm.tok).catch(() => Adm.alerts || [])]).then(([rs, al]) => {
     Adm.list = rs; Adm.alerts = al || [];   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
     const n = rs.reduce((a, r) => a + r.unread, 0);
-    badgeTitle(n, '강사 초빙 관리'); browserNotify(n, '강사의 새 메시지가 있어요');
+    badgeTitle(n, '강사 초빙 포털'); browserNotify(n, '강사의 새 메시지가 있어요');
     admListRender();
   }).catch(admErr);
   draw(); Adm.timer = setInterval(() => { if (!document.hidden && !Adm.cur) draw(); }, 20000);
@@ -1935,7 +1936,7 @@ function sortRooms(rs) {
 }
 const visibleRooms = () => { const f = Adm.filter, o = Adm.owner; return sortRooms(Adm.list.filter(r => (f === 'all' || groupOf(r) === f) && (o === 'all' || (r.ownerEmail || '') === o))); };
 const groupOf = r => isConf(r.status) ? 'done' : (r.status === 'declined' || r.status === 'cancelled') ? 'closed' : 'open';
-if (BOOT.admin) { document.body.classList.add('adm'); YBrand.show('강사 초빙 포털'); }
+if (BOOT.admin) { document.body.classList.add('adm'); document.title = '강사 초빙 포털'; YBrand.show('강사 초빙 포털'); }
 function stkOn() {
   if (!window.__stk) { window.__stk = 1; addEventListener('scroll', () => { const h = $('#l-head') || $('.a-head'); if (h) h.classList.toggle('stuck', scrollY > 4); }, { passive: true }); }
 }

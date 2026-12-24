@@ -385,7 +385,7 @@ async function openApp(ev,el){
   let w=null;
   if(!sa)w=window.open('about:blank','_blank');
   else if(pc){const W=screen.availWidth||1400,H=screen.availHeight||900,ww=Math.round(W*.9),hh=Math.round(H*.9);w=window.open('about:blank','_blank',`popup,width=${ww},height=${hh},left=${Math.round((W-ww)/2)+(screen.availLeft||0)},top=${Math.round((H-hh)/2)+(screen.availTop||0)}`);if(!w)w=window.open('about:blank','_blank')}
-  if(w)try{w.document.title='여는 중…';w.document.body.style.cssText='background:#16213d;color:#c9a227;font:15px Pretendard,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0';w.document.body.textContent='여는 중…'}catch(e){}
+  if(w)try{w.document.title=((S.data&&S.data.apps||[]).find(x=>x.id===el.dataset.app)||{}).name||'여는 중…';w.document.body.style.cssText='background:#16213d;color:#c9a227;font:15px Pretendard,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0';w.document.body.textContent='여는 중…'}catch(e){}
   if(!w)el.classList.add('ybusy');
   try{const p=await api('apiPass',el.dataset.app);if(Date.now()-(S.at||0)>60000)reload(true).catch(()=>{});const cur=((S.data&&S.data.apps)||[]).find(x=>x.id===el.dataset.app);if(cur&&cur.url)url=cur.url;const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
   catch(e){if(w)w.location.href=url;else location.href=url}
@@ -433,7 +433,7 @@ async function boot(){
 async function goApp(id,cached){
   if(id===EQUIP){history.replaceState(null,'',location.pathname+'#equip');return start()}
   const a=(S.data.apps||[]).find(x=>x.id===id);
-  const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p><a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a></div>`};
+  const msg=t=>{$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>${t}</h2><p class="lead">율곡FEVER!에서 권한을 받으세요.<br>비버킹님께 요청하면 됩니다.</p>${window.opener?`<button class="btn pri" onclick="window.close()">창 닫기</button>`:`<a class="btn pri" href="${location.pathname}">율곡FEVER! 도구함으로</a>`}</div>`};
   if(cached&&(!a||!a.url||a.perm==='없음')){try{await reload()}catch(e){}return goApp(id)}
   if(!a||!a.url||a.perm==='없음')return msg(a?esc(a.name)+' 권한이 없습니다':'열 수 없는 앱입니다');
   $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">'+esc(a.name)+' 여는 중…</p></div>';
