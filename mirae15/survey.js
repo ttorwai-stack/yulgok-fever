@@ -81,6 +81,18 @@ window.aSvy=async function(){
     return `<tr><td><b>${esc(short(s.title))}</b></td><td>${esc(s.status)}</td><td class="small">${esc(md(s.closeAt))}</td><td>${s.count!=null?esc(s.count)+'건':''}</td><td><b>${d.length}</b> / ${n}${s.count>d.length?' <span class="tag">확인 중</span>':''}</td><td class="small">${miss.length?miss.map(r=>esc(r.name)).join(', '):'<span class="c-ok">모두 냄</span>'}</td></tr>`}).join('')}</tbody></table></div>
     <p class="small muted">'확인된 사람'은 연수생 사이트가 그 기기에서 낸 기록을 확인한 사람입니다. 응답 수보다 적으면 아직 사이트를 다시 열지 않은 사람이 있다는 뜻이라, 안 낸 사람 명단에 이미 낸 사람이 섞여 있을 수 있어요.</p>`:`<p class="muted">${esc(ADM_GEN)} 설문이 아직 없습니다. 설문 시스템에서 과정 '${COURSE}', 기수 '${esc(ADM_GEN)}'로 만들면 여기와 연수생 [설문]에 뜹니다.</p>`;
 };
+/* (12.25 사용자) 설문은 앱 밖 새 창이 아니라 앱 안 화면으로: 같은 github.io 주소라 창(iframe)으로 띄움.
+   아이폰 홈 화면 앱도 저장 공간이 하나라 제출 기록을 앱이 그대로 읽음. 설문 페이지가 낸 뒤 알려 주면(postMessage) 숫자 바로 갱신 */
+function openSvy(id){
+  const s=(SV||[]).find(x=>x.id===id),t=s?short(s.title):'설문';
+  const sh=sheet(`<div class="svfr"><div class="svfr-h"><button class="b2" id="svfrX" aria-label="닫기">‹ 닫기</button><b>${esc(t)}</b></div><iframe src="${SVY_PAGE+encodeURIComponent(id)}&embed=1&theme=mirae" title="${esc(t)}" allow="clipboard-write"></iframe></div>`);
+  sh.classList.add('svsh');sh.querySelector('#svfrX').onclick=closeSheet;
+}
+const afterSvy=()=>{loadSv(true).then(()=>{if(TAB==='svy')renderSvy();else if(TAB==='home'){const b=document.querySelector('#pg .svybx');if(b)b.remove();paintHome()}stuBadges()})};
+const _cs=window.closeSheet;window.closeSheet=function(){const was=$('#sheet').classList.contains('svsh');$('#sheet').classList.remove('svsh');const r=_cs.apply(this,arguments);if(was)afterSvy();return r};
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
+  if(e.data.svyDone){stuBadges();loadSv(true).then(stuBadges)}
+  if(e.data.svyClose&&$('#sheet').classList.contains('svsh'))closeSheet()});
 /* 숫자 표시: 과제와 따로 */
 /* (12.24 사용자) 모든 설문은 다 내야 함 → 열어 보기만 해서는 숫자가 안 없어지고, 낸 뒤에야 없어짐 */
 /* 미리보기(관리자·담당자)는 내지 않으니 [설문] 탭을 보면 없어짐 */
@@ -94,7 +106,7 @@ window.stuBadges=function(){
 };
 document.addEventListener('click',e=>{
   const m=e.target.closest('[data-svmine]');if(m){showMine(m.dataset.svmine,m);return}
-  const a=e.target.closest('[data-svy]');if(!a)return;markSeen(a.dataset.svy);stuBadges()});
+  const a=e.target.closest('[data-svy]');if(!a)return;if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openSvy(a.dataset.svy)}markSeen(a.dataset.svy);stuBadges()});
 /* 설문 창에서 돌아오면 응답 여부 다시 그림 */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof TAB!=='undefined'&&TAB==='svy'&&$('#sheet').hidden)renderSvy()});
 /* ↑↓로 줄 이동 */
@@ -108,7 +120,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>#mTabs button .nb{position:
 .sv-list{border-top:1px solid var(--line)}.sv-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}.sv-row:focus-within{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .sv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sv-t b{overflow-wrap:anywhere}.sv-row .b2{flex:none;white-space:nowrap}
 .sv-st{font-weight:700}.sv-st.ok{color:var(--acc)}.sv-st.new{color:var(--acc)}
-.sv-mine h3{margin:18px 0 6px;font-size:1rem}.sv-qa{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid var(--line)}.sv-qa span{font-size:.9rem;color:var(--muted)}.sv-qa b{white-space:pre-wrap;overflow-wrap:anywhere}</style>`);
+.sv-mine h3{margin:18px 0 6px;font-size:1rem}.sv-qa{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid var(--line)}.sv-qa span{font-size:.9rem;color:var(--muted)}.sv-qa b{white-space:pre-wrap;overflow-wrap:anywhere}
+#sheet.svsh{overflow:hidden}#sheet.svsh>.page{padding:0;max-width:none;height:100%}.svfr{display:flex;flex-direction:column;height:100dvh}.svfr-h{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));background:#14213d;color:#fff;flex:none}.svfr-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svfr-h .b2{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.svfr iframe{flex:1;width:100%;border:0;background:#fff}</style>`);
 if(typeof HOME!=='undefined'&&HOME&&!$('#stu').hidden)refresh();
 /* (12.24) 관리자 폰: 홈 화면 아이콘은 담당자 화면으로 열리니, 새 공지·새 설문이 있으면 [연수생 화면] 탭에 숫자 */
 async function admBadge(){
