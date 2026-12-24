@@ -650,8 +650,8 @@ function hwCard(h){
   const F=window.HWF&&HWF.isForm(h.how);
   return `<div class="card hw"><h3>${esc(h.title)}</h3><p class="meta">마감 ${dueTxt(h.due)} · ${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
    <p class="small" style="margin-bottom:8px">${st}</p>
-   ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li></ul>':''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
-   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div>`;
+   ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li>'+(h.draft?`<li>💾 고치던 내용 임시 저장 · ${esc(h.draft.at)}</li>`:'')+'</ul>':h.draft?`<ul class="files muted"><li>💾 임시 저장 · ${esc(h.draft.at)} · 이어서 쓸 수 있어요</li></ul>`:''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
+   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':h.draft?'이어 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div>`;
 }
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
@@ -1212,9 +1212,9 @@ async function aHw(){
     try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
     const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at),FM=window.HWF&&HWF.isForm(x.how);
     W.innerHTML=`<div class="tools"><button class="b2" id="hBack">← 과제 목록</button><b>${esc(x.title)}</b><span class="small muted">마감 ${dueTxt(x.due)} · 제출 ${n}/${R.list.length} · 늦음 ${R.list.filter(p=>p.late).length}</span>${R.folder?`<a class="b2" href="${esc(R.folder)}" target="_blank" rel="noopener" style="text-decoration:none">드라이브 폴더 열기</a>`:''}${FM?'<button class="b2 pri" id="hwfAll">낸 서식 모두 A4 인쇄·PDF</button>':''}</div>
-     ${miss.length?`<p class="small"><b class="x">미제출 ${miss.length}명</b> · ${miss.map(p=>esc(p.no+' '+p.name)).join(', ')}</p>`:'<p class="small o">모두 냈어요</p>'}
+     ${miss.length?`<p class="small"><b class="x">미제출 ${miss.length}명</b>${miss.some(p=>p.draftAt)?` (그중 임시 저장만 한 사람 ${miss.filter(p=>p.draftAt).length}명)`:''} · ${miss.map(p=>esc(p.no+' '+p.name)+(p.draftAt?'(임시)':'')).join(', ')}</p>`:'<p class="small o">모두 냈어요</p>'}
      <div class="scroll" style="max-height:calc(100vh - 280px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>제출</th><th>파일</th><th>글</th></tr></thead><tbody>
-     ${R.list.map(p=>`<tr><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td class="small">${esc(p.org)}</td><td class="small" style="white-space:nowrap">${p.at?`<span class="${p.late?'l':'o'}">${esc(p.at.slice(5))}${p.late?' 늦음':''}</span>`:'<span class="x">미제출</span>'}</td>
+     ${R.list.map(p=>`<tr><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td class="small">${esc(p.org)}</td><td class="small" style="white-space:nowrap">${p.at?`<span class="${p.late?'l':'o'}">${esc(p.at.slice(5))}${p.late?' 늦음':''}</span>`:'<span class="x">미제출</span>'}${p.draftAt?`<br><span class="muted">임시 저장 ${esc(p.draftAt.slice(5))}</span>`:''}</td>
       <td class="small">${p.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('<br>')}</td><td class="small" style="white-space:pre-wrap;max-width:420px">${FM?(p.at?`<button class="b2 mini" data-fv="${esc(p.no)}|${esc(p.name)}">A4로 보기</button>`:''):esc(p.text)}</td></tr>`).join('')}</tbody></table></div>`;
     $('#hBack').onclick=draw;
     if(FM){W.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{const p=R.list.find(q=>q.no+'|'+q.name===b.dataset.fv);if(p)HWF.adminView(x,p)});$('#hwfAll').onclick=e=>HWF.adminPrintAll(x,R,e.currentTarget)}};
@@ -1364,6 +1364,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=7"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=1"></script>
+<script src="hwform.js?v=2"></script>
 </body>
 </html>
