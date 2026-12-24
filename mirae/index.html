@@ -576,7 +576,7 @@ const mkH=(s,x,lane)=>{if(PUB)return '';const m=mkOf(s.id);if(!m)return '';const
   if(m.st==='완료')return at+'<span class="mkc ok">✓ 완료</span></span>';
   return at+m.names.slice(0,n>2?1:2).map(x=>`<span class="mkc">${esc(x)}</span>`).join('')+(n>2?`<span class="mkc">+${n-1}</span>`:'')+'</span>'};
 async function markLoad(){if(PUB||SNAPV)return;try{let r=await api('apiMarkList');if(typeof r==='string')r=JSON.parse(r);if(r&&JSON.stringify(r)!==JSON.stringify(MARK)){MARK=r;render()}}catch(e){}}
-// (12.25) 준비 담당: 담당 정하기 → 작업 중 → 완료. 관리자는 일정 권한(편집 이상)이 있는 사람 가운데 누구든 정하고 바꿈, 나머지는 자기 이름만
+// (12.25) 준비 담당: 담당 정하기 → 작업 중 → 완료. 관리자는 일정 앱 권한(보기 포함)이 있는 사람 가운데 누구든 정하고 바꿈, 나머지는 자기 이름만
 const mkAdm=()=>!!(ME&&ME.role==='관리자');let MKP=null,mkOpen='';
 function mkPanel(id,g){const m=mkOf(id,g),mine=mkMine(m),ok=!!m&&m.st==='완료',b=(a,t,c)=>`<button type="button" class="btn sm mkb${c?' '+c:''}" data-id="${esc(id)}" data-a="${a}">${t}</button>`;
   if(RO)return `<span class="sub">${m?(ok?'✓ 완료 · ':'작업 중 · ')+esc(m.names.join(', ')):'담당 없음'}</span>`;
