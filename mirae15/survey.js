@@ -28,14 +28,14 @@ const pastL=()=>(SV||[]).filter(s=>s.status!==OPEN);
 const md=d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/);return m?`${+m[2]}.${+m[3]}.${m[4]?' '+m[4]:''}`:''};
 const link=(s,txt,cls)=>`<a class="b2${cls?' '+cls:''}" href="${SVY_PAGE+encodeURIComponent(s.id)}" target="_blank" rel="noopener" data-svy="${esc(s.id)}">${txt}</a>`;
 /* 첫 화면 칸: 진행 중인 것만 */
-const homeCard=s=>{const d=done(s.id);return `<div class="card fl svy"><div><b>${esc(short(s.title))}</b>${d||seen(s.id)?'':'<span class="tag new">새 설문</span>'}<br><span class="small muted">${d?'응답함':'무기명 · 약 1분'}</span></div>${link(s,d?'고치기':'응답하기')}</div>`};
+const homeCard=s=>{const d=done(s.id);return `<div class="card fl svy"><div><b>${esc(short(s.title))}</b>${d?'':'<span class="tag new">'+(seen(s.id)?'응답 전':'새 설문')+'</span>'}<br><span class="small muted">${d?'응답함':'무기명 · 약 1분'}</span></div>${link(s,d?'고치기':'응답하기')}</div>`};
 function paintHome(){
   const L=openL();if(!L.length||TAB!=='home')return;const col=document.querySelectorAll('#pg .hgrid .hcol')[1];if(!col||col.querySelector('.svybx'))return;
   col.insertAdjacentHTML('afterbegin',`<section class="bx svybx"><h2>🗳️ 설문</h2>${L.map(homeCard).join('')}</section>`);
 }
 /* [설문] 탭 */
 const row=s=>{const d=done(s.id),op=s.status===OPEN;
-  const st=op?(d?'<span class="sv-st ok">응답함</span>':(seen(s.id)?'<span class="sv-st">응답 전</span>':'<span class="sv-st new">새 설문</span>')):(d?'<span class="sv-st ok">응답함</span>':'');
+  const st=op?(d?'<span class="sv-st ok">응답함</span>':(seen(s.id)?'<span class="sv-st new">응답 전</span>':'<span class="sv-st new">새 설문</span>')):(d?'<span class="sv-st ok">응답함</span>':'');
   const when=op?(s.closeAt?md(s.closeAt)+' 마감':''):(s.closeAt?md(s.closeAt).replace(/ \d\d:\d\d$/,'')+' 마감':'마감');
   const btn=op?link(s,d?'고치기':'응답하기',d?'':'pri'):(d?`<button class="b2" data-svmine="${esc(s.id)}">내 응답</button>`:'');
   return `<div class="sv-row" tabindex="-1"><div class="sv-t"><b>${esc(short(s.title))}</b><span class="small muted">${st}${st&&when?' · ':''}${esc(when)}</span></div>${btn}</div>`};
@@ -66,7 +66,8 @@ async function showMine(id,btn){
   sh.querySelector('#close').onclick=closeSheet;
 }
 /* 숫자 표시: 과제와 따로 */
-const unseen=()=>openL().filter(s=>!seen(s.id)&&!done(s.id)).length;
+/* (12.24 사용자) 모든 설문은 다 내야 함 → 열어 보기만 해서는 숫자가 안 없어지고, 낸 뒤에야 없어짐 */
+const unseen=()=>openL().filter(s=>!done(s.id)).length;
 const baseBadges=window.stuBadges;
 window.stuBadges=function(){
   baseBadges&&baseBadges();
@@ -76,7 +77,7 @@ window.stuBadges=function(){
 };
 document.addEventListener('click',e=>{
   const m=e.target.closest('[data-svmine]');if(m){showMine(m.dataset.svmine,m);return}
-  const a=e.target.closest('[data-svy]');if(!a)return;markSeen(a.dataset.svy);const t=a.closest('.svy');if(t){const n=t.querySelector('.tag.new');if(n)n.remove()}stuBadges()});
+  const a=e.target.closest('[data-svy]');if(!a)return;markSeen(a.dataset.svy);stuBadges()});
 /* 설문 창에서 돌아오면 응답 여부 다시 그림 */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof TAB!=='undefined'&&TAB==='svy'&&$('#sheet').hidden)renderSvy()});
 /* ↑↓로 줄 이동 */
