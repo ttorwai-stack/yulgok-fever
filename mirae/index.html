@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><base target="_top"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><script>/* (12.19) 폰에서는 보기 전용 화면(m.html)으로. 이 화면은 PC용(고치기). 폰에서 굳이 열려면 ?pc=1 */
-if(!(window.google&&google.script)&&(matchMedia('(max-width:700px)').matches||Math.min(screen.width,screen.height)<=700)&&!/[?&]pc=1/.test(location.search))location.replace('m.html'+location.search);</script><script src="../common/busy.js?v=11"></script><script src="../common/brand.js?v=3"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+if(!(window.google&&google.script)&&(matchMedia('(max-width:700px)').matches||Math.min(screen.width,screen.height)<=700)&&!/[?&]pc=1/.test(location.search))location.replace('m.html'+location.search);</script><script src="../common/busy.js?v=11"></script><script src="../common/brand.js?v=3"></script><script src="mplan.js?v=1" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
 <title>미래인재 일정 관리</title>
 <style>
 :root{--bg:#f3f4f7;--panel:#fff;--ink:#1b2333;--sub:#5b6476;--line:#e2e5ec;--grid:#eef0f4;--acc:#1f3a68;--accInk:#fff;--warn:#b45309;--bad:#c62828;--hol:#fbeaea;--holInk:#b42318;--lunch:rgba(120,130,150,.08);--chip:16%}
@@ -1632,17 +1632,46 @@ $('#helpBtn').onclick=()=>$('#helpDlg').showModal();$('#helpX').onclick=()=>$('#
 var MCOK=false;var MCRE=/^\[월확정\] (\d+)기 (\d{4}-\d\d)$/;
 function mcOf(g,ym){if(!MCOK)return null;let r=null;for(const x of SNAPS){const m=MCRE.exec(x.name||'');if(m&&m[1]===String(g)&&m[2]===ym&&(!r||String(x.at)>String(r.at)))r=x}return r}
 function mcH(g,ym){if(!MCOK||PUB)return '';const x=mcOf(g,ym),ed=snapEd(),ad=snapAd();
-  if(x)return `<span class="mcf"><span class="ok" title="${esc(sAt(x.at)+' '+(x.by||''))} 확정">✔ 일정 확정 ${esc(sAt(x.at).split(' ')[0])}</span>${ed?`<button data-mcc="${esc(x.id)}" title="확정한 때의 일정과 지금을 비교">확정 뒤 바뀐 것</button>`:''}${ad?`<button data-mcu="${esc(x.id)}" data-ym="${ym}">확정 풀기</button>`:''}</span>`;
-  return `<span class="mcf"><span class="no">확정 전</span>${ed?`<button data-mcf="${ym}">이 달 일정 확정</button>`:''}</span>`}
+  if(x)return `<span class="mcf"><span class="ok" title="${esc(sAt(x.at)+' '+(x.by||''))} 확정">✔ 일정 확정 ${esc(sAt(x.at).split(' ')[0])}</span>${ed?`<button data-mcc="${esc(x.id)}" title="확정한 때의 일정과 지금을 비교">확정 뒤 바뀐 것</button>`:''}${ad?`<button data-mcu="${esc(x.id)}" data-ym="${ym}">확정 풀기</button>`:''}${mpB(ym)}</span>`;
+  return `<span class="mcf"><span class="no">확정 전</span>${ed?`<button data-mcf="${ym}">이 달 일정 확정</button>`:''}${mpB(ym)}</span>`}
+const mpB=ym=>snapEd()?`<button data-mpl="${ym}" title="이 달 일정·강의 목록으로 월별 세부 추진 운영계획서(한글)를 만듭니다">📄 세부운영계획</button>`:'';
 async function mcLoad(){if(PUB||!SESS)return;try{await snapList();MCOK=true;render()}catch(e){}}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-mcf],[data-mcu],[data-mcc]');if(!b||!b.closest('#tl'))return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-mcf],[data-mcu],[data-mcc],[data-mpl]');if(!b||!b.closest('#tl'))return;e.preventDefault();e.stopPropagation();
   try{
     if(b.dataset.mcf){const ym=b.dataset.mcf;if(!confirm(`${G}기 ${+ym.slice(5)}월 일정을 확정할까요?\n(월별 세부운영계획을 쓴 뒤 누르세요)\n\n지금 일정이 그대로 기록으로 남고, 이 달 막대가 진하게 바뀝니다.`))return;
       setSt('확정하는 중…');let r=await api('apiSnapMake','수동',`[월확정] ${G}기 ${ym}`);SNAPS=typeof r==='string'?JSON.parse(r):r;MCOK=true;render();setSt(`${G}기 ${+ym.slice(5)}월 일정을 확정했습니다`)}
     else if(b.dataset.mcu){const x=SNAPS.find(s=>s.id===b.dataset.mcu),ym=b.dataset.ym;if(!x||!confirm(`${G}기 ${+ym.slice(5)}월 일정 확정을 풀까요?\n이 달 막대가 다시 흐려집니다. 확정 때 기록은 '[확정 풀림]'으로 남습니다.`))return;
       setSt('푸는 중…');let r=await api('apiSnapName',x.id,'[확정 풀림] '+String(x.name).replace(/^\[월확정\] /,''));SNAPS=typeof r==='string'?JSON.parse(r):r;render();setSt('확정을 풀었습니다')}
+    else if(b.dataset.mpl)await mpMake(b.dataset.mpl);
     else if(b.dataset.mcc){$('#snapDlg').showModal();await snapCmp(b.dataset.mcc,'now')}
   }catch(err){setSt('실패: '+(err&&err.message||err),true)}},true);
+/* (12.24) 월별 세부 추진 운영계획서: 이 달 일정·강의 목록·초빙 자료로 표를 채운 hwpx(mplan.js). 글로 쓸 칸은 비워 둠 */
+const MP_R=[/공직/,/리더/,/직무/,/경기/,/정책/,/디지털/,/변혁/,/행정/],MP_C=[/공직/,/리더/,/직무.*공통|^직무공통|공통/,/심화/,/경기/,/정책/,/디지털/,/변혁/,/행정/];
+const MP_M=[[/실습/,1],[/토의|토론|분임|모둠/,2],[/현장|체험|견학|탐방/,3],[/자기\s*주도|자율/,4],[/워크/,5],[/자치/,6],[/강의|특강|원격|이러닝/,0]];
+const mpFN=s=>{const fi=s&&s.f&&fInfo(s.f);return fi?fi.name:(s&&s.f)||''};
+const mpIdx=(re,n)=>{for(let i=0;i<re.length;i++)if(re[i].test(n))return i;return -1};
+function mpCol(n){if(/공직/.test(n))return 0;if(/리더/.test(n))return 1;if(/심화/.test(n))return 3;if(/직무/.test(n))return 2;if(/경기/.test(n))return 4;if(/정책/.test(n))return 5;if(/디지털/.test(n))return 6;if(/변혁/.test(n))return 7;if(/행정/.test(n))return 8;return -1}
+function mpForm(m){return /비대면|원격|재택/.test(m)?'비대면':/합숙|숙박/.test(m)?'숙박':/외부|국외|현장|체험|탐방/.test(m)?'외부':'본원'}
+function mpMonth(g,ym){const m=months[g+'-'+ym];const o={label:+ym.slice(5)+'월',byR:Array(8).fill(0),byC:Array(9).fill(0),form:{숙박:[0,0],본원:[0,0],외부:[0,0],비대면:[0,0]},meth:Array(7).fill(0),noMeth:0,total:0,days:0};if(!m)return o;
+  for(const [date,d] of Object.entries(m.days)){if(d.hol||!(d.s||[]).length)continue;const hh=dayHours(d);if(!hh)continue;o.days++;o.total+=hh;const f=o.form[mpForm(d.mode||'')];f[0]++;f[1]+=hh;
+    for(const s of d.s){const h=dur(s),n=mpFN(s),ri=mpIdx(MP_R,n),ci=mpCol(n);if(ri>=0)o.byR[ri]+=h;if(ci>=0)o.byC[ci]+=h;const L=lecById(s.id,g),mt=(L&&L.m)||'';const k=MP_M.find(([re])=>re.test(mt));if(k)o.meth[k[1]]+=h;else o.noMeth+=h}}
+  return o}
+function mpData(ym){const g=G,y=+ym.slice(0,4),mo=+ym.slice(5),m=months[g+'-'+ym]||{days:{}},WDN='일월화수목금토';
+  const ms=MONTHS[g].filter(x=>x<=ym).map(x=>mpMonth(g,x));const days=[],lmap={},assist=[],p3=[];
+  for(const date of Object.keys(m.days).sort()){const d=m.days[date],x=new Date(date+'T00:00:00'),wd=x.getDay(),mdd=`${x.getMonth()+1}/${x.getDate()}`;
+    if(d.hol){if(wd>0&&wd<6)days.push({md:mdd,wd:WDN[wd],hol:d.hol});continue}const ss=(d.s||[]).slice().sort((a,b)=>(mins(a.st)??0)-(mins(b.st)??0));if(!ss.length)continue;
+    const pl=[...new Set(ss.map(s=>rmExt(s)).filter(Boolean))].join(', ');
+    days.push({md:mdd,wd:WDN[wd],mode:d.mode||'',place:pl,items:ss.map(s=>({a:mins(s.st),b:mins(s.en),f:mpFN(s),title:srT(s).replace(/^\[\d+\/\d+차시\] /,''),inst:tc1(s)}))});
+    if(mpForm(d.mode||'')==='외부'){const h=dayHours(d),t=[...new Set(ss.map(s=>s.t).filter(Boolean))].join(', ');p3.push({title:t,date:`${y}. ${mo}. ${x.getDate()}.(${WDN[wd]}) ${ss[0].st}~${ss[ss.length-1].en}[${fmtH(h)}H]`,place:pl})}
+    for(const s of ss){const L=lecById(s.id,g),k=s.id||('t:'+s.t);if(!lmap[k]){const fi=s.f&&fInfo(s.f);const tl=L?linesOf(L.tc):[];lmap[k]={grp:fi?GRPN(fi.grp):'',fname:mpFN(s),title:s.t||'',y:L?linesOf(L.y):[],t1:L&&noInv(L)?(s.memo||''):(invName(s)||tl[0]||''),t2:L&&noInv(L)?'':(tl[1]||''),ds:[],hours:0,method:(L&&L.m)||'',first:date}}
+      const e=lmap[k];if(!e.ds.includes(mdd))e.ds.push(mdd);e.hours+=dur(s);
+      const mm=SRM.get(s),ins=mm&&mm.ins?insParse(mm.ins).filter(z=>z.role==='보조'):[];if(ins.length)assist.push({md:mdd,title:s.t||'',who:ins.map(z=>z.name).join(', '),n:ins.length+'명'})}}
+  const gi=[...new Set(fields().map(x=>GRPN(x.grp)))];
+  const lects=Object.values(lmap).map(x=>({...x,dates:x.ds.map(v=>v.split('/')[1]).join(', ')})).sort((a,b)=>(gi.indexOf(a.grp)-gi.indexOf(b.grp))||String(a.fname).localeCompare(String(b.fname),'ko')||a.first.localeCompare(b.first));
+  const now=new Date();return {g,year:y,month:mo,made:`${now.getFullYear()}. ${now.getMonth()+1}.`,title:`${y}년 제${g}기(${mo}월) 6급 미래인재 성장과정 세부 운영계획`,months:ms,days,lects,assist,p3}}
+async function mpMake(ym){if(!window.MPlan)throw new Error('문서 만들기 도구를 불러오지 못했습니다. 새로고침해 주세요');setSt('세부운영계획서 만드는 중…');
+  const D=mpData(ym),blob=await MPlan.build(D,'tpl/monthly.hwpx?v=1'),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${D.year} 제${D.g}기 ${D.month}월 세부 추진 운영계획(안)_앱초안.hwpx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  const nm=ms=>ms.noMeth;setSt(`${D.month}월 세부운영계획서를 내려받았습니다`+(D.months[D.months.length-1].noMeth?` · 수업방법이 비어 있는 강의 ${fmtH(D.months[D.months.length-1].noMeth)}h는 수업 방법 표에서 빠졌습니다`:''))}
 /* SNAP-START — 기본계획·저장 시점: 보기·비교·확정·되돌리기 */
 let SNAPS=[],SNAPV=null,SNAPRO=null;const SNAPC={};
 const snapAd=()=>ME&&ME.role==='관리자',snapEd=()=>ME&&(ME.role==='편집'||ME.role==='관리자');
