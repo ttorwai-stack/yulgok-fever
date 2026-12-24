@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../common/busy.js?v=11"></script>
+<script src="../common/nav.js?v=3"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14213d">
+<title>미래인재 복무 결재</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="복무 결재">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- (12.25) 미래인재 연수생 복무 결재자(담당 사무관 등) 전용 화면.
+     서버는 연수생 출석 서버 그대로: 결재자 계정은 서버에서 복무 4가지(apiDutyList·Decide·Void·Totals)만 허용됨.
+     이 화면은 그 4가지만 부른다. 결재자 지정 = 미래인재 운영 [설정] '복무결재자'. -->
+<style>
+:root{--ink:#1b2333;--paper:#f3f4f7;--card:#fff;--line:#e2e5ec;--muted:#6b7487;--acc:#1f3a68;--acc-t:#e8edf6;--on-acc:#fff;--head:#14213d;--gold:#d9b25a;
+  --ok:#2c6b4a;--ok-t:#e5f2ea;--no:#a3302a;--no-t:#f8e6e4;--new:#99560f;--new-t:#fbefdc;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--muted:#9aa3b5;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a;
+  --ok:#86d1a4;--ok-t:#1d3328;--no:#f59a90;--no-t:#3a2120;--new:#f0b866;--new-t:#3a2c16}}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--sans);font-size:15px;line-height:1.55;word-break:keep-all;-webkit-text-size-adjust:100%;min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.muted{color:var(--muted)}.small{font-size:.85rem}.c-no{color:var(--no)}
+.stamp{margin:28px 0 10px;text-align:center;color:var(--muted);font-size:.72rem;opacity:.85}
+/* 머리 */
+#hd{background:var(--head);color:#fff;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:20}
+#hd .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:0 24px;height:60px}
+#hd h1{font-size:17px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+#hd h1 small{font-weight:500;opacity:.7;margin-right:8px}
+#hd .sp{flex:1}
+#hd select{background:#22305a;border:1px solid #3a4a78;color:#fff;border-radius:8px;padding:5px 8px}
+#hd .who{font-size:13px;opacity:.85;white-space:nowrap}#hd .who a{color:#fff}
+#tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:62px;z-index:19}
+#tabs .in{max-width:1180px;margin:0 auto;display:flex;gap:4px;padding:0 24px}
+#tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px 9px;font-weight:600;color:var(--muted);white-space:nowrap}
+#tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+#tabs .bd{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--no);color:#fff;font-size:12px;line-height:20px;text-align:center}
+#tabs .bd:empty{display:none}
+main{max-width:1180px;margin:0 auto;padding:18px 24px}
+.info{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px;color:var(--muted);font-size:.9rem}
+.info b{color:var(--ink)}
+/* PC 표 */
+.tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100dvh - 200px)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;vertical-align:middle}
+th{position:sticky;top:0;background:var(--acc-t);font-weight:700;font-size:.85rem;z-index:1}
+td.tl{text-align:left}td.why{white-space:normal;min-width:180px;max-width:360px;text-align:left}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.sel td{background:var(--acc-t)}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:.8rem;font-weight:700;background:var(--acc-t)}
+.tag.ok{background:var(--ok-t);color:var(--ok)}.tag.no{background:var(--no-t);color:var(--no)}.tag.new{background:var(--new-t);color:var(--new)}
+.b{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;font-weight:600;font-size:.88rem}
+.b.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.b.dang{color:var(--no);border-color:var(--no)}
+.b:disabled{opacity:.5}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
+/* 결재 창 */
+#pop{position:fixed;inset:0;background:rgba(10,14,25,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+#pop .bx{background:var(--card);border-radius:12px;width:min(440px,100%);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#pop h3{font-size:1.05rem;margin-bottom:8px}
+#pop dl{display:grid;grid-template-columns:64px 1fr;gap:3px 10px;font-size:.92rem;margin-bottom:12px}
+#pop dt{color:var(--muted)}
+#pop textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper);resize:vertical}
+#pop .act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#pop .act .b{padding:8px 16px;font-size:.95rem}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#1b2333;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:60;max-width:90vw;font-size:.92rem}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* 로그인 */
+#gate{max-width:420px;margin:12vh auto 0;padding:0 24px;text-align:center}
+#gate h2{font-size:1.5rem;margin:8px 0 12px}
+#gate .org{color:var(--muted);font-weight:700;font-size:.9rem}
+#gbtn{display:flex;justify-content:center;margin:20px 0 10px}
+/* 폰: 따로 그린 줄 목록 */
+.ml{list-style:none;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ml li{padding:12px 16px;border-bottom:1px solid var(--line)}
+.ml li:last-child{border-bottom:0}
+.ml .r1{display:flex;align-items:baseline;gap:8px}
+.ml .r1 b{font-size:1rem}.ml .r1 .k{font-weight:700;color:var(--acc)}.ml .r1 .sp{flex:1}
+.ml .r2{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .r3{font-size:.9rem;margin-top:2px}
+.ml .bt{display:flex;gap:8px;margin-top:8px}.ml .bt .b{flex:1;padding:9px;font-size:.95rem}
+.ml.tot li{display:grid;grid-template-columns:1fr auto auto;gap:0 14px;align-items:center}
+.ml.tot .n{display:block;font-size:.8rem;font-style:normal;color:var(--muted);text-align:right}
+.ml.tot .v{text-align:right;font-weight:700;white-space:nowrap}
+.mh{padding:14px 16px 6px;font-size:.88rem;color:var(--muted);font-weight:700}
+@media (max-width:700px){
+  html{overflow-x:clip}body{overflow-x:clip;font-size:16px}
+  #hd .in{height:50px;padding:0 14px;gap:10px}
+  #hd h1{font-size:16px}#hd h1 small{display:none}
+  #hd .who{display:none}
+  #tabs{top:52px}#tabs .in{padding:0 8px}#tabs button{flex:1;padding:11px 4px 8px}
+  main{padding:0 0 calc(20px + env(safe-area-inset-bottom))}
+  .info{padding:12px 16px 0;margin-bottom:4px;font-size:.85rem}
+  .empty{margin:16px;border-radius:10px}
+  textarea,select,input{font-size:16px!important}
+}
+</style>
+</head>
+<body>
+<div id="gate" hidden></div>
+<div id="app" hidden>
+  <header id="hd"><div class="in"><h1><small>율곡연수원</small>미래인재 복무 결재</h1><span class="sp"></span><select id="gen" aria-label="기수"></select><span class="who" id="who"></span></div></header>
+  <nav id="tabs"><div class="in"><button data-t="wait">결재 대기<span class="bd" id="bd"></span></button><button data-t="done">처리 내역</button><button data-t="tot">이수 현황</button></div></nav>
+  <main id="body"></main>
+  <p class="stamp" id="stamp"></p>
+</div>
+<div id="pop" hidden></div>
+<div id="toast" role="status"></div>
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbzNy-ctdmp6mOxd680Fd_wq5zsDgZ27W-fiK_KvyDGEDdLdVDbBPPQo597EjdeJ9JXl/exec';
+const CLIENT_ID='548414211209-vln8b0fn9enjkfcsjkka88u4clj1lji6.apps.googleusercontent.com';
+const STAMP='Prompted by kidsreturn_79 · © 2026.12';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const isM=()=>matchMedia('(max-width:700px)').matches;
+let SESS=LS.get('sign_sess')||LS.get('stu_sess'),ME=null,GEN=LS.get('sign_gen')||'',TAB='wait',L=null,T=null,POLL=0;
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
+async function post(body,opt){
+  const r=await fetch(API_URL,Object.assign({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},opt||{}));
+  const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
+async function api(fn,args,opt){try{return await post({sess:SESS,fn,args},opt)}catch(e){if(e.relogin){LS.del('sign_sess');SESS=null;login(e.message)}throw e}}
+const fmtD=d=>{const[y,m,dd]=String(d).split('-').map(Number);return m+'. '+dd+'.('+'일월화수목금토'[new Date(y,m-1,dd).getDay()]+')'};
+const hTxt=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h&&r?h+'시간 '+r+'분':h?h+'시간':r+'분'};
+const dSpan=d=>fmtD(d.from)+(d.to!==d.from?' ~ '+fmtD(d.to):'')+(d.s?' '+d.s+'~'+d.e:' 종일');
+const dSt=s=>`<span class="tag ${s==='승인'?'ok':s==='반려'?'no':s==='신청'||s==='결재중'?'new':''}">${s==='신청'?'1차 결재 전':s==='결재중'?'최종 결재 대기':esc(s)}</span>`;
+const byTxt=by=>Object.keys(by||{}).map(k=>`${esc(k)} ${hTxt(by[k])}`).join(' · ');
+
+/* ---------- 로그인 ---------- */
+function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.accounts&&google.accounts.id?r():setTimeout(t,100)})()})}
+async function login(msg){
+  $('#app').hidden=true;const g=$('#gate');g.hidden=false;
+  g.innerHTML=`<p class="org">경기도교육청율곡연수원</p><h2>미래인재 복무 결재</h2>
+   <p class="muted">결재자로 지정된 구글 계정으로 로그인해 주세요.</p><div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p><p class="stamp">${STAMP}</p>`;
+  await gsiReady();
+  google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,callback:async r=>{
+    $('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
+    try{const o=await post({fn:'login',idToken:r.credential});if(!o.me||!o.me.duty)throw new Error('「'+(o.me&&o.me.email||'')+'」은 복무 결재자로 지정되지 않은 계정입니다. 연수 담당자에게 문의해 주세요.');
+      SESS=o.sess;LS.set('sign_sess',SESS);ME=o.me;LS.set('sign_me',JSON.stringify(ME));start()}
+    catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
+  google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:260});
+  if(!msg)google.accounts.id.prompt();
+}
+function logout(){LS.del('sign_sess');LS.del('sign_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+
+/* ---------- 화면 ---------- */
+function gens(list){const g=(list||[]).filter(x=>ME.admin||!/^99/.test(x));return g.length?g:(list||[])} /* 시험 기수(99기)는 결재자에게 안 보임 */
+function start(){
+  $('#gate').hidden=true;$('#app').hidden=false;$('#stamp').innerHTML=(isM()?`<a href="#" id="out2" style="color:inherit">로그아웃</a><br>`:'')+STAMP;if($('#out2'))$('#out2').onclick=e=>{e.preventDefault();logout()};
+  $('#who').innerHTML=`${esc(ME.name)} · <a href="#" id="out">로그아웃</a>`;$('#out').onclick=e=>{e.preventDefault();logout()};
+  fillGen(gens(ME.gens));
+  $('#gen').onchange=e=>{GEN=e.target.value;LS.set('sign_gen',GEN);L=T=null;show(TAB)};
+  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+  YNav.on(k=>{closePop(true);const t=(k||'').replace(/^t:/,'')||'wait';show(t)});YNav.swipe('#tabs button');
+  show('wait');
+  POLL=setInterval(()=>{if(document.visibilityState==='visible'&&$('#pop').hidden&&TAB!=='tot')load(true)},60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#pop').hidden&&TAB!=='tot')load(true)});
+}
+function fillGen(G){const s=$('#gen');if(!G.includes(GEN))GEN=G[0]||'';s.innerHTML=G.map(g=>`<option ${g===GEN?'selected':''}>${esc(g)}</option>`).join('');s.hidden=G.length<2}
+function go(t){if(t===TAB)return;YNav.go('t:'+t);show(t)}
+function show(t){TAB=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);
+  if(t==='tot')return T?drawTot():loadTot();return L?draw():load()}
+async function load(bg){
+  if(!bg&&!L)$('#body').innerHTML='<p class="muted" style="padding:16px">불러오는 중…</p>';
+  try{L=await api('apiDutyList',[GEN],bg?{ybg:true}:{ylight:true})}catch(e){if(!bg)$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}</p>`;return}
+  if(L.gens){const G=gens(L.gens);fillGen(G);if(L.gen!==GEN&&G.includes(L.gen))GEN=L.gen}
+  if(L.me&&L.me.name)ME.name=L.me.name;
+  const n=(L.wait||{})[L.gen]||0;$('#bd').textContent=n||'';document.title=(n?`(${n}) `:'')+'미래인재 복무 결재';
+  if(TAB!=='tot')draw();
+}
+async function loadTot(){
+  $('#body').innerHTML='<p class="muted" style="padding:16px">불러오는 중…</p>';
+  try{T=await api('apiDutyTotals',[GEN],{ylight:true})}catch(e){$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}</p>`;return}
+  if(TAB==='tot')drawTot();
+}
+const who=d=>`${esc(d.no||'')} <b>${esc(d.name)}</b>`;
+function draw(){
+  /* (12.25) 2단계: 담당자(김진웅) 1차 → 이 화면의 결재자(사무관) 최종. 내가 기다리는 상태 = L.wst */
+  const B=$('#body'),ws=L.wst||'신청',W=L.list.filter(d=>d.st===ws),pre=ws==='결재중'?L.list.filter(d=>d.st==='신청').length:0,Z=L.list.filter(d=>d.st!==ws&&!(ws==='결재중'&&d.st==='신청')),A=TAB==='wait'?W:Z;
+  const info=`<div class="info"><span><b>${esc(L.gen)}</b></span><span>결재 대기 <b>${W.length}</b>건</span>${pre?`<span>담당자 확인 중 ${pre}건</span>`:''}<span>처리 <b>${Z.length}</b>건</span></div>`;
+  if(!A.length){B.innerHTML=info+`<div class="empty">${TAB==='wait'?'기다리는 신청이 없습니다.':'처리한 신청이 없습니다.'}</div>`;return}
+  if(isM()){
+    B.innerHTML=info+`<ul class="ml">${A.map(d=>`<li tabindex="0" data-id="${esc(d.id)}"><div class="r1">${who(d)}<span class="k">${esc(d.kind)}</span><span class="sp"></span>${TAB==='wait'?'':dSt(d.st)}</div>
+      <div class="r2">${esc(dSpan(d))}${TAB==='wait'&&d.by?' · 1차 '+esc(d.by):''}</div>${d.why?`<div class="r3">${esc(d.why)}</div>`:''}
+      ${TAB==='wait'?`<div class="bt"><button class="b dang" data-no>반려</button><button class="b pri" data-ok>승인</button></div>`:`<div class="r2">${esc(d.by)} ${esc(d.byAt)}${d.memo?' · '+esc(d.memo):''}</div>`}</li>`).join('')}</ul>`;
+  }else{
+    B.innerHTML=info+`<div class="tw"><table><thead><tr><th>신청</th><th>번호 이름</th><th>소속</th><th>종류</th><th>기간</th><th>사유</th>${TAB==='wait'?'<th>결재</th>':'<th>상태</th><th>결재</th><th></th>'}</tr></thead><tbody>
+     ${A.map(d=>`<tr tabindex="0" data-id="${esc(d.id)}"><td class="tl">${esc(d.at)}</td><td class="tl">${who(d)}</td><td class="tl">${esc(d.org||'')}</td><td>${esc(d.kind)}</td><td class="tl">${esc(dSpan(d))}</td><td class="why">${esc(d.why)}${TAB==='wait'&&d.by?`<br><span class="small muted">1차 ${esc(d.by)} ${esc(d.byAt)}${d.memo?' · '+esc(d.memo):''}</span>`:''}</td>
+      ${TAB==='wait'?`<td><button class="b pri" data-ok>승인</button> <button class="b dang" data-no>반려</button></td>`:`<td>${dSt(d.st)}</td><td class="tl small">${esc(d.by)} ${esc(d.byAt)}${d.memo?'<br>'+esc(d.memo):''}</td><td><button class="b" data-void>결재 취소</button></td>`}</tr>`).join('')}
+     </tbody></table></div>`;
+  }
+  B.querySelectorAll('[data-id]').forEach(el=>{const d=L.list.find(x=>x.id===el.dataset.id);
+    el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>pop(d,'ok'));el.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>pop(d,'no'));el.querySelectorAll('[data-void]').forEach(b=>b.onclick=()=>pop(d,'void'))});
+}
+function drawTot(){
+  const B=$('#body');
+  const info=`<div class="info"><span><b>${esc(T.gen)}</b></span><span>총 교육시간 <b>${hTxt(T.total)}</b></span><span>지금까지 <b>${hTxt(T.sofar)}</b></span>${T.need?`<span>이수 기준 <b>${T.need}%</b> (빠질 수 있는 시간 ${hTxt(T.allow)})</span>`:''}</div>`;
+  if(!T.people.length){B.innerHTML=info+'<div class="empty">명단이 비어 있습니다.</div>';return}
+  if(isM()){
+    B.innerHTML=info+`<ul class="ml tot">${T.people.map(p=>{const l=T.allow-p.miss;return `<li tabindex="0"><span>${esc(p.no)} <b>${esc(p.name)}</b></span><span class="v"><i class="n">미이수</i>${p.miss?hTxt(p.miss):'-'}</span>${T.need?`<span class="v ${l<0?'c-no':''}"><i class="n">남은 여유</i>${l<0?hTxt(-l)+' 넘음':hTxt(l)}</span>`:'<span></span>'}</li>`}).join('')}</ul>`;
+    return}
+  B.innerHTML=info+`<div class="tw"><table><thead><tr><th>번호 이름</th><th>소속</th><th>출석</th><th>지각</th><th>조퇴</th><th>공결</th><th>결석</th><th>기록 없음</th><th>미이수 시간</th>${T.need?'<th>남은 여유</th>':''}<th>내역</th></tr></thead><tbody>
+   ${T.people.map(p=>{const l=T.allow-p.miss,c=p.cnt||{};return `<tr tabindex="0"><td class="tl">${esc(p.no)} <b>${esc(p.name)}</b></td><td class="tl">${esc(p.org||'')}</td><td>${c['출석']||0}</td><td>${c['지각']||''}</td><td>${c['조퇴']||''}</td><td>${c['공결']||''}</td><td class="${c['결석']?'c-no':''}">${c['결석']||''}</td><td>${p.none||''}</td><td><b>${p.miss?hTxt(p.miss):''}</b></td>${T.need?`<td class="${l<0?'c-no':''}">${l<0?hTxt(-l)+' 넘음':hTxt(l)}</td>`:''}<td class="tl small">${byTxt(p.by)}${p.excl?` (제외 ${hTxt(p.excl)})`:''}</td></tr>`}).join('')}
+   </tbody></table></div><p class="small muted" style="margin-top:8px">미이수 시간 = 결석한 대면 교시 + 승인된 복무 시간(점심 12~13시 제외)</p>`;
+}
+
+/* ---------- 승인·반려·결재 취소 창 ---------- */
+function pop(d,mode){
+  const P=$('#pop'),tt={ok:L.two?(d.st==='결재중'?'최종 승인':'1차 승인'):'승인',no:'반려',void:'결재 취소'}[mode];
+  P.innerHTML=`<div class="bx" role="dialog" aria-modal="true"><h3>${tt}</h3><dl><dt>이름</dt><dd>${who(d)}${d.org?' · '+esc(d.org):''}</dd><dt>종류</dt><dd>${esc(d.kind)}</dd><dt>기간</dt><dd>${esc(dSpan(d))}</dd>${d.why?`<dt>사유</dt><dd>${esc(d.why)}</dd>`:''}${mode==='void'?`<dt>결재</dt><dd>${esc(d.st)} · ${esc(d.by)} ${esc(d.byAt)}</dd>`:''}</dl>
+   ${mode==='void'?'<p class="small muted">없던 일로 하면 미이수 집계에서 빠집니다. 출석부에 공결로 적힌 칸은 연수 담당자가 고칩니다.</p>':`<textarea id="memo" placeholder="${mode==='no'?'반려 사유(필수)':'의견(선택)'}" maxlength="200"></textarea>`}
+   <div class="act"><button class="b" data-x>닫기</button><button class="b ${mode==='ok'?'pri':'dang'}" data-go>${tt}</button></div></div>`;
+  P.hidden=false;YNav.go('pop');
+  const m=$('#memo');setTimeout(()=>(m||P.querySelector('[data-go]')).focus(),30);
+  P.querySelector('[data-x]').onclick=()=>closePop();
+  P.querySelector('[data-go]').onclick=async e=>{
+    const b=e.currentTarget,memo=m?m.value.trim():'';
+    if(mode==='no'&&!memo){toast('반려 사유를 적어 주세요.');m.focus();return}
+    b.disabled=true;
+    try{const r=mode==='void'?await api('apiDutyVoid',[d.id]):await api('apiDutyDecide',[d.id,mode==='ok',memo]);
+      toast(mode==='void'?'결재를 취소했습니다.':r.st==='승인'?'승인했습니다.':r.st==='결재중'?'1차 승인했습니다. 담당 사무관 최종 결재를 기다립니다.':'반려했습니다.',3000);closePop();T=null;await load()}
+    catch(x){toast(x.message,4000);b.disabled=false}};
+}
+function closePop(fromNav){const P=$('#pop');if(P.hidden)return;P.hidden=true;P.innerHTML='';if(!fromNav)YNav.done('pop')}
+$('#pop').addEventListener('mousedown',e=>{if(e.target.id==='pop')closePop()});
+
+/* ---------- 키보드: Esc 닫기, ↑↓ 줄 이동, ←→ 탭 이동 ---------- */
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('#pop').hidden){e.preventDefault();closePop();return}
+  if(!$('#pop').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  const rows=[...document.querySelectorAll('#body [tabindex="0"]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!rows.length)return;e.preventDefault();let i=rows.indexOf(document.activeElement.closest('[tabindex="0"]'));i=e.key==='ArrowDown'?Math.min(rows.length-1,i+1):Math.max(0,i<0?0:i-1);rows[i].focus();rows.forEach(r=>r.classList.toggle('sel',r===rows[i]))}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const ts=[...document.querySelectorAll('#tabs button')],i=ts.findIndex(b=>b.dataset.t===TAB),j=i+(e.key==='ArrowRight'?1:-1);if(ts[j]){e.preventDefault();go(ts[j].dataset.t)}}
+  else if(e.key==='Enter'&&TAB==='wait'){const r=document.activeElement.closest('[data-id]');if(r){const d=L.list.find(x=>x.id===r.dataset.id);if(d){e.preventDefault();pop(d,'ok')}}}
+});
+
+/* ---------- 시작 ---------- */
+if(SESS){try{ME=JSON.parse(LS.get('sign_me')||LS.get('stu_me')||'null')}catch(e){}if(ME&&ME.duty)start();else login()}else login(); /* 미래인재 운영(/mirae15/)에서 넘어오면 그 로그인 그대로 씀 */
+</script>
+</body>
+</html>

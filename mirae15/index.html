@@ -1237,7 +1237,7 @@ async function aCfg(){
 /* ---------- 출결·복무(12.17): 연수생 복무 신청 → 결재, 총 출결·미이수 시간 ---------- */
 const hTxt=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h&&r?h+'시간 '+r+'분':h?h+'시간':r+'분'};
 const dSpan=d=>fmtD(d.from)+(d.to!==d.from?' ~ '+fmtD(d.to):'')+(d.s?' '+d.s+'~'+d.e:' 종일');
-const dSt=s=>`<span class="tag ${s==='승인'?'ok':s==='반려'?'no':s==='신청'?'new':''}" style="margin-left:0">${s==='신청'?'결재 대기':esc(s)}</span>`;
+const dSt=s=>`<span class="tag ${s==='승인'?'ok':s==='반려'?'no':s==='신청'||s==='결재중'?'new':''}" style="margin-left:0">${s==='신청'?'결재 대기':s==='결재중'?'결재 중':esc(s)}</span>`;
 const byTxt=(by,skip)=>Object.keys(by||{}).map(k=>`${esc(k)} ${hTxt(by[k])}`).join(' · ');
 let DUTY=null;
 async function renderDuty(){
@@ -1304,12 +1304,12 @@ async function aDuty(){
   let L;try{L=await api('apiDutyList',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   if(ADM_TAB!=='duty'||ADUTY!=='list')return;
   dutyBadge(L.wait[L.gen]||0);
-  $('#dInfo').textContent=`결재자: ${L.approvers.length?L.approvers.join(', '):'지정 안 됨(관리자만 결재)'}${ME.admin?' · [설정]의 복무결재자에서 바꿉니다':''}`;
-  const W=L.list.filter(d=>d.st==='신청'),Z=L.list.filter(d=>d.st!=='신청');
+  $('#dInfo').textContent=L.two?`2단계 결재: 담당자 1차 → 최종 ${L.approvers.join(', ')}`:`결재자: 지정 안 됨(관리자만 결재)${ME.admin?' · 율곡FEVER! 🐨코알라 등급이나 [설정]의 복무결재자로 정합니다':''}`;
+  const W=L.list.filter(d=>d.st==='신청'),M=L.list.filter(d=>d.st==='결재중'),Z=L.list.filter(d=>d.st!=='신청'&&d.st!=='결재중'); /* (12.25) 2단계: 신청 → 1차(담당자) → 결재중 → 사무관 최종 */
   const row=d=>`<tr><td class="tl">${esc(d.at)}</td><td class="nm">${esc(d.no||'')} <b>${esc(d.name)}</b></td><td>${esc(d.kind)}</td><td class="tl">${dSpan(d)}</td><td class="tl why">${esc(d.why)}</td><td>${dSt(d.st)}</td><td class="tl">${d.st==='신청'?`<button class="b2 mini pri" data-dok="${esc(d.id)}">승인</button> <button class="b2 mini dang" data-dno="${esc(d.id)}">반려</button>`:`<span class="small muted">${esc(d.by)} ${esc(d.byAt)}${d.memo?' · '+esc(d.memo):''}</span> <button class="b2 mini" data-dvoid="${esc(d.id)}">결재 취소</button>`}</td></tr>`;
   const tbl=a=>`<div class="scroll"><table class="mon dtot"><thead><tr><th>신청</th><th class="nm">번호 이름</th><th>종류</th><th>기간</th><th>사유</th><th>상태</th><th>결재</th></tr></thead><tbody>${a.map(row).join('')}</tbody></table></div>`;
-  In.innerHTML=`<h3 style="margin:4px 0 8px">결재 대기 ${W.length}건</h3>${W.length?tbl(W):'<p class="muted" style="margin-bottom:14px">기다리는 신청이 없습니다.</p>'}${Z.length?`<h3 style="margin:18px 0 8px">처리한 신청</h3>${tbl(Z)}`:''}`;
-  const run=async(b,fn,...a)=>{b.disabled=true;try{const r=await api(fn,...a);toast(fn==='apiDutyVoid'?'결재를 취소했습니다. 출석부에 공결로 적힌 칸이 있으면 월별 출석부에서 고쳐 주세요.':r.st==='승인'?'승인했습니다'+(r.att?` · 출석부 공결 ${r.att}칸`:''):'반려했습니다',4500);aDuty()}catch(e){toast(e.message,4000);b.disabled=false}};
+  In.innerHTML=`<h3 style="margin:4px 0 8px">결재 대기 ${W.length}건</h3>${W.length?tbl(W):'<p class="muted" style="margin-bottom:14px">기다리는 신청이 없습니다.</p>'}${M.length?`<h3 style="margin:18px 0 8px">사무관 최종 결재 대기 ${M.length}건</h3>${tbl(M)}`:''}${Z.length?`<h3 style="margin:18px 0 8px">처리한 신청</h3>${tbl(Z)}`:''}`;
+  const run=async(b,fn,...a)=>{b.disabled=true;try{const r=await api(fn,...a);toast(fn==='apiDutyVoid'?'결재를 취소했습니다. 출석부에 공결로 적힌 칸이 있으면 월별 출석부에서 고쳐 주세요.':r.st==='결재중'?'1차 승인했습니다. 담당 사무관 최종 결재를 기다립니다.':r.st==='승인'?'승인했습니다'+(r.att?` · 출석부 공결 ${r.att}칸`:''):'반려했습니다',4500);aDuty()}catch(e){toast(e.message,4000);b.disabled=false}};
   In.querySelectorAll('[data-dok]').forEach(b=>b.onclick=()=>{if(confirm('승인할까요?'))run(b,'apiDutyDecide',b.dataset.dok,true,'')});
   In.querySelectorAll('[data-dno]').forEach(b=>b.onclick=()=>{const m=prompt('반려 사유를 적어 주세요');if(m&&m.trim())run(b,'apiDutyDecide',b.dataset.dno,false,m.trim())});
   In.querySelectorAll('[data-dvoid]').forEach(b=>b.onclick=()=>{if(confirm('이 결재를 없던 일로 할까요? 미이수 집계에서 빠집니다.'))run(b,'apiDutyVoid',b.dataset.dvoid)});
@@ -1317,7 +1317,7 @@ async function aDuty(){
 
 /* ---------- 시작 ---------- */
 function start(){
-  if(ME&&!ME.admin&&!ME.st&&ME.duty){$('#gate').hidden=true;showAdmin();return} /* 복무 결재자 전용 화면 */
+  if(ME&&!ME.admin&&!ME.st&&ME.duty){LS.set('stu_me',JSON.stringify(ME));location.replace('../mirae-sign/');return} /* (12.25) 복무 결재자(담당 사무관 🐨) = 따로 만든 결재 화면으로 */
   if(ME&&ME.admin&&!FORCE_STU){$('#gate').hidden=true;showAdmin();if(!document.body.classList.contains('admm'))loadHome(true);return} /* (12.19) 관리자는 연수생 명단에 들어 있어도 관리자 화면. 폰은 필요한 자료만 받음 */
   $('#gate').hidden=true;admOff();$('#stu').hidden=false;pvSet();
   const c=LS.get('stu_home');if(c&&!HOME){try{HOME=JSON.parse(c);if(HOME.date===todayStr()&&(HOME.gen||'')===(PVGEN||HOME.gen)){ME=HOME.me;renderHome()}}catch(e){}}

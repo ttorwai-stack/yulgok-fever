@@ -378,8 +378,9 @@ const S={me:null,data:null,tab:'home',cat:'전체',q:'',fcat:'전체',fq:'',bcat
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 화면에 보이는 등급 이름(시트 값은 관리자/편집/열람 그대로) */
-const RL={'관리자':'비버킹','편집':'베어','직원':'다람쥐','열람':'판다','대기':'햄스터'};
-const RI={'관리자':'🦫','편집':'🐻','직원':'🐿️','열람':'🐼','대기':'🐹'};
+const RL={'관리자':'비버킹','편집':'베어','결재':'코알라','직원':'판다','열람':'옛 연수생','대기':'햄스터'}; /* (12.25) 결재 = 담당 사무관(미래인재 운영의 복무 결재·현황만), 직원(일반) 다람쥐→판다, 열람(연수생)은 안 씀 */
+const RI={'관리자':'🦫','편집':'🐻','결재':'🐨','직원':'🐼','열람':'👤','대기':'🐹'};
+const isSign=()=>S.me&&S.me.role==='결재';
 const OWNER='비버킹';
 const rl=r=>RL[r]?RI[r]+' '+RL[r]:r;
 const SL={'모두':'모두','편집 이상':RL['편집']+' 이상','관리자만':RL['관리자']+'만'};
@@ -500,7 +501,8 @@ function render(t){
   if(S.tab==='mirae'&&!canMirae())S.tab='home';
   $('#app').classList.toggle('wide',S.tab==='mirae');
   history.replaceState(history.state,'','#'+S.tab);
-  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  if(isSign()&&(S.tab==='files'||S.tab==='board'))S.tab='home';
+  document.querySelectorAll('nav.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===S.tab);if(b.dataset.t==='files'||b.dataset.t==='board')b.classList.toggle('hidden',isSign())});
   const pd=S.data.pending||0;const ta=$('#tab-admin');ta.innerHTML='관리'+(isAdm()&&pd?`<span class="dot">${pd}</span>`:'');
   who();
   ({home:vHome,mirae:vMirae,files:vFiles,board:vBoard,admin:vAdmin,equip:vEquip})[S.tab]();
@@ -670,7 +672,7 @@ function vHome(){
     <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="도구 찾기" value="${esc(S.q)}" oninput="S.q=this.value;drawGrid()"></div></div>
   <div class="chips">${cats.map(c=>`<button class="chip ${c===S.cat?'on':''}" data-c="${esc(c)}" onclick="S.cat=this.dataset.c;vHome()">${esc(c)}</button>`).join('')}</div>
   <div class="grid" id="grid"></div>
-  <div class="two" style="margin-top:34px">
+  <div class="two${isSign()?' hidden':''}" style="margin-top:34px">
     <div><div class="section-h" style="margin-top:0"><h3>게시판</h3><a onclick="go('board')">전체 보기</a></div>
       <div class="box"><ul class="mini">${D.posts.slice(0,5).map(p=>`<li onclick="openPost('${p.id}')"><span class="tag ${esc(p.cat)}">${esc(p.cat)}</span><span class="t">${esc(p.title)}</span><span class="d">${day(p.at)}</span></li>`).join('')||'<div class="empty">글이 없습니다</div>'}</ul></div></div>
     <div><div class="section-h" style="margin-top:0"><h3>새 양식</h3><a onclick="go('files')">전체 보기</a></div>
@@ -983,11 +985,11 @@ async function aUsers(){
 function drawUsers(us){
   us.sort((a,b)=>(a.status==='대기'?0:1)-(b.status==='대기'?0:1)||b.req.localeCompare(a.req));
   S.data.pending=us.filter(u=>u.status==='대기').length;
-  $('#adm').innerHTML=`<p class="hint" style="margin:0 0 12px">신청자는 [승인]을 누르면 ${rl('직원')}가 됩니다(미래인재 팀이면 승인 전에 권한 칸을 ${rl('편집')}로). 등급은 권한 칸을 바꾸고 [저장]. · ${rl('관리자')} = 사용자 승인·권한까지 전부 · ${rl('편집')} = 미래인재 팀 담당자: 도구 사용·앱 등재·자료·공지 · ${rl('직원')} = 일반 직원: 예산 집행·워크스페이스(자기 팀)·공유설비 현황·누구어디·밤골식당만 · ${rl('열람')} = 연수생: 게시판·양식 보기만(도구 막힘) · ${rl('대기')} = 승인 대기<br>앱별 권한: ${rl("관리자")}는 모든 앱 최고 단계, ${rl('열람')}·${rl('대기')}는 모든 앱 없음. ${rl('편집')}는 처음부터 모든 앱 '담당', ${rl('직원')}는 위 다섯 앱만 열리고, 사람마다 [앱 권한]에서 총괄·담당·보기·없음으로 바꿉니다. 따로 로그인·비밀번호 없이 구글 계정으로만 들어갑니다.</p>
+  $('#adm').innerHTML=`<p class="hint" style="margin:0 0 12px">신청자는 [승인]을 누르면 ${rl('직원')}가 됩니다(미래인재 팀이면 승인 전에 권한 칸을 ${rl('편집')}로). 등급은 권한 칸을 바꾸고 [저장]. · ${rl('관리자')} = 사용자 승인·권한까지 전부 · ${rl('편집')} = 미래인재 팀 담당자: 도구 사용·앱 등재·자료·공지 · ${rl('결재')} = 미래인재 담당 사무관: '미래인재 운영'에서 복무 최종 결재·현황만(자료실·게시판 X) · ${rl('직원')} = 일반 직원: 예산 집행·워크스페이스(자기 팀)·공유설비 현황·누구어디·밤골식당만 · ${rl('대기')} = 승인 대기<br>앱별 권한: ${rl("관리자")}는 모든 앱 최고 단계, ${rl('대기')}는 모든 앱 없음. ${rl('편집')}는 처음부터 모든 앱 '담당', ${rl('직원')}는 위 다섯 앱만 열리고, 사람마다 [앱 권한]에서 총괄·담당·보기·없음으로 바꿉니다. 따로 로그인·비밀번호 없이 구글 계정으로만 들어갑니다.</p>
   <div class="box tbl-wrap"><table class="t"><thead><tr><th>이름</th><th>계정</th><th class="hide-m">소속·메모</th><th>권한</th><th>상태</th><th class="hide-m">요청</th><th></th></tr></thead><tbody>
   ${us.map(u=>u.owner?`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td class="hide-m">${esc(u.memo)}</td><td>${OWNER}</td><td><span class="st 승인">승인</span></td><td class="hide-m"></td><td></td></tr>`:
   `<tr data-e="${esc(u.email)}"><td><b>${esc(u.name)}</b></td><td style="word-break:break-all">${esc(u.email)}</td><td class="hide-m">${esc(u.memo)}</td>
-  <td><select class="in" style="padding:5px 8px;width:auto" data-k="role">${['관리자','편집','직원','열람'].map(r=>`<option value="${r}" ${r===(u.status==='대기'&&(!u.role||u.role==='열람')?'직원':u.role)?'selected':''}>${rl(r)}</option>`).join('')}</select></td>
+  <td><select class="in" style="padding:5px 8px;width:auto" data-k="role">${['관리자','편집','결재','직원'].concat(u.role==='열람'&&u.status!=='대기'?['열람']:[]).map(r=>`<option value="${r}" ${r===(u.status==='대기'&&(!u.role||u.role==='열람')?'직원':u.role)?'selected':''}>${rl(r)}</option>`).join('')}</select></td>
   <td><select class="in" style="padding:5px 8px;width:auto" data-k="status">${['대기','승인','거절'].map(r=>`<option value="${r}" ${r===u.status?'selected':''}>${r==='대기'?'대기('+RL['대기']+')':r}</option>`).join('')}</select></td>
   <td class="hide-m hint" style="white-space:nowrap">${esc(u.req)}</td>
   <td style="white-space:nowrap">${u.status==='대기'?`<button class="btn sm pri" onclick="setU(this,'승인')">승인</button> `:''}<button class="btn sm" onclick="setU(this)">저장</button> ${u.status==='승인'&&(u.role==='편집'||u.role==='직원')?`<button class="btn sm" onclick="permU('${esc(u.email)}')">앱 권한</button> `:''}<button class="btn sm bad" onclick="delU(this)">삭제</button></td></tr>`).join('')}
