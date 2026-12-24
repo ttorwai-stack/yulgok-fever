@@ -18,7 +18,10 @@
     '#ypill.on{display:flex}#ypill b{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:yspin .7s linear infinite;display:inline-block;box-sizing:border-box}' +
     '#ypill b{border-color:#e0b13c;border-right-color:transparent}' +
     '@supports(-webkit-touch-callout:none){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:16px!important}}' + /* 아이폰: 16px보다 작은 입력칸에 들어가면 화면이 확대된 채 안 돌아옴 */
-    '@media(max-width:700px){html{overflow-x:clip;touch-action:pan-y}body{overflow-x:clip;overscroll-behavior-x:none}}' + /* 폰: 스크롤은 세로 하나만. 화면이 가로로 밀리거나 확대돼 돌아다니지 않게(안쪽 가로 넘김 칸은 그대로 움직임) */
+    '@media(max-width:700px){html{overflow-x:clip;touch-action:pan-y}body{overflow-x:clip;overscroll-behavior-x:none}}' +
+    /* (12.25 사용자 "글자가 넘치고 가로로 표류") 폰 공통 넘침 방지: 입력칸이 칸보다 커지지 않게, 아이폰 날짜칸이 기본 폭을 고집해 줄 전체를 밀어내지 않게, 그림·긴 글자도 화면 안에서 줄바꿈 */
+    '@media(max-width:700px){input,select,textarea,button{max-width:100%}input,select,textarea{min-width:0}img,video,iframe,canvas{max-width:100%}pre{white-space:pre-wrap}body{overflow-wrap:break-word}}' +
+    '@supports(-webkit-touch-callout:none){@media(max-width:700px){input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;min-height:2.6em;text-align:left;background-clip:padding-box}input::-webkit-date-and-time-value{text-align:left;margin:0}}}' + /* 폰: 스크롤은 세로 하나만. 화면이 가로로 밀리거나 확대돼 돌아다니지 않게(안쪽 가로 넘김 칸은 그대로 움직임) */
     'html{-webkit-tap-highlight-color:transparent}.ybusy{pointer-events:none;opacity:.7}' +
     'html.ylock,html.ylock *{cursor:progress!important}html.ygray body,html.ygray dialog[open]{filter:grayscale(1) brightness(.97);transition:filter .15s}' +
     '#ypill[popover]{margin:0;inset:auto;left:50%;border:0}#ypill.lk{background:#2b2f38}' +

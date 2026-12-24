@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=11"></script>
+<script src="../common/busy.js?v=12"></script>
 <script src="../common/nav.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -73,7 +73,7 @@ header nav button{white-space:nowrap}main.cal section{overflow:hidden;display:fl
 #tdr .tf{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 #tdr label,#tdr .lbl{font-size:12px;font-weight:600;color:var(--muted);display:grid;gap:4px}#tdr .lbl small{font-weight:400}
 #tdr .ttl{font-size:16px;font-weight:700}#tdr textarea.f{resize:vertical;min-height:84px;font:inherit}
-#tdr .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tdr .r3{display:grid;grid-template-columns:1fr 1fr 110px;gap:10px}
+#tdr .tb{grid-template-columns:minmax(0,1fr)}#tdr .tb>*,#tdr label{min-width:0}#tdr .r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#tdr .r3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 110px;gap:10px}
 #tdr .whos{display:flex;flex-wrap:wrap;gap:6px 14px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}#tdr .whos .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-weight:400;color:var(--ink);font-size:13px}
 #tdr .box{border:1px solid var(--line);border-radius:6px}#tdr .sk{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line2);cursor:pointer;font-size:13px}#tdr .sk:last-child{border:0}#tdr .sk:hover{background:color-mix(in srgb,var(--acc-t) 50%,transparent)}#tdr .sk.done b{color:var(--muted);text-decoration:line-through;font-weight:500}#tdr .sk small{color:var(--muted);white-space:nowrap}#tdr .sk b{font-weight:600}
 #tdr .ska{display:flex;gap:6px;padding:7px 10px}#tdr .kv{display:grid;grid-template-columns:76px 1fr;gap:4px 10px;font-size:13px}#tdr .kv dt{color:var(--muted)}#tdr .kv dd{margin:0}#tdr .lk{color:var(--acc);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0;font:inherit;text-align:left}
@@ -156,7 +156,7 @@ html.wlock body{cursor:progress}html.wlock body>*:not(#ypill){pointer-events:non
 #tdr .cmp{display:flex;gap:6px;align-items:flex-end;margin-top:10px}#tdr .cmp textarea{flex:1;resize:none;min-height:38px;max-height:160px;border-radius:18px;padding:8px 14px;line-height:1.45}
 #tdr .cmp .btn{border-radius:18px;padding:8px 14px}
 .todo{grid-template-columns:20px 1fr}.todo .l1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}.todo .l1 b{display:inline}.todo .plus{display:flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;margin:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
-@media(max-width:700px){.todo .plus{display:none}#tdr .msg{max-width:88%}#tdr .msg.me .x{opacity:.6}#tdr .msg:not(.me) .x{display:none}}
+@media(max-width:700px){#tdr .r3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tdr .r3>label:nth-child(3){grid-column:1/-1}.todo .plus{display:none}#tdr .msg{max-width:88%}#tdr .msg.me .x{opacity:.6}#tdr .msg:not(.me) .x{display:none}}
 </style>
 </head>
 <body>
