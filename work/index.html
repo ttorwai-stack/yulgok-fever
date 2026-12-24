@@ -223,9 +223,13 @@ function tree(L,sort){const S=new Set(L.map(t=>t.id)),out=[],seen=new Set(),srt=
   srt(L.filter(t=>!t.pid||!S.has(t.pid))).forEach(t=>walk(t,0));L.forEach(t=>walk(t,0));return out}
 /* 업무 분류(12.18): G = '' 전체 / '미래인재 15기' 하나. 분류는 설정 '업무 분류'에서 ; 로 나눠 적음 */
 const one=()=>G&&!G.includes(',')?G:'';
-const catOf=k=>{for(const c of (D.cats||[]))if(c.codes.includes(k))return c.codes.length>1?c.name+' '+k:c.name;return k||'분류 없음'};
+/* (12.25) 분류는 팀에 속함: D.cats = 팀마다 {name(팀), codes, labels, team, mem}. 코드 '이름@팀ID'는 화면에 이름만 */
+const lblOf=(c,k)=>{const i=c.codes.indexOf(k),l=c.labels&&c.labels[i]!=null?c.labels[i]:String(k).split('@')[0];return l||'분류 없음'};
+const manyT=()=>(D.cats||[]).filter(c=>c.mine||c.orphan).length>1;
+const catOf=k=>{for(const c of (D.cats||[]))if(c.codes.includes(k)){const l=lblOf(c,k);return l==='일반'&&c.team?c.name:manyT()&&c.team?c.name+' · '+l:l}return k?String(k).split('@')[0]:'분류 없음'};
 const catLabel=v=>{if(!v)return '전체 보기';for(const c of (D.cats||[]))if(c.codes.join(',')===v)return c.name;return catOf(v)};
-const gPick=(cur)=>{const L=G?G.split(','):(D.gens||[]);return L.length<2?'':`<label>업무 분류<select class="f" name="g">${L.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(catOf(k))}</option>`).join('')}</select></label>`};
+const gOpts=(L,cur)=>(D.cats||[]).map(c=>{const K=c.codes.filter(k=>L.includes(k));return K.length?`<optgroup label="${c.team?'👥 ':''}${esc(c.name)}">${K.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(lblOf(c,k)==='일반'?c.name:lblOf(c,k))}</option>`).join('')}</optgroup>`:''}).join('');
+const gPick=(cur)=>{const L=G?G.split(','):(D.gens||[]);return L.length<2?'':`<label>업무 분류<select class="f" name="g">${gOpts(L,cur)}</select></label>`};
 const gDef=()=>one()||(G?G.split(',')[0]:(D.gens||[])[0]||'');
 const gTag=x=>!one()&&x&&x.g?`<span class="tag n gt">${esc(catOf(x.g))}</span>`:'';
 const nm=e=>{const m=(D.members||[]).find(x=>x.email===e);return m?m.name:(e||'').split('@')[0]};
@@ -264,7 +268,7 @@ function frame(){
   const PH=matchMedia('(max-width:700px)').matches;if(TAB==='ord'||PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';if(!PH&&TAB==='home')TAB='cal';const tabs=[PH?['home','할 일']:['cal','할 일'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],cur=TAB==='one'||TAB==='list'?'home':TAB;
   h.innerHTML=`<a class="mback" href="${HUB}" title="도구함으로"><i>‹</i>워크스페이스</a>${PH?`<a class="logo" href="${HUB}" title="도구함으로"><img src="../icons/fever-192.png" alt="도구함"></a>`:''}<div class="app">워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}</button>`).join('')}</nav><div class="sp"></div>
-   <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(c.name)} ${esc(k)}</option>`).join(''):`<option value="${esc(c.codes[0])}">${c.team?'👥 ':''}${esc(c.name)}</option>`).join('')}${CAN()?'<option value="__team">＋ 팀 만들기·관리…</option>':''}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
+   <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>{const ic=c.team?'👥 ':'';return c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${ic}${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(lblOf(c,k))}</option>`).join(''):`<option value="${esc(c.codes[0])}">${ic}${esc(c.name)}${lblOf(c,c.codes[0])!=='일반'&&c.team?' · '+esc(lblOf(c,c.codes[0])):''}</option>`}).join('')}${CAN()?'<option value="__team">＋ 팀 만들기·관리…</option>':''}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
    <select id="th" aria-label="화면 색"><option value="system">시스템</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
    <div class="me">${esc(ME.name)} 님 · ${esc(ME.role)}</div><button class="hb" id="out">나가기</button>`;
   $('#th').value=LS.get('wk_theme')||'system';$('#cat').value=G;$('#cat').onchange=async e=>{if(e.target.value==='__team'){e.target.value=G;return teamDlg()}G=e.target.value;BID=null;if(TAB==='one')TAB='home';DOCS=null;await load(true)};$('#pref').onclick=async()=>{try{const r=await api('apiPref',G);D.pref=r.pref;frame();toast('처음 화면을 「'+catLabel(G)+'」로 정했습니다')}catch(e){toast(e.message,4000)}};$('#th').onchange=e=>theme(e.target.value);$('#out').onclick=logout;
@@ -272,7 +276,7 @@ function frame(){
   m.innerHTML=TAB==='cal'?vCal():TAB==='home'?vHome():TAB==='one'?vOne():TAB==='list'?vList():TAB==='log'?`<section>${logsH(D.logs,'기록',true)}</section>`:TAB==='doc'?vDocs():'<section><h2>설정</h2><div class="note">불러오는 중…</div></section>';
   if(TAB==='cal'){const c=$('#gtw'),i=+(c&&c.dataset.ti)||0;if(c)c.scrollLeft=Math.max(0,(i-3)*parseFloat(c.dataset.cw))}
   if(TAB==='one'&&!FILES)loadFiles();if(TAB==='cfg')loadCfg();if(TAB==='doc'&&!DOCS)loadDocs();
-  if(ME.staff&&CAN()&&!(D.cats||[]).length&&!frame.tp){frame.tp=1;setTimeout(()=>{if(!dlg.open)teamDlg('')},300)}  // 다람쥐가 든 팀이 없으면 팀 만들기부터
+  if(!BOSS()&&CAN()&&!(D.cats||[]).length&&!frame.tp){frame.tp=1;setTimeout(()=>{if(!dlg.open)teamDlg('')},300)}  // 다람쥐가 든 팀이 없으면 팀 만들기부터
   tdrSync();
 }
 function go(tab,bid){if(TDR!==null&&(tab!==TAB||bid!==undefined))closeTodo();if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='one'?BID||'':'');if(k!=='g:'+TAB+':'+(TAB==='one'?BID||'':''))YNav.go(k)}TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame();$('#app').scrollTop=0}
@@ -437,25 +441,34 @@ async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const
 /* ---------- 팀(12.25): 누구나 자기 팀을 만들고 팀 안에서만 할 일·기록·자료를 나눔. 일반 직원(다람쥐)은 자기 팀만 보임 ---------- */
 function teamDlg(id){if(!CAN())return;const T=(D.cats||[]).filter(c=>c.team),t=id?T.find(c=>c.team===id):null;
   if(id===undefined){
-    dlg.innerHTML=`<form method="dialog" id="fm"><h3>팀</h3><div class="small muted">팀을 만들면 그 팀의 할 일·기록·자료는 팀원만 봅니다. 위쪽 업무 분류에서 팀을 고르면 그 팀 화면이 됩니다.</div>
-     ${T.length?`<table class="cfgt" style="margin:10px 0">${T.map(c=>`<tr><td><b>👥 ${esc(c.name)}</b>${c.mine?'':' <small class="muted">(팀원 아님)</small>'}</td><td class="small">${esc(c.mem.map(nmP).join(', '))}</td><td style="width:70px;text-align:right"><button type="button" class="btn" data-tm="${esc(c.team)}">고치기</button></td></tr>`).join('')}</table>`:'<p class="small muted" style="margin:12px 0">아직 든 팀이 없습니다.</p>'}
+    dlg.innerHTML=`<form method="dialog" id="fm"><h3>팀</h3><div class="small muted">팀마다 할 일·기록·대화·자료를 따로 둡니다. 다른 팀은 볼 수 없습니다. 팀 안의 업무 분류(예: 미래인재 15기)도 여기서 고칩니다.</div>
+     ${T.length?`<table class="cfgt" style="margin:10px 0">${T.map(c=>`<tr><td><b>👥 ${esc(c.name)}</b>${c.mine?'':' <small class="muted">(팀원 아님)</small>'}<div class="small muted">${esc(c.labels.join(' · '))}</div></td><td class="small">${esc(c.mem.map(nmP).join(', '))}</td><td style="width:70px;text-align:right"><button type="button" class="btn" data-tm="${esc(c.team)}">고치기</button></td></tr>`).join('')}</table>`:'<p class="small muted" style="margin:12px 0">아직 든 팀이 없습니다.</p>'}
      <div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button type="button" class="btn pri" id="tnew">새 팀 만들기</button></div></form>`;
     dlg.showModal();$('#cx').onclick=()=>dlg.close();$('#tnew').onclick=()=>teamDlg('');dlg.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>teamDlg(b.dataset.tm));return}
   const on=new Set(t?t.mem:[ME.email]),P=(D.pick||D.members).slice().sort((a,b)=>(b.email===ME.email)-(a.email===ME.email)||a.name.localeCompare(b.name,'ko'));
+  const O=t?T.filter(c=>c.team!==t.team&&(c.mine||BOSS())):[],cnt=k=>D.todos.filter(x=>x.g===k).length;
   dlg.innerHTML=`<form method="dialog" id="fm"><h3>${t?'팀 고치기':'새 팀 만들기'}</h3>
    <label>팀 이름<input class="f" name="name" maxlength="30" required placeholder="예: 기획팀, 연수1팀" value="${esc(t?t.name:'')}"></label>
+   ${t?'<div class="small muted">팀 이름을 바꿔도 할 일·기록·자료는 그대로 따라옵니다.</div>':''}
    <div class="lbl" style="margin-top:8px">팀원 <small>고른 사람만 이 팀을 봅니다</small></div>
    <div class="whos">${P.map(m=>`<label class="chk"><input type="checkbox" name="w" value="${esc(m.email)}"${on.has(m.email)?' checked':''}${!t&&m.email===ME.email?' disabled':''}>${esc(m.name)}${m.email===ME.email?' (나)':''}</label>`).join('')}</div>
+   <div class="lbl" style="margin-top:8px">업무 분류 <small>${t?'이름을 고치면 그 분류의 할 일·기록이 한꺼번에 바뀝니다. 다른 팀으로 옮기면 분류째 넘어갑니다':'비우면 「일반」 하나로 만듭니다'}</small></div>
+   ${t?`<table class="cfgt" id="tcats">${t.codes.map((k,i)=>`<tr data-code="${esc(k)}"><td><input class="f" name="cl" maxlength="30" value="${esc(t.labels[i])}"></td><td class="small muted" style="white-space:nowrap">할 일 ${cnt(k)}</td>${O.length?`<td><select class="f" name="cto" aria-label="다른 팀으로 옮기기"><option value="">이 팀에 둠</option>${O.map(c=>`<option value="${esc(c.team)}">→ ${esc(c.name)}(으)로 옮김</option>`).join('')}</select></td>`:''}<td style="white-space:nowrap"><label class="chk"><input type="checkbox" name="cdel"${t.codes.length<2?' disabled':''}>지우기</label></td></tr>`).join('')}</table>`:''}
+   <label>${t?'분류 더하기':'분류'} <input class="f" name="add" maxlength="200" placeholder="예: 행사; 예산 (; 로 여러 개)"></label>
    <div class="foot">${t&&(t.by===ME.email||BOSS())?'<button type="button" class="btn dan" id="tdelm">팀 지우기</button>':''}<span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">저장</button></div></form>`;
   dlg.showModal();$('#cx').onclick=()=>teamDlg();
-  if($('#tdelm'))$('#tdelm').onclick=async()=>{if(!confirm('「'+t.name+'」 팀을 지울까요?\n할 일이 남아 있거나 팀 자료 폴더가 비어 있지 않으면 지워지지 않습니다.'))return;dlg.close();const r=await act('apiDelTeam',t.team);if(r){if(G===t.name)G='';await load(true);toast('팀을 지웠습니다')}};
-  $('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),w=f.getAll('w');if(!t)w.unshift(ME.email);dlg.close();
-    const r=await act('apiSaveTeam',{id:t?t.team:'',name:f.get('name'),mem:w});if(r){if(!t||G===t.name)G=r.name;DOCS=null;await load(true);toast(t?'팀을 고쳤습니다':'「'+r.name+'」 팀을 만들었습니다')}}}
+  if($('#tdelm'))$('#tdelm').onclick=async()=>{if(!confirm('「'+t.name+'」 팀을 지울까요?\n할 일이 남아 있거나 팀 자료 폴더가 비어 있지 않으면 지워지지 않습니다.'))return;dlg.close();const r=await act('apiDelTeam',t.team);if(r){if(G&&G.split(',').some(k=>t.codes.includes(k)))G='';await load(true);toast('팀을 지웠습니다')}};
+  $('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),w=f.getAll('w');if(!t)w.unshift(ME.email);
+    const cats=t?[...dlg.querySelectorAll('#tcats tr')].map((tr,i)=>{const k=tr.dataset.code,l=tr.querySelector('[name=cl]').value.trim(),to=(tr.querySelector('[name=cto]')||{}).value||'',del=tr.querySelector('[name=cdel]').checked;return {code:k,label:l,to,del,ch:del||to||l!==t.labels[i]}}).filter(c=>c.ch):[];
+    if(cats.some(c=>c.del)&&!confirm('고른 분류를 지울까요? 할 일이 남은 분류는 지워지지 않고, 기록은 팀의 첫 분류로 옮겨집니다.'))return;
+    dlg.close();const add=String(f.get('add')||'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
+    const was=t&&G&&G.split(',').some(k=>t.codes.includes(k));
+    const r=await act('apiSaveTeam',{id:t?t.team:'',name:f.get('name'),mem:w,cats:cats.map(({ch,...c})=>c),add});if(r){if(!t||was)G=r.g;DOCS=null;await load(true);toast(t?'팀을 고쳤습니다':'「'+r.name+'」 팀을 만들었습니다')}}}
 document.addEventListener('change',e=>{if(e.target.name==='g'&&e.target.closest('#tdr')){const x=$('#twhos');if(x)x.innerHTML=whoOpts([...x.querySelectorAll('input:checked')].map(i=>i.value).join(','),e.target.value)}});
 const nmP=e=>{const m=(D.pick||[]).find(x=>x.email===e)||(D.members||[]).find(x=>x.email===e);return m?m.name:(e||'').split('@')[0]};
 /* ---------- 창(추가·고치기) ---------- */
 const dlg=$('#dlg');
-function whoOpts(sel,g){sel=String(sel||'').split(',');const tc=g&&(D.cats||[]).find(c=>c.team&&c.name===g);const L=D.members.filter(m=>(m.role!=='보기'||m.email===ME.email||sel.includes(m.email))&&(!tc||tc.mem.includes(m.email)||sel.includes(m.email)));return L.map(m=>`<label class="chk"><input type="checkbox" name="who" value="${esc(m.email)}"${sel.includes(m.email)?' checked':''}>${esc(m.name)}${m.email===ME.email?' (나)':''}</label>`).join('')}
+function whoOpts(sel,g){sel=String(sel||'').split(',');const tc=g&&(D.cats||[]).find(c=>c.team&&c.codes.includes(g));const L=D.members.filter(m=>(m.role!=='보기'||m.email===ME.email||sel.includes(m.email))&&(!tc||tc.mem.includes(m.email)||sel.includes(m.email)));return L.map(m=>`<label class="chk"><input type="checkbox" name="who" value="${esc(m.email)}"${sel.includes(m.email)?' checked':''}>${esc(m.name)}${m.email===ME.email?' (나)':''}</label>`).join('')}
 let TDR=null; /* 오른쪽 카드에 열려 있는 할 일 id('' = 새 할 일) */
 const tdr=$('#tdr');
 function curMark(){document.querySelectorAll('#app .cur').forEach(x=>x.classList.remove('cur'));if(TDR)document.querySelectorAll(`#app [data-todo="${TDR}"],#app .gl[data-gt="${TDR}"]`).forEach(x=>x.classList.add('cur'))}
@@ -508,7 +521,7 @@ function openTodo(t,pre){
   <form id="tfm"><div class="tb">
    ${par&&!t.id?`<div class="small muted">↳ ${esc(par.text)} 아래에 붙습니다</div>`:''}
    <label>제목<input class="f ttl" name="text" maxlength="120" required value="${esc(t.text)}"></label>
-   ${!t.id&&!par?gPick(t.g||gDef()):''}
+   ${!t.id&&!par?gPick(t.g||gDef()):''}${t.id&&CAN()&&(D.gens||[]).length>1?`<label>업무 분류 <small class="muted">바꾸면 세부 업무·대화도 함께 옮겨집니다</small><select class="f" id="tmv">${gOpts(D.gens,t.g)}</select></label>`:''}
    <div class="r3"><label>시작<input class="f" type="date" name="start" value="${esc(t.start||'')}"></label><label>기한<input class="f" type="date" name="due" value="${esc(t.due)}"></label><label>상태<select class="f" name="st">${['할 일','하는 중','끝'].map(x=>`<option${x===t.st?' selected':''}>${x}</option>`).join('')}</select></label></div>
    <div class="lbl">담당 <small>여러 명 고를 수 있음</small></div><div class="whos" id="twhos">${whoOpts(t.who,t.g||gDef())}</div>
    <input type="hidden" name="memo" value="${esc(t.memo)}">${t.id?'':`<label>첫 대화 <textarea class="f" name="first" maxlength="1000" rows="3" placeholder="진행 상황, 확인할 것 등(선택). 저장하면 대화창 첫 말이 됩니다"></textarea></label>`}
@@ -519,6 +532,7 @@ function openTodo(t,pre){
   if(t.id&&$('#tdel'))$('#tdel').onclick=async()=>{const n=kidsOf(t.id).length;if(!confirm('이 할 일을 지울까요?'+(n?'\n세부 업무 '+n+'건은 남아 맨 위로 올라옵니다.':'')))return;closeTodo(true);await act('apiDelTodo',t.id)};
   const addK=async()=>{const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';await act('apiSaveTodo',{g:t.g||gDef(),pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');y&&y.focus()};
   if($('#skb')){$('#skb').onclick=addK;$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addK()}}}
+  if($('#tmv'))$('#tmv').onchange=async e=>{const v=e.target.value,n=kidsOf(t.id).length;if(v===t.g)return;if(!confirm('「'+catOf(v)+'」(으)로 옮길까요?'+(n?'\n세부 업무 '+n+'건도 함께 옮겨집니다.':''))){e.target.value=t.g;return}closeTodo();if(await act('apiMoveTodos',{ids:[t.id],g:v}))toast('옮겼습니다')};
   $('#tfm').onsubmit=e=>{e.preventDefault();tdFlush()};TDSNAP=tdSig(tdCollect());
   if(t.id)chatBind(t);
 }
