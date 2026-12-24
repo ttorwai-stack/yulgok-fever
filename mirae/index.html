@@ -1715,25 +1715,32 @@ async function applyHol(on){
   if(ok){msg(sum);drawHol();render()}
 }
 
-$('#save').onclick=async()=>{
-  if(!edit)return;pullEditor();
-  const {date,data}=edit;const before=getDay(date);
-  {const b=data.s.map(x=>[x,rmBad(x,date)]).find(x=>x[1]);if(b){drawEditor();setSt(`저장하지 않았습니다 — '${short(b[0].t)}': ${b[1]}`,true);return}}
+$('#save').onclick=()=>daySave();
+// keep = 강사 대장 창에서 부른 저장: 끝날 때까지 기다리고 교시 창은 보던 자리 그대로 다시 보여 줌. 저장됐으면 true, 못 했으면 이유(글)
+async function daySave(keep){
+  if(!edit)return '교시 창이 닫혔습니다';pullEditor();
+  const {date,data}=edit;const before=getDay(date);const fs=data.s[edit.focus],stop=t=>{drawEditor();setSt(t,true);return t};
+  {const b=data.s.map(x=>[x,rmBad(x,date)]).find(x=>x[1]);if(b)return stop(`저장하지 않았습니다 — '${short(b[0].t)}': ${b[1]}`)}
   sortS(data);const rk=rkPlan();const nL=crsApply();
   // 새로 넣거나 시간을 바꾼 교시가 이깁니다: 그대로 둔 교시와 겹치면 그대로 둔 쪽이 대기로 빠집니다.
   const key=s=>[s.st,s.en,s.t].join('|'),bk=new Set((before.s||[]).map(key));
   const neu=data.s.filter(s=>!bk.has(key(s))),oldS=new Set(data.s.filter(s=>bk.has(key(s))));
-  for(let i=0;i<neu.length;i++)for(let j=0;j<i;j++){const a=mins(neu[i].st),b=mins(neu[i].en),x=mins(neu[j].st),y=mins(neu[j].en);if(a!=null&&b!=null&&x!=null&&y!=null&&x<b&&a<y){setSt(`새로 넣거나 고친 교시끼리 시간이 겹칩니다: '${short(neu[j].t)}' / '${short(neu[i].t)}'`,true);return}}
+  for(let i=0;i<neu.length;i++)for(let j=0;j<i;j++){const a=mins(neu[i].st),b=mins(neu[i].en),x=mins(neu[j].st),y=mins(neu[j].en);if(a!=null&&b!=null&&x!=null&&y!=null&&x<b&&a<y)return stop(`새로 넣거나 고친 교시끼리 시간이 겹칩니다: '${short(neu[j].t)}' / '${short(neu[i].t)}'`)}
   let o=[],hp=[];
   // 쉬는 날로 바꾸면 그날 교시는 없어지지 않고 재배치 대기로 갑니다.
   if(data.hol&&data.s.length){hp=data.s.filter(s=>s.t).map(s=>poolItem(s,date));data.s=[]}
   else for(const s of neu)o=o.concat(bumpOv(data,s,date,oldS));
   let sum=diffSum(before,data);
   if(nL)sum=[sum,'강좌 정보 고침'].filter(Boolean).join(' · ');
-  if(!sum){close();return}
+  if(edit.failed){(LECNEW=LECNEW||{})[edit.g]=1;sum=sum||'강좌 정보 고침'} // 앞서 실패한 저장은 바뀐 게 없어 보여도 다시 보냄
+  if(!sum){if(!keep)close();return true}
   const pg=cohortOf(date);const mv=o.concat(hp);
   // 저장을 누르면 창은 바로 닫고, 서버 저장은 뒤에서 마칩니다(실패하면 위쪽에 '저장 실패'가 뜨고 서버 내용으로 되돌아갑니다).
-  const job=commitDays({[date]:data},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 바구니로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);close();render();if(await job&&rk.length)await rkLink(rk)
+  const job=commitDays({[date]:data},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 바구니로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined);
+  if(!keep){close();render()}
+  const ok=await job;if(!ok){if(edit&&edit.date===date)edit.failed=true;return '일정에 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'}
+  if(keep&&edit&&edit.date===date){const o=edit,y=$('#drB').scrollTop,k=data.s.indexOf(fs);openDay(date,k<0?null:k);if(edit){edit.csOpen=o.csOpen;edit.mmOpen=o.mmOpen;drawEditor();$('#drB').scrollTop=y}}
+  if(rk.length)await rkLink(rk);return true
 };
 function diffSum(a,b){
   const out=[];if((a.hol||'')!==(b.hol||''))out.push(b.hol?'휴무 지정: '+b.hol:'휴무 해제');
@@ -2114,17 +2121,29 @@ const LedUI = (() => {
     close();
     S = { o, list: [], cur: null, form: null, dirty: false, busy: 0 };
     const ov = document.createElement('div'); ov.className = 'ledm-ov'; ov.id = 'ledm-ov';
-    ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
+    ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장" tabindex="-1" style="outline:none"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
 <div class="ledm-b"><div class="ledm-l"><div class="ledm-q"><input id="ledm-q" placeholder="이름·소속·휴대폰 뒷자리" autocomplete="off"><button class="b" data-l="find">찾기</button></div><div class="ledm-list" id="ledm-list"><div class="sub" style="padding:8px">이름이나 소속으로 찾으세요.</div></div><div style="padding:8px 10px;border-top:1px solid var(--line,#e2e5eb)"><button class="b" data-l="new" style="width:100%">+ 대장에 없는 새 강사 등록</button></div></div>
-<div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
+<div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. ${o.auto ? '맞는지 보고 [저장]이나 엔터를 누르면 대장과 일정에 한꺼번에 저장되고 창이 닫힙니다.' : '고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.'}</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
-    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Enter' && e.target.id === 'ledm-mgn' && !e.isComposing) { e.preventDefault(); mgGo(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
+    ov.addEventListener('keydown', e => { e.stopPropagation(); onKey(e); });
+    // 창이 떠 있는 동안은 뒤 화면으로 키가 새지 않게(글자 칸 밖에서 누른 엔터·Esc도 이 창이 받음)
+    if (!open.key) { open.key = 1; window.addEventListener('keydown', e => { const v = document.getElementById('ledm-ov'); if (!v || !S || v.contains(e.target)) return; e.stopImmediatePropagation(); onKey(e); }, true); }
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
     foot();
   }
+  function onKey(e) {
+    if (e.key === 'Escape') return askClose();
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !S) return;
+    const t = e.target, id = t && t.id;
+    if (id === 'ledm-q') { e.preventDefault(); return find(); }
+    if (id === 'ledm-mgn') { e.preventDefault(); return mgGo(); }
+    if (S.split || S.busy || !S.cur || (t && t.closest && t.closest('button,a'))) return;
+    e.preventDefault(); if (S.o.auto) use(); else save(false);
+  }
+  const focusBox = () => { const b = document.querySelector('#ledm-ov .ledm'); if (b) b.focus({ preventScroll: true }); };
   function close() { const ov = document.getElementById('ledm-ov'); if (ov) ov.remove(); S = null; }
   function askClose() { if (S && S.dirty && !confirmDirty()) return; close(); }
   function confirmDirty() { const m = $m(); if (S._armClose) return true; S._armClose = 1; setTimeout(() => { if (S) S._armClose = 0; }, 3000); m.className = 'msg bad'; m.textContent = '저장 안 한 내용이 있어요. 한 번 더 누르면 버리고 닫습니다.'; return false; }
@@ -2137,7 +2156,8 @@ const LedUI = (() => {
   async function find() {
     const q = document.getElementById('ledm-q').value.trim(); if (!q) return;
     const L = await run('찾는 중', () => S.o.call('led_find', q)).catch(() => null); if (!L || !S) return;
-    S.list = L; msg(L.length ? L.length + '명 찾았어요' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없어요. 아래 [새 강사 등록]으로 넣으세요.');
+    S.list = L; if (S.o.auto && !S.dirty) { if (L.length === 1) { list(); return load(L[0].t); } if (!L.length) { list(); newForm(q); msg('대장에 없는 강사입니다. 저장하면 새로 등록하고 넣습니다.'); return; } }
+    msg(L.length ? L.length + '명 찾았어요' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없어요. 아래 [새 강사 등록]으로 넣으세요.');
     list();
   }
   function list() {
@@ -2146,8 +2166,10 @@ const LedUI = (() => {
   }
   async function load(t) {
     const p = await run('불러오는 중', () => S.o.call('led_get', t)).catch(() => null); if (!p || !S) return;
-    show(p); msg('');
+    show(p); msg(''); focusBox();
   }
+  // 대장에 없는 강사: 찾은 말에서 이름(맨 뒤 낱말)과 소속(앞)을 미리 채움
+  function newForm(q) { const w = /\d/.test(q) ? [] : q.replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean), name = w.pop() || ''; show({ t: '', name, phone: '', email: '', memo: '', orgs: w.length ? [{ org: w.join(' '), pos: '', kind: '현재' }] : [] }); focusBox(); }
   function show(p, dup) {
     S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null;
     const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
@@ -2197,7 +2219,7 @@ const LedUI = (() => {
   function mgAsk(ts) {
     const nm = [...new Set(ts.map(t => oval(t, 'org')).filter(Boolean))].sort((a, b) => b.length - a.length), el = document.getElementById('ledm-mg'); S.mg = ts;
     document.getElementById('ledm-hint').innerHTML = '';
-    el.innerHTML = `<div class="ledm-mg"><b>남길 소속 이름</b><input id="ledm-mgn" value="${esc(nm[0] || '')}" list="ledm-mgl"><datalist id="ledm-mgl">${nm.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="b" data-l="mg0">취소</button><button type="button" class="b pri" data-l="mg1">${ts.length}줄을 하나로 합치기</button><span class="sub" style="flex-basis:100%">강의 이력은 하나도 지워지지 않고 합친 소속으로 따라갑니다. [대장에 저장]을 눌러야 반영됩니다.</span></div>`;
+    el.innerHTML = `<div class="ledm-mg"><b>남길 소속 이름</b><input id="ledm-mgn" value="${esc(nm[0] || '')}" list="ledm-mgl"><datalist id="ledm-mgl">${nm.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="b" data-l="mg0">취소</button><button type="button" class="b pri" data-l="mg1">${ts.length}줄을 하나로 합치기</button><span class="sub" style="flex-basis:100%">강의 이력은 하나도 지워지지 않고 합친 소속으로 따라갑니다. [${S.o.auto ? '저장' : '대장에 저장'}]을 눌러야 반영됩니다.</span></div>`;
     document.getElementById('ledm-mgn').focus();
   }
   function mgGo() {
@@ -2208,7 +2230,7 @@ const LedUI = (() => {
     (keep.dataset.merge || '').split(',').forEach(n => { if (n) nos.push(n); });
     ts[0].before(keep); keep.querySelector('[data-o=org]').value = name; keep.querySelector('[data-o=pos]').value = pos; keep.querySelector('[data-o=kind]').value = kind; keep.querySelector('[data-o=ck]').checked = false;
     document.querySelectorAll('#ledm-r [data-ha]').forEach(i => { if (i.dataset.on && nos.includes(i.dataset.on) && i.value === i.dataset.v) { i.value = name; i.dataset.v = name; } });
-    document.getElementById('ledm-mg').innerHTML = ''; S.mg = null; S.dirty = true; hint(); foot(); msg('합쳤습니다. [대장에 저장]을 누르면 반영됩니다.');
+    document.getElementById('ledm-mg').innerHTML = ''; S.mg = null; S.dirty = true; hint(); foot(); msg(`합쳤습니다. [${S.o.auto ? '저장' : '대장에 저장'}]을 누르면 반영됩니다.`);
   }
   // 구분을 바꾸거나 새로 더하면 현직이 늘 위로
   function orgSort() { const tb = document.getElementById('ledm-orgs'), rk = ['현재', '겸직', '', '이전']; [...tb.children].map((t, i) => [t, rk.indexOf(oval(t, 'kind')), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(x => tb.appendChild(x[0])); }
@@ -2225,11 +2247,18 @@ const LedUI = (() => {
       hist: [...r.querySelectorAll('[data-ha]')].filter(i => i.value.trim() !== i.dataset.v).map(i => ({ a: i.dataset.ha, on: i.value.trim() })),
       orgs: [...r.querySelectorAll('#ledm-orgs tr')].filter(tr => !tr.dataset.into).map(tr => ({ no: tr.dataset.no || '', merge: (tr.dataset.merge || '').split(',').filter(Boolean), org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value, del: tr.dataset.del === '1' })).filter(x => x.del ? x.no : (x.no || x.org || x.pos)) };
   }
+  // 저장 한 번(12.25): 대장 → 연 자리(순위·차시)와 강좌까지 저장하고 창을 닫음
+  async function use(force) {
+    if (!S || S.busy) return; let p = S.cur; if (S.mg) mgGo(); if (S.mg) return;
+    if (S.dirty || !p.t) { p = await save(force === true); if (!p) return; }
+    const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {}, o = S.o;
+    try { const m = await run('저장하는 중', () => Promise.resolve(o.onPick(p, pk.role))); if (!S || S.o !== o) return; if (o.auto) return close(); foot(); msg(typeof m === 'string' ? m : '반영했어요'); } catch (err) { }
+  }
   async function save(force) {
     const f = readForm(); if (force) f.force = true;
     const r = await run('대장에 저장하는 중', () => S.o.call('led_save', f)).catch(() => null); if (!r || !S) return null;
     if (r.dup) { show(Object.assign({}, S.cur, f, { orgs: f.orgs }), { list: r.dup, exact: !!r.exact }); S.dirty = true; foot(); msg(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.', true); return null; }
-    show(r); msg('대장에 저장했어요 (' + r.t + ')');
+    show(r); msg('대장에 저장했어요 (' + r.t + ')'); focusBox();
     if (!S.list.some(x => x.t === r.t)) S.list.unshift({ t: r.t, st: r.st, name: r.name, org: r.org, pos: r.pos, phone: r.phone, n: r.n, last: r.last }); else S.list = S.list.map(x => x.t === r.t ? Object.assign(x, { name: r.name, org: r.org, pos: r.pos, phone: r.phone, st: r.st }) : x);
     list(); return r;
   }
@@ -2237,14 +2266,15 @@ const LedUI = (() => {
     const el = document.getElementById('ledm-act'); if (!el || !S) return;
     const p = S.cur, dis = S.busy ? ' disabled' : '';
     if (S.split) { el.innerHTML = `<button class="b" data-l="split0"${dis}>취소</button> <button class="b pri" data-l="split1"${S.busy || !(spSel('so').length + spSel('sa').length) ? ' disabled' : ''}>고른 것을 옮기기</button>`; return; }
-    let h = p ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
+    const had = el.contains(document.activeElement);
+    let h = p && !S.o.auto ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
     if (p && S.o.onPick) {
       const ps = S.o.picks || [{ label: S.o.pickLabel || '이 강사로 정하기' }], k = Math.min(S.pk || 0, ps.length - 1);
       if (ps.length > 1) h += ` <select id="ledm-role" title="이 강사의 역할"${dis}>${ps.map((x, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(x.opt || x.label)}</option>`).join('')}</select>`;
-      h += ` <button class="b pri" data-l="use"${dis}>${esc(ps[k].label)}</button>`;
+      h += ` <button class="b pri" data-l="use"${dis}${S.o.auto ? ' title="대장과 일정에 한꺼번에 저장하고 창을 닫습니다(엔터)"' : ''}>${S.o.auto ? '저장' : esc(ps[k].label)}</button>`;
     }
-    if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
-    el.innerHTML = h;
+    if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { if (S.o.auto && x.disabled) return; h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
+    el.innerHTML = h; if (had) focusBox();
   }
   async function onClick(e) {
     if (e.target.id === 'ledm-ov') return askClose();
@@ -2265,13 +2295,8 @@ const LedUI = (() => {
     if (l === 'split0') { show(S.split); msg(''); return; }
     if (l === 'split1') return splitGo();
     if (l === 'save') return save(false);
-    if (l === 'force') return save(true);
-    if (l === 'use') {
-      let p = S.cur; if (S.dirty || !p.t) { p = await save(false); if (!p) return; }
-      const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {};
-      try { const m = await run('반영하는 중', () => Promise.resolve(S.o.onPick(p, pk.role))); if (S) { foot(); msg(typeof m === 'string' ? m : '반영했어요'); } } catch (err) { }
-      return;
-    }
+    if (l === 'force') return S.o.auto ? use(true) : save(true);
+    if (l === 'use') return use();
     if (l === 'ex') {
       const x = (S.o.extra(S.cur) || [])[+b.dataset.i]; if (!x) return;
       let p = S.cur; if (S.dirty) { p = await save(false); if (!p) return; }
@@ -2317,32 +2342,33 @@ async function ledOpen(id,n){
   let rows=LEDC[ledKey(g,id)]&&LEDC[ledKey(g,id)].rows;
   const mine=p=>(rows||[]).find(x=>x.t===p.t);
   LedUI.open({onSplit:async()=>{ledFlush();rows=await ledCourse(g,id,true);ledPaint()},call:pcall,q:cur,title:`${g}기 · ${L.t}${n>=0?` · ${n+1}차시 ${md(names[n].date)}`:' · 강좌 전체(추천강사 1순위)'}`,via:'미래인재 일정',
-    picks:n>=0?[{opt:'강사(주강사)',label:`${n+1}차시 강사로 정하기`,role:'강사'},{opt:'분반 강사(같은 시간 따로 진행)',label:`${n+1}차시 분반 강사로 더하기`,role:'분반'},{opt:'보조강사',label:`${n+1}차시 보조강사로 더하기`,role:'보조'}]
-      :[{opt:'강사(추천 1순위, 모든 차시 기본)',label:'강좌 강사로 정하기',role:'강사'},{opt:'분반 강사(모든 차시)',label:'모든 차시에 분반 강사로 더하기',role:'분반'},{opt:'보조강사(모든 차시)',label:'모든 차시에 보조강사로 더하기',role:'보조'}],
+    auto:true,picks:[{opt:'강사',role:'강사'},{opt:'분반 강사',role:'분반'},{opt:'보조강사',role:'보조'}],
     onPick:async(p,role)=>{
       role=role||'강사';
       if(!edit||edit.g!==g)throw new Error('교시 창이 닫혔습니다');
       pullEditor();const before=ledNames(L,id);
-      if(n<0&&role==='강사'){edit.tcs=edit.tcs||{};const t=linesOf(edit.tcs[id]!=null?edit.tcs[id]:L.tc);if(t.length)t[0]=p.name;else t.push(p.name);edit.tcs[id]=t.join('\n')}
+      if(n<0&&role==='강사'){edit.tcs=edit.tcs||{};const t=linesOf(edit.tcs[id]!=null?edit.tcs[id]:L.tc);if(t.length)t[0]=tcLine(p);else t.push(tcLine(p));edit.tcs[id]=t.join('\n');if(edit.rk)delete edit.rk[id]}
       else{edit.ins=edit.ins||{};const a=((edit.ins[id])||insOf(L)).slice();while(a.length<before.length)a.push('');
         before.forEach((r,k)=>{if(n>=0&&k!==n)return;a[k]=insJoin(insPut(r.ppl,p.name,role))});edit.ins[id]=a;edit.csOpen=edit.csOpen||new Set();edit.csOpen.add(id)}
       drawEditor();
-      const after=ledNames(L,id),dates=after.filter(x=>x.ppl.some(q=>q.name===p.name)).map(x=>x.date),still=nm=>after.some(x=>x.ppl.some(q=>q.name===nm));
+      const isP=nm=>nm===p.name||tcName(nm)===p.name;delete LEDF[p.name];tcPaint();
+      const after=ledNames(L,id),dates=after.filter(x=>x.ppl.some(q=>isP(q.name))).map(x=>x.date),still=nm=>after.some(x=>x.ppl.some(q=>q.name===nm));
       // 빠진 강사(주강사를 바꾼 경우) → 대장 배정에서 '강사 바뀜'
-      const gone=[...new Set(before.flatMap(r=>r.ppl.map(q=>q.name)))].filter(nm=>nm!==p.name&&!still(nm)).map(nm=>ledRowOf(rows,nm)).filter(x=>x&&x.t&&x.t!==p.t);
-      rows=await pcall('led_link',{g,L:id,t:p.t,title:L.t,y:L.y||'',f:L.f||'',dates,prevT:gone[0]?gone[0].t:'',role});
+      const gone=[...new Set(before.flatMap(r=>r.ppl.map(q=>q.name)))].filter(nm=>!isP(nm)&&!still(nm)).map(nm=>ledRowOf(rows,nm)).filter(x=>x&&x.t&&x.t!==p.t);
+      const sv=daySave(true); // 강좌·일정 저장과 대장 배정을 함께
+      try{rows=await pcall('led_link',{g,L:id,t:p.t,title:L.t,y:L.y||'',f:L.f||'',dates,prevT:gone[0]?gone[0].t:'',role});
       for(const x of gone.slice(1))rows=await pcall('led_link',{g,L:id,t:'',prevT:x.t});
       // 분반을 더하면 원래 주강사도 분반으로 바뀜 → 대장 역할도 맞춤
-      if(role==='분반')for(const nm of new Set(after.flatMap(r=>r.ppl.filter(q=>q.role==='분반'&&q.name!==p.name).map(q=>q.name)))){const x=ledRowOf(rows,nm);if(x&&x.t&&x.role!=='분반')rows=await pcall('led_link',{g,L:id,t:x.t,role:'분반',dates:after.filter(r=>r.ppl.some(q=>q.name===nm)).map(r=>r.date)})}
-      LEDC[ledKey(g,id)]={at:Date.now(),rows};ledPaint();
-      const rn=ROLE_NM[role];
-      setSt(`${p.name} ${rn}를 대장에 배정했습니다 — 교시 창에서 저장을 눌러 주세요`);return `${p.name}님을 ${n>=0?n+1+'차시 ':role==='강사'?'':'모든 차시 '}${rn}로 정했습니다. 교시 창의 [저장]을 눌러야 일정표에 반영됩니다. 이어서 [초빙 요청 만들기]를 누를 수 있습니다.`;
+      if(role==='분반')for(const nm of new Set(after.flatMap(r=>r.ppl.filter(q=>q.role==='분반'&&!isP(q.name)).map(q=>q.name)))){const x=ledRowOf(rows,nm);if(x&&x.t&&x.role!=='분반')rows=await pcall('led_link',{g,L:id,t:x.t,role:'분반',dates:after.filter(r=>r.ppl.some(q=>q.name===nm)).map(r=>r.date)})}
+      LEDC[ledKey(g,id)]={at:Date.now(),rows}}catch(e){const r=await sv;throw new Error((r===true?'일정에는 저장했지만 ':'')+'대장 배정을 바꾸지 못했습니다: '+(e.message||e))}
+      const r=await sv;if(r!==true)throw new Error(r);
+      ledPaint();setSt(`${p.name} 님을 ${n>=0?n+1+'차시 ':role==='강사'?'1순위 ':'모든 차시 '}${ROLE_NM[role]}로 저장했습니다`);
     },
     extra:p=>{const x=mine(p);if(!x)return [{label:'초빙 요청 만들기',disabled:true,title:'먼저 이 강사로 정하세요'}];
       if(x.room&&x.roomSt!=='cancelled'&&x.roomSt!=='declined')return [{label:`초빙 포털에서 열기 (${x.roomLabel||'진행 중'})`,cls:'pri',run:async()=>{window.open(ledPortalLink(x.room),'_blank','noopener')}}];
       return [{label:'초빙 요청 만들기',cls:'pri',busy:'초빙 방을 만드는 중',title:'이 강사·일정으로 강사 초빙 포털에 초빙 방을 만듭니다(강사에게는 아직 아무것도 가지 않습니다)',run:async q=>{
-        pullEditor();const all=ledNames(L,id),mineS=all.filter(r=>r.ppl.some(z=>z.name===q.name)),use=mineS.length?mineS:(n>=0&&all[n]?[all[n]]:[]);
-        const rl=(x.role&&x.role!=='강사')?x.role:((use[0]&&use[0].ppl.find(z=>z.name===q.name))||{}).role||'강사',rlTxt=rl==='강사'?'':` (${ROLE_NM[rl]})`;
+        pullEditor();const all=ledNames(L,id),isQ=z=>z.name===q.name||tcName(z.name)===q.name,mineS=all.filter(r=>r.ppl.some(isQ)),use=mineS.length?mineS:(n>=0&&all[n]?[all[n]]:[]);
+        const rl=(x.role&&x.role!=='강사')?x.role:((use[0]&&use[0].ppl.find(isQ))||{}).role||'강사',rlTxt=rl==='강사'?'':` (${ROLE_NM[rl]})`;
         if(!use.length)throw new Error('이 강사가 맡은 차시가 없습니다. 먼저 강사로 정하고 교시 창을 저장해 주세요');
         const sb=(edit.subs&&edit.subs[id])||subsOf(L);
         const sessions=use.map(r=>({date:r.date,start:r.s.st,end:r.s.en,note:`${r.k+1}차시${sb[r.k]&&sb[r.k]!=='-'?' '+sb[r.k]:''}${rlTxt?' ·'+rlTxt.slice(2,-1):''}`}));
@@ -2371,9 +2397,9 @@ function tcPick(id,r){if(!edit)return;if(RO){setSt('열람 권한이라 강사�
   if(!SESS){setSt('강사 대장은 율곡FEVER!에서 연 일정 앱(GitHub 화면)에서 쓸 수 있습니다',true);return}
   if(r===0)return ledOpen(id,-1);
   const g=edit.g,L=lecById(id,g);if(!L)return;const inp=document.querySelector(`#drB .ctcl[data-id="${CSS.escape(id)}"][data-r="${r}"]`);
-  LedUI.open({onSplit:()=>ledFlush(),call:pcall,q:tcName(inp&&inp.value),title:`${g}기 · ${L.t} · 추천강사 ${r+1}순위`,via:'미래인재 일정',picks:[{label:`${r+1}순위로 넣기`}],
+  LedUI.open({onSplit:()=>ledFlush(),call:pcall,q:tcName(inp&&inp.value),title:`${g}기 · ${L.t} · 추천강사 ${r+1}순위`,via:'미래인재 일정',auto:true,
     onPick:async p=>{const el=document.querySelector(`#drB .ctcl[data-id="${CSS.escape(id)}"][data-r="${r}"]`);if(!el)throw new Error('교시 창이 닫혔습니다');el.value=tcLine(p);delete LEDF[p.name];tcPaint();
-      return `${p.name}님을 ${r+1}순위로 넣었습니다. 교시 창의 [저장]을 눌러야 강의 목록에 반영됩니다.`}})}
+const s=await daySave(true);if(s!==true)throw new Error(s);setSt(`${p.name} 님을 추천강사로 저장했습니다`)}})}
 // (12.21 사용자) 잠긴 교시는 누구도 옮길 수 없음. 🔒를 누르면 푸는 방법: 강사와 협의 → 포털에서 초빙 삭제 → 잠금 자동 해제
 async function lkShow(id){if(!edit)return;const g=edit.g,L=lecById(id,g),box=document.querySelector(`#drB .lkn[data-id="${CSS.escape(id)}"]`)||document.querySelector('#drB .lkn');if(!box)return;
   if(!box.hidden&&box.dataset.on===id){box.hidden=true;return}box.dataset.on=id;box.hidden=false;

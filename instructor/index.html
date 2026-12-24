@@ -447,17 +447,29 @@ const LedUI = (() => {
     close();
     S = { o, list: [], cur: null, form: null, dirty: false, busy: 0 };
     const ov = document.createElement('div'); ov.className = 'ledm-ov'; ov.id = 'ledm-ov';
-    ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
+    ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장" tabindex="-1" style="outline:none"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
 <div class="ledm-b"><div class="ledm-l"><div class="ledm-q"><input id="ledm-q" placeholder="이름·소속·휴대폰 뒷자리" autocomplete="off"><button class="b" data-l="find">찾기</button></div><div class="ledm-list" id="ledm-list"><div class="sub" style="padding:8px">이름이나 소속으로 찾으세요.</div></div><div style="padding:8px 10px;border-top:1px solid var(--line,#e2e5eb)"><button class="b" data-l="new" style="width:100%">+ 대장에 없는 새 강사 등록</button></div></div>
-<div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
+<div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. ${o.auto ? '맞는지 보고 [저장]이나 엔터를 누르면 대장과 일정에 한꺼번에 저장되고 창이 닫힙니다.' : '고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.'}</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
-    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Enter' && e.target.id === 'ledm-mgn' && !e.isComposing) { e.preventDefault(); mgGo(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
+    ov.addEventListener('keydown', e => { e.stopPropagation(); onKey(e); });
+    // 창이 떠 있는 동안은 뒤 화면으로 키가 새지 않게(글자 칸 밖에서 누른 엔터·Esc도 이 창이 받음)
+    if (!open.key) { open.key = 1; window.addEventListener('keydown', e => { const v = document.getElementById('ledm-ov'); if (!v || !S || v.contains(e.target)) return; e.stopImmediatePropagation(); onKey(e); }, true); }
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
     foot();
   }
+  function onKey(e) {
+    if (e.key === 'Escape') return askClose();
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !S) return;
+    const t = e.target, id = t && t.id;
+    if (id === 'ledm-q') { e.preventDefault(); return find(); }
+    if (id === 'ledm-mgn') { e.preventDefault(); return mgGo(); }
+    if (S.split || S.busy || !S.cur || (t && t.closest && t.closest('button,a'))) return;
+    e.preventDefault(); if (S.o.auto) use(); else save(false);
+  }
+  const focusBox = () => { const b = document.querySelector('#ledm-ov .ledm'); if (b) b.focus({ preventScroll: true }); };
   function close() { const ov = document.getElementById('ledm-ov'); if (ov) ov.remove(); S = null; }
   function askClose() { if (S && S.dirty && !confirmDirty()) return; close(); }
   function confirmDirty() { const m = $m(); if (S._armClose) return true; S._armClose = 1; setTimeout(() => { if (S) S._armClose = 0; }, 3000); m.className = 'msg bad'; m.textContent = '저장 안 한 내용이 있어요. 한 번 더 누르면 버리고 닫습니다.'; return false; }
@@ -470,7 +482,8 @@ const LedUI = (() => {
   async function find() {
     const q = document.getElementById('ledm-q').value.trim(); if (!q) return;
     const L = await run('찾는 중', () => S.o.call('led_find', q)).catch(() => null); if (!L || !S) return;
-    S.list = L; msg(L.length ? L.length + '명 찾았어요' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없어요. 아래 [새 강사 등록]으로 넣으세요.');
+    S.list = L; if (S.o.auto && !S.dirty) { if (L.length === 1) { list(); return load(L[0].t); } if (!L.length) { list(); newForm(q); msg('대장에 없는 강사입니다. 저장하면 새로 등록하고 넣습니다.'); return; } }
+    msg(L.length ? L.length + '명 찾았어요' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없어요. 아래 [새 강사 등록]으로 넣으세요.');
     list();
   }
   function list() {
@@ -479,8 +492,10 @@ const LedUI = (() => {
   }
   async function load(t) {
     const p = await run('불러오는 중', () => S.o.call('led_get', t)).catch(() => null); if (!p || !S) return;
-    show(p); msg('');
+    show(p); msg(''); focusBox();
   }
+  // 대장에 없는 강사: 찾은 말에서 이름(맨 뒤 낱말)과 소속(앞)을 미리 채움
+  function newForm(q) { const w = /\d/.test(q) ? [] : q.replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean), name = w.pop() || ''; show({ t: '', name, phone: '', email: '', memo: '', orgs: w.length ? [{ org: w.join(' '), pos: '', kind: '현재' }] : [] }); focusBox(); }
   function show(p, dup) {
     S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null;
     const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
@@ -530,7 +545,7 @@ const LedUI = (() => {
   function mgAsk(ts) {
     const nm = [...new Set(ts.map(t => oval(t, 'org')).filter(Boolean))].sort((a, b) => b.length - a.length), el = document.getElementById('ledm-mg'); S.mg = ts;
     document.getElementById('ledm-hint').innerHTML = '';
-    el.innerHTML = `<div class="ledm-mg"><b>남길 소속 이름</b><input id="ledm-mgn" value="${esc(nm[0] || '')}" list="ledm-mgl"><datalist id="ledm-mgl">${nm.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="b" data-l="mg0">취소</button><button type="button" class="b pri" data-l="mg1">${ts.length}줄을 하나로 합치기</button><span class="sub" style="flex-basis:100%">강의 이력은 하나도 지워지지 않고 합친 소속으로 따라갑니다. [대장에 저장]을 눌러야 반영됩니다.</span></div>`;
+    el.innerHTML = `<div class="ledm-mg"><b>남길 소속 이름</b><input id="ledm-mgn" value="${esc(nm[0] || '')}" list="ledm-mgl"><datalist id="ledm-mgl">${nm.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="b" data-l="mg0">취소</button><button type="button" class="b pri" data-l="mg1">${ts.length}줄을 하나로 합치기</button><span class="sub" style="flex-basis:100%">강의 이력은 하나도 지워지지 않고 합친 소속으로 따라갑니다. [${S.o.auto ? '저장' : '대장에 저장'}]을 눌러야 반영됩니다.</span></div>`;
     document.getElementById('ledm-mgn').focus();
   }
   function mgGo() {
@@ -541,7 +556,7 @@ const LedUI = (() => {
     (keep.dataset.merge || '').split(',').forEach(n => { if (n) nos.push(n); });
     ts[0].before(keep); keep.querySelector('[data-o=org]').value = name; keep.querySelector('[data-o=pos]').value = pos; keep.querySelector('[data-o=kind]').value = kind; keep.querySelector('[data-o=ck]').checked = false;
     document.querySelectorAll('#ledm-r [data-ha]').forEach(i => { if (i.dataset.on && nos.includes(i.dataset.on) && i.value === i.dataset.v) { i.value = name; i.dataset.v = name; } });
-    document.getElementById('ledm-mg').innerHTML = ''; S.mg = null; S.dirty = true; hint(); foot(); msg('합쳤습니다. [대장에 저장]을 누르면 반영됩니다.');
+    document.getElementById('ledm-mg').innerHTML = ''; S.mg = null; S.dirty = true; hint(); foot(); msg(`합쳤습니다. [${S.o.auto ? '저장' : '대장에 저장'}]을 누르면 반영됩니다.`);
   }
   // 구분을 바꾸거나 새로 더하면 현직이 늘 위로
   function orgSort() { const tb = document.getElementById('ledm-orgs'), rk = ['현재', '겸직', '', '이전']; [...tb.children].map((t, i) => [t, rk.indexOf(oval(t, 'kind')), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(x => tb.appendChild(x[0])); }
@@ -558,11 +573,18 @@ const LedUI = (() => {
       hist: [...r.querySelectorAll('[data-ha]')].filter(i => i.value.trim() !== i.dataset.v).map(i => ({ a: i.dataset.ha, on: i.value.trim() })),
       orgs: [...r.querySelectorAll('#ledm-orgs tr')].filter(tr => !tr.dataset.into).map(tr => ({ no: tr.dataset.no || '', merge: (tr.dataset.merge || '').split(',').filter(Boolean), org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value, del: tr.dataset.del === '1' })).filter(x => x.del ? x.no : (x.no || x.org || x.pos)) };
   }
+  // 저장 한 번(12.25): 대장 → 연 자리(순위·차시)와 강좌까지 저장하고 창을 닫음
+  async function use(force) {
+    if (!S || S.busy) return; let p = S.cur; if (S.mg) mgGo(); if (S.mg) return;
+    if (S.dirty || !p.t) { p = await save(force === true); if (!p) return; }
+    const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {}, o = S.o;
+    try { const m = await run('저장하는 중', () => Promise.resolve(o.onPick(p, pk.role))); if (!S || S.o !== o) return; if (o.auto) return close(); foot(); msg(typeof m === 'string' ? m : '반영했어요'); } catch (err) { }
+  }
   async function save(force) {
     const f = readForm(); if (force) f.force = true;
     const r = await run('대장에 저장하는 중', () => S.o.call('led_save', f)).catch(() => null); if (!r || !S) return null;
     if (r.dup) { show(Object.assign({}, S.cur, f, { orgs: f.orgs }), { list: r.dup, exact: !!r.exact }); S.dirty = true; foot(); msg(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.', true); return null; }
-    show(r); msg('대장에 저장했어요 (' + r.t + ')');
+    show(r); msg('대장에 저장했어요 (' + r.t + ')'); focusBox();
     if (!S.list.some(x => x.t === r.t)) S.list.unshift({ t: r.t, st: r.st, name: r.name, org: r.org, pos: r.pos, phone: r.phone, n: r.n, last: r.last }); else S.list = S.list.map(x => x.t === r.t ? Object.assign(x, { name: r.name, org: r.org, pos: r.pos, phone: r.phone, st: r.st }) : x);
     list(); return r;
   }
@@ -570,14 +592,15 @@ const LedUI = (() => {
     const el = document.getElementById('ledm-act'); if (!el || !S) return;
     const p = S.cur, dis = S.busy ? ' disabled' : '';
     if (S.split) { el.innerHTML = `<button class="b" data-l="split0"${dis}>취소</button> <button class="b pri" data-l="split1"${S.busy || !(spSel('so').length + spSel('sa').length) ? ' disabled' : ''}>고른 것을 옮기기</button>`; return; }
-    let h = p ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
+    const had = el.contains(document.activeElement);
+    let h = p && !S.o.auto ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
     if (p && S.o.onPick) {
       const ps = S.o.picks || [{ label: S.o.pickLabel || '이 강사로 정하기' }], k = Math.min(S.pk || 0, ps.length - 1);
       if (ps.length > 1) h += ` <select id="ledm-role" title="이 강사의 역할"${dis}>${ps.map((x, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(x.opt || x.label)}</option>`).join('')}</select>`;
-      h += ` <button class="b pri" data-l="use"${dis}>${esc(ps[k].label)}</button>`;
+      h += ` <button class="b pri" data-l="use"${dis}${S.o.auto ? ' title="대장과 일정에 한꺼번에 저장하고 창을 닫습니다(엔터)"' : ''}>${S.o.auto ? '저장' : esc(ps[k].label)}</button>`;
     }
-    if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
-    el.innerHTML = h;
+    if (p && p.t && S.o.extra) (S.o.extra(p) || []).forEach((x, i) => { if (S.o.auto && x.disabled) return; h += ` <button class="b${x.cls ? ' ' + x.cls : ''}" data-l="ex" data-i="${i}"${dis || x.disabled ? ' disabled' : ''} title="${esc(x.title || '')}">${esc(x.label)}</button>`; });
+    el.innerHTML = h; if (had) focusBox();
   }
   async function onClick(e) {
     if (e.target.id === 'ledm-ov') return askClose();
@@ -598,13 +621,8 @@ const LedUI = (() => {
     if (l === 'split0') { show(S.split); msg(''); return; }
     if (l === 'split1') return splitGo();
     if (l === 'save') return save(false);
-    if (l === 'force') return save(true);
-    if (l === 'use') {
-      let p = S.cur; if (S.dirty || !p.t) { p = await save(false); if (!p) return; }
-      const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {};
-      try { const m = await run('반영하는 중', () => Promise.resolve(S.o.onPick(p, pk.role))); if (S) { foot(); msg(typeof m === 'string' ? m : '반영했어요'); } } catch (err) { }
-      return;
-    }
+    if (l === 'force') return S.o.auto ? use(true) : save(true);
+    if (l === 'use') return use();
     if (l === 'ex') {
       const x = (S.o.extra(S.cur) || [])[+b.dataset.i]; if (!x) return;
       let p = S.cur; if (S.dirty) { p = await save(false); if (!p) return; }
@@ -2305,7 +2323,7 @@ A.newOpen = () => {
 };
 A.newClose = () => { $('#newBox').innerHTML = ''; Adm.newT = null; };
 // 강사 정보는 「강좌·강사 대장」이 기준(12.16): 새 초빙도 대장에서 골라 채운다
-A.newLed = () => LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), q: $('#n_l').value.trim(), title: '새 초빙에 넣을 강사', via: '강사 초빙 포털', pickLabel: '이 강사로 채우기',
+A.newLed = () => LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), q: $('#n_l').value.trim(), title: '새 초빙에 넣을 강사', via: '강사 초빙 포털', auto: true,
   onPick: p => { Adm.newT = { t: p.t, name: p.name }; $('#n_l').value = p.name; $('#n_o').value = p.org || ''; $('#n_p').value = p.pos || ''; if (p.email) $('#n_e').value = p.email; $('#n_t2').textContent = '강사 대장 ' + p.t + '와 연결돼요'; LedUI.close(); } });
 A.newGo = () => {
   const p = { trainingName: $('#n_t').value, courseName: $('#n_c').value, lecName: $('#n_l').value, lecEmail: $('#n_e').value, lecOrg: $('#n_o').value };
