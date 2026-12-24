@@ -948,7 +948,7 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)}${ME.admin?' · <a href="./?stu=1">연수생 화면 보기</a>':''} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
   else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
@@ -963,8 +963,8 @@ function admTab(t){
   if(typeof FAQ_DIRTY!=='undefined'&&FAQ_DIRTY){if(!confirm('저장하지 않은 FAQ 변경이 있어요. 그냥 나갈까요?')){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}FAQ_DIRTY=false}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,faq:()=>aFaq(),hw:aHw,file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){

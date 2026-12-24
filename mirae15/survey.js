@@ -5,11 +5,13 @@
 const SVY_API='https://script.google.com/macros/s/AKfycbyUUAH8jsoHkZlngyhJ6pab1aRJy3X7qi1H0665IOJNG7RxVgA21-v33suYtOqjMyGo3Q/exec';
 const SVY_PAGE='https://ttorwai-stack.github.io/yeonsu-survey/?s=';
 const COURSE='미래인재 성장과정',OPEN='진행 중';
-let SV=null,SVAT=0,SVGEN='';
+let SV=null,SVAT=0,SVGEN='',SDONE=[];
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const seen=id=>!!ls('svy_seen_'+id);
 const markSeen=id=>{try{localStorage.setItem('svy_seen_'+id,'1')}catch(e){}};
-const done=id=>{try{const r=JSON.parse(ls('svy-done-'+id)||'null');return r&&r.answers?r:null}catch(e){return null}};
+const mine=id=>{try{const r=JSON.parse(ls('svy-done-'+id)||'null');return r&&r.answers?r:null}catch(e){return null}};
+/* (12.25) 완료 = 이 기기 기록 또는 연수생 서버의 완료 기록(누가 냈는지만, 다른 기기에서 낸 것 포함) */
+const done=id=>mine(id)||(SDONE.indexOf(id)>=0?{srv:1}:null);
 const gen=()=>(typeof HOME!=='undefined'&&HOME&&HOME.gen)||'';
 const short=t=>String(t||'').replace(/^\[[^\]]*\]\s*/,'');
 const svCall=(action,args)=>fetch(SVY_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,args}),ybg:true}).then(x=>x.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data});
@@ -21,14 +23,18 @@ async function loadSv(force){
     catch(e){if(!/알 수 없는 요청/.test(e.message))throw e; /* 설문 서버가 아직 옛 버전이면 진행 중인 것만 */
       L=(await svCall('listOpenSurveys',[])).filter(s=>s.course===COURSE&&s.cohort===g).map(s=>({...s,status:OPEN}))}
     SV=L||[];SVAT=Date.now();SVGEN=g}catch(e){SV=SV||[]}
+  await syncDone();
   return SV;
 }
+/* 이 기기에서 낸 설문을 서버에 알리고, 어느 기기에서든 낸 내 설문 목록을 받음 */
+async function syncDone(){if(!(ME&&ME.st)||!SV||!SV.length)return;const ids=SV.map(s=>s.id).filter(id=>mine(id));
+  try{const r=await api('apiSvyDone',ids);if(Array.isArray(r))SDONE=r.map(String)}catch(e){}}
 const openL=()=>(SV||[]).filter(s=>s.status===OPEN);
 const pastL=()=>(SV||[]).filter(s=>s.status!==OPEN);
 const md=d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/);return m?`${+m[2]}.${+m[3]}.${m[4]?' '+m[4]:''}`:''};
 const link=(s,txt,cls)=>`<a class="b2${cls?' '+cls:''}" href="${SVY_PAGE+encodeURIComponent(s.id)}" target="_blank" rel="noopener" data-svy="${esc(s.id)}">${txt}</a>`;
 /* 첫 화면 칸: 진행 중인 것만 */
-const homeCard=s=>{const d=done(s.id);return `<div class="card fl svy"><div><b>${esc(short(s.title))}</b>${d?'':'<span class="tag new">'+(seen(s.id)?'응답 전':'새 설문')+'</span>'}<br><span class="small muted">${d?'응답함':'무기명 · 약 1분'}</span></div>${link(s,d?'고치기':'응답하기')}</div>`};
+const homeCard=s=>{const d=done(s.id);return `<div class="card fl svy"><div><b>${esc(short(s.title))}</b>${d?'':'<span class="tag new">'+(seen(s.id)?'응답 전':'새 설문')+'</span>'}<br><span class="small muted">${d?'응답함':'무기명 · 약 1분'}</span></div>${d&&d.srv?'':link(s,d?'고치기':'응답하기')}</div>`};
 function paintHome(){
   const L=openL();if(!L.length||TAB!=='home')return;const col=document.querySelectorAll('#pg .hgrid .hcol')[1];if(!col||col.querySelector('.svybx'))return;
   col.insertAdjacentHTML('afterbegin',`<section class="bx svybx"><h2>🗳️ 설문</h2>${L.map(homeCard).join('')}</section>`);
@@ -37,7 +43,7 @@ function paintHome(){
 const row=s=>{const d=done(s.id),op=s.status===OPEN;
   const st=op?(d?'<span class="sv-st ok">응답함</span>':(seen(s.id)?'<span class="sv-st new">응답 전</span>':'<span class="sv-st new">새 설문</span>')):(d?'<span class="sv-st ok">응답함</span>':'');
   const when=op?(s.closeAt?md(s.closeAt)+' 마감':''):(s.closeAt?md(s.closeAt).replace(/ \d\d:\d\d$/,'')+' 마감':'마감');
-  const btn=op?link(s,d?'고치기':'응답하기',d?'':'pri'):(d?`<button class="b2" data-svmine="${esc(s.id)}">내 응답</button>`:'');
+  const btn=op?(d&&d.srv?'':link(s,d?'고치기':'응답하기',d?'':'pri')):(d&&!d.srv?`<button class="b2" data-svmine="${esc(s.id)}">내 응답</button>`:'');
   return `<div class="sv-row" tabindex="-1"><div class="sv-t"><b>${esc(short(s.title))}</b><span class="small muted">${st}${st&&when?' · ':''}${esc(when)}</span></div>${btn}</div>`};
 window.renderSvy=async function(){
   const head=`${typeof prevBar==='function'?prevBar():''}<h1>🗳️ 설문</h1>`;
@@ -49,7 +55,7 @@ window.renderSvy=async function(){
 /* 지난 설문 내 응답 보기(이 기기에서 낸 것) */
 const ansTxt=(b,v,o)=>{if(v==null||v==='')return'';const one=x=>x==='__other'?'기타'+(o?': '+o:''):x;return Array.isArray(v)?v.map(one).join(b.mode==='rank'?' > ':', '):one(String(v))};
 async function showMine(id,btn){
-  const s=(SV||[]).find(x=>x.id===id),r=done(id);if(!s||!r)return;
+  const s=(SV||[]).find(x=>x.id===id),r=mine(id);if(!s||!r)return;
   if(btn){btn.disabled=true}
   let cfg;try{cfg=(await svCall('getSurvey',[id])).config}catch(e){toast(e.message,4000);if(btn)btn.disabled=false;return}
   if(btn)btn.disabled=false;
@@ -65,6 +71,16 @@ async function showMine(id,btn){
    <button class="btn ghost" id="close">닫기</button>`);
   sh.querySelector('#close').onclick=closeSheet;
 }
+/* (12.25) 관리자 [설문]: 기수 설문마다 낸 사람 수, 안 낸 사람 명단(누가 냈는지만, 응답 내용은 설문 시스템 결과에서) */
+window.aSvy=async function(){
+  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L,S;
+  try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(ADM_TAB!=='svy')return;
+  const n=S.roster.length;
+  B.innerHTML=L.length?`<div class="scroll"><table class="svat"><thead><tr><th>설문</th><th style="width:90px">상태</th><th style="width:120px">마감</th><th style="width:90px">낸 사람</th><th>안 낸 사람</th></tr></thead><tbody>${L.map(s=>{const d=S.done[s.id]||[],miss=S.roster.filter((r,i)=>d.indexOf(i)<0);
+    return `<tr><td><b>${esc(short(s.title))}</b></td><td>${esc(s.status)}</td><td class="small">${esc(md(s.closeAt))}</td><td><b>${d.length}</b> / ${n}</td><td class="small">${miss.length?miss.map(r=>esc(r.name)).join(', '):'<span class="c-ok">모두 냄</span>'}</td></tr>`}).join('')}</tbody></table></div>
+    <p class="small muted">연수생 사이트에서 설문을 낸 기록만 셉니다. 설문 주소를 직접 받아 낸 응답은 여기 안 잡힐 수 있어요.</p>`:`<p class="muted">${esc(ADM_GEN)} 설문이 아직 없습니다. 설문 시스템에서 과정 '${COURSE}', 기수 '${esc(ADM_GEN)}'로 만들면 여기와 연수생 [설문]에 뜹니다.</p>`;
+};
 /* 숫자 표시: 과제와 따로 */
 /* (12.24 사용자) 모든 설문은 다 내야 함 → 열어 보기만 해서는 숫자가 안 없어지고, 낸 뒤에야 없어짐 */
 /* 미리보기(관리자·담당자)는 내지 않으니 [설문] 탭을 보면 없어짐 */
