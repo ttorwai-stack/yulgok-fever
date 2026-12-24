@@ -416,7 +416,7 @@ function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show')
 const BUSY_RE=/잠금 시간\s?초과|Lock timeout|too many|너무 많|Service invoked/i;
 async function post(body,_n){
   _n=_n||0;const waits=[1500,3000,5000];
-  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),keepalive:body.fn==='apiScan',ybg:body.fn==='apiScan'}); /* 출석은 화면을 닫아도 끝까지 보냄, 뒤에서 받으니 화면 잠금(흑백) X */
   const t=await r.text();let o;try{o=JSON.parse(t)}catch(x){o={ok:false,pre:1}}
   if(!o.ok){const busy=o.pre||BUSY_RE.test(o.err||'');
     if(busy&&_n<waits.length&&(body.fn!=='apiScan'||o.pre)){await new Promise(z=>setTimeout(z,waits[_n]+Math.random()*1000));return post(body,_n+1)}
@@ -493,15 +493,20 @@ function halfState(k){
   const w=HOME.sess&&HOME.sess[k];if(!w)return{st:'none'};
   const my=HOME.my&&HOME.my[k],t=nowHM();
   if(my)return{st:'done',w,my};
+  if(scanPend(k))return{st:'sent',w};
   if(HOME.date!==todayStr())return{st:'stale',w};
   if(t<w.from)return{st:'before',w};
   if(t>w.to)return{st:'closed',w};
   return{st:'open',w};
 }
+/* (12.25 사용자) 찍자마자 '출석 정보를 보냈어요' → 서버에 저장되면 '출석 완료'로 바뀜. 보낸 기록은 이 폰에 2분만 둠 */
+function scanPend(k){try{const p=JSON.parse(LS.get('stu_pend')||'null');return !!(p&&p.half===k&&p.date===todayStr()&&Date.now()-p.at<120000)}catch(e){return false}}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function mainBtn(){
   const A=halfState('오전'),P=halfState('오후');
   const open=[['오전',A],['오후',P]].find(x=>x[1].st==='open');
+  const sent=[['오전',A],['오후',P]].find(x=>x[1].st==='sent');
+  if(sent)return `<span class="btn big off">${sent[0]} 출석 정보를 보냈어요<small>확인되면 '출석 완료'로 바뀌어요</small></span>`;
   if(open)return `<button class="btn big" id="scanBtn">${open[0]} 출석하기${open[1].w.subj?`<small>${esc(open[1].w.subj)}${open[1].w.room?' · '+esc(open[1].w.room):''}</small>`:''}<small>${open[1].w.from}~${open[1].w.to} · ${open[1].w.lateAt} 넘으면 지각 · 대표님 QR을 찍어 주세요</small></button>`;
   const next=[['오전',A],['오후',P]].find(x=>x[1].st==='before');
   if(next)return `<span class="btn big off">${next[0]} 출석은 ${next[1].w.from}부터 열려요${next[1].w.subj?`<small>${esc(next[1].w.subj)}</small>`:''}<small>대면 교시 ${next[1].w.start} 시작 30분 전</small></span>`;
@@ -513,6 +518,7 @@ function mainBtn(){
 function halfCard(k){
   const s=halfState(k);let v='—',c='';
   if(s.st==='done'){v=(s.my.time?s.my.time+' ':'')+s.my.status;c=sc(s.my.status)}
+  else if(s.st==='sent')v='보냄 · 확인 중';
   else if(s.st==='open')v='출석 전';else if(s.st==='before')v=s.w.from+' 열림';else if(s.st==='closed'){v='미출석';c='c-no'}else if(s.st==='none')v='없음';
   return `<div class="card"><span class="small muted">${k}</span><b class="${c}">${esc(v)}</b></div>`;
 }
@@ -839,12 +845,33 @@ async function openScanner(){
       const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
       if(q&&q.data&&q.data!==last){last=q.data;
         if(!/^YFA1\./.test(q.data)){$('#camMsg').textContent='출석 QR이 아니에요';}
-        else{busy=true;$('#camMsg').textContent='확인 중…';if(navigator.vibrate)navigator.vibrate(60);
-          const loc=await locP;
-          try{const r=await api('apiScan',q.data,loc);showScanResult(r);return}
-          catch(e){$('#scanRes').innerHTML=`<p class="huge c-no" style="font-size:1.6rem">다시 찍어 주세요</p><p>${esc(e.message)}</p>`;$('#camMsg').textContent='QR을 네모 안에 맞춰 주세요';busy=false;setTimeout(()=>last='',2500)}}}}
+        else{busy=true;$('#camMsg').textContent='보내는 중…';if(navigator.vibrate)navigator.vibrate(60);
+          const loc=await locP;sendScan(q.data,loc,half);return}}}
     SCAN_RAF=requestAnimationFrame(tick)};
   tick();
+}
+/* (12.25) 찍으면 바로 '보냈어요' 화면 → 결과는 뒤에서 받아 바꿔 줌(화면을 닫아도 됨) */
+function sendScan(code,loc,half){
+  if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}
+  const k=half||'';if(k)LS.set('stu_pend',JSON.stringify({half:k,date:todayStr(),at:Date.now()}));
+  sheet(`<div id="scanPend"><p class="org">${fmtD(HOME.date)} ${esc(k)}</p><h1>📷 QR 출석</h1>
+   <p class="huge" style="font-size:1.7rem">📨 출석 정보를 보냈어요</p>
+   <p>확인되면 이 화면과 첫 화면에 <b>'출석 완료'</b>로 바뀌어요. 이 화면은 닫아도 돼요.</p>
+   <button class="btn ghost" id="close" style="margin-top:18px">첫 화면으로</button></div>`).querySelector('#close').onclick=()=>{closeSheet();if(TAB==='home')renderHome()};
+  if(TAB==='home')renderHome();
+  api('apiScan',code,loc).then(r=>{
+    LS.del('stu_pend');
+    if(HOME&&r&&r.half&&!r.already){HOME.my=HOME.my||{};HOME.my[r.half]={status:r.status,time:r.time,how:'QR'};LS.set('stu_home',JSON.stringify(HOME))}
+    if($('#scanPend'))showScanResult(r);else toast(r.already?'이미 '+r.half+' 출석이 되어 있어요':'✔ '+r.half+' '+(r.status==='지각'?'지각 출석':'출석 완료'),3500);
+    if(TAB==='home')renderHome();loadHome(true);
+  }).catch(e=>{
+    LS.del('stu_pend');if(TAB==='home')renderHome();
+    if($('#scanPend')){const b=sheet(`<p class="org">${fmtD(HOME.date)} ${esc(k)}</p><h1>📷 QR 출석</h1>
+      <p class="huge c-no" style="font-size:1.6rem">출석이 저장되지 않았어요</p><p>${esc(e.message)}</p>
+      <button class="btn big" id="again" style="margin-top:14px">다시 찍기</button><button class="btn ghost" id="close" style="margin-top:10px">닫기</button>`);
+      b.querySelector('#again').onclick=()=>openScanner();b.querySelector('#close').onclick=()=>{closeSheet();loadHome(true)}}
+    else toast((k?k+' ':'')+'출석이 저장되지 않았어요. 다시 찍어 주세요. ('+e.message+')',8000);
+  });
 }
 function showScanResult(r){
   if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}
