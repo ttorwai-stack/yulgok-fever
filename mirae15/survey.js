@@ -71,16 +71,36 @@ async function showMine(id,btn){
    <button class="btn ghost" id="close">닫기</button>`);
   sh.querySelector('#close').onclick=closeSheet;
 }
-/* (12.25) 관리자 [설문]: 기수 설문마다 낸 사람 수, 안 낸 사람 명단(누가 냈는지만, 응답 내용은 설문 시스템 결과에서) */
+/* (12.25) 관리자 [설문]: 기수 설문마다 낸 사람 수, 안 낸 사람 명단(누가 냈는지만, 응답 내용은 설문 시스템 결과에서)
+   (12.25 사용자 "관리앱에서도 쉽게 만들게") 설문 도구 관리 화면을 이 앱 안 창으로 띄워 만들기·고치기·마감·결과·공개 시각까지 */
+const SVY_ADM='https://ttorwai-stack.github.io/yeonsu-survey/admin.html';
 window.aSvy=async function(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L,S;
   try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   if(ADM_TAB!=='svy')return;
   const n=S.roster.length;
-  B.innerHTML=L.length?`<div class="scroll"><table class="svat"><thead><tr><th>설문</th><th style="width:90px">상태</th><th style="width:120px">마감</th><th style="width:90px">응답 수</th><th style="width:110px">확인된 사람</th><th>안 낸 사람</th></tr></thead><tbody>${L.map(s=>{const d=S.done[s.id]||[],miss=S.roster.filter((r,i)=>d.indexOf(i)<0);
-    return `<tr><td><b>${esc(short(s.title))}</b></td><td>${esc(s.status)}</td><td class="small">${esc(md(s.closeAt))}</td><td>${s.count!=null?esc(s.count)+'건':''}</td><td><b>${d.length}</b> / ${n}${s.count>d.length?' <span class="tag">확인 중</span>':''}</td><td class="small">${miss.length?miss.map(r=>esc(r.name)).join(', '):'<span class="c-ok">모두 냄</span>'}</td></tr>`}).join('')}</tbody></table></div>
-    <p class="small muted">'확인된 사람'은 연수생 사이트가 그 기기에서 낸 기록을 확인한 사람입니다. 응답 수보다 적으면 아직 사이트를 다시 열지 않은 사람이 있다는 뜻이라, 안 낸 사람 명단에 이미 낸 사람이 섞여 있을 수 있어요.</p>`:`<p class="muted">${esc(ADM_GEN)} 설문이 아직 없습니다. 설문 시스템에서 과정 '${COURSE}', 기수 '${esc(ADM_GEN)}'로 만들면 여기와 연수생 [설문]에 뜹니다.</p>`;
+  const bar=`<div class="svadm-bar"><button class="btn" data-svadm="new">＋ 설문 만들기</button><button class="btn ghost" data-svadm="list">설문 관리·주간 설문 공개 시각</button></div>`;
+  B.innerHTML=bar+(L.length?`<div class="scroll"><table class="svat"><thead><tr><th>설문</th><th style="width:90px">상태</th><th style="width:120px">마감</th><th style="width:90px">응답 수</th><th style="width:110px">확인된 사람</th><th>안 낸 사람</th><th style="width:130px"></th></tr></thead><tbody>${L.map(s=>{const d=S.done[s.id]||[],miss=S.roster.filter((r,i)=>d.indexOf(i)<0);
+    return `<tr><td><b>${esc(short(s.title))}</b></td><td>${esc(s.status)}</td><td class="small">${esc(md(s.closeAt))}</td><td>${s.count!=null?esc(s.count)+'건':''}</td><td><b>${d.length}</b> / ${n}${s.count>d.length?' <span class="tag">확인 중</span>':''}</td><td class="small">${miss.length?miss.map(r=>esc(r.name)).join(', '):'<span class="c-ok">모두 냄</span>'}</td><td class="svadm-a"><button class="b2" data-svadm="dash" data-id="${esc(s.id)}">결과</button><button class="b2" data-svadm="cfg" data-id="${esc(s.id)}">고치기</button></td></tr>`}).join('')}</tbody></table></div>
+    <p class="small muted">'확인된 사람'은 연수생 사이트가 그 기기에서 낸 기록을 확인한 사람입니다. 응답 수보다 적으면 아직 사이트를 다시 열지 않은 사람이 있다는 뜻이라, 안 낸 사람 명단에 이미 낸 사람이 섞여 있을 수 있어요.</p>`:`<p class="muted">연수생에게 연 ${esc(ADM_GEN)} 설문이 아직 없습니다. 공개 전 초안·주간 설문 공개 시각은 [설문 관리]에서 봅니다.</p>`);
 };
+function openSvyAdm(w,id){
+  if(!/^\d+기$/.test(ADM_GEN||''))return;
+  const o={gen:ADM_GEN,open:id||'',which:w==='cfg'?'cfg':'dash',neu:w==='new'};
+  closeSvyAdm(true);
+  const d=document.createElement('div');d.id='svAdm';d.setAttribute('role','dialog');d.setAttribute('aria-label','설문 관리');
+  d.innerHTML=`<div class="svadm-h"><b>🗳️ 미래인재 ${esc(ADM_GEN)} 설문</b><button class="b2" id="svAdmX">닫기</button></div><iframe title="설문 관리" allow="clipboard-write"></iframe>`;
+  const f=d.querySelector('iframe');f.name='svy-mirae:'+JSON.stringify(o);f.setAttribute('name',f.name);
+  document.body.appendChild(d);
+  f.src=SVY_ADM+'?mirae='+encodeURIComponent(ADM_GEN)+(id?'&open='+encodeURIComponent(id)+'&which='+o.which:'')+(o.neu?'&new=1':'');
+  d.querySelector('#svAdmX').onclick=()=>closeSvyAdm();document.body.classList.add('svadm-on');
+}
+function closeSvyAdm(silent){const d=$('#svAdm');if(!d)return;d.remove();document.body.classList.remove('svadm-on');if(!silent&&ADM_TAB==='svy')aSvy()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-svadm]');if(!b)return;e.preventDefault();openSvyAdm(b.dataset.svadm,b.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#svAdm')){e.preventDefault();closeSvyAdm()}});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.svy==='close')closeSvyAdm()});
+document.head.insertAdjacentHTML('beforeend',`<style>.svadm-bar{display:flex;gap:8px;margin:0 0 12px}.svadm-a{white-space:nowrap}.svadm-a .b2{margin-right:4px}
+#svAdm{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#f3f4f7}#svAdm .svadm-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;background:#14213d;color:#fff;border-bottom:2px solid #c9a227}#svAdm .svadm-h .b2{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}#svAdm iframe{flex:1;width:100%;border:0;background:#f3f4f7}body.svadm-on{overflow:hidden}</style>`);
 /* (12.25 사용자) 설문은 앱 밖 새 창이 아니라 앱 안 화면으로: 같은 github.io 주소라 창(iframe)으로 띄움.
    아이폰 홈 화면 앱도 저장 공간이 하나라 제출 기록을 앱이 그대로 읽음. 설문 페이지가 낸 뒤 알려 주면(postMessage) 숫자 바로 갱신 */
 function openSvy(id){
