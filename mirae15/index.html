@@ -175,6 +175,7 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .fl .b2{flex:none}
 .hw .meta{font-size:.88rem;color:var(--muted);margin-bottom:6px}
 .hw .desc{white-space:pre-wrap;margin-bottom:10px}
+.card.hw .ntb{padding:12px 16px 14px}.card.hw .hwdt{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.3}.card.hw .nth .tag{margin-left:8px;vertical-align:1px}.card.hw .tag.ok{background:#e3f4ea;color:#1d7a46}.card.hw .tag.late{background:#fdf0dc;color:#9a5b00}.card.hw .tag.no{background:#fbe5e5;color:#b42323}
 .fin{display:block;width:100%;margin:6px 0 10px;font-size:.95rem}
 .files{list-style:none;margin:6px 0 0;font-size:.9rem}
 .cfg td:first-child{white-space:nowrap;font-weight:700}
@@ -553,7 +554,7 @@ function renderHome(){
   const today=s.items&&s.items.length?`<section class="bx"><h2>🗓️ 오늘 일정<button class="lk" data-go="sched">전체 일정 ›</button></h2>${tlItems(s.items,true)}</section>`:'';
   const ups=up.length?`<section class="bx"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${up.map(udCard).join('')}</div></section>`:'';
   // 오른쪽: 과제 · 공지 · 게시판
-  const hw=(H.hwTodo||[]).length?`<section class="bx"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
+  const hw=(H.hwTodo||[]).length?`<section class="bx"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">${h.cls?clsTxt(h.cls)+' 수업 · ':''}마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
   const nt=`<section class="bx"><h2>📢 공지${(H.notices||[]).length>3?'<button class="lk" data-go="notice">모두 보기 ›</button>':''}</h2>${nts.length?nts.map(noticeCard).join(''):'<p class="empty">아직 공지가 없어요.</p>'}</section>`;
   const bd=`<section class="bx"><h2>💬 게시판<button class="lk" data-go="board">게시판 가기 ›</button></h2><ul class="bdmini" id="hbd"><li class="muted">불러오는 중…</li></ul></section>`;
   $('#pg').innerHTML=`${prevBar()}<div class="hero"><div><p class="org">경기도교육청율곡연수원</p><h1>${esc(ME.pv?'연수생':(st.name||ME.name))}님, ${pre?'곧 만나요':'반가워요'}</h1><p class="dates">${fmtD(H.date)} · ${pre?'입교 전':mode}</p></div>${stat}</div>
@@ -650,11 +651,19 @@ function hwCard(h){
   const m=h.mine,now=todayStr()+' '+nowHM(),over=h.due<now;
   const st=m?`<span class="${m.late?'c-late':'c-ok'}"><b>${m.late?'늦게 냄':'냈어요'}</b> · ${esc(m.at)}</span>`:over?'<span class="c-no"><b>마감 지남</b></span>':'<span class="muted">아직 안 냈어요</span>';
   const F=window.HWF&&HWF.isForm(h.how);
-  return `<div class="card hw"><h3>${h.hidden?'<span class="hwhid">비공개</span> ':''}${esc(h.title)}</h3><p class="meta">마감 ${dueTxt(h.due)} · ${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
+  const op=HW_OPEN.has(h.id);
+  const chip=m?`<span class="tag ${m.late?'late':'ok'}">${m.late?'늦게 냄':'냄'}</span>`:h.draft?'<span class="tag">임시 저장</span>':over?'<span class="tag no">마감 지남</span>':'';
+  return `<div class="card hw nt${op?' op':''}"><button type="button" class="nth" data-hwo="${esc(h.id)}" aria-expanded="${op}"><b>${h.hidden?'<span class="hwhid">비공개</span> ':''}${esc(h.title)}${chip}</b><span class="small muted hwdt">${h.cls?`<span>${clsTxt(h.cls)} 수업</span>`:''}<span>마감 ${dueTxt(h.due)}</span></span><i aria-hidden="true">›</i></button><div class="ntb"${op?'':' hidden'}>
+   <p class="meta">${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
    <p class="small" style="margin-bottom:8px">${st}</p>
    ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li>'+(h.draft?`<li>💾 고치던 내용 임시 저장 · ${esc(h.draft.at)}</li>`:'')+'</ul>':h.draft?`<ul class="files muted"><li>💾 임시 저장 · ${esc(h.draft.at)} · 이어서 쓸 수 있어요</li></ul>`:''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
-   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':h.draft?'이어 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div>`;
+   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':h.draft?'이어 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div></div>`;
 }
+const clsTxt=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. '+m[2]+'.':''};
+/* (12.25 사용자 "축약, 확장하면 상세") 과제도 공지처럼 제목 줄만, 누르면 펼침 */
+const HW_OPEN=new Set();
+$('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-hwo]');if(!b)return;const id=b.dataset.hwo,op=!HW_OPEN.has(id),c=b.closest('.hw');op?HW_OPEN.add(id):HW_OPEN.delete(id);
+  c.classList.toggle('op',op);b.setAttribute('aria-expanded',op);c.querySelector('.ntb').hidden=!op});
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
   $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
@@ -1193,12 +1202,13 @@ async function aHw(){
   let ed=null;const now=()=>todayStr()+' '+nowHM();
   const draw=()=>{const h=ed||{gen:ADM_GEN,how:'파일·글',due:''};const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59';
     B.innerHTML=`<div class="grid2"><div id="hwL"><div class="scroll"><table><thead><tr><th>기수</th><th>과제</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
-    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b>${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}</td>
+    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b>${x.cls?` <span class="small muted">· ${clsTxt(x.cls)} 수업</span>`:''}${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}</td>
      <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td><td style="white-space:nowrap">${x.hidden?`<span data-pubw="${esc(x.id)}"><button class="b2 mini pri" data-pub="${esc(x.id)}">공개하기</button></span> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">낸 과제가 없습니다. 오른쪽에서 새 과제를 내 주세요.</td></tr>'}
     </tbody></table></div></div><div class="side"><div class="card"><b>${ed?'과제 고치기':'새 과제'}</b>
     <div class="tools" style="margin:8px 0"><select class="in" id="hGen">${ME.gens.concat(['전체']).map(g=>`<option ${g===h.gen?'selected':''}>${esc(g)}</option>`).join('')}</select>
     <select class="in" id="hHow">${window.HWF?HWF.adminHowOpts(h.how):['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>${window.HWF?HWF.adminHowExtra(h.how):''}
     <input class="in" id="hTitle" placeholder="과제 제목" style="width:100%;margin-bottom:8px" value="${esc(h.title||'')}"><textarea class="in" id="hDesc" placeholder="설명(분량, 양식, 파일 이름 규칙 등)">${esc(h.desc||'')}</textarea>
+    <div class="tools" style="margin:8px 0 0"><span class="small">관련 수업일</span><input type="date" class="in" id="hCls" value="${esc(h.cls||'')}" title="어느 수업 과제인지(목록에 '1.5. 수업'으로 보여요)"></div>
     <div class="tools" style="margin:8px 0 0"><span class="small">마감</span><input type="date" class="in" id="hDate" value="${dd}"><input type="time" class="in" id="hTime" value="${dt}"></div>
     <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':'<label class="small"><input type="checkbox" id="hHid" checked> 비공개로 두기</label><label class="small"><input type="checkbox" id="hPush" disabled> 폰 알림 보내기</label>'}<span style="flex:1"></span><button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
     <p class="small muted">연수생 앱 [과제]와 첫 화면에 뜹니다. 비공개로 두면 [공개하기]를 누르기 전까지 연수생에게 안 보이고, 연수생 화면 미리보기에서 먼저 볼 수 있습니다. 낸 파일은 내 드라이브 「율곡FEVER! 연수생 자료·과제」 폴더에 과제별로 모이고, 파일 이름 앞에 연수번호_이름이 붙습니다.</p></div></div>`;
@@ -1213,7 +1223,7 @@ async function aHw(){
         try{const r=await api('apiHwPublish',id,c.dataset.pg==='1');L=await api('apiHwAdmin');draw();toast(c.dataset.pg==='1'?`공개했어요 · 폰 알림 ${r.sent||0}대`:'공개했어요')}catch(e){toast(e.message)}})});
     if(window.HWF)HWF.adminBind(B);
     $('#hSave').onclick=async()=>{const d=$('#hDate').value;if(!d){toast('마감 날짜를 골라 주세요');return}
-      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:window.HWF?HWF.adminHowValue(B):$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59'),push:!!($('#hPush')&&$('#hPush').checked),hidden:ed?undefined:!!($('#hHid')&&$('#hHid').checked)});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
+      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:window.HWF?HWF.adminHowValue(B):$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59'),cls:$('#hCls').value||'',push:!!($('#hPush')&&$('#hPush').checked),hidden:ed?undefined:!!($('#hHid')&&$('#hHid').checked)});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
   };
   const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
     try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
