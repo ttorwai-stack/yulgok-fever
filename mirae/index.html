@@ -66,7 +66,9 @@ body.pub .mh .mcf,body.snapv .mh .mcf{display:none}
 .lc{position:sticky;left:0;z-index:2;background:var(--panel);padding:4px 6px 4px 10px;font-size:12.5px;border-right:1px solid var(--grid);display:flex;flex-direction:column;justify-content:center;cursor:pointer;min-width:0}
 .lc small{color:var(--sub);font-size:11px}
 /* (12.25) 준비 담당·완료 배지: 막대 오른쪽 위 모서리에 스티커처럼 걸쳐 테두리 밖으로 나옴(막대 바깥 형제라 잘리지 않음) */
-.mkw{position:absolute;top:0;transform:translateX(calc(-100% + 7px));z-index:1;display:flex;gap:3px;pointer-events:none}.mkc{font-weight:700;font-size:10.5px;line-height:16px;padding:0 7px;border-radius:9px;background:var(--acc);color:var(--accInk);white-space:nowrap;box-shadow:0 0 0 1.5px var(--panel),0 2px 4px 1px rgba(20,30,55,.28)}.mkc.ok{background:var(--mkok);color:#fff}.bar.drag+.mkw{display:none}.tr:has(.mkw) .bar:not(.ln){top:11px}:root{--mkok:#1f8a4c}
+.mkw{position:absolute;top:0;transform:translateX(calc(-100% + 7px));z-index:1;display:flex;gap:3px;pointer-events:none}.mkc{font-weight:700;font-size:10.5px;line-height:16px;padding:0 7px;border-radius:9px;background:var(--acc);color:var(--accInk);white-space:nowrap;box-shadow:0 0 0 1.5px var(--panel),0 2px 4px 1px rgba(20,30,55,.28)}.mkc.ok{background:var(--mkok);color:#fff}.bar.drag+.mkw{display:none}.tr:has(.mkw) .bar:not(.ln){top:11px}
+.mkp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--acc);border-radius:7px;background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:14px}.mkp.no{border-color:var(--gold,#b8891f);background:color-mix(in srgb,var(--gold,#b8891f) 13%,transparent)}.mkp.ok{border-color:var(--mkok);background:color-mix(in srgb,var(--mkok) 9%,transparent)}.mks{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;background:var(--acc);color:var(--accInk);white-space:nowrap}.mkp.no .mks{background:var(--gold,#b8891f);color:#fff}.mkp.ok .mks{background:var(--mkok);color:#fff}.mkr{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}.mkp .btn{white-space:nowrap}.mkl{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%}.mkl label{display:flex;align-items:center;gap:5px;cursor:pointer}.mkl input{width:auto;margin:0}
+:root{--mkok:#1f8a4c}
 .bar .wk{color:var(--gold,#b8891f);font-weight:600}.iv{display:inline-block;font-weight:700;font-size:10.5px;line-height:15px;padding:0 5px;border-radius:4px;white-space:nowrap;vertical-align:1px;color:#fff;background:var(--ivc)}.iv.s0{color:var(--sub);background:none;border:1px dashed var(--line);font-weight:500;line-height:13px}.iv.s1{--ivc:#2f6fd6}.iv.s2{--ivc:#0e8a9c}.iv.s3{--ivc:#6d4bc4}.iv.s4{--ivc:#c47a12}.iv.s5{--ivc:#1f8a4c}.iv.sx{--ivc:#c0392b}
 #invDlg::backdrop{background:rgba(0,0,0,.35)}#invDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(1100px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 40px)}
 #rvDlg::backdrop{background:rgba(0,0,0,.35)}#rvDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(1180px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px)}#rvDlg .hp{padding:16px 20px}#rvC{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}@media(max-width:1000px){#rvC{grid-template-columns:repeat(3,1fr)}}#rvC .m>button{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;padding:2px 4px;border-radius:6px}#rvC .m>button:hover{background:color-mix(in srgb,var(--acc) 12%,transparent)}#rvC .m>span{font-size:11.5px;color:var(--sub)}#rvC .g{display:grid;grid-template-columns:repeat(5,1fr);row-gap:2px;margin-top:4px}#rvC .g i{font-style:normal;font-size:11px;color:var(--sub);text-align:center}#rvC .g button{border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;height:24px;padding:0;cursor:pointer}#rvC .g button.no{color:var(--sub);opacity:.55}#rvC .g button:hover{outline:1px solid var(--acc);outline-offset:-1px;border-radius:6px}#rvC .g button.in{background:color-mix(in srgb,var(--acc) 16%,transparent)}#rvC .g button.ed{background:var(--acc);color:#fff;font-weight:700;border-radius:6px;opacity:1}#rvL{margin-top:14px;max-height:calc(100vh - 430px);min-height:120px;overflow:auto;border-top:1px solid var(--line)}#rvL table{width:100%;border-collapse:collapse;font-size:13px}#rvL th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;color:var(--sub);padding:7px 8px;z-index:1}#rvL td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}#rvL tr.ask td{background:color-mix(in srgb,#d9a400 11%,transparent)}#rvL select{font:inherit;font-size:12.5px;max-width:330px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 4px}#rvL details{padding:10px 8px;font-size:13px}#rvL details p{margin:6px 0;line-height:1.7}#rvL .er{color:#c0392b}#rvG{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
@@ -574,11 +576,14 @@ const mkH=(s,x,lane)=>{if(PUB)return '';const m=mkOf(s.id);if(!m)return '';const
   if(m.st==='완료')return at+'<span class="mkc ok">✓ 완료</span></span>';
   return at+m.names.slice(0,n>2?1:2).map(x=>`<span class="mkc">${esc(x)}</span>`).join('')+(n>2?`<span class="mkc">+${n-1}</span>`:'')+'</span>'};
 async function markLoad(){if(PUB||SNAPV)return;try{let r=await api('apiMarkList');if(typeof r==='string')r=JSON.parse(r);if(r&&JSON.stringify(r)!==JSON.stringify(MARK)){MARK=r;render()}}catch(e){}}
-function mkPanel(id,g){const m=mkOf(id,g),mine=mkMine(m),nm=m?esc(m.names.join(', ')):'',b=(a,t)=>`<button type="button" class="btn sm mkb" data-id="${esc(id)}" data-a="${a}">${t}</button>`;
-  if(RO)return `<span class="sub">${m?(m.st==='완료'?'✓ 완료 · ':'작업 중 · ')+nm:'표시 없음'}</span>`;
-  if(!m)return b('join','내가 맡아 작업 중으로 표시')+'<span class="sub">강사 초빙·예약 등 준비를 시작할 때 누르면 일정 막대 오른쪽 위에 이름이 뜹니다</span>';
-  if(m.st==='완료')return `<b style="color:var(--mkok)">✓ 완료</b><span class="sub">${nm}${m.at?' · '+esc(m.at):''}</span>`+b('reopen','다시 작업 중으로')+(mine||(ME&&ME.role==='관리자')?b('clear','표시 지우기'):'');
-  return `<b>작업 중</b><span class="sub">${nm}${m.at?' · '+esc(m.at):''}</span>`+b('done','완료로 표시')+(mine?b('leave','내 이름 빼기'):b('join','나도 같이 맡기'))}
+// (12.25) 준비 담당: 담당 정하기 → 작업 중 → 완료. 관리자는 일정 권한(편집 이상)이 있는 사람 가운데 누구든 정하고 바꿈, 나머지는 자기 이름만
+const mkAdm=()=>!!(ME&&ME.role==='관리자');let MKP=null,mkOpen='';
+function mkPanel(id,g){const m=mkOf(id,g),mine=mkMine(m),ok=!!m&&m.st==='완료',b=(a,t,c)=>`<button type="button" class="btn sm mkb${c?' '+c:''}" data-id="${esc(id)}" data-a="${a}">${t}</button>`;
+  if(RO)return `<span class="sub">${m?(ok?'✓ 완료 · ':'작업 중 · ')+esc(m.names.join(', ')):'담당 없음'}</span>`;
+  if(mkAdm()&&mkOpen===g+'|'+id)return `<div class="mkp no"><b>누가 맡을까요?</b><div class="mkl">${MKP?MKP.map(u=>`<label><input type="checkbox" value="${esc(u.email)}"${m&&m.emails.includes(u.email)?' checked':''}>${esc(u.name)}</label>`).join(''):'<span class="sub">사람 목록을 불러오는 중…</span>'}</div><div class="mkr">${b('pick0','취소')}${MKP?b('assign','이대로 정하기','pri'):''}</div></div>`;
+  if(!m)return `<div class="mkp no"><span class="mks">담당 없음</span><b>담당부터 정해 주세요</b><div class="mkr">${mkAdm()?b('join','내가 맡기')+b('pick','담당 정하기','pri'):b('join','내가 맡기','pri')}</div></div>`;
+  return `<div class="mkp${ok?' ok':''}"><span class="mks">${ok?'✓ 완료':'작업 중'}</span><b>${esc(m.names.join(', '))}</b>${m.at?`<span class="sub">${esc(m.at)}</span>`:''}<div class="mkr">${mkAdm()?b('pick','담당 바꾸기'):ok?'':mine?b('leave','내 이름 빼기'):b('join','나도 같이 맡기')}${ok?b('reopen','다시 작업 중으로'):b('done','완료로 표시','pri')}</div></div>`}
+async function mkPeople(){try{let r=await api('apiMarkPeople');if(typeof r==='string')r=JSON.parse(r);MKP=r}catch(e){mkOpen='';setSt(e.message||'사람 목록을 불러오지 못했습니다',true)}if(edit){pullEditor();drawEditor()}}
 /* (12.17) 강사 초빙 진행 표시: 강사 초빙 포털의 초빙 방 상태를 일정 막대에 보여 줍니다(편집 이상). 강좌(기수+L코드) 단위. */
 let INV={},INVOK=false;
 const INV_DONE=['confirmed','docs_requested','docs_submitted'],INV_LB={proposed:'제안함',accepted:'수락',declined:'불가',cancelled:'취소',confirmed:'확정',docs_requested:'서류 요청',docs_submitted:'서류 제출'};
@@ -1416,7 +1421,7 @@ function defBox(s){
 function openDay(date,focus=null,newAt=null){
   const g=cohortOf(date);const d=getDay(date);
   if(!d){setSt('이 날짜는 기수 기간 밖입니다');return}
-  edit={g,date,data:clone(d),focus};
+  edit={g,date,data:clone(d),focus};mkOpen='';
   if(newAt!=null&&!d.hol){const st=Math.max(axis()[0],newAt);edit.data.s.unshift({st:hhmm(st),en:hhmm(Math.min(st+60,axis()[1])),t:'',c:'',k:''});edit.focus=0;edit.isNew=true}
   $('#drT').textContent=`${g}기 · ${md(date)}`+(edit.isNew?` · 새 교시 ${edit.data.s[0].st}~`:'');
   drawEditor();$('#ov').classList.add('on');$('#dr').classList.add('on');
@@ -1432,9 +1437,9 @@ function crsPanel(s,i){const L=lecById(s.id,edit.g);
   const rows=crsRows(L.id),sb=(edit.subs&&edit.subs[L.id])||subsOf(L),ib=(edit.ins&&edit.ins[L.id])||insOf(L),tc=edit.tcs&&edit.tcs[L.id]!=null?edit.tcs[L.id]:(L.tc||''),mm=edit.mms&&edit.mms[L.id]!=null?edit.mms[L.id]:(L.memo||''),ni=edit.invs&&edit.invs[L.id]!=null?edit.invs[L.id]==='불필요':noInv(L);
   const mOpen=edit.mmOpen?edit.mmOpen.has(L.id):/\[수강 안내\]/.test(mm);if(!ni)setTimeout(()=>{ledPrefetch(edit&&edit.g,L.id);ledPaint();tcPaint()},0);
   const open=edit.csOpen?edit.csOpen.has(L.id):i===edit.focus;
-  return h+`<label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다. 오른쪽 ⠿를 끌면 순위가 바뀝니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label>${ni?'':(()=>{const w=lkWho(L.id,edit.g);return w?`<div class="ivl lkb" data-id="${esc(L.id)}" role="button" tabindex="0" title="누르면 잠금 푸는 방법이 나옵니다">🔒 초빙 강사: ${esc(w)} · 날짜·시간 잠김</div>`:''})()}${(()=>{const a=linesOf(tc);while(a.length<3)a.push('');return a.map((v,r)=>`<div class="tcr"><span class="tn">${r+1}순위</span><input type="text" class="ctcl" data-id="${esc(L.id)}" data-r="${r}" value="${esc(v)}" placeholder="${ni?'강사 초빙 없음':r?'👤로 대장에서 고르기':'👤로 대장에서 고르기(정하면 대장에 배정)'}"${ni?' disabled':''}>${ni?'':`<button type="button" class="tcb" data-id="${esc(L.id)}" data-r="${r}" title="${r?'강사 대장에서 찾아 '+(r+1)+'순위로 넣기':'강사 대장에서 찾아 1순위로 정하기(대장 배정·초빙 요청까지)'}">👤</button><i class="tcs"></i><button type="button" class="tch" title="끌어서 순위 바꾸기" aria-label="끌어서 순위 바꾸기">⠿</button>`}</div>`).join('')})()}${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:4px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
+  return h+`<label class="fl" title="이 강좌의 강사 초빙·예약 등 준비를 누가 하고 있는지 표시합니다. 담당을 정하면 일정 막대 오른쪽 위에 이름이 뜨고, 완료하면 체크로 바뀝니다">준비 담당</label><div class="inl">${mkPanel(L.id,edit.g)}</div>
+   <label class="fl" title="3순위까지, 소속·직·성명 합쳐 10자 이내. 화면과 문서에는 1순위만 나옵니다. 오른쪽 ⠿를 끌면 순위가 바뀝니다">추천강사</label><div style="flex:1;min-width:0"><label class="sub" style="display:block;margin-bottom:3px;cursor:pointer" title="체크를 풀면 강사를 부르지 않는 강좌로 보고 강사 칸을 막습니다"><input type="checkbox" class="cinv" data-id="${esc(L.id)}"${ni?'':' checked'}> 강사 초빙</label>${ni?'':(()=>{const w=lkWho(L.id,edit.g);return w?`<div class="ivl lkb" data-id="${esc(L.id)}" role="button" tabindex="0" title="누르면 잠금 푸는 방법이 나옵니다">🔒 초빙 강사: ${esc(w)} · 날짜·시간 잠김</div>`:''})()}${(()=>{const a=linesOf(tc);while(a.length<3)a.push('');return a.map((v,r)=>`<div class="tcr"><span class="tn">${r+1}순위</span><input type="text" class="ctcl" data-id="${esc(L.id)}" data-r="${r}" value="${esc(v)}" placeholder="${ni?'강사 초빙 없음':r?'👤로 대장에서 고르기':'👤로 대장에서 고르기(정하면 대장에 배정)'}"${ni?' disabled':''}>${ni?'':`<button type="button" class="tcb" data-id="${esc(L.id)}" data-r="${r}" title="${r?'강사 대장에서 찾아 '+(r+1)+'순위로 넣기':'강사 대장에서 찾아 1순위로 정하기(대장 배정·초빙 요청까지)'}">👤</button><i class="tcs"></i><button type="button" class="tch" title="끌어서 순위 바꾸기" aria-label="끌어서 순위 바꾸기">⠿</button>`}</div>`).join('')})()}${ni?'':`<button type="button" class="btn sm ledb" data-id="${esc(L.id)}" data-n="-1" style="margin-top:4px" title="강사 대장에서 찾기·초빙 요청">👤 강사 대장·초빙</button>`}</div>
    <label class="fl" title="차시 순서대로. 강사 칸을 비우면 위 추천강사 1순위가 나오고, 적으면 그 차시만 그 강사로 나옵니다. 오른쪽 ⠿를 끌면 세부강좌명과 강사가 함께 옮겨 갑니다">세부강좌명<br>차시별 강사</label><details class="srx" data-id="${esc(L.id)}"${open?' open':''}><summary>${rows.length}차시${(()=>{const n=rows.findIndex(r=>r.here&&r.i===i);return n>=0?` · 이 교시는 ${n+1}차시${sb[n]&&sb[n]!=='-'?' 「'+esc(sb[n])+'」':''}`:''})()}</summary>`+rows.map((r,n)=>`<div class="srr${r.here&&r.i===i?' me':''}"><span>${n+1}차시 · ${md(r.date)} ${esc(r.s.st)}</span><input type="text" class="cs" data-n="${n}" value="${esc(sb[n]||'')}" placeholder="세부강좌명"><input type="text" class="ci" data-n="${n}" value="${esc(ib[n]||'')}" placeholder="강사" title="이 차시만 다른 강사일 때 적습니다. 여럿이면 쉼표로: 홍길동, 김철수(분반), 이영희(보조)">${ni?'':`<button type="button" class="ledb" data-id="${esc(L.id)}" data-n="${n}" title="강사 대장에서 찾기·초빙 요청">👤</button>`}${rows.length>1?'<button type="button" class="dh" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⠿</button>':''}</div>`).join('')+`</details>
-   <label class="fl" title="이 강좌의 강사 초빙·예약 등 준비를 누가 하고 있는지 표시합니다. 일정 막대 오른쪽 위에 이름이 뜨고, 완료하면 체크로 바뀝니다">준비 담당</label><div class="inl">${mkPanel(L.id,edit.g)}</div>
    
    <label class="fl" title="수강 안내·이력·근거">강좌 메모</label><details class="srx cmx" data-id="${esc(L.id)}"${mOpen?' open':''}><summary>${mm?esc(mm.split('\n')[0].slice(0,40)):'없음'}</summary><textarea class="cmm" data-id="${esc(L.id)}" style="width:100%;min-height:${mm?Math.min(360,60+18*mm.split('\n').length):60}px;font-size:12px;line-height:1.5">${esc(mm)}</textarea></details>`}
 // 세부강좌명 순서 바꾸기: ⠿ 손잡이를 끌면 그 이름이 옮겨 가고 사이의 이름들이 한 칸씩 밀립니다(차시 날짜는 그대로).
@@ -1529,9 +1534,11 @@ function pullEditor(){
     if(!s.memo)delete s.memo;return s});
   crsPull();
 }
-$('#drB').addEventListener('change',e=>{if(!edit)return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
+$('#drB').addEventListener('change',e=>{if(!edit||e.target.closest('.mkl'))return;const sd=e.target.closest('.sed');edit.openK=e.target.closest('.kms')&&sd?+sd.dataset.i:null;pullEditor();drawEditor()});
 $('#drB').addEventListener('click',e=>{
-  {const mk=e.target.closest('.mkb');if(mk){if(!edit)return;mk.disabled=true;api('apiMarkSet',edit.g,mk.dataset.id,mk.dataset.a).then(r=>{if(typeof r==='string')r=JSON.parse(r);MARK=r||MARK;if(edit){pullEditor();drawEditor()}render();setSt('준비 담당 표시를 바꿨습니다')}).catch(err=>{mk.disabled=false;setSt(err.message||'표시하지 못했습니다',true)});return}}
+  {const mk=e.target.closest('.mkb');if(mk){if(!edit)return;const a=mk.dataset.a;if(a==='pick'||a==='pick0'){mkOpen=a==='pick'?edit.g+'|'+mk.dataset.id:'';pullEditor();drawEditor();if(mkOpen)mkPeople();return}
+    const em=a==='assign'?[...mk.closest('.mkp').querySelectorAll('input:checked')].map(x=>x.value):undefined;if(em&&!em.length&&!mkOf(mk.dataset.id,edit.g)){setSt('맡을 사람을 골라 주세요',true);return}
+    mk.disabled=true;api('apiMarkSet',edit.g,mk.dataset.id,a,em).then(r=>{mkOpen='';if(typeof r==='string')r=JSON.parse(r);MARK=r||MARK;if(edit){pullEditor();drawEditor()}render();setSt('준비 담당 표시를 바꿨습니다')}).catch(err=>{mk.disabled=false;setSt(err.message||'표시하지 못했습니다',true)});return}}
   
   if(e.target.id==='e_bus'){if(edit)openBus(edit.date);return}
   {const c=e.target.closest('[data-cmo]');if(c&&edit){const x=edit.data.s[+c.dataset.cmo];if(x)openCm(edit.date,null,x);return}}
@@ -2088,6 +2095,7 @@ const LedUI = (() => {
 .ledm td input,.ledm td select{width:100%}
 .ledm-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1 1 280px;color:var(--sub,#5b6476)}#ledm-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}#ledm-role{padding:5px 6px;border:1px solid var(--line,#e2e5eb);border-radius:6px;background:transparent;color:inherit;font:inherit}.ledm-f .msg.bad{color:var(--bad,#c62828)}
 .ledm-sp tr.on td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 10%,transparent)}.ledm-sp tr{cursor:pointer}.ledm-sp td:first-child,.ledm-sp th:first-child{width:28px}.ledm-sp input[type=checkbox]{width:auto}
+.ledm-mg{border:1px solid var(--acc,var(--pri,#2456d6));border-radius:6px;padding:8px 10px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.ledm-mg input{flex:1 1 220px}.ledm-o input[type=checkbox]{width:auto;margin-top:7px}.ledm-o .gr{cursor:grab;color:var(--sub,#5b6476);user-select:none;padding-top:9px;touch-action:none}.ledm-o tr.drag td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 14%,transparent)}.ledm-h2 td{vertical-align:middle}.ledm-h2 td input{border-color:transparent;padding:3px 5px;font-size:12px}.ledm-h2 td input:hover,.ledm-h2 td input:focus{border-color:var(--line,#e2e5eb)}
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
@@ -2111,8 +2119,8 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
-    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
+    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Enter' && e.target.id === 'ledm-mgn' && !e.isComposing) { e.preventDefault(); mgGo(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
     foot();
@@ -2147,11 +2155,11 @@ const LedUI = (() => {
     if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
 <div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
-<h4>소속·직위 <span class="sub">(여러 곳·바뀐 것 모두 남김, 지금 것은 '현재')</span></h4><table><thead><tr><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><button class="b" data-l="org+" style="margin-top:6px">+ 소속 줄 더하기</button>`;
+<h4>소속·직위 <span class="sub">(현직이 맨 위, 그 아래로 최근 순. ⠿를 끌어 차례를 바꿉니다)</span></h4><div id="ledm-hint"></div><table class="ledm-o"><thead><tr><th style="width:22px"></th><th style="width:26px"></th><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><div id="ledm-mg"></div><button class="b" data-l="org+" style="margin-top:6px">+ 소속 더하기</button> <button class="b" data-l="mg" id="ledm-mgb" style="margin-top:6px" disabled title="같은 소속인데 이름이 조금 달라 갈라진 줄을 골라 하나로 합칩니다. 강의 이력은 그대로 따라갑니다">고른 소속 합치기</button>`;
     if (!isNew && (p.orgs || []).length + (p.hist || []).length > 1) h += ` <button class="b" data-l="split" style="margin-top:6px" title="이름이 같은 다른 분의 소속·강의가 섞여 있을 때, 그분 것만 골라 다른 강사 번호로 옮깁니다">동명이인 나누기</button>`;
-    if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table><thead><tr><th style="width:150px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:110px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.course)} ${esc(x.g)}</td><td>${esc(x.title || x.c)}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">아직 없어요.</div>');
+    if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table class="ledm-h2"><thead><tr><th style="width:96px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:24%">그때 소속 <span title="강의할 때의 소속입니다. 위에서 소속을 지워도 여기에는 남습니다. 눌러서 고칠 수 있습니다">ⓘ</span></th><th style="width:86px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${dt(x)}</td><td>${esc(crs(x))}</td><td>${esc(x.title || x.c)}</td><td><input data-ha="${esc(x.a)}" data-on="${esc(x.on || '')}" data-v="${esc(x.onT || '')}" value="${esc(x.onT || '')}" list="ledm-ol" aria-label="그때 소속"></td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table><datalist id="ledm-ol">${(p.orgs || []).map(o => `<option value="${esc(o.org)}">`).join('')}</datalist>` : '<div class="sub">아직 없어요.</div>');
     document.getElementById('ledm-r').innerHTML = h;
-    list(); foot();
+    list(); foot(); hint();
   }
   // 동명이인 나누기(12.24): 다른 분의 소속·강의를 골라 새 번호(또는 같은 이름의 기존 번호)로 옮김. 소속을 고르면 그 소속의 강의도 함께 골라짐
   async function split() {
@@ -2159,7 +2167,7 @@ const LedUI = (() => {
     show(p); msg(''); S.split = p; const on = {}; p.orgs.forEach(o => { on[o.no] = o.org; });
     document.getElementById('ledm-r').innerHTML = `<div class="ledm-sp"><b>${esc(p.name)} ${esc(p.t)} · 동명이인 나누기</b><div class="sub" style="margin:4px 0 8px">다른 분의 것만 고르세요. 소속을 고르면 그 소속으로 배정된 강의도 함께 골라집니다. 휴대폰·메일·계좌는 ${esc(p.t)}에 남습니다.</div>
 <h4>소속</h4><table><tbody>${p.orgs.map(o => `<tr><td><input type="checkbox" data-so="${esc(o.no)}" aria-label="${esc(o.org)}"></td><td>${esc([o.org, o.pos].filter(Boolean).join(' ') || '(빈칸)')}</td><td style="width:70px">${esc(o.kind)}</td></tr>`).join('')}</tbody></table>
-<h4>강의 이력</h4><table><thead><tr><th></th><th style="width:90px">날짜</th><th>과정·기수</th><th>강좌</th><th>그때 소속</th><th style="width:90px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td><input type="checkbox" data-sa="${esc(x.a)}" data-on="${esc(x.on || '')}" aria-label="${esc(x.title || x.c)}"></td><td>${esc(x.date)}</td><td>${esc(x.course)} ${esc(x.g)}</td><td>${esc(x.title || x.c)}</td><td>${esc(on[x.on] || '')}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>
+<h4>강의 이력</h4><table><thead><tr><th></th><th style="width:90px">날짜</th><th>과정·기수</th><th>강좌</th><th>그때 소속</th><th style="width:90px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td><input type="checkbox" data-sa="${esc(x.a)}" data-on="${esc(x.on || '')}" aria-label="${esc(x.title || x.c)}"></td><td>${dt(x)}</td><td>${esc(crs(x))}</td><td>${esc(x.title || x.c)}</td><td>${esc(x.onT || on[x.on] || '')}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>
 <h4>옮길 곳</h4><select id="ledm-to"><option value="">새 강사 번호 만들기</option>${p._same.map(x => `<option value="${esc(x.t)}">${esc([x.t, x.name, x.org, x.pos].filter(Boolean).join(' '))}</option>`).join('')}</select></div>`;
     foot();
   }
@@ -2172,11 +2180,50 @@ const LedUI = (() => {
     show(r.to); if (S.o.onSplit) { try { await S.o.onSplit(r); } catch (e) { } } if (!S) return; foot();
     msg(`나눴어요. ${r.from.t} ${r.from.org || ''}(강의 ${r.from.n}건) / ${r.to.t} ${r.to.org || ''}(강의 ${r.to.n}건)`);
   }
-  const orgRow = x => `<tr data-no="${esc(x.no || '')}"><td><input data-o="org" value="${esc(x.org)}"></td><td><input data-o="pos" value="${esc(x.pos)}"></td><td><select data-o="kind">${KINDS.map(k => `<option value="${k}"${(x.kind || '') === k ? ' selected' : ''}>${k || '(빈칸)'}</option>`).join('')}</select></td><td><button type="button" class="b" data-l="org-" title="이 소속 줄 지우기(저장하면 대장에서도 지워집니다)" aria-label="이 소속 줄 지우기" style="padding:2px 8px">✕</button></td></tr>`;
+  // 날짜 없는 이력은 연도만. 과정명에 기수가 이미 있으면 되풀이하지 않음
+  const dt = x => x.date ? esc(x.date) : x.when ? `<span class="sub">${esc(x.when)}년</span>` : '';
+  const crs = x => { const c = String(x.course || ''), g = String(x.g || ''); return g && !new RegExp('(^|[^0-9])' + g + '\\)?$').test(c) ? c + ' ' + g : c; };
+  // ── 소속 합치기(12.25): 같은 곳인데 점·띄어쓰기 등으로 갈라진 줄을 하나로. 저장할 때 강의 이력도 남는 줄로 옮겨짐 ──
+  const okey = s => { s = String(s || '').replace(/\(주\)|㈜|주식회사/g, '').replace(/[\s.,·․・\-_()&]/g, '').toLowerCase().replace(/초등학교$/, '초').replace(/고등학교$/, '고').replace(/중학교$/, '중'); if (s.length > 6) s = s.replace(/^경기도교육청/, ''); const r = s.replace(/^경기도?/, ''); return r.length > 2 ? r : s; };
+  const alike = (a, b) => { a = okey(a); b = okey(b); if (!a || !b) return false; if (a === b) return true; if (a.length > b.length) [a, b] = [b, a]; return a.length >= 4 && !/교육청$/.test(a) && (b.endsWith(a) || b.startsWith(a)); };
+  const orgTrs = () => [...document.querySelectorAll('#ledm-orgs tr')].filter(t => t.dataset.del !== '1' && !t.dataset.into);
+  const oval = (tr, k) => tr.querySelector(`[data-o=${k}]`).value.trim();
+  function hint() {
+    const el = document.getElementById('ledm-hint'); if (!el) return; const ts = orgTrs(); let g = null;
+    for (const t of ts) { const s = ts.filter(x => x === t || alike(oval(x, 'org'), oval(t, 'org'))); if (s.length > 1) { g = s; break; } }
+    el.innerHTML = g ? `<div class="ledm-mg"><span style="flex:1 1 260px"><b>같은 곳으로 보입니다.</b> ${g.map(t => esc(oval(t, 'org'))).join(' / ')}</span><button type="button" class="b" data-l="mgh">합치기</button></div>` : ''; el._g = g;
+    const b = document.getElementById('ledm-mgb'); if (b) b.disabled = ts.filter(t => t.querySelector('[data-o=ck]').checked).length < 2;
+  }
+  function mgAsk(ts) {
+    const nm = [...new Set(ts.map(t => oval(t, 'org')).filter(Boolean))].sort((a, b) => b.length - a.length), el = document.getElementById('ledm-mg'); S.mg = ts;
+    document.getElementById('ledm-hint').innerHTML = '';
+    el.innerHTML = `<div class="ledm-mg"><b>남길 소속 이름</b><input id="ledm-mgn" value="${esc(nm[0] || '')}" list="ledm-mgl"><datalist id="ledm-mgl">${nm.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="b" data-l="mg0">취소</button><button type="button" class="b pri" data-l="mg1">${ts.length}줄을 하나로 합치기</button><span class="sub" style="flex-basis:100%">강의 이력은 하나도 지워지지 않고 합친 소속으로 따라갑니다. [대장에 저장]을 눌러야 반영됩니다.</span></div>`;
+    document.getElementById('ledm-mgn').focus();
+  }
+  function mgGo() {
+    const ts = S.mg || [], name = document.getElementById('ledm-mgn').value.trim(); if (ts.length < 2) return; if (!name) { msg('남길 소속 이름을 적어 주세요.', true); return; }
+    const keep = ts.find(t => t.dataset.no) || ts[0], rk = ['현재', '겸직', '', '이전'], nos = [keep.dataset.no || ''];
+    const pos = ts.map(t => oval(t, 'pos')).find(Boolean) || '', kind = ts.map(t => oval(t, 'kind')).sort((a, b) => rk.indexOf(a) - rk.indexOf(b))[0];
+    ts.forEach(t => { if (t === keep) return; if (t.dataset.no) { nos.push(t.dataset.no); keep.dataset.merge = [keep.dataset.merge, t.dataset.no, t.dataset.merge].filter(Boolean).join(','); t.dataset.into = '1'; t.style.display = 'none'; } else t.remove(); });
+    (keep.dataset.merge || '').split(',').forEach(n => { if (n) nos.push(n); });
+    ts[0].before(keep); keep.querySelector('[data-o=org]').value = name; keep.querySelector('[data-o=pos]').value = pos; keep.querySelector('[data-o=kind]').value = kind; keep.querySelector('[data-o=ck]').checked = false;
+    document.querySelectorAll('#ledm-r [data-ha]').forEach(i => { if (i.dataset.on && nos.includes(i.dataset.on) && i.value === i.dataset.v) { i.value = name; i.dataset.v = name; } });
+    document.getElementById('ledm-mg').innerHTML = ''; S.mg = null; S.dirty = true; hint(); foot(); msg('합쳤습니다. [대장에 저장]을 누르면 반영됩니다.');
+  }
+  // 구분을 바꾸거나 새로 더하면 현직이 늘 위로
+  function orgSort() { const tb = document.getElementById('ledm-orgs'), rk = ['현재', '겸직', '', '이전']; [...tb.children].map((t, i) => [t, rk.indexOf(oval(t, 'kind')), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(x => tb.appendChild(x[0])); }
+  function orgDrag(e) {
+    const h = e.target.closest && e.target.closest('.ledm-o .gr'); if (!h || !S) return; e.preventDefault(); const tr = h.closest('tr'), tb = tr.parentNode; tr.classList.add('drag');
+    const mv = ev => { const t = orgTrs().find(x => { const r = x.getBoundingClientRect(); return x !== tr && ev.clientY > r.top && ev.clientY < r.bottom; }); if (!t) return; const r = t.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) t.before(tr); else t.after(tr); };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); tr.classList.remove('drag'); if (S && tb.isConnected) { orgSort(); S.dirty = true; foot(); } };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  }
+  const orgRow = x => `<tr data-no="${esc(x.no || '')}"${(x.merge || []).length ? ` data-merge="${esc(x.merge.join(','))}"` : ''}><td class="gr" title="끌어서 차례 바꾸기">⠿</td><td><input type="checkbox" data-o="ck" aria-label="합칠 소속으로 고르기"></td><td><input data-o="org" value="${esc(x.org)}"></td><td><input data-o="pos" value="${esc(x.pos)}"></td><td><select data-o="kind">${KINDS.map(k => `<option value="${k}"${(x.kind || '') === k ? ' selected' : ''}>${k || '(빈칸)'}</option>`).join('')}</select></td><td><button type="button" class="b" data-l="org-" title="이 소속만 지웁니다. 강의 이력은 그대로 남습니다" aria-label="이 소속 지우기" style="padding:2px 8px">✕</button></td></tr>`;
   function readForm() {
     const r = document.getElementById('ledm-r'), v = k => (r.querySelector(`[data-k="${k}"]`) || {}).value || '';
     return { t: S.cur.t || '', name: v('name').trim(), phone: v('phone').trim(), email: v('email').trim(), memo: v('memo').trim(), via: S.o.via || '',
-      orgs: [...r.querySelectorAll('#ledm-orgs tr')].map(tr => ({ no: tr.dataset.no || '', org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value, del: tr.dataset.del === '1' })).filter(x => x.del ? x.no : (x.no || x.org || x.pos)) };
+      hist: [...r.querySelectorAll('[data-ha]')].filter(i => i.value.trim() !== i.dataset.v).map(i => ({ a: i.dataset.ha, on: i.value.trim() })),
+      orgs: [...r.querySelectorAll('#ledm-orgs tr')].filter(tr => !tr.dataset.into).map(tr => ({ no: tr.dataset.no || '', merge: (tr.dataset.merge || '').split(',').filter(Boolean), org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value, del: tr.dataset.del === '1' })).filter(x => x.del ? x.no : (x.no || x.org || x.pos)) };
   }
   async function save(force) {
     const f = readForm(); if (force) f.force = true;
@@ -2208,8 +2255,12 @@ const LedUI = (() => {
     if (l === 'find') return find();
     if (l === 'pick') { if (S.dirty && S.cur && S.cur.t !== b.dataset.t && !confirmDirty()) return; return load(b.dataset.t); }
     if (l === 'new') { if (S.dirty && !confirmDirty()) return; const q = document.getElementById('ledm-q').value.trim(); show({ t: '', name: /\d/.test(q) ? '' : q, phone: '', email: '', memo: '', orgs: [] }); S.dirty = true; foot(); const n = document.querySelector('#ledm-r [data-k=name]'); if (n) n.focus(); return; }
-    if (l === 'org-') { const tr = b.closest('tr'); if (!tr) return; if (tr.dataset.no) { tr.dataset.del = '1'; tr.style.display = 'none'; } else tr.remove(); S.dirty = true; foot(); msg('저장하면 그 소속 줄이 지워져요.'); return; }
-    if (l === 'org+') { document.getElementById('ledm-orgs').insertAdjacentHTML('beforeend', orgRow({ org: '', pos: '', kind: '현재' })); S.dirty = true; foot(); return; }
+    if (l === 'org-') { const tr = b.closest('tr'); if (!tr) return; if (tr.dataset.no) { tr.dataset.del = '1'; tr.style.display = 'none'; } else tr.remove(); S.dirty = true; hint(); foot(); msg('저장하면 이 소속만 지워지고 강의 이력은 남습니다.'); return; }
+    if (l === 'mg') return mgAsk(orgTrs().filter(t => t.querySelector('[data-o=ck]').checked));
+    if (l === 'mgh') return mgAsk(document.getElementById('ledm-hint')._g);
+    if (l === 'mg0') { document.getElementById('ledm-mg').innerHTML = ''; S.mg = null; hint(); return; }
+    if (l === 'mg1') return mgGo();
+    if (l === 'org+') { document.getElementById('ledm-orgs').insertAdjacentHTML('afterbegin', orgRow({ org: '', pos: '', kind: '현재' })); S.dirty = true; foot(); document.querySelector('#ledm-orgs [data-o=org]').focus(); return; }
     if (l === 'split') return split();
     if (l === 'split0') { show(S.split); msg(''); return; }
     if (l === 'split1') return splitGo();
