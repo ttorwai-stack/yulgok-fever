@@ -175,6 +175,15 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .fl .b2{flex:none}
 .hw .meta{font-size:.88rem;color:var(--muted);margin-bottom:6px}
 .hw .desc{white-space:pre-wrap;margin-bottom:10px}
+.hwt td{vertical-align:middle}.hwt tr:hover td{background:#f7f8fb}
+.hwe-page h1{margin-bottom:6px}.hwe{display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px;align-items:start;margin-top:10px}
+.hwe-l{position:sticky;top:10px;display:flex;flex-direction:column;gap:12px}.hwe .fl{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;margin:0;text-align:left;min-width:0}.hwe .fl>span{font-weight:700;font-size:.92rem}.hwe .fl>span small{font-weight:400;margin-left:6px}
+.hwe .fl input.in,.hwe .fl select.in,.hwe .fl textarea.in{width:100%}.hwe .fl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hwe .fl3 .in{min-width:0;padding-left:8px;padding-right:4px}
+.hwe .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hwe .seg button{border:1px solid var(--line);background:var(--card,#fff);border-radius:8px;padding:9px 8px;font:inherit;cursor:pointer;color:inherit}.hwe .seg button[aria-pressed="true"]{border-color:#14213d;background:#14213d;color:#fff;font-weight:700}
+.hwe .dtb{display:flex;gap:6px;flex-wrap:wrap}.hwe #eDesc{min-height:240px;line-height:1.6}
+.hwe-r{background:#d9dce3;border-radius:10px;padding:14px;min-height:60vh}.hwe-cap{font-weight:700;margin:0 auto 10px;max-width:210mm}.hwe-cap small{font-weight:400;color:#555;margin-left:6px}
+.hwe-bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;background:var(--bg,#f3f4f7);padding:12px 0;margin-top:14px;border-top:1px solid var(--line)}.hwe-bar .btn{width:auto;min-width:160px;margin:0}
+@media (max-width:1100px){.hwe{grid-template-columns:minmax(0,1fr)}.hwe-l{position:static}}
 .card.hw .ntb{padding:12px 16px 14px}.card.hw .hwdt{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.3}.card.hw .nth .tag{margin-left:8px;vertical-align:1px}.card.hw .tag.ok{background:#e3f4ea;color:#1d7a46}.card.hw .tag.late{background:#fdf0dc;color:#9a5b00}.card.hw .tag.no{background:#fbe5e5;color:#b42323}
 .fin{display:block;width:100%;margin:6px 0 10px;font-size:.95rem}
 .files{list-style:none;margin:6px 0 0;font-size:.9rem}
@@ -1199,32 +1208,67 @@ async function aGuide(){
 async function aHw(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
   try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
-  let ed=null;const now=()=>todayStr()+' '+nowHM();
-  const draw=()=>{const h=ed||{gen:ADM_GEN,how:'파일·글',due:''};const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59';
-    B.innerHTML=`<div class="grid2"><div id="hwL"><div class="scroll"><table><thead><tr><th>기수</th><th>과제</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
-    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b>${x.cls?` <span class="small muted">· ${clsTxt(x.cls)} 수업</span>`:''}${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}</td>
-     <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td><td style="white-space:nowrap">${x.hidden?`<span data-pubw="${esc(x.id)}"><button class="b2 mini pri" data-pub="${esc(x.id)}">공개하기</button></span> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">낸 과제가 없습니다. 오른쪽에서 새 과제를 내 주세요.</td></tr>'}
-    </tbody></table></div></div><div class="side"><div class="card"><b>${ed?'과제 고치기':'새 과제'}</b>
-    <div class="tools" style="margin:8px 0"><select class="in" id="hGen">${ME.gens.concat(['전체']).map(g=>`<option ${g===h.gen?'selected':''}>${esc(g)}</option>`).join('')}</select>
-    <select class="in" id="hHow">${window.HWF?HWF.adminHowOpts(h.how):['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>${window.HWF?HWF.adminHowExtra(h.how):''}
-    <input class="in" id="hTitle" placeholder="과제 제목" style="width:100%;margin-bottom:8px" value="${esc(h.title||'')}"><textarea class="in" id="hDesc" placeholder="설명(분량, 양식, 파일 이름 규칙 등)">${esc(h.desc||'')}</textarea>
-    <div class="tools" style="margin:8px 0 0"><span class="small">관련 수업일</span><input type="date" class="in" id="hCls" value="${esc(h.cls||'')}" title="어느 수업 과제인지(목록에 '1.5. 수업'으로 보여요)"></div>
-    <div class="tools" style="margin:8px 0 0"><span class="small">마감</span><input type="date" class="in" id="hDate" value="${dd}"><input type="time" class="in" id="hTime" value="${dt}"></div>
-    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':'<label class="small"><input type="checkbox" id="hHid" checked> 비공개로 두기</label><label class="small"><input type="checkbox" id="hPush" disabled> 폰 알림 보내기</label>'}<span style="flex:1"></span><button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
-    <p class="small muted">연수생 앱 [과제]와 첫 화면에 뜹니다. 비공개로 두면 [공개하기]를 누르기 전까지 연수생에게 안 보이고, 연수생 화면 미리보기에서 먼저 볼 수 있습니다. 낸 파일은 내 드라이브 「율곡FEVER! 연수생 자료·과제」 폴더에 과제별로 모이고, 파일 이름 앞에 연수번호_이름이 붙습니다.</p></div></div>`;
-    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
-    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(x.n&&!confirm(`제출이 ${x.n}건 있어요. 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+  const now=()=>todayStr()+' '+nowHM();
+  const cls=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. '+m[2]+'.':''};
+  /* (12.25 사용자 "고치기 창이 옆에 조그맣게 뜨면 어떻게 쓰냐 · 고치기 누르면 상세 화면으로") 목록은 한 줄씩, 만들기·고치기는 큰 화면 */
+  const draw=()=>{B.innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="b2 pri" id="hNew">＋ 새 과제</button><span class="small muted">새 과제는 비공개로 올라갑니다. 연수생 화면 미리보기로 본 뒤 [공개하기]를 누르세요.</span></div>
+    <div id="hwL"><div class="scroll"><table class="hwt"><thead><tr><th>기수</th><th>과제</th><th>관련 수업</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
+    ${L.length?L.map(x=>`<tr${x.desc?` title="${esc(x.desc.slice(0,300))}"`:''}><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b></td><td class="small" style="white-space:nowrap">${x.cls?cls(x.cls)+' 수업':'<span class="muted">-</span>'}</td>
+     <td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?' <span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}${window.HWF&&(HWF.parseHow(x.how)||{}).custom?' <span class="muted">(고친 서식)</span>':''}</td>
+     <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td>
+     <td style="white-space:nowrap">${x.hidden?`<span data-pubw="${esc(x.id)}"><button class="b2 mini pri" data-pub="${esc(x.id)}">공개하기</button></span> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini" data-cp="${esc(x.id)}" title="이 과제를 바탕으로 새 과제 만들기">복사</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">낸 과제가 없습니다. [＋ 새 과제]를 눌러 주세요.</td></tr>'}
+    </tbody></table></div></div>`;
+    $('#hNew').onclick=()=>hwEdit(null);
+    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.ed)));
+    B.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.cp),true));
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(x.n?`제출이 ${x.n}건 있어요. '${x.title}' 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`:`'${x.title}' 과제를 지울까요?`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
-    if($('#hCancel'))$('#hCancel').onclick=()=>{ed=null;draw()};
-    if($('#hHid'))$('#hHid').onchange=e=>{const p=$('#hPush');p.disabled=e.target.checked;if(e.target.checked)p.checked=false};
-    B.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>{const id=b.dataset.pub,w=B.querySelector(`[data-pubw="${id}"]`);
-      w.innerHTML='<button class="b2 mini pri" data-pg="0">공개만</button> <button class="b2 mini pri" data-pg="1">공개+폰 알림</button> <button class="b2 mini" data-pg="x">취소</button> ';
-      w.querySelectorAll('[data-pg]').forEach(c=>c.onclick=async()=>{if(c.dataset.pg==='x'){draw();return}
-        try{const r=await api('apiHwPublish',id,c.dataset.pg==='1');L=await api('apiHwAdmin');draw();toast(c.dataset.pg==='1'?`공개했어요 · 폰 알림 ${r.sent||0}대`:'공개했어요')}catch(e){toast(e.message)}})});
-    if(window.HWF)HWF.adminBind(B);
-    $('#hSave').onclick=async()=>{const d=$('#hDate').value;if(!d){toast('마감 날짜를 골라 주세요');return}
-      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:window.HWF?HWF.adminHowValue(B):$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59'),cls:$('#hCls').value||'',push:!!($('#hPush')&&$('#hPush').checked),hidden:ed?undefined:!!($('#hHid')&&$('#hHid').checked)});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
+    B.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>pubAsk(b.dataset.pub,B.querySelector(`[data-pubw="${b.dataset.pub}"]`),draw));
   };
+  const pubAsk=(id,w,back)=>{w.innerHTML='<button class="b2 mini pri" data-pg="0">공개만</button> <button class="b2 mini pri" data-pg="1">공개+폰 알림</button> <button class="b2 mini" data-pg="x">취소</button> ';
+    w.querySelectorAll('[data-pg]').forEach(c=>c.onclick=async()=>{if(c.dataset.pg==='x'){back();return}
+      try{const r=await api('apiHwPublish',id,c.dataset.pg==='1');L=await api('apiHwAdmin');back();toast(c.dataset.pg==='1'?`공개했어요 · 폰 알림 ${r.sent||0}대`:'공개했어요')}catch(e){toast(e.message)}})};
+  /* 과제 만들기·고치기·복사: 화면 전체. 왼쪽 = 제목·수업일·마감·방식·안내·공개, 오른쪽 = 연수생이 쓸 서식(칸 이름 바꾸기·넣기·빼기·끌어 옮기기) */
+  function hwEdit(x,copy){
+    const h=x?Object.assign({},x):{gen:ADM_GEN&&ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0],how:'서식:plan180',due:'',cls:'',hidden:true};
+    if(copy){delete h.id;h.title=(h.title||'')+' (복사)';h.hidden=true}
+    const ed=!!h.id,F=()=>$('#eHow [aria-pressed="true"]').dataset.v;let se=null,dirty=false;
+    const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59',HW=window.HWF,isF=HW&&HW.isForm(h.how);
+    const WAYS=[['서식','서식에 바로 쓰기','연수생이 앱의 서식 칸에 바로 쓰고 A4·PDF로 냄'],['파일','파일 올리기','한글·PDF 등 파일만'],['글','글 쓰기','짧은 글만'],['파일·글','파일·글','파일과 글 둘 다']];
+    const cur=isF?'서식':(h.how||'파일·글');
+    const s=sheet(`<p class="org">미래인재 운영 · 과제</p><h1>${ed?'과제 고치기':copy?'복사해서 새 과제 만들기':'새 과제'}</h1>
+     <div class="hwe"><div class="hwe-l">
+      <label class="fl"><span>기수</span><select class="in" id="eGen">${ME.gens.concat(['전체']).map(g=>`<option ${g===h.gen?'selected':''}>${esc(g)}</option>`).join('')}</select></label>
+      <label class="fl"><span>과제 제목</span><input class="in" id="eTitle" value="${esc(h.title||'')}" placeholder="예: 다시 서는 리더 K-MOOC 결과 보고서"></label>
+      <div class="fl3"><label class="fl"><span>관련 수업일</span><input type="date" class="in" id="eCls" value="${esc(h.cls||'')}"></label><label class="fl"><span>마감 날짜</span><input type="date" class="in" id="eDate" value="${esc(dd)}"></label><label class="fl"><span>마감 시각</span><input type="time" class="in" id="eTime" value="${esc(dt)}"></label></div>
+      <div class="fl"><span>내는 방식</span><div class="seg" id="eHow">${WAYS.map(w=>`<button type="button" data-v="${w[0]}" aria-pressed="${w[0]===cur}" title="${w[2]}">${w[1]}</button>`).join('')}</div><p class="small muted" id="eHowN"></p></div>
+      <div class="fl"><span>과제 안내 <small class="muted">연수생이 과제를 펼치면 보이는 설명</small></span>
+        <div class="dtb"><button type="button" class="b2 mini" data-dins="- ">• 목록 줄</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호 줄</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고 줄</button><button type="button" class="b2 mini" data-dins="▶ ">▶ 강조 줄</button></div>
+        <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n- 분량: A4 2쪽 안팎\n- 평가: 제출 여부(10점)">${esc(h.desc||'')}</textarea></div>
+      <div class="fl"><span>공개</span>${ed?(h.hidden?`<div class="tools"><span class="hwhid">비공개</span><span data-pubw="${esc(h.id)}"><button type="button" class="b2 mini pri" data-pub2="1">공개하기</button></span></div>`:'<p class="small">연수생에게 공개된 과제예요.</p>'):'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
+     </div><div class="hwe-r"><p class="hwe-cap" id="eRc"></p><div id="eR"></div></div></div>
+     <div class="hwe-bar"><span class="small muted" id="eMsg"></span><span style="flex:1"></span><button class="b2" id="eCancel">닫기</button><button class="btn" id="eSave">${ed?'저장':'과제 올리기'}</button></div>`);
+    s.querySelector('.page').classList.add('hwf-wide','hwe-page');
+    const R=$('#eR'),Rc=$('#eRc');
+    const prevCard=()=>{const t=$('#eTitle').value||'(과제 제목)',c=$('#eCls').value,d=$('#eDate').value;R.innerHTML=`<div class="card hw nt op" style="max-width:640px"><div class="nth"><b>${esc(t)}</b><span class="small muted hwdt">${c?`<span>${cls(c)} 수업</span>`:''}<span>마감 ${d?dueTxt(d+' '+($('#eTime').value||'23:59')):'-'}</span></span><i>›</i></div><div class="ntb"><p class="meta">${esc(F())}로 내기</p><p class="desc">${esc($('#eDesc').value)}</p><button class="btn sm" disabled>제출하기</button></div></div>`};
+    const side=()=>{const f=F();$('#eHowN').textContent=(WAYS.find(w=>w[0]===f)||[])[2]||'';
+      if(f==='서식'&&HW){Rc.innerHTML='연수생이 쓸 서식 <small>칸 이름을 눌러 바로 고치고, ▲▼나 ⠿를 끌어 순서를 바꾸고, [＋ 칸 더하기]·[빼기]로 넣고 뺍니다.</small>';if(!se){R.innerHTML='';se=HW.specEditor(R,isF?h.how:'서식:plan180',()=>{dirty=true})}R.hidden=false}
+      else{Rc.innerHTML='연수생 [과제] 목록에서 이렇게 보여요 <small>(펼친 모습)</small>';se=null;prevCard()}};
+    $('#eHow').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#eHow').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));dirty=true;side()};
+    s.addEventListener('input',e=>{dirty=true;if(!se&&/^(eTitle|eDesc|eCls|eDate|eTime)$/.test(e.target.id))prevCard()});
+    s.querySelectorAll('[data-dins]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{const t=$('#eDesc'),v=t.value,p=t.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;t.value=v.slice(0,ls)+b.dataset.dins+v.slice(ls);t.focus();const np=p+b.dataset.dins.length;t.setSelectionRange(np,np);t.dispatchEvent(new Event('input',{bubbles:true}))}});
+    if($('#eHid'))$('#eHid').onchange=e=>{const p=$('#ePush');p.disabled=e.target.checked;if(e.target.checked)p.checked=false};
+    const pb=s.querySelector('[data-pub2]');if(pb)pb.onclick=()=>pubAsk(h.id,s.querySelector(`[data-pubw="${h.id}"]`),()=>{const y=L.find(z=>z.id===h.id);if(y&&!y.hidden){s.querySelector(`[data-pubw="${h.id}"]`).closest('.fl').querySelector('.tools').innerHTML='<p class="small">연수생에게 공개됐어요.</p>'}draw()});
+    $('#eCancel').onclick=()=>{if(dirty&&!confirm('저장하지 않은 내용이 있어요. 닫을까요?'))return;closeSheet()};
+    $('#eSave').onclick=async e=>{const title=$('#eTitle').value.trim(),d=$('#eDate').value;
+      if(!title){toast('과제 제목을 넣어 주세요');$('#eTitle').focus();return}if(!d){toast('마감 날짜를 골라 주세요');$('#eDate').focus();return}
+      let how=F();if(how==='서식'){try{how=se.value()}catch(err){toast(err.message,4000);return}}
+      const b=e.currentTarget;b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
+      const hid=!ed&&!!($('#eHid')&&$('#eHid').checked);try{await api('apiSaveHw',{id:h.id,gen:$('#eGen').value,how,title,desc:$('#eDesc').value,due:d+' '+($('#eTime').value||'23:59'),cls:$('#eCls').value||'',push:!!($('#ePush')&&$('#ePush').checked),hidden:ed?undefined:!!($('#eHid')&&$('#eHid').checked)});
+        L=await api('apiHwAdmin');dirty=false;closeSheet();draw();toast(ed?'저장했습니다':(hid?'비공개로 올렸습니다. 미리보기로 본 뒤 [공개하기]를 눌러 주세요.':'올렸습니다'),4000)}
+      catch(err){toast(err.message,4000);b.disabled=false;b.textContent=t0}};
+    side();setTimeout(()=>{if(!ed)$('#eTitle').focus()},50);
+  }
   const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
     try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
     const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at),FM=window.HWF&&HWF.isForm(x.how);
@@ -1382,6 +1426,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=10"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=3"></script>
+<script src="hwform.js?v=4"></script>
 </body>
 </html>

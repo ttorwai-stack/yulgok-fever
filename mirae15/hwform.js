@@ -19,15 +19,52 @@ const VPLAN_DOC={head:{band:'#cdeee2',title:['경기교육 정책 현장 탐방 
 const VRES_DOC={head:{band:'#cdeee2',title:['경기교육 정책 현장 탐방 결과보고서'],meta:'who'},sty:'visit',
   f:[{k:'topic',l:'탐방 주제'},{k:'when',l:'탐방 장소 및 일시'},{k:'main',l:'주요 내용 및 사례'},{k:'apply',l:'향후 현업 적용 방안'},{k:'feel',l:'의견 및 느낀점(연수생별)'}],
   photos:'현장 탐방 증빙자료(사진, 자료 등)'};
+/* (12.25 사용자 "13기 서식이나 그 이전 것도 봐봐 · 표 모양은 따르지 말고 내용만") 지난 기수 서식의 항목만 옮김. 출처는 각 줄 끝 */
+const D_=(band,title,meta,f,x)=>Object.assign({head:{band,title:[].concat(title),meta},sty:'visit',f},x||{});
+const TP=(t,band,meta,extra)=>[D_(band,t+' 계획서',meta,[].concat(extra||[],[{k:'topic',l:'탐방 주제'},{k:'goal',l:'탐방 목적'},{k:'place',l:'탐방 대상 기관 및 장소(선정 이유)'},{k:'date',l:'탐방 일시',one:1},{k:'expl',l:'주요 탐구 내용'},{k:'eff',l:'기대효과'}])),
+  D_(band,t+' 결과보고서',meta,[].concat(extra||[],[{k:'topic',l:'탐방 주제'},{k:'when',l:'탐방 장소 및 일시'},{k:'mem',l:'탐방 참여자'},{k:'main',l:'주요 내용 및 사례'},{k:'apply',l:'향후 현업 적용 방안'},{k:'feel',l:'의견 및 느낀점(연수생별)'}]),{photos:'현장 탐방 증빙자료(사진, 자료 등)'})];
+const CULT=[D_('#f7e3ee','문화예술체육 활동 계획서','who',[{k:'bun',l:'분임',one:1},{k:'why',l:'선정 이유(목적 및 필요성)'},{k:'sched',l:'일정(계획)',h:'차수 · 날짜와 시간 · 장소 · 활동 내용을 한 줄씩'},{k:'mem',l:'대상자(분임명, 연수번호, 성명)'}]),
+  D_('#f7e3ee','문화예술체육 활동 결과보고서','who',[{k:'bun',l:'분임',one:1},{k:'res',l:'결과 및 효과'}],{photos:'사진(2장 이상)'})];
+const SELF=[D_('#e3dcef','자기개발 계획서','center',[{k:'goal',l:'목표'},{k:'sched',l:'일정(계획)',h:'구분 · 날짜와 시간 · 내용 · 장소를 한 줄씩'},{k:'act',l:'실행(계획)'}]),
+  D_('#e3dcef','자기개발 결과서','center',[{k:'res',l:'결과'},{k:'use',l:'향후 활용 계획'}],{photos:'사진(첨부 가능)'})];
+const CHG=[D_('#e6efd9','‘나의 변화를 기획하다’ 계획서','center',[{k:'goal',l:'목표(연수과정)'},{k:'chg',l:'나의 변화 목표(예: 6개월 후 나의 모습)'},{k:'plan',l:'실행(학습) 계획(목표별)'},{k:'eval',l:'평가 계획'},{k:'next',l:'향후 계획'}]),
+  D_('#e6efd9','‘나의 변화를 기획하다’ 결과보고서','center',[{k:'res',l:'결과'},{k:'use',l:'향후 활용 계획'}],{photos:'사진(첨부 가능)'})];
+const VOL=[D_('#dcefe3','사회봉사활동 계획서','who',[{k:'topic',l:'봉사 주제'},{k:'goal',l:'봉사 목적'},{k:'when',l:'봉사 일시 및 장소(선정 이유)'},{k:'what',l:'봉사 대상 및 내용'},{k:'eff',l:'기대효과'}],{photos:'공익활동 이해하기·공익활동 이야기 수강 결과(증빙자료)'}),
+  D_('#dcefe3','봉사활동 결과서','who',[{k:'topic',l:'봉사 주제'},{k:'rwhen',l:'봉사 일시 및 장소'},{k:'rwhat',l:'봉사 내용'},{k:'feel',l:'종합 소감'}],{photos:'봉사 결과 사진 및 증빙자료'})];
+const RM=TP('직무로드맵 현장 탐방','#d9eef0','who'),LD=TP('찾아가는 리더십 분임별 활동','#e4e2f5','who',[{k:'bun',l:'분임',one:1}]);
 const FORMS={
-  plan180:{name:'180일 계획표',file:'180일계획표',docs:[PLAN_DOC]},
-  remote:{name:'원격연수 결과 보고서',file:'원격연수결과',docs:[{head:{band:'#cdeee2',title:['내안의 힘 인문학','원격연수 결과 보고서'],meta:'period'},sty:'remote',
+  plan180:{name:'180일 계획표',file:'180일계획표',docs:[PLAN_DOC],grp:'14기'},
+  remote:{name:'원격연수 결과 보고서',file:'원격연수결과',grp:'14기',docs:[{head:{band:'#cdeee2',title:['내안의 힘 인문학','원격연수 결과 보고서'],meta:'period'},sty:'remote',
     group:{name:'강좌',f:[{k:'t',l:'수강한 강좌명:',one:1},{k:'s',l:'1. 강의주제 요약(2~3줄)'},{k:'i',l:'2. 인상깊은 내용'},{k:'f',l:'3. 나의 생각과 느낀점'}]}}]},
-  visitplan:{name:'정책 현장 탐방 계획서',file:'현장탐방계획서',docs:[VPLAN_DOC]},
-  visitres:{name:'정책 현장 탐방 결과보고서',file:'현장탐방결과보고서',docs:[VRES_DOC]},
-  visit:{name:'정책 현장 탐방 계획서+결과보고서',file:'경기교육정책',docs:[VPLAN_DOC,VRES_DOC]}
+  visitplan:{name:'정책 현장 탐방 계획서',file:'현장탐방계획서',docs:[VPLAN_DOC],grp:'14기'},
+  visitres:{name:'정책 현장 탐방 결과보고서',file:'현장탐방결과보고서',docs:[VRES_DOC],grp:'14기'},
+  visit:{name:'정책 현장 탐방 계획서+결과보고서',file:'경기교육정책',docs:[VPLAN_DOC,VRES_DOC],grp:'14기'},
+  volplan:{name:'사회봉사활동 계획서',file:'봉사활동계획서',docs:[VOL[0]],grp:'14기'},                       /* 14기 행정연수부-3449 */
+  volres:{name:'봉사활동 결과서',file:'봉사활동결과서',docs:[VOL[1]],grp:'14기'},                           /* 2025 하반기 -3632 자율기획봉사 결과서 */
+  roadmap:{name:'직무로드맵 현장 탐방 계획서+결과보고서',file:'직무로드맵탐방',docs:RM,grp:'13기'},            /* 13기 -321 */
+  leader:{name:'찾아가는 리더십 분임별 계획서+결과보고서',file:'찾아가는리더십',docs:LD,grp:'13기'},            /* 13기 -454 */
+  change:{name:'나의 변화를 기획하다 계획서+결과보고서',file:'나의변화기획',docs:CHG,grp:'이전 기수'},          /* 2025 하반기 -1867 */
+  growth:{name:'나의 성장일기',file:'성장일기',grp:'이전 기수',docs:[D_('#fde8d8','나의 [연수] 성장일기','center',[   /* 2023 -2556 */
+    {k:'p1',l:'Part Ⅰ  한줄 키워드: 나에게 이번 미래인재 성장과정이란?',h:'예: 나를 온전히 마주한 시간'},{k:'p2',l:'Part Ⅱ  ~ING: 과정을 통해 변화한 점(역량의 변화, 내면의 변화 등)',h:'에세이·편지·보고서 등 형식 제한 없음'},
+    {k:'p3',l:'Part Ⅲ  나에게, 그리고 나를 닮은(닮고 싶은) 너에게: 연수를 마무리하며 나와 동기들에게 전하고 싶은 말'},{k:'p4',l:'Part Ⅳ  To Do: 앞으로의 계획, 역량 활용 방안'}])]},
+  local:{name:'지역연계 활동 결과보고서',file:'지역연계활동',grp:'이전 기수',docs:[D_('#dfe9f7','지역연계 활동 결과보고서','who',[   /* 2023 -2556 */
+    {k:'bun',l:'분임',one:1},{k:'place',l:'방문 장소(정책 현장)'},{k:'who2',l:'만난 사람'},{k:'res',l:'방문 결과(보고, 듣고, 느낀 점)'},{k:'prop',l:'정책 제언'}])]},
+  cult:{name:'문화예술체육 활동 계획서+결과보고서',file:'문화예술체육',docs:CULT,grp:'이전 기수'},             /* 2023 -1103 */
+  selfdev:{name:'자기개발 계획서+결과서',file:'자기개발',docs:SELF,grp:'이전 기수'},                        /* 2023 -1103 */
+  design:{name:'디자인씽킹 과제 기획서',file:'디자인씽킹기획서',grp:'이전 기수',docs:[D_('#fff0c9','디자인씽킹 과제 기획서','who',[   /* 2024 하반기 -2568 */
+    {k:'name',l:'과제명',one:1},{k:'team',l:'팀원',one:1},{k:'bg',l:'Ⅰ. 배경 및 목적(선정 배경과 목적, 문제 해결 필요성, 관련 현황)'},{k:'cust',l:'Ⅱ. 목표 고객(페르소나, 불편함 Pain point, 요구 Needs)'},
+    {k:'prob',l:'Ⅲ. 문제 정의(문제 해결의 범위, 개선 방향)'},{k:'idea',l:'Ⅳ. 주요 아이디어(아이디어명, 핵심 기능, 구성·실행계획·필요 자원, 프로토타입 스케치)'},{k:'eff',l:'Ⅴ. 기대 효과(정성·정량, 장·단기)'}])]},
+  book:{name:'독후록',file:'독후록',grp:'이전 기수',docs:[D_('#efe6da','독후록','center',[   /* 2024 하반기 -1887 */
+    {k:'title',l:'책 제목',one:1},{k:'period',l:'읽은 기간',one:1},{k:'author',l:'작가(옮긴이)',one:1},{k:'pub',l:'출판사',one:1},{k:'field',l:'독서 분야',one:1},
+    {k:'sum',l:'책의 주제와 내용 간략 정리'},{k:'apply',l:'책을 내 삶에 적용한다면, 또는 읽고 느낀 점'},{k:'quote',l:'가장 인상 깊었던 구절(필사)'}])]}
 };
-const parseHow=how=>{const m=/^서식:([a-z0-9]+)(?:\|([^|]*))?(?:\|(.*))?$/.exec(String(how||''));if(!m||!FORMS[m[1]])return null;return{id:m[1],form:FORMS[m[1]],t1:(m[2]||'').trim(),info:(m[3]||'').trim()}};
+const normDoc=d=>{d=d&&typeof d==='object'?d:{};const hd=d.head||{};const F=a=>(Array.isArray(a)?a:[]).filter(f=>f&&f.k&&f.l).map(f=>({k:String(f.k).slice(0,20),l:String(f.l).slice(0,200),h:f.h?String(f.h).slice(0,200):undefined,one:f.one?1:undefined}));
+  const o={head:{band:/^#[0-9a-f]{6}$/i.test(hd.band||'')?hd.band:'#e3e7f0',title:(Array.isArray(hd.title)?hd.title:[String(hd.title||'')]).map(x=>String(x).slice(0,80)).slice(0,3),meta:['center','who','period'].includes(hd.meta)?hd.meta:'center'},sty:['plan','visit','remote'].includes(d.sty)?d.sty:'visit'};
+  if(d.cap)o.cap=String(d.cap).slice(0,60);if(d.group&&typeof d.group==='object')o.group={name:String(d.group.name||'강좌').slice(0,20),f:F(d.group.f)};else o.f=F(d.f);if(d.photos)o.photos=String(d.photos).slice(0,80);return o};
+/* 방식 = '서식:<id>|<첫 줄 제목>|<머리 정보>' + (과제마다 고친 서식이면) '#{"d":[문서…]}' */
+const parseHow=how=>{how=String(how||'');const hi=how.indexOf('#'),hd=hi<0?how:how.slice(0,hi);const m=/^서식:([a-z0-9]+)(?:\|([^|]*))?(?:\|(.*))?$/.exec(hd);if(!m||!FORMS[m[1]])return null;
+  let form=FORMS[m[1]],custom=null;if(hi>=0){try{const o=JSON.parse(how.slice(hi+1));if(o&&Array.isArray(o.d)&&o.d.length){custom=o.d.map(normDoc);form=Object.assign({},form,{docs:custom})}}catch(e){}}
+  return{id:m[1],form,t1:custom?'':(m[2]||'').trim(),info:(m[3]||'').trim(),custom}};
 const isForm=how=>!!parseHow(how);
 const howLabel=how=>{const p=parseHow(how);return p?'서식 · '+p.form.name:how};
 const parseData=t=>{try{const o=JSON.parse(t||'');return o&&o.f?o:null}catch(e){return null}};
@@ -50,6 +87,7 @@ const CSS=`
 .hwf-ln{white-space:pre-wrap;min-height:1.62em}
 .hwf-ln.h{padding-left:1.1em;text-indent:-1.1em}
 .hwf-gap{height:1.2mm}
+.hwf-ln.o{font-weight:700;margin:3.2mm 0 1.4mm;padding-left:0!important}
 .s-plan .hwf-lb{font-size:10.5pt}.s-plan .hwf-ln{font-weight:700;font-size:11pt}
 .s-visit .hwf-lb{font-size:12pt;margin-top:4.6mm}.s-visit .hwf-ln{padding-left:1.4em}.s-visit .hwf-ln.h{padding-left:2.5em;text-indent:-1.1em}
 .s-remote .hwf-lb{font-weight:400;border-top:.6pt solid #444;padding-top:1.6mm;margin:3mm 0 4mm}
@@ -150,7 +188,7 @@ function buildDocs(p,data,photos){
       B.push({t:'end'});out.push({doc,B})});
       if(!hasPh&&di===docs.length-1&&rest.length)out.push({doc,B:[{t:'lb',s:'첨부 사진',keep:1},{t:'ph',L:rest},{t:'end'}]});return}
     const B=[];if(doc.cap)B.push({t:'cap',s:'❑ '+doc.cap});
-    doc.f.forEach(f=>{B.push({t:'lb',s:'▢ '+f.l,keep:1});lineBlocks(D[f.k],'',photos).forEach(x=>B.push(x));B.push({t:'gap'})});
+    doc.f.forEach(f=>{if(f.one){B.push({t:'ln',s:'▢ '+f.l+'  '+String(D[f.k]||'').trim(),c:'o'});return}B.push({t:'lb',s:'▢ '+f.l,keep:1});lineBlocks(D[f.k],'',photos).forEach(x=>B.push(x));B.push({t:'gap'})});
     B.push({t:'end'});out.push({doc,B});
     if(doc.photos&&rest.length){out.push({doc,B:[{t:'lb',s:'▢ '+doc.photos,keep:1},{t:'ph',L:rest},{t:'end'}]})}
     else if(!hasPh&&di===docs.length-1&&rest.length)out.push({doc,B:[{t:'lb',s:'▢ 첨부 사진',keep:1},{t:'ph',L:rest},{t:'end'}]});
@@ -314,7 +352,8 @@ async function open(h){
       if(doc.group){data.g.forEach((g,i)=>{H+=`<div class="hwf-gp" data-gi="${i}"><div class="hwf-gh"><span>${E(doc.group.name)} ${i+1}</span>${data.g.length>1?`<button type="button" class="b2 mini dang" data-gdel="${i}">이 ${E(doc.group.name)} 빼기</button>`:''}</div>`;
           doc.group.f.forEach(f=>{H+=f.one?`<div class="hwf-lb t">${E(f.l)}</div>${feHTML(f.k,i,1,'강좌 이름')}`:`<div class="hwf-lb">${E(f.l)}</div>${feHTML(f.k,i)}`});H+=`</div>`});
         H+=`<button type="button" class="b2" id="hwfGadd">＋ ${E(doc.group.name)} 더 쓰기(새 쪽)</button>`}
-      else doc.f.forEach(f=>{H+=`<div class="hwf-lb">▢ ${E(f.l)}</div>`;if(shown[f.k]){H+=`<p class="hwf-note">위 계획서에 쓴 내용이 그대로 들어가요.</p>`;return}shown[f.k]=1;H+=feHTML(f.k,null,f.one,f.h)});
+      else doc.f.forEach(f=>{if(f.one&&!shown[f.k]){shown[f.k]=1;H+=`<div class="hwf-lb">▢ ${E(f.l)} <span class="hwf-fe one il" contenteditable="true" spellcheck="false" data-k="${f.k}" data-ph="${E(f.h||'여기에 쓰세요')}">${E(data.d[f.k]||'')}</span></div>`;return}
+        H+=`<div class="hwf-lb">▢ ${E(f.l)}</div>`;if(shown[f.k]){H+=`<p class="hwf-note">위 계획서에 쓴 내용이 그대로 들어가요.</p>`;return}shown[f.k]=1;H+=feHTML(f.k,null,f.one,f.h)});
       if(doc.photos)H+=eviHTML(doc.photos);else if(!phLabel&&di===docs.length-1&&rest)H+=eviHTML('첨부 사진');
       H+=`</div></div>`});
     IN.innerHTML=H;IN.querySelectorAll('.hwf-fe').forEach(fe=>{markFigs(fe);emptyMark(fe)});
@@ -467,17 +506,88 @@ async function adminPrintAll(x,R,btn){
   try{for(let i=0;i<L.length;i++){btn.textContent=`모으는 중… ${i+1}/${L.length}`;all=all.concat(await pagesFor(x,L[i],{no:L[i].no,name:L[i].name}))}
     printPages(all,x.title+'_전체')}finally{btn.disabled=false;btn.textContent=t}
 }
-/* 관리자 과제 만들기 칸: 방식 고르기에 서식 넣고, 서식이면 제목·머리 정보 칸 보이기 */
-function adminHowOpts(cur){const p=parseHow(cur);return ['파일·글','파일','글'].map(g=>`<option value="${g}" ${g===cur?'selected':''}>${g}</option>`).join('')+Object.keys(FORMS).map(k=>`<option value="서식:${k}" ${p&&p.id===k?'selected':''}>서식 · ${E(FORMS[k].name)}</option>`).join('')}
-function adminHowExtra(cur){const p=parseHow(cur)||{};
-  return `<div id="hwfX" style="${p.id?'':'display:none'};margin:0 0 8px"><input class="in" id="hwfT1" style="width:100%;margin-bottom:6px" value="${E(p.t1||'')}" placeholder="서식 첫 줄 제목(비우면 14기 서식 그대로)"><input class="in" id="hwfInfo" style="width:100%" value="${E(p.info||'')}" placeholder="머리 정보(원격연수만: 예 연수기간: 2027. 1. 8.~1. 9.[8H])"><p class="small muted" style="margin-top:4px">연수생이 [과제]에서 칸에 바로 쓰고 A4로 보며 PDF로 저장할 수 있어요.</p></div>`}
-function adminBind(root){const sel=root.querySelector('#hHow'),X=root.querySelector('#hwfX');if(!sel||!X)return;
-  const upd=()=>{const id=(parseHow(sel.value)||{}).id;X.style.display=id?'':'none';const info=root.querySelector('#hwfInfo');info.style.display=id==='remote'?'':'none';
-    const t1=root.querySelector('#hwfT1');t1.placeholder=id?`서식 첫 줄 제목(비우면 '${docsOf({form:FORMS[id],t1:''})[0].head.title[0]}')`:''};
-  sel.addEventListener('change',upd);upd()}
-function adminHowValue(root){const v=root.querySelector('#hHow').value;if(!/^서식:/.test(v))return v;
-  const t1=(root.querySelector('#hwfT1').value||'').replace(/\|/g,' ').trim().slice(0,60),info=(root.querySelector('#hwfInfo').value||'').replace(/\|/g,' ').trim().slice(0,60);
-  return v+(t1||info?'|'+t1+(info?'|'+info:''):'')}
+/* ---------- 관리자: 과제마다 서식 다듬기(칸 이름 바꾸기·넣기·빼기·순서·사진 쪽) ----------
+   (12.25 사용자 "기본 서식을 불러와 넣을 거 넣고 빼고 정리해서 과제 요청 글을 올리게") */
+const formOpts=cur=>{const id=(parseHow(cur)||{}).id,G={};Object.keys(FORMS).forEach(k=>{const g=FORMS[k].grp||'기타';(G[g]=G[g]||[]).push(k)});
+  return Object.keys(G).map(g=>`<optgroup label="${E(g)} 서식">${G[g].map(k=>`<option value="${k}" ${k===id?'selected':''}>${E(FORMS[k].name)}</option>`).join('')}</optgroup>`).join('')};
+const cloneDocs=p=>JSON.parse(JSON.stringify(docsOf(p))).map(normDoc);
+const META={center:'연수번호 · 이름',who:'참석자(번호, 이름)',period:'연수기간 + 연수번호 · 이름'};
+function specEditor(box,cur,onChange){
+  let p=parseHow(cur)||parseHow('서식:plan180'),id=p.id,W=cloneDocs(p),info=p.info||'';
+  const base=()=>JSON.stringify(cloneDocs({form:FORMS[id],t1:''}));
+  const nk=()=>'x'+Math.random().toString(36).slice(2,7);
+  const fl=(d)=>d.group?d.group.f:d.f;
+  function draw(){
+    box.innerHTML=`<div class="se-top"><label class="se-l">서식<select class="in" id="seForm">${formOpts('서식:'+id)}</select></label><button type="button" class="b2" id="seReset" title="고친 것을 모두 버리고 고른 서식 처음 모양으로">처음 서식대로</button><span class="hwf-note" id="seSt">${JSON.stringify(W)===base()?'고른 서식 그대로':'이 과제에 맞게 고친 서식'}</span></div>
+    ${W.map((d,di)=>`<div class="hwf-a4 hwf-paper s-${d.sty} se-doc" data-di="${di}">
+      <div class="hwf-hd"><div class="bd" style="background:${d.head.band}"><div class="org">${E(genTitle(''))}</div>
+        <textarea class="se-tt" data-tt="${di}" rows="${Math.max(1,d.head.title.length)}" placeholder="서식 제목">${E(d.head.title.join('\n'))}</textarea></div>
+        <div class="mt" style="background:${d.head.band}"><label class="se-m">머리 줄 <select data-hm="${di}">${Object.keys(META).map(k=>`<option value="${k}" ${d.head.meta===k?'selected':''}>${META[k]}</option>`).join('')}</select></label>
+          ${d.head.meta==='period'?`<input class="se-info" data-info="1" value="${E(info)}" placeholder="예: 연수기간: 2027. 1. 5.">`:''}${W.length>1?`<button type="button" class="b2 mini dang" data-ddel="${di}">이 문서 빼기</button>`:''}</div></div>
+      ${d.cap!=null?`<div class="hwf-cap se-row1">❑ <input class="se-lab" data-cap="${di}" value="${E(d.cap)}" placeholder="소제목"></div>`:''}
+      ${d.group?`<div class="se-gp">연수생이 <input class="se-gn" data-gn="${di}" value="${E(d.group.name)}">마다 아래 칸을 새 쪽에 되풀이해 씁니다.</div>`:''}
+      <div class="se-fl" data-fl="${di}">${fl(d).map((f,fi)=>`<div class="se-f" data-di="${di}" data-fi="${fi}">
+        <span class="se-h" title="끌어서 순서 바꾸기">⠿</span>
+        <div class="se-b"><div class="se-r"><span class="se-bx">▢</span><input class="se-lab" data-l="${fi}" value="${E(f.l)}" placeholder="칸 이름(예: 탐방 주제)"></div>
+          <div class="se-r se-sub"><input class="se-hint" data-hh="${fi}" value="${E(f.h||'')}" placeholder="도움말(연수생 칸에 흐리게 보임, 비워도 됨)"><label class="se-ck"><input type="checkbox" data-one="${fi}" ${f.one?'checked':''}> 한 줄 칸</label></div>
+          ${f.one?'':'<div class="se-area">연수생이 여기에 씁니다</div>'}</div>
+        <div class="se-c"><button type="button" class="b2 mini" data-up="${fi}" title="위로" ${fi?'':'disabled'}>▲</button><button type="button" class="b2 mini" data-dn="${fi}" title="아래로" ${fi<fl(d).length-1?'':'disabled'}>▼</button><button type="button" class="b2 mini dang" data-fdel="${fi}">빼기</button></div></div>`).join('')}</div>
+      <button type="button" class="b2 se-add" data-fadd="${di}">＋ 칸 더하기</button>
+      <div class="se-ph"><label class="se-ck"><input type="checkbox" data-phon="${di}" ${d.photos?'checked':''}> 맨 끝에 사진(증빙) 쪽 넣기</label>${d.photos?`<input class="se-lab" data-phl="${di}" value="${E(d.photos)}" placeholder="사진 쪽 제목">`:''}</div>
+    </div>`).join('')}`;
+  }
+  const ch=()=>{const st=box.querySelector('#seSt');if(st)st.textContent=JSON.stringify(W)===base()?'고른 서식 그대로':'이 과제에 맞게 고친 서식';onChange&&onChange()};
+  const docOf=el=>W[+el.closest('[data-di]').dataset.di];
+  box.addEventListener('input',e=>{const t=e.target,d=t.closest('[data-di]')?docOf(t):null;
+    if(t.dataset.tt!=null){W[+t.dataset.tt].head.title=t.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3);if(!W[+t.dataset.tt].head.title.length)W[+t.dataset.tt].head.title=[''];t.rows=Math.max(1,t.value.split('\n').length)}
+    else if(t.dataset.info)info=t.value.replace(/[|#]/g,' ');
+    else if(t.dataset.cap!=null)W[+t.dataset.cap].cap=t.value;
+    else if(t.dataset.gn!=null)W[+t.dataset.gn].group.name=t.value||'강좌';
+    else if(t.dataset.l!=null)fl(d)[+t.dataset.l].l=t.value;
+    else if(t.dataset.hh!=null){const f=fl(d)[+t.dataset.hh];if(t.value)f.h=t.value;else delete f.h}
+    else if(t.dataset.phl!=null)W[+t.dataset.phl].photos=t.value||'사진';
+    else return;ch()});
+  box.addEventListener('change',e=>{const t=e.target;
+    if(t.id==='seForm'){if(JSON.stringify(W)!==base()&&!confirm('고친 서식을 버리고 다른 서식으로 바꿀까요?')){t.value=id;return}id=t.value;W=cloneDocs({form:FORMS[id],t1:''});draw();ch();return}
+    if(t.dataset.hm!=null){W[+t.dataset.hm].head.meta=t.value;draw();ch();return}
+    if(t.dataset.one!=null){const f=fl(docOf(t))[+t.dataset.one];if(t.checked)f.one=1;else delete f.one;draw();ch();return}
+    if(t.dataset.phon!=null){const d=W[+t.dataset.phon];if(t.checked)d.photos=d.photos||'사진(증빙자료)';else delete d.photos;draw();ch()}});
+  box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.id==='seReset'){if(!confirm('이 과제에서 고친 칸을 모두 버리고 처음 서식대로 할까요?'))return;W=cloneDocs({form:FORMS[id],t1:''});draw();ch();return}
+    if(t.dataset.ddel!=null){if(!confirm('이 문서를 뺄까요?'))return;W.splice(+t.dataset.ddel,1);draw();ch();return}
+    if(t.dataset.fadd!=null){const d=W[+t.dataset.fadd];fl(d).push({k:nk(),l:''});draw();ch();const L=box.querySelectorAll(`[data-fl="${t.dataset.fadd}"] .se-lab`);L[L.length-1].focus();return}
+    const d=t.closest('[data-di]')&&docOf(t);if(!d)return;const L=fl(d);
+    if(t.dataset.fdel!=null){const f=L[+t.dataset.fdel];if(!confirm(`'${f.l||'이름 없는 칸'}' 칸을 뺄까요?`))return;L.splice(+t.dataset.fdel,1);draw();ch();return}
+    const mv=(i,j)=>{if(j<0||j>=L.length)return;const [x]=L.splice(i,1);L.splice(j,0,x);draw();ch();const r=box.querySelectorAll(`[data-fl="${W.indexOf(d)}"] .se-f`)[j];if(r)r.querySelector('.se-lab').focus()};
+    if(t.dataset.up!=null)mv(+t.dataset.up,+t.dataset.up-1);if(t.dataset.dn!=null)mv(+t.dataset.dn,+t.dataset.dn+1)});
+  /* 끌어서 순서 바꾸기(같은 문서 안) */
+  let drag=null;
+  box.addEventListener('mousedown',e=>{const h=e.target.closest&&e.target.closest('.se-h');if(h)h.closest('.se-f').draggable=true});
+  box.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.se-f');if(!r||!r.draggable)return;drag={di:+r.dataset.di,fi:+r.dataset.fi};r.classList.add('dg');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','')}catch(_){}});
+  box.addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('.se-f');if(!drag||!r||+r.dataset.di!==drag.di)return;e.preventDefault();box.querySelectorAll('.se-f.ov').forEach(x=>x.classList.remove('ov'));r.classList.add('ov')});
+  box.addEventListener('dragend',()=>{drag=null;box.querySelectorAll('.se-f[draggable]').forEach(x=>x.removeAttribute('draggable'));box.querySelectorAll('.se-f.dg,.se-f.ov').forEach(x=>x.classList.remove('dg','ov'))});
+  box.addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('.se-f');if(!drag||!r||+r.dataset.di!==drag.di)return;e.preventDefault();const L=fl(W[drag.di]),j=+r.dataset.fi;const [x]=L.splice(drag.fi,1);L.splice(j,0,x);drag=null;draw();ch()});
+  draw();
+  return{value(){W.forEach(d=>fl(d).forEach(f=>{f.l=String(f.l||'').trim()}));const empty=W.some(d=>fl(d).some(f=>!f.l));if(empty)throw new Error('이름이 빈 칸이 있어요. 칸 이름을 넣거나 그 칸을 빼 주세요.');
+      if(W.some(d=>!fl(d).length))throw new Error('칸이 하나도 없는 문서가 있어요.');
+      const same=JSON.stringify(W)===base(),hd='서식:'+id+'|'+'|'+info.trim().slice(0,60);const v=same?hd.replace(/\|+$/,''):hd+'#'+JSON.stringify({d:W});
+      if(v.length>12000)throw new Error('서식이 너무 길어요. 칸이나 도움말을 줄여 주세요.');return v},
+    name(){return FORMS[id].name},docs(){return W}};
+}
+const SE_CSS=`.se-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 auto 12px;max-width:210mm}.se-top .se-l{display:flex;align-items:center;gap:8px;font-weight:700}.se-top select{min-width:300px}
+.se-doc .hwf-hd textarea.se-tt{display:block;width:100%;border:1px dashed transparent;background:transparent;text-align:center;font:800 15.5pt/1.35 inherit;font-family:inherit;resize:none;margin:1.5mm 0 .5mm;color:#111}
+.se-doc .hwf-hd textarea.se-tt:hover,.se-doc .hwf-hd textarea.se-tt:focus{border-color:#8a94b5;background:rgba(255,255,255,.6);outline:none}
+.se-doc .mt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.se-m select{font:inherit;margin-left:6px}.se-info{font:inherit;padding:2px 6px;min-width:60mm}
+.se-gp{font:13px Pretendard,sans-serif;color:#556;margin:0 0 3mm}.se-gn{width:70px;font:inherit;margin:0 4px}
+.se-f{display:flex;gap:8px;align-items:flex-start;border:1px solid transparent;border-radius:6px;padding:4px 4px 6px;margin:0 -5px 2mm}.se-f:hover{border-color:#d4d8e3;background:#fafbfd}.se-f.dg{opacity:.4}.se-f.ov{border-color:#3b5bdb;box-shadow:0 -3px 0 #3b5bdb}
+.se-h{cursor:grab;color:#9aa1b2;font-size:16px;padding-top:2px;user-select:none}.se-b{flex:1;min-width:0}.se-r{display:flex;align-items:center;gap:6px}.se-bx{font-weight:700}
+.se-lab{flex:1;min-width:0;font:inherit;font-weight:700;border:1px solid transparent;border-radius:4px;padding:2px 4px;background:transparent;color:#111}.se-lab:hover,.se-lab:focus{border-color:#b9c3dc;background:#fff;outline:none}
+.se-sub{margin:2px 0 0 1.2em;font:12.5px Pretendard,sans-serif}.se-hint{flex:1;font:inherit;border:1px solid #e1e4ec;border-radius:4px;padding:2px 6px;color:#555}.se-ck{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:12.5px Pretendard,sans-serif;font-weight:400;color:#444}
+.se-area{margin:3px 0 0 1.2em;height:12mm;border:1px dashed #d4d8e3;border-radius:4px;color:#a3a9b8;font:12px Pretendard,sans-serif;display:flex;align-items:center;justify-content:center}
+.se-c{display:flex;gap:4px;flex:0 0 auto}.se-c .b2{min-width:0}.se-add{margin:1mm 0 3mm}.se-ph{display:flex;gap:10px;align-items:center;border-top:1px dashed #d4d8e3;padding-top:3mm;margin-top:2mm}.se-ph .se-lab{flex:1}
+.se-doc{min-height:0!important;padding-bottom:12mm}.se-doc .b2{font-family:Pretendard,sans-serif}`;
+{const st2=document.createElement('style');st2.textContent=SE_CSS;document.head.appendChild(st2)}
+function adminHowOpts(cur){return ['파일·글','파일','글'].map(g=>`<option value="${g}" ${g===cur?'selected':''}>${g}</option>`).join('')}
 
-window.HWF={FORMS,isForm,howLabel,parseHow,parseData,open,paginate,adminView,adminPrintAll,adminHowOpts,adminHowExtra,adminBind,adminHowValue};
+window.HWF={FORMS,isForm,howLabel,parseHow,parseData,open,paginate,adminView,adminPrintAll,adminHowOpts,specEditor,META};
 })();
