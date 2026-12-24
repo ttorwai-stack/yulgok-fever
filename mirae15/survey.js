@@ -44,7 +44,7 @@ window.renderSvy=async function(){
   const draw=()=>{if(TAB!=='svy')return;const o=openL(),p=pastL();
     $('#pg').innerHTML=head+(SV.length?`${o.length?`<div class="sv-list">${o.map(row).join('')}</div>`:'<p class="empty">진행 중인 설문이 없습니다.</p>'}${p.length?`<h2>지난 설문</h2><div class="sv-list">${p.map(row).join('')}</div>`:''}`:'<p class="empty">아직 나온 설문이 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`};
   if(SV&&SVGEN===gen())draw();else $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
-  await loadSv(true);draw();stuBadges();
+  await loadSv(true);draw();if(PVGEN&&TAB==='svy')openL().forEach(s=>markSeen(s.id));stuBadges();
 };
 /* 지난 설문 내 응답 보기(이 기기에서 낸 것) */
 const ansTxt=(b,v,o)=>{if(v==null||v==='')return'';const one=x=>x==='__other'?'기타'+(o?': '+o:''):x;return Array.isArray(v)?v.map(one).join(b.mode==='rank'?' > ':', '):one(String(v))};
@@ -67,11 +67,12 @@ async function showMine(id,btn){
 }
 /* 숫자 표시: 과제와 따로 */
 /* (12.24 사용자) 모든 설문은 다 내야 함 → 열어 보기만 해서는 숫자가 안 없어지고, 낸 뒤에야 없어짐 */
-const unseen=()=>openL().filter(s=>!done(s.id)).length;
+/* 미리보기(관리자·담당자)는 내지 않으니 [설문] 탭을 보면 없어짐 */
+const unseen=()=>openL().filter(s=>!done(s.id)&&!(PVGEN&&seen(s.id))).length;
 const baseBadges=window.stuBadges;
 window.stuBadges=function(){
   baseBadges&&baseBadges();
-  const n=(ME&&ME.st&&HOME)?unseen():0;
+  const n=(ME&&(ME.st||PVGEN)&&HOME)?unseen():0;
   document.querySelectorAll('#tbm [data-t=svy],#nav [data-t=svy]').forEach(b=>{let s=b.querySelector('.nb');if(!n){if(s)s.remove();return}if(!s){s=document.createElement('span');s.className='nb';(b.querySelector('i')||b).appendChild(s)}s.textContent=n});
   if(n&&navigator.setAppBadge){const nt=(HOME.notices||[]).filter(x=>x.read===false).length,hw=(HOME.hwTodo||[]).length;try{navigator.setAppBadge(nt+hw+n)}catch(e){}}
 };
@@ -87,10 +88,21 @@ document.addEventListener('keydown',e=>{if(TAB!=='svy'||!$('#sheet').hidden||(e.
 const wrap=(n,after)=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(...a){const r=f.apply(this,a);if(r&&r.then)return r.then(v=>{after();return v});after();return r}};
 const refresh=()=>loadSv().then(()=>{paintHome();stuBadges()});
 wrap('renderHome',()=>{paintHome();refresh()});
-document.head.insertAdjacentHTML('beforeend',`<style>.svybx .tag.new{margin-left:6px}.svybx a.b2,.sv-row a.b2{text-decoration:none;display:inline-flex;align-items:center}.svybx>h2{margin:14px 0 8px}#pg[data-t=svy]{max-width:940px}#pg[data-t=svy] h2{margin:28px 0 8px}
+document.head.insertAdjacentHTML('beforeend',`<style>#mTabs button .nb{position:static;display:inline-block;margin-left:5px;vertical-align:1px}.svybx .tag.new{margin-left:6px}.svybx a.b2,.sv-row a.b2{text-decoration:none;display:inline-flex;align-items:center}.svybx>h2{margin:14px 0 8px}#pg[data-t=svy]{max-width:940px}#pg[data-t=svy] h2{margin:28px 0 8px}
 .sv-list{border-top:1px solid var(--line)}.sv-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}.sv-row:focus-within{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .sv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sv-t b{overflow-wrap:anywhere}.sv-row .b2{flex:none;white-space:nowrap}
 .sv-st{font-weight:700}.sv-st.ok{color:var(--acc)}.sv-st.new{color:var(--acc)}
 .sv-mine h3{margin:18px 0 6px;font-size:1rem}.sv-qa{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid var(--line)}.sv-qa span{font-size:.9rem;color:var(--muted)}.sv-qa b{white-space:pre-wrap;overflow-wrap:anywhere}</style>`);
 if(typeof HOME!=='undefined'&&HOME&&!$('#stu').hidden)refresh();
+/* (12.24) 관리자 폰: 홈 화면 아이콘은 담당자 화면으로 열리니, 새 공지·새 설문이 있으면 [연수생 화면] 탭에 숫자 */
+async function admBadge(){
+  if(!ME||!ME.admin||!document.body.classList.contains('admm')||$('#adm').hidden)return;
+  const gs=(ME.gens||[]).filter(x=>!/^99/.test(x)),k=LS.get('stu_pvgen'),g=gs.includes(k)?k:gs[0];if(!g)return;
+  try{const H=await post({sess:SESS,fn:'apiHome',args:['',g],pv:g}),L=await svCall('listCohortSurveys',[COURSE,g]).catch(()=>[]);
+    const n=(H.notices||[]).filter(x=>x.read===false).length+(L||[]).filter(s=>s.status===OPEN&&!done(s.id)&&!seen(s.id)).length,b=document.querySelector('#mTabs [data-t=stu]');if(!b)return;
+    let e=b.querySelector('.nb');if(!n){if(e)e.remove()}else{if(!e){e=document.createElement('span');e.className='nb';b.appendChild(e)}e.textContent=n}
+    if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
+}
+wrap('showAdminM',admBadge);admBadge();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')admBadge()});
 })();

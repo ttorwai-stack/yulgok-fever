@@ -12,7 +12,7 @@ const devName=()=>{const u=navigator.userAgent;return (/iPhone/.test(u)?'iPhone'
 /* 배지 */
 function setNB(sel,n){document.querySelectorAll(sel).forEach(b=>{let s=b.querySelector('.nb');if(!n){if(s)s.remove();return}if(!s){s=document.createElement('span');s.className='nb';(b.querySelector('i')||b).appendChild(s)}s.textContent=n>99?'99+':n})}
 window.stuBadges=function(){
-  const on=ME&&ME.st&&HOME,nt=on?(HOME.notices||[]).filter(x=>x.read===false).length:0,hw=on?(HOME.hwTodo||[]).length:0;
+  const on=ME&&(ME.st||PVGEN)&&HOME,nt=on?(HOME.notices||[]).filter(x=>x.read===false).length:0,hw=on?(HOME.hwTodo||[]).length:0;
   setNB('#tbm [data-t=notice]',nt);setNB('#tbm [data-t=hw]',hw);
   if(navigator.setAppBadge&&on){try{nt+hw?navigator.setAppBadge(nt+hw):navigator.clearAppBadge()}catch(e){}}
 };

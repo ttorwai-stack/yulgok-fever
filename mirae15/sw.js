@@ -8,7 +8,7 @@ self.addEventListener('push',e=>{e.waitUntil((async()=>{
   let list=[],badge=null;
   try{
     const sub=await self.registration.pushManager.getSubscription();
-    if(sub){const r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'pushPull',endpoint:sub.endpoint})});const o=JSON.parse(await r.text());if(o.ok&&o.data){list=o.data.list||[];badge=o.data.badge}}
+    if(sub){const r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'pushPull',endpoint:sub.endpoint})});const o=JSON.parse(await r.text());if(o.ok&&o.data){list=o.data.list||[];badge=o.data.badge;const sv=list.filter(n=>n.kind==='설문').length;if(sv)badge=(badge||0)+sv}} /* 새 설문도 아이콘 숫자에 */
   }catch(err){}
   if(badge!=null&&self.navigator.setAppBadge){try{badge?await self.navigator.setAppBadge(badge):await self.navigator.clearAppBadge()}catch(err){}}
   if(!list.length)list=[{title:'미래인재 15기',body:'새 알림이 있어요.',url:'./'}];

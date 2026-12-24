@@ -553,10 +553,10 @@ function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;document.title='
 document.addEventListener('change',e=>{if(e.target.id==='pvGen'){LS.set('stu_pvgen',e.target.value);LS.del('stu_home');location.reload()}});
 /* (12.24) 공지는 제목 줄만, 누르면 내용 펼침. 펼친 공지만 읽음으로 */
 const NT_OPEN=new Set();
-function noticeCard(n){const op=NT_OPEN.has(n.id),nw=ME&&ME.st&&n.read===false;return `<div class="card nt${op?' op':''}"><button type="button" class="nth" data-nt="${esc(n.id)}" aria-expanded="${op}"><b>${n.pin?'📌 ':''}${esc(n.title)}${nw?'<span class="tag new">새 글</span>':''}</b><span class="small muted">${esc(String(n.at||'').replace(/^\d{4}-0?(\d+)-0?(\d+).*$/,'$1. $2.'))}</span><i aria-hidden="true">›</i></button><div class="ntb"${op?'':' hidden'}><p>${n.body?esc(n.body):'내용이 없어요.'}</p><p class="small muted">${esc(n.at)}</p></div></div>`}
+function noticeCard(n){const op=NT_OPEN.has(n.id),nw=ME&&(ME.st||PVGEN)&&n.read===false;return `<div class="card nt${op?' op':''}"><button type="button" class="nth" data-nt="${esc(n.id)}" aria-expanded="${op}"><b>${n.pin?'📌 ':''}${esc(n.title)}${nw?'<span class="tag new">새 글</span>':''}</b><span class="small muted">${esc(String(n.at||'').replace(/^\d{4}-0?(\d+)-0?(\d+).*$/,'$1. $2.'))}</span><i aria-hidden="true">›</i></button><div class="ntb"${op?'':' hidden'}><p>${n.body?esc(n.body):'내용이 없어요.'}</p><p class="small muted">${esc(n.at)}</p></div></div>`}
 $('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-nt]');if(!b)return;const id=b.dataset.nt,op=!NT_OPEN.has(id),c=b.closest('.nt');op?NT_OPEN.add(id):NT_OPEN.delete(id);
   c.classList.toggle('op',op);b.setAttribute('aria-expanded',op);c.querySelector('.ntb').hidden=!op;
-  const n=((HOME&&HOME.notices)||[]).find(x=>String(x.id)===id);if(op&&n&&ME&&ME.st&&n.read===false)api('apiReadNotices',[n.id]).then(()=>{n.read=true;const t=b.querySelector('.tag.new');if(t)t.remove();LS.set('stu_home',JSON.stringify(HOME));if(window.stuBadges)stuBadges()}).catch(()=>{})});
+  const n=((HOME&&HOME.notices)||[]).find(x=>String(x.id)===id);if(op&&n&&ME&&(ME.st||PVGEN)&&n.read===false)api('apiReadNotices',[n.id]).then(()=>{n.read=true;const t=b.querySelector('.tag.new');if(t)t.remove();LS.set('stu_home',JSON.stringify(HOME));if(window.stuBadges)stuBadges()}).catch(()=>{})});
 /* (12.15) 일정 = 월 달력. 일요일·공휴일 빨강, 토요일 파랑, 연수 기간 밖은 흐리게. 폰은 날짜 목록 */
 let CALYM='';
 async function renderSched(){
@@ -1321,8 +1321,8 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 </script>
 <script src="room.js?v=1"></script>
 <script src="faq.js?v=1"></script>
-<script src="push.js?v=5"></script>
-<script src="survey.js?v=3"></script>
+<script src="push.js?v=6"></script>
+<script src="survey.js?v=4"></script>
 <script src="menu.js?v=2"></script>
 </body>
 </html>
