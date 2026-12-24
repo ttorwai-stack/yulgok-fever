@@ -63,10 +63,11 @@ const normDoc=d=>{d=d&&typeof d==='object'?d:{};const hd=d.head||{};const F=a=>(
   if(d.cap)o.cap=String(d.cap).slice(0,60);if(d.group&&typeof d.group==='object')o.group={name:String(d.group.name||'강좌').slice(0,20),f:F(d.group.f)};else o.f=F(d.f);if(d.photos)o.photos=String(d.photos).slice(0,80);return o};
 /* 방식 = '서식:<id>|<첫 줄 제목>|<머리 정보>' + (과제마다 고친 서식이면) '#{"d":[문서…]}' */
 const parseHow=how=>{how=String(how||'');const hi=how.indexOf('#'),hd=hi<0?how:how.slice(0,hi);const m=/^서식:([a-z0-9]+)(?:\|([^|]*))?(?:\|(.*))?$/.exec(hd);if(!m||!FORMS[m[1]])return null;
-  let form=FORMS[m[1]],custom=null;if(hi>=0){try{const o=JSON.parse(how.slice(hi+1));if(o&&Array.isArray(o.d)&&o.d.length){custom=o.d.map(normDoc);form=Object.assign({},form,{docs:custom})}}catch(e){}}
-  return{id:m[1],form,t1:custom?'':(m[2]||'').trim(),info:(m[3]||'').trim(),custom}};
+  let form=FORMS[m[1]],custom=null,at=null;if(hi>=0){try{const o=JSON.parse(how.slice(hi+1));if(o&&Array.isArray(o.d)&&o.d.length){custom=o.d.map(normDoc);form=Object.assign({},form,{docs:custom})}
+    if(o&&o.at&&typeof o.at==='object')at={l:String(o.at.l||'붙임 파일').slice(0,40),n:Math.min(5,Math.max(1,+o.at.n||1))}}catch(e){}}
+  return{id:m[1],form,t1:custom?'':(m[2]||'').trim(),info:(m[3]||'').trim(),custom,at}};
 const isForm=how=>!!parseHow(how);
-const howLabel=how=>{const p=parseHow(how);return p?'서식 · '+p.form.name:how};
+const howLabel=how=>{const p=parseHow(how);return p?'서식 · '+p.form.name+(p.at?' + '+p.at.l+' 파일':''):how};
 const parseData=t=>{try{const o=JSON.parse(t||'');return o&&o.f?o:null}catch(e){return null}};
 const genTitle=g=>{const n=String(g||'').replace(/\D/g,'');return n?`제${n}기 6급 미래인재 성장과정`:'6급 미래인재 성장과정'};
 const docsOf=p=>p.form.docs.map((d,i)=>i===0&&p.t1?Object.assign({},d,{head:Object.assign({},d.head,{title:[p.t1].concat(d.head.title.slice(1))})}):d);
@@ -124,6 +125,7 @@ const CSS=`
 .hwf-ed.pc .hwf-in{background:#d9dce3;border-radius:10px;padding:16px 0}
 .hwf-paper{height:auto!important;min-height:297mm;overflow:visible!important;margin:0 auto 16px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .hwf-fe{position:relative;outline:none;white-space:pre-wrap;min-height:4.9em;border-radius:3px;margin:0 -4px;padding:0 4px;cursor:text}
+.hwf-at{margin:10px 0;background:#fff;border:1px solid var(--line,#dde1ea);border-radius:10px;padding:12px 14px}.hwf-ath{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.hwf-atl{list-style:none;margin:8px 0;padding:0}.hwf-atl li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef0f4}.hwf-atl .nm{flex:1;min-width:0;overflow-wrap:anywhere}
 .hwf-fe.one{min-height:1.62em}.hwf-fe.il{display:inline-block;min-width:60mm;margin:0;padding:0 3px;font-weight:700}
 .hwf-fe:hover{background:#f4f6fb}.hwf-fe:focus{background:#eef2fd;box-shadow:inset 0 0 0 1px #b9c6ee}
 .hwf-fe.empty::before{content:attr(data-ph);color:#a3a9b8;font-weight:400;position:absolute;left:4px;top:0;pointer-events:none}
@@ -283,11 +285,14 @@ async function open(h){
   /* 지금 사진이 어디 것과 같은지: 's' 낸 사진, 'd' 임시 저장한 사진, null 새로 바뀜 */
   let phSrc=!best?null:best.k==='l'?(best.phs||(sd&&sd.n?'d':sub?'s':null)):best.k;
   if(phSrc==='d'&&!(sd&&sd.n))phSrc=sub?'s':null;if(phSrc==='s'&&!sub)phSrc=null;
-  const phCaps=(data.ph||[]).slice(),srcN=phSrc==='d'?sd.n:phSrc==='s'?(sub.ph||[]).length:0;
+  const phCaps=(data.ph||[]).slice(),srcN=phSrc==='d'?Math.min(sd.n,phCaps.length):phSrc==='s'?(sub.ph||[]).length:0;
   const S=ME.st||{},meta={gen:S.gen||(typeof HOME!=='undefined'&&HOME&&HOME.gen)||h.gen,no:S.no||'○',name:S.name||'○○○',info:p.info};
   if(data.d.who==null)data.d.who=S.no?`${S.no}번 ${S.name}`:'';
   meta.who=data.d.who;
   let photos=[];
+  /* (12.25 사용자 "결과보고서 내고 업로드도 한 창에서") 붙임 파일: 사진 뒤에 같이 올라감. 서버 파일 = 사진들 + 붙임 파일들 */
+  let atts=[];
+  if(p.at&&phSrc){const src=phSrc==='d'?parseData(sd.text):sub,o=(src&&src.ph||[]).length;(src&&src.at||[]).forEach((a,j)=>atts.push({name:String(a.name||'파일'),mime:a.mime||'',key:phSrc==='d'?'d'+(o+j):o+j}))}
   /* (12.25 사용자) PC = A4 서식 안에 바로 쓰기, 폰 = 항목별로 쓰고 A4로 미리 보기. 둘 다 같은 글·사진 자료 */
   const PC=matchMedia('(min-width:901px)').matches;
   const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 쓰던 내용을 불러왔어요.';
@@ -296,6 +301,7 @@ async function open(h){
    <div class="hwf-bar"><button class="b2" id="hwfTg">${PC?'A4 쪽으로 보기':'A4로 보기'}</button><button class="b2" id="hwfPb">📷 사진 넣기</button><span class="hwf-note" id="hwfPn"></span><span class="sp"></span><span class="hwf-note" id="hwfDs">${sd?'임시 저장 '+E(sd.at.slice(5)):''}</span><button class="b2" id="hwfPdf">PDF로 저장</button><button class="b2" id="hwfSv">임시 저장</button><button class="btn" id="hwfGo">${m?'고쳐서 다시 내기':'제출하기'}</button><button class="b2" id="close">닫기</button></div>
    ${note?`<p class="hwf-note">${E(note)}</p>`:''}
    ${PC?'<p class="hwf-note hwf-tip">서식 안 글자 자리를 눌러 바로 쓰세요. 사진은 글을 쓰던 자리에 들어가고, 사진을 누르면 크기·자리를 바꿀 수 있어요. 사진 파일을 끌어다 놓거나 붙여 넣어도 돼요.</p>':''}
+   ${p.at?`<div class="hwf-at" id="hwfAt"></div><input type="file" multiple id="hwfAi" accept="application/pdf,image/*,.hwp,.hwpx,.doc,.docx,.xlsx,.pptx" style="display:none">`:''}
    <div class="hwf-ed pvoff${PC?' pc':''}" id="hwfEd"><div class="hwf-in" id="hwfIn"></div><div class="hwf-pv" id="hwfPv"></div></div>
    <input type="file" accept="image/*" multiple id="hwfPi" style="display:none">`);
   s.querySelector('.page').classList.add('hwf-wide');
@@ -313,9 +319,9 @@ async function open(h){
   const optBtns=(i,x)=>{const o=phOpt(x);return `<span class="g">${Object.keys(SZ).map(k=>`<button type="button" class="${o.w===k?'on':''}" data-fz="${k}" data-i="${i}">${SZ[k].n}</button>`).join('')}</span><span class="g">${Object.keys(AL).map(k=>`<button type="button" class="${o.al===k?'on':''}" data-fa="${k}" data-i="${i}">${AL[k]}</button>`).join('')}</span><span class="g"><button type="button" data-fm="-1" data-i="${i}" title="한 줄 위로">▲</button><button type="button" data-fm="1" data-i="${i}" title="한 줄 아래로">▼</button></span>`};
   let last=null,insAt=null,T=0,pages=[];
   const stamp=()=>typeof todayStr==='function'?todayStr()+' '+nowHM():'';
-  const snap=()=>Object.assign({},data,{ph:photos.map(phOpt)});
-  const render=()=>{data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=`A4 ${pages.length}쪽`};
-  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{render();if(!PC)drawPhTags();LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc})},400)};
+  const snap=()=>Object.assign({},data,{ph:photos.map(phOpt)},p.at?{at:atts.map(a=>({name:a.name,mime:a.mime}))}:{});
+  const render=()=>{if(!document.body.contains(ED))return;data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=`A4 ${pages.length}쪽`};
+  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{if(!document.body.contains(ED))return;render();if(!PC)drawPhTags();LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc})},400)};
 
   /* ===== PC: A4 서식 안에 바로 쓰기 ===== */
   const figHTML=n=>{const x=photos[n-1];if(!x)return `<div>${E(`[사진${n}]`)}</div>`;const o=phOpt(x),z=SZ[o.w];
@@ -394,7 +400,7 @@ async function open(h){
   const capSet=(i,v)=>{if(!photos[i])return;photos[i].cap=v;const f=IN.querySelector(`.hwf-fig[data-n="${i+1}"] figure`);if(f){let c=f.querySelector('figcaption');if(v&&!c){c=document.createElement('figcaption');f.appendChild(c)}if(c){if(v)c.textContent=v;else c.remove()}}changed()};
   /* 사진 넣기: PC는 글 쓰던 자리(없으면 증빙/첫 칸 끝), 폰은 누른 칸의 커서 자리 */
   async function addPhotos(fs,mode){const add=[];
-    for(const f of fs){if(photos.length>=MAXPH){toast(`사진은 ${MAXPH}장까지예요`);break}
+    for(const f of fs){if(photos.length>=MAXPH-atts.length){toast(atts.length?`사진과 파일을 합쳐 ${MAXPH}개까지예요`:`사진은 ${MAXPH}장까지예요`);break}
       try{photos.push({src:await shrink(f),cap:'',w:'m',al:'c'});phSrc=null;add.push(photos.length)}catch(err){toast(err.message)}}
     if(!add.length)return;const lines=add.map(n=>`[사진${n}]`);
     if(PC){
@@ -456,12 +462,27 @@ async function open(h){
     s.querySelector('#hwfPb').style.display=on?'none':'';const tip=s.querySelector('.hwf-tip');if(tip)tip.style.display=on?'none':'';if(on){render();showPages(PV,pages)}};
   s.querySelector('#hwfPdf').onclick=()=>{render();printPages(pages,fileName(p,meta))};
   const phFiles=()=>photos.filter(x=>x.src).map((x,i)=>({name:`${p.form.file}_사진${i+1}.jpg`,mime:'image/jpeg',b64:x.src.split(',')[1]}));
+  const AT=s.querySelector('#hwfAt'),AI=s.querySelector('#hwfAi');
+  const drawAt=()=>{if(!AT)return;AT.innerHTML=`<div class="hwf-ath"><b>📎 ${E(p.at.l)}</b><span class="hwf-note">파일을 ${p.at.n}개까지 함께 올려요(PDF·사진·한글 등, 한 파일 10MB까지). 서식과 같이 제출돼요.</span></div>
+      <ul class="hwf-atl">${atts.map((a,i)=>`<li><span class="nm">${E(a.name)}</span><button type="button" class="b2 mini dang" data-ad="${i}">빼기</button></li>`).join('')||'<li class="hwf-note">아직 고른 파일이 없어요.</li>'}</ul>
+      ${atts.length<p.at.n?`<button type="button" class="b2" id="hwfAb">📎 ${E(p.at.l)} 파일 고르기</button>`:''}`;
+    const ab=AT.querySelector('#hwfAb');if(ab)ab.onclick=()=>AI.click();
+    AT.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{atts.splice(+b.dataset.ad,1);phSrc=null;drawAt();changed()})};
+  const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('파일을 읽을 수 없어요: '+f.name));r.readAsDataURL(f)});
+  if(AI)AI.onchange=async e=>{const fs=[...e.target.files];e.target.value='';
+    for(const f of fs){if(atts.length>=p.at.n){toast(`${p.at.l} 파일은 ${p.at.n}개까지예요`);break}if(photos.length+atts.length>=MAXPH){toast(`사진과 파일을 합쳐 ${MAXPH}개까지예요`);break}
+      if(f.size>10*1024*1024){toast(`${f.name}: 10MB가 넘어요`,3500);continue}
+      try{atts.push({name:f.name,mime:f.type||'application/octet-stream',b64:await readB64(f)});phSrc=null}catch(err){toast(err.message,3500)}}
+    drawAt();changed()};
+  drawAt();
+  /* 보낼 붙임 파일: 예전에 올린 것(key)은 서버에서 다시 받아 같이 보냄 */
+  const atFiles=async()=>{const out=[];for(const a of atts){if(!a.b64&&a.key!=null){const r=await api('apiHwImg',h.id,a.key);a.b64=r.b64;a.mime=a.mime||r.mime}if(a.b64)out.push({name:a.name,mime:a.mime||'application/octet-stream',b64:a.b64})}return out};
   s.querySelector('#hwfSv').onclick=async e=>{
     if(!ME.st){toast('미리보기에서는 저장되지 않아요.',3000);return}
     const b=e.currentTarget,out=snap();out.f=p.id;out.v=1;const txt=JSON.stringify(out);
     if(txt.length>45000){toast('글이 너무 길어요(4만 5천 자까지). 조금 줄여 주세요.',4500);return}
     b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
-    try{const r=await api('apiHwDraftSave',h.id,txt,phSrc==='d'?null:phFiles());phSrc='d';
+    try{const r=await api('apiHwDraftSave',h.id,txt,phSrc==='d'?null:phFiles().concat(await atFiles()));phSrc='d';atts.forEach((a,j)=>{a.key='d'+(photos.filter(x=>x.src).length+j)});
       h.draft={text:txt,at:r.at,n:photos.filter(x=>x.src).length};LSd.del(draftKey(h.id));
       s.querySelector('#hwfDs').textContent='임시 저장 '+String(r.at).slice(5);toast('임시 저장했어요. 다음에 로그인해도 여기서 이어 쓸 수 있어요.',3500);
       if(typeof renderHw==='function'&&typeof TAB!=='undefined'&&TAB==='hw')renderHw()}
@@ -473,8 +494,9 @@ async function open(h){
     if(empty.length&&!confirm(`비어 있는 칸이 ${empty.length}개 있어요(${empty.slice(0,3).join(', ')}${empty.length>3?' 등':''}). 그대로 낼까요?`))return;
     const txt=JSON.stringify(out);if(txt.length>45000){toast('글이 너무 길어요(4만 5천 자까지). 조금 줄여 주세요.',4500);return}
     b.disabled=true;b.textContent='보내는 중…';
-    try{const send=phSrc!=='s',files=send?phFiles():[];
-      if(send&&!files.length&&sub&&sub.ph&&sub.ph.length)out.ph=[];
+    if(p.at&&!atts.length&&!confirm(`${p.at.l} 파일을 고르지 않았어요. 그대로 낼까요?`)){b.disabled=false;b.textContent=m?'고쳐서 다시 내기':'제출하기';return}
+    try{const send=phSrc!=='s',files=send?phFiles().concat(await atFiles()):[];
+      if(send&&!files.length&&sub&&((sub.ph||[]).length||(sub.at||[]).length)){out.ph=[];out.at=[]}
       const r=await api('apiSubmit',h.id,JSON.stringify(out),files);h.mine={text:r.text,files:r.files,at:r.at,late:r.late};h.draft=null;
       LSd.del(draftKey(h.id));closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
       if(typeof HOME!=='undefined'&&HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);if(typeof renderHw==='function')renderHw()}
@@ -513,12 +535,13 @@ const formOpts=cur=>{const id=(parseHow(cur)||{}).id,G={};Object.keys(FORMS).for
 const cloneDocs=p=>JSON.parse(JSON.stringify(docsOf(p))).map(normDoc);
 const META={center:'연수번호 · 이름',who:'참석자(번호, 이름)',period:'연수기간 + 연수번호 · 이름'};
 function specEditor(box,cur,onChange){
-  let p=parseHow(cur)||parseHow('서식:plan180'),id=p.id,W=cloneDocs(p),info=p.info||'';
+  let p=parseHow(cur)||parseHow('서식:plan180'),id=p.id,W=cloneDocs(p),info=p.info||'',at=p.at?Object.assign({},p.at):null;
   const base=()=>JSON.stringify(cloneDocs({form:FORMS[id],t1:''}));
   const nk=()=>'x'+Math.random().toString(36).slice(2,7);
   const fl=(d)=>d.group?d.group.f:d.f;
   function draw(){
     box.innerHTML=`<div class="se-top"><label class="se-l">서식<select class="in" id="seForm">${formOpts('서식:'+id)}</select></label><button type="button" class="b2" id="seReset" title="고친 것을 모두 버리고 고른 서식 처음 모양으로">처음 서식대로</button><span class="hwf-note" id="seSt">${JSON.stringify(W)===base()?'고른 서식 그대로':'이 과제에 맞게 고친 서식'}</span></div>
+    <div class="se-top se-at"><label class="se-ck" style="font-size:14px;font-weight:700"><input type="checkbox" id="seAt" ${at?'checked':''}> 서식과 함께 파일도 받기 <small class="hwf-note">(이수증·발표 자료 등)</small></label>${at?`<label class="se-l">파일 이름<input class="in" id="seAtL" value="${E(at.l)}" placeholder="예: K-MOOC 이수증" style="width:200px"></label><label class="se-l">최대<select class="in" id="seAtN" style="min-width:0">${[1,2,3,4,5].map(n=>`<option ${n===at.n?'selected':''}>${n}</option>`).join('')}</select>개</label>`:''}</div>
     ${W.map((d,di)=>`<div class="hwf-a4 hwf-paper s-${d.sty} se-doc" data-di="${di}">
       <div class="hwf-hd"><div class="bd" style="background:${d.head.band}"><div class="org">${E(genTitle(''))}</div>
         <textarea class="se-tt" data-tt="${di}" rows="${Math.max(1,d.head.title.length)}" placeholder="서식 제목">${E(d.head.title.join('\n'))}</textarea></div>
@@ -546,8 +569,11 @@ function specEditor(box,cur,onChange){
     else if(t.dataset.l!=null)fl(d)[+t.dataset.l].l=t.value;
     else if(t.dataset.hh!=null){const f=fl(d)[+t.dataset.hh];if(t.value)f.h=t.value;else delete f.h}
     else if(t.dataset.phl!=null)W[+t.dataset.phl].photos=t.value||'사진';
+    else if(t.id==='seAtL'&&at)at.l=t.value.trim()||'붙임 파일';
     else return;ch()});
   box.addEventListener('change',e=>{const t=e.target;
+    if(t.id==='seAt'){at=t.checked?{l:'붙임 파일',n:1}:null;draw();ch();if(at){const x=box.querySelector('#seAtL');x.focus();x.select()}return}
+    if(t.id==='seAtN'&&at){at.n=+t.value;ch();return}
     if(t.id==='seForm'){if(JSON.stringify(W)!==base()&&!confirm('고친 서식을 버리고 다른 서식으로 바꿀까요?')){t.value=id;return}id=t.value;W=cloneDocs({form:FORMS[id],t1:''});draw();ch();return}
     if(t.dataset.hm!=null){W[+t.dataset.hm].head.meta=t.value;draw();ch();return}
     if(t.dataset.one!=null){const f=fl(docOf(t))[+t.dataset.one];if(t.checked)f.one=1;else delete f.one;draw();ch();return}
@@ -570,9 +596,9 @@ function specEditor(box,cur,onChange){
   draw();
   return{value(){W.forEach(d=>fl(d).forEach(f=>{f.l=String(f.l||'').trim()}));const empty=W.some(d=>fl(d).some(f=>!f.l));if(empty)throw new Error('이름이 빈 칸이 있어요. 칸 이름을 넣거나 그 칸을 빼 주세요.');
       if(W.some(d=>!fl(d).length))throw new Error('칸이 하나도 없는 문서가 있어요.');
-      const same=JSON.stringify(W)===base(),hd='서식:'+id+'|'+'|'+info.trim().slice(0,60);const v=same?hd.replace(/\|+$/,''):hd+'#'+JSON.stringify({d:W});
+      const same=JSON.stringify(W)===base(),hd='서식:'+id+'|'+'|'+info.trim().slice(0,60);const v=same&&!at?hd.replace(/\|+$/,''):hd+'#'+JSON.stringify(at?{d:W,at:{l:(at.l||'붙임 파일').slice(0,40),n:at.n}}:{d:W});
       if(v.length>12000)throw new Error('서식이 너무 길어요. 칸이나 도움말을 줄여 주세요.');return v},
-    name(){return FORMS[id].name},docs(){return W}};
+    name(){return FORMS[id].name},docs(){return W},at(){return at}};
 }
 const SE_CSS=`.se-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 auto 12px;max-width:210mm}.se-top .se-l{display:flex;align-items:center;gap:8px;font-weight:700}.se-top select{min-width:300px}
 .se-doc .hwf-hd textarea.se-tt{display:block;width:100%;border:1px dashed transparent;background:transparent;text-align:center;font:800 15.5pt/1.35 inherit;font-family:inherit;resize:none;margin:1.5mm 0 .5mm;color:#111}

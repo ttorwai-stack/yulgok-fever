@@ -682,12 +682,14 @@ const clsTxt=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. 
 const HW_OPEN=new Set();
 $('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-hwo]');if(!b)return;const id=b.dataset.hwo,op=!HW_OPEN.has(id),c=b.closest('.hw');op?HW_OPEN.add(id):HW_OPEN.delete(id);
   c.classList.toggle('op',op);b.setAttribute('aria-expanded',op);c.querySelector('.ntb').hidden=!op});
+/* (12.25 사용자 "최근 게 위로") 관련 수업일 늦은 것 먼저, 같거나 없으면 나중에 올린 것 먼저 */
+const hwSort=L=>L.slice().sort((a,b)=>(b.cls||'').localeCompare(a.cls||'')||String(b.at||'').localeCompare(String(a.at||'')));
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
   $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
   try{HW=await api('apiHw',ADM_GEN||'')}catch(e){return}
   if(TAB!=='hw')return;
-  const now=todayStr()+' '+nowHM(),open=HW.filter(h=>h.due>=now),past=HW.filter(h=>h.due<now).reverse();
+  const now=todayStr()+' '+nowHM(),open=hwSort(HW.filter(h=>h.due>=now)),past=hwSort(HW.filter(h=>h.due<now));
   $('#pg').innerHTML=head+(HW.length?`${open.length?open.map(hwCard).join(''):'<p class="empty">마감 전인 과제가 없습니다.</p>'}${past.length?`<h2>지난 과제</h2>${past.map(hwCard).join('')}`:''}`:'<p class="empty">아직 나온 과제가 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`;
 }
 function openSubmit(id){
@@ -1235,7 +1237,7 @@ async function aHw(){
   /* (12.25 사용자 "고치기 창이 옆에 조그맣게 뜨면 어떻게 쓰냐 · 고치기 누르면 상세 화면으로") 목록은 한 줄씩, 만들기·고치기는 큰 화면 */
   const draw=()=>{B.innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="b2 pri" id="hNew">＋ 새 과제</button><span class="small muted">새 과제는 비공개로 올라갑니다. 연수생 화면 미리보기로 본 뒤 [공개하기]를 누르세요.</span></div>
     <div id="hwL"><div class="scroll"><table class="hwt"><thead><tr><th>기수</th><th>과제</th><th>관련 수업</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
-    ${L.length?L.map(x=>`<tr${x.desc?` title="${esc(x.desc.slice(0,300))}"`:''}><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b></td><td class="small" style="white-space:nowrap">${x.cls?cls(x.cls)+' 수업':'<span class="muted">-</span>'}</td>
+    ${L.length?hwSort(L).map(x=>`<tr${x.desc?` title="${esc(x.desc.slice(0,300))}"`:''}><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b></td><td class="small" style="white-space:nowrap">${x.cls?cls(x.cls)+' 수업':'<span class="muted">-</span>'}</td>
      <td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?' <span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}${window.HWF&&(HWF.parseHow(x.how)||{}).custom?' <span class="muted">(고친 서식)</span>':''}</td>
      <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td>
      <td style="white-space:nowrap">${x.hidden?`<span data-pubw="${esc(x.id)}"><button class="b2 mini pri" data-pub="${esc(x.id)}">공개하기</button></span> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini" data-cp="${esc(x.id)}" title="이 과제를 바탕으로 새 과제 만들기">복사</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">낸 과제가 없습니다. [＋ 새 과제]를 눌러 주세요.</td></tr>'}
@@ -1448,6 +1450,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=10"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=4"></script>
+<script src="hwform.js?v=5"></script>
 </body>
 </html>
