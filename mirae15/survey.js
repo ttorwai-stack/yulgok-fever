@@ -89,11 +89,11 @@ function openSvyAdm(w,id){
   const o={gen:ADM_GEN,open:id||'',which:w==='cfg'?'cfg':'dash',neu:w==='new'};
   closeSvyAdm(true);
   const d=document.createElement('div');d.id='svAdm';d.setAttribute('role','dialog');d.setAttribute('aria-label','설문 관리');
-  d.innerHTML=`<div class="svadm-h"><b>🗳️ 미래인재 ${esc(ADM_GEN)} 설문</b><button class="b2" id="svAdmX">닫기</button></div><iframe title="설문 관리" allow="clipboard-write"></iframe>`;
+  d.innerHTML=`<iframe title="설문 관리" allow="clipboard-write"></iframe>`; /* 머리·닫기는 설문 관리 화면 쪽(두 줄 머리 X) */
   const f=d.querySelector('iframe');f.name='svy-mirae:'+JSON.stringify(o);f.setAttribute('name',f.name);
   document.body.appendChild(d);
   f.src=SVY_ADM+'?mirae='+encodeURIComponent(ADM_GEN)+(id?'&open='+encodeURIComponent(id)+'&which='+o.which:'')+(o.neu?'&new=1':'');
-  d.querySelector('#svAdmX').onclick=()=>closeSvyAdm();document.body.classList.add('svadm-on');
+  document.body.classList.add('svadm-on');
 }
 function closeSvyAdm(silent){const d=$('#svAdm');if(!d)return;d.remove();document.body.classList.remove('svadm-on');if(!silent&&ADM_TAB==='svy')aSvy()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-svadm]');if(!b)return;e.preventDefault();openSvyAdm(b.dataset.svadm,b.dataset.id)});
