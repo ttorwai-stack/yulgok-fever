@@ -427,6 +427,7 @@ const LedUI = (() => {
 .ledm table{width:100%;border-collapse:collapse}.ledm td,.ledm th{border-bottom:1px solid var(--line,#e2e5eb);padding:4px 5px;text-align:left;font-size:12px;vertical-align:top}.ledm th{color:var(--sub,#5b6476);font-weight:500}
 .ledm td input,.ledm td select{width:100%}
 .ledm-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line,#e2e5eb)}.ledm-f .msg{flex:1 1 280px;color:var(--sub,#5b6476)}#ledm-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}#ledm-role{padding:5px 6px;border:1px solid var(--line,#e2e5eb);border-radius:6px;background:transparent;color:inherit;font:inherit}.ledm-f .msg.bad{color:var(--bad,#c62828)}
+.ledm-sp tr.on td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 10%,transparent)}.ledm-sp tr{cursor:pointer}.ledm-sp td:first-child,.ledm-sp th:first-child{width:28px}.ledm-sp input[type=checkbox]{width:auto}
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
@@ -450,7 +451,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. 고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.closest('#ledm-r')) { S.dirty = true; foot(); } });
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'ledm-q' && !e.isComposing) { e.preventDefault(); find(); } if (e.key === 'Escape') { e.stopPropagation(); askClose(); } });
     const q = ov.querySelector('#ledm-q'); q.value = o.q || ''; q.focus();
     if (o.t) load(o.t); else if (q.value.trim()) find();
@@ -480,16 +481,36 @@ const LedUI = (() => {
     show(p); msg('');
   }
   function show(p, dup) {
-    S.cur = p; S.dirty = false; S.dup = dup || null;
+    S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null;
     const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
     let h = '';
     if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
 <div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
 <h4>소속·직위 <span class="sub">(여러 곳·바뀐 것 모두 남김, 지금 것은 '현재')</span></h4><table><thead><tr><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><button class="b" data-l="org+" style="margin-top:6px">+ 소속 줄 더하기</button>`;
+    if (!isNew && (p.orgs || []).length + (p.hist || []).length > 1) h += ` <button class="b" data-l="split" style="margin-top:6px" title="이름이 같은 다른 분의 소속·강의가 섞여 있을 때, 그분 것만 골라 다른 강사 번호로 옮깁니다">동명이인 나누기</button>`;
     if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table><thead><tr><th style="width:150px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:110px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.course)} ${esc(x.g)}</td><td>${esc(x.title || x.c)}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">아직 없어요.</div>');
     document.getElementById('ledm-r').innerHTML = h;
     list(); foot();
+  }
+  // 동명이인 나누기(12.24): 다른 분의 소속·강의를 골라 새 번호(또는 같은 이름의 기존 번호)로 옮김. 소속을 고르면 그 소속의 강의도 함께 골라짐
+  async function split() {
+    const p = await run('불러오는 중', async () => { const [a, L] = await Promise.all([S.o.call('led_get', S.cur.t), S.o.call('led_find', S.cur.name)]); a._same = L.filter(x => x.t !== a.t && x.name.replace(/\s+/g, '') === a.name.replace(/\s+/g, '')); return a; }).catch(() => null); if (!p || !S) return;
+    show(p); msg(''); S.split = p; const on = {}; p.orgs.forEach(o => { on[o.no] = o.org; });
+    document.getElementById('ledm-r').innerHTML = `<div class="ledm-sp"><b>${esc(p.name)} ${esc(p.t)} · 동명이인 나누기</b><div class="sub" style="margin:4px 0 8px">다른 분의 것만 고르세요. 소속을 고르면 그 소속으로 배정된 강의도 함께 골라집니다. 휴대폰·메일·계좌는 ${esc(p.t)}에 남습니다.</div>
+<h4>소속</h4><table><tbody>${p.orgs.map(o => `<tr><td><input type="checkbox" data-so="${esc(o.no)}" aria-label="${esc(o.org)}"></td><td>${esc([o.org, o.pos].filter(Boolean).join(' ') || '(빈칸)')}</td><td style="width:70px">${esc(o.kind)}</td></tr>`).join('')}</tbody></table>
+<h4>강의 이력</h4><table><thead><tr><th></th><th style="width:90px">날짜</th><th>과정·기수</th><th>강좌</th><th>그때 소속</th><th style="width:90px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td><input type="checkbox" data-sa="${esc(x.a)}" data-on="${esc(x.on || '')}" aria-label="${esc(x.title || x.c)}"></td><td>${esc(x.date)}</td><td>${esc(x.course)} ${esc(x.g)}</td><td>${esc(x.title || x.c)}</td><td>${esc(on[x.on] || '')}</td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table>
+<h4>옮길 곳</h4><select id="ledm-to"><option value="">새 강사 번호 만들기</option>${p._same.map(x => `<option value="${esc(x.t)}">${esc([x.t, x.name, x.org, x.pos].filter(Boolean).join(' '))}</option>`).join('')}</select></div>`;
+    foot();
+  }
+  const spSel = k => [...document.querySelectorAll(`#ledm-r [data-${k}]:checked`)].map(x => x.dataset[k]);
+  function spMark() { document.querySelectorAll('#ledm-r .ledm-sp tbody tr').forEach(r => { const c = r.querySelector('input[type=checkbox]'); if (c) r.classList.toggle('on', c.checked); }); const a = spSel('so').length, b = spSel('sa').length; msg(a || b ? `소속 ${a}곳·강의 ${b}건을 옮깁니다` : ''); foot(); }
+  async function splitGo() {
+    const r = await run('나누는 중', () => S.o.call('led_splitMove', { t: S.split.t, orgs: spSel('so'), as: spSel('sa'), to: document.getElementById('ledm-to').value })).catch(() => null); if (!r || !S) return;
+    const br = x => ({ t: x.t, st: x.st, name: x.name, org: x.org, pos: x.pos, phone: x.phone, n: x.n, last: x.last });
+    S.list = [br(r.to), br(r.from)].concat(S.list.filter(x => x.t !== r.to.t && x.t !== r.from.t));
+    show(r.to); if (S.o.onSplit) { try { await S.o.onSplit(r); } catch (e) { } } if (!S) return; foot();
+    msg(`나눴어요. ${r.from.t} ${r.from.org || ''}(강의 ${r.from.n}건) / ${r.to.t} ${r.to.org || ''}(강의 ${r.to.n}건)`);
   }
   const orgRow = x => `<tr data-no="${esc(x.no || '')}"><td><input data-o="org" value="${esc(x.org)}"></td><td><input data-o="pos" value="${esc(x.pos)}"></td><td><select data-o="kind">${KINDS.map(k => `<option value="${k}"${(x.kind || '') === k ? ' selected' : ''}>${k || '(빈칸)'}</option>`).join('')}</select></td><td><button type="button" class="b" data-l="org-" title="이 소속 줄 지우기(저장하면 대장에서도 지워집니다)" aria-label="이 소속 줄 지우기" style="padding:2px 8px">✕</button></td></tr>`;
   function readForm() {
@@ -508,6 +529,7 @@ const LedUI = (() => {
   function foot() {
     const el = document.getElementById('ledm-act'); if (!el || !S) return;
     const p = S.cur, dis = S.busy ? ' disabled' : '';
+    if (S.split) { el.innerHTML = `<button class="b" data-l="split0"${dis}>취소</button> <button class="b pri" data-l="split1"${S.busy || !(spSel('so').length + spSel('sa').length) ? ' disabled' : ''}>고른 것을 옮기기</button>`; return; }
     let h = p ? `<button class="b" data-l="save"${dis}>${p.t ? '대장에 저장' : '대장에 등록'}${S.dirty ? ' *' : ''}</button>` : '';
     if (p && S.o.onPick) {
       const ps = S.o.picks || [{ label: S.o.pickLabel || '이 강사로 정하기' }], k = Math.min(S.pk || 0, ps.length - 1);
@@ -519,6 +541,7 @@ const LedUI = (() => {
   }
   async function onClick(e) {
     if (e.target.id === 'ledm-ov') return askClose();
+    if (S && S.split && !S.busy) { const tr = e.target.closest('.ledm-sp tbody tr'); if (tr && e.target.type !== 'checkbox') { const c = tr.querySelector('input[type=checkbox]'); if (c) c.click(); return; } }
     const b = e.target.closest('[data-l]'); if (!b || !S) return;
     const l = b.dataset.l;
     if (l === 'x') return askClose();
@@ -527,6 +550,9 @@ const LedUI = (() => {
     if (l === 'new') { if (S.dirty && !confirmDirty()) return; const q = document.getElementById('ledm-q').value.trim(); show({ t: '', name: /\d/.test(q) ? '' : q, phone: '', email: '', memo: '', orgs: [] }); S.dirty = true; foot(); const n = document.querySelector('#ledm-r [data-k=name]'); if (n) n.focus(); return; }
     if (l === 'org-') { const tr = b.closest('tr'); if (!tr) return; if (tr.dataset.no) { tr.dataset.del = '1'; tr.style.display = 'none'; } else tr.remove(); S.dirty = true; foot(); msg('저장하면 그 소속 줄이 지워져요.'); return; }
     if (l === 'org+') { document.getElementById('ledm-orgs').insertAdjacentHTML('beforeend', orgRow({ org: '', pos: '', kind: '현재' })); S.dirty = true; foot(); return; }
+    if (l === 'split') return split();
+    if (l === 'split0') { show(S.split); msg(''); return; }
+    if (l === 'split1') return splitGo();
     if (l === 'save') return save(false);
     if (l === 'force') return save(true);
     if (l === 'use') {
