@@ -36,6 +36,7 @@ h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.2px}
 #drB select,#drB input[type=text]{width:100%;margin:2px 0 8px}
 body.ro #save,body.ro #addS,body.ro #defT,body.ro #lecSave,body.ro #lecAdd,body.ro #lecCat,body.ro #lecUndo,body.ro #lecV [data-del],body.ro #lecV [data-fill],body.ro #cfgV button{display:none!important}
 body.ro #holBtn{display:none!important}
+body.dam #addS,body.dam #defT,body.dam #lecAdd,body.dam #lecCat,body.dam #lecV [data-del],body.dam #holBtn,body.dam #cfgV button,body.dam #pick{display:none!important}
 body:not(.adm) #csvBtn,[data-v="usr"]{display:none!important}
 .gate{max-width:460px;margin:12vh auto;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff)}
 .gate h2{margin:0 0 8px;font-size:18px}.gate p{color:var(--sub);font-size:13.5px;line-height:1.6}
@@ -1126,9 +1127,18 @@ function fAuto(s){if(!s||s.f||!s.k)return s;const g=grpOfK(s.k);if(/필수/.test
 // 저장은 한 줄로 세워 차례로 보내고, 화면은 먼저 바꿔 둔다(끌어 놓자마자 반영).
 // 앞 저장의 응답이 뒤에 바꾼 내용을 덮어 막대가 되돌아가는(튕기는) 일을 막기 위해, 마지막 저장의 응답만 화면에 반영한다.
 let SAVEQ=Promise.resolve(),SAVES=0;
+// (12.25) '담당' 권한: 강사 순위·차시 강사·메모·준비 담당·달 확정만. 날짜·시각·교시·휴무·방식·바구니·강좌 추가삭제는 서버도 거절(같은 규칙을 여기서 먼저 봄)
+let DAM=false;const DAM_MSG='담당 권한: 날짜·시간 옮기기와 일정 추가·삭제는 편집 권한이 필요합니다';
+function damBad(fn,args){const L=load.last||{},cur=L.days||{},key=a=>(a||[]).map(x=>[x.st||'',x.en||'',x.id||''].join('|')).sort().join('/');
+  const dd=js=>{if(!js)return '';const ch=JSON.parse(js);for(const d of Object.keys(ch)){const a=cur[d]||{hol:'',mode:'',s:[]},b=ch[d]||{};if(String(a.hol||'')!==String(b.hol||'')||String(a.mode||'')!==String(b.mode||'')||key(a.s)!==key(b.s))return DAM_MSG}return ''};
+  try{if(fn==='apiSaveConfig')return Object.keys(JSON.parse(args[0]||'{}')).some(k=>!/^ui_/.test(k))?'담당 권한: 기본값은 바꿀 수 없습니다':'';
+    if(fn==='apiSaveDays'){const w=dd(args[0]);if(w)return w;if(args[3]){const p=JSON.parse(args[3]),pk=a=>(a||[]).map(x=>(x.id||x.t||'')+'|'+(Number(x.h)||0)).sort().join('/');if(pk(p.items)!==pk((L.pools||{})[p.g]))return DAM_MSG}return ''}
+    if(fn==='apiSaveLectures'){const ids=a=>(a||[]).map(x=>x.id||'').sort().join('/');if(ids((L.lec||{})[args[0]])!==ids(JSON.parse(args[1]||'[]')))return '담당 권한: 강좌 추가·삭제는 편집 권한이 필요합니다';return dd(args[2])}}catch(e){return ''}
+  return ''}
 async function call(fn,...args){
   const okMsg=args.pop();
   if(RO&&WRITES[fn]){setSt('열람 권한이라 수정할 수 없습니다',true);await reload();return false}
+  if(DAM&&WRITES[fn]){const why=damBad(fn,args);if(why){setSt(why,true);await reload();return false}}
   SAVES++;setSt('저장 중…');
   const job=SAVEQ.then(()=>api(fn,...args));SAVEQ=job.catch(()=>{});
   try{const r=await job;SAVES--;if(!SAVES){load(r);if(okMsg)setSt(okMsg);render()}return true}
@@ -1244,6 +1254,7 @@ $('#tl').addEventListener('pointerdown',e=>{
   if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   {const rw=e.target.closest('.rw'),rb=rw&&rw.closest('.bar');if(rb){e.preventDefault();openRoomPick(rb.dataset.d,+rb.dataset.i);return}}
   {const bz=e.target.closest('.lc small.bus');if(bz){e.preventDefault();openBus(bz.closest('.lc').dataset.d,bz.dataset.bus===''?null:+bz.dataset.bus);return}}
+  if(DAM){const b=e.target.closest('.bar'),l=e.target.closest('.lc[data-d]');e.preventDefault();if(b)openDay(b.dataset.d,+b.dataset.i);else if(l)openDay(l.dataset.d);else setSt(DAM_MSG);return} // 담당: 교시를 누르면 창만 열림(끌어 옮기기·새 교시 X)
   const bar=e.target.closest('.bar');
   const trk=e.target.closest('.trk');
   if(bar){
@@ -1274,9 +1285,9 @@ function drawBask(){
   ul.innerHTML=B.map(({x,i})=>`<li data-pi="${i}"${SELP.has(i)?' class="sel"':''}><span class="bt0"><span class="tag" style="--c:${colOf(x)}">${esc(fLabel(x))}</span> ${esc(x.t)} <span class="sub">${fmtH(x.h)}h${fromD(x)?' · '+md(fromD(x))+'에서':''}</span></span><button class="bx" data-bx="${i}" title="강좌 목록으로 돌려보내기">✕</button></li>`).join('');
 }
 async function baskToList(idx,sum){const s0=new Set(idx);const items=(pools[G]||[]).map((x,i)=>s0.has(i)?toList(x):x);await commitDays({},sum,gDate(),{g:G,items});render()}
-$('#bkClr').onclick=async()=>{if(RO)return;const idx=(pools[G]||[]).map((x,i)=>inBask(x)?i:-1).filter(i=>i>=0);if(!idx.length)return;await baskToList(idx,`바구니 비움: ${idx.length}개 → 강좌 목록`)};
+$('#bkClr').onclick=async()=>{if(RO||DAM)return;const idx=(pools[G]||[]).map((x,i)=>inBask(x)?i:-1).filter(i=>i>=0);if(!idx.length)return;await baskToList(idx,`바구니 비움: ${idx.length}개 → 강좌 목록`)};
 $('#bask').addEventListener('pointerdown',e=>{
-  if(e.button!==0||RO)return;
+  if(e.button!==0||RO||DAM)return;
   const bx=e.target.closest('[data-bx]');if(bx){e.preventDefault();const i=+bx.dataset.bx,x=(pools[G]||[])[i];if(x)baskToList([i],`'${short(x.t)}' 바구니 → 강좌 목록`);return}
   const li=e.target.closest('li[data-pi]');if(!li)return;
   const pi=+li.dataset.pi,x=(pools[G]||[])[pi];if(!x)return;
@@ -1301,7 +1312,7 @@ function drawPick(){
 }
 $('#pkQ').oninput=e=>{PKQ=e.target.value;drawPick()};
 $('#pick').addEventListener('pointerdown',e=>{
-  const li=e.target.closest('li[data-pk],li[data-pi]');if(!li||e.button!==0||RO)return;
+  const li=e.target.closest('li[data-pk],li[data-pi]');if(!li||e.button!==0||RO||DAM)return;
   const pi=li.dataset.pi!=null?+li.dataset.pi:-1;
   const x=pi>=0?(pools[G]||[])[pi]:PK[+li.dataset.pk];if(!x)return;
   const el=document.createElement('div');el.className='bar drag';el.style.setProperty('--c',colOf(x));el.innerHTML=`<span class="bt">${esc(x.t)}</span>`;
@@ -1570,9 +1581,9 @@ document.addEventListener('keydown',async e=>{
 document.addEventListener('keydown',async e=>{
   if((e.key!=='Delete'&&e.key!=='Del'&&e.keyCode!==46)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target&&e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=hidden]),textarea,[contenteditable]'))return;
-  if(!edit&&SELK.size){if(RO)return;e.preventDefault();await selToBask();return}
+  if(!edit&&SELK.size){if(RO||DAM)return;e.preventDefault();await selToBask();return}
   if(!edit){let hb=HOV&&HOV.bar;if(!hb&&MXY){const el=document.elementFromPoint(MXY[0],MXY[1]),b=el&&el.closest&&el.closest('#tl .bar');if(b)hb={date:b.dataset.d,i:+b.dataset.i}} // 끌기 직후처럼 마우스를 안 움직였어도 아래 교시를 찾음
-    if(RO||!hb)return;e.preventDefault();openDay(hb.date,hb.i)} // 창을 안 열고 교시에 마우스를 올린 채 Del 해도 대기로
+    if(RO||DAM||!hb)return;e.preventDefault();openDay(hb.date,hb.i)} // 창을 안 열고 교시에 마우스를 올린 채 Del 해도 대기로
   const {date,focus,isNew}=edit;if(focus==null)return;
   e.preventDefault();
   if(isNew){close();return}
@@ -1593,7 +1604,7 @@ document.addEventListener('keydown',async e=>{
     let src=null;if(edit&&edit.focus!=null&&!edit.isNew){pullEditor();src=(edit.data.s||[])[edit.focus]}else if(!edit&&HOV&&HOV.bar){const d=getDay(HOV.bar.date);src=d&&(d.s||[])[HOV.bar.i]}
     if(!src)return;e.preventDefault();CLIP=clone(src);setSt(`'${short(CLIP.t)||'교시'}' 복사함 · 붙일 날짜 줄의 빈 시간에 마우스를 두고 Ctrl+V`);return}
   if(!CLIP||edit||!HOV)return;
-  if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
+  if(RO||DAM){setSt(RO?'열람 권한: 보기만 할 수 있습니다':DAM_MSG);return}
   e.preventDefault();
   const [A,B]=axis(),len=Math.max(10,(mins(CLIP.en)??0)-(mins(CLIP.st)??0)||60);let date,st;
   if(HOV.bar){date=HOV.bar.date;const b=(getDay(date)||{}).s||[];st=mins((b[HOV.bar.i]||{}).en)}else{date=HOV.date;st=Math.floor(minAt(HOV.trk,HOV.x)/SNAP)*SNAP}
@@ -1786,10 +1797,10 @@ $('#helpBtn').onclick=()=>$('#helpDlg').showModal();$('#helpX').onclick=()=>$('#
    확정 안 된 달은 막대가 흐리고, 확정된 달은 진함. 풀기(관리자)는 이름을 '[확정 풀림] …'으로 바꿔 기록은 남김. 확정 뒤 고친 것은 기본계획·변경 기록 창에서 그 시점과 비교 */
 var MCOK=false;var MCRE=/^\[월확정\] (\d+)기 (\d{4}-\d\d)$/;
 function mcOf(g,ym){if(!MCOK)return null;let r=null;for(const x of SNAPS){const m=MCRE.exec(x.name||'');if(m&&m[1]===String(g)&&m[2]===ym&&(!r||String(x.at)>String(r.at)))r=x}return r}
-function mcH(g,ym){if(!MCOK||PUB)return '';const x=mcOf(g,ym),ed=snapEd(),ad=snapAd();
+function mcH(g,ym){if(!MCOK||PUB)return '';const x=mcOf(g,ym),ed=snapEd()||DAM,ad=snapAd();
   if(x)return `<span class="mcf"><span class="ok" title="${esc(sAt(x.at)+' '+(x.by||''))} 확정">✔ 일정 확정 ${esc(sAt(x.at).split(' ')[0])}</span>${ed?`<button data-mcc="${esc(x.id)}" title="확정한 때의 일정과 지금을 비교">확정 뒤 바뀐 것</button>`:''}${ad?`<button data-mcu="${esc(x.id)}" data-ym="${ym}">확정 풀기</button>`:''}${mpB(ym)}</span>`;
   return `<span class="mcf"><span class="no">확정 전</span>${ed?`<button data-mcf="${ym}">이 달 일정 확정</button>`:''}${mpB(ym)}</span>`}
-const mpB=ym=>snapEd()?`<button data-mpl="${ym}" title="이 달 일정·강의 목록으로 월별 세부 추진 운영계획서(한글)를 만듭니다">📄 세부운영계획</button>`:'';
+const mpB=ym=>snapEd()||DAM?`<button data-mpl="${ym}" title="이 달 일정·강의 목록으로 월별 세부 추진 운영계획서(한글)를 만듭니다">📄 세부운영계획</button>`:'';
 async function mcLoad(){if(PUB||!SESS)return;try{await snapList();MCOK=true;render()}catch(e){}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-mcf],[data-mcu],[data-mcc],[data-mpl]');if(!b||!b.closest('#tl'))return;e.preventDefault();e.stopPropagation();
   try{
@@ -2437,8 +2448,8 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
   $('#who').textContent=me===ME.role?`${ME.role} 권한`:`${me} (${ME.role} 권한)`;$('#app').style.visibility='visible';
   if(!cached)render();
   await reload();layPull();
-  RO=!(ME.role==='편집'||ME.role==='관리자');
-  document.body.classList.toggle('ro',RO);document.body.classList.toggle('adm',ME.role==='관리자');render();
+  DAM=ME.role==='담당';RO=!(ME.role==='편집'||ME.role==='관리자'||DAM);
+  document.body.classList.toggle('ro',RO);document.body.classList.toggle('dam',DAM);document.body.classList.toggle('adm',ME.role==='관리자');render();
   $('#invBtn').style.display=SESS&&!PUB?'':'none';$('#rvBtn').style.display=RO?'none':'';
   if(gotData)setSt('최신 상태');
   cmLoad();setInterval(()=>{if(!document.hidden&&!drag)cmLoad()},30000);
