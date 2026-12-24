@@ -77,9 +77,9 @@ window.aSvy=async function(){
   try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   if(ADM_TAB!=='svy')return;
   const n=S.roster.length;
-  B.innerHTML=L.length?`<div class="scroll"><table class="svat"><thead><tr><th>설문</th><th style="width:90px">상태</th><th style="width:120px">마감</th><th style="width:90px">낸 사람</th><th>안 낸 사람</th></tr></thead><tbody>${L.map(s=>{const d=S.done[s.id]||[],miss=S.roster.filter((r,i)=>d.indexOf(i)<0);
-    return `<tr><td><b>${esc(short(s.title))}</b></td><td>${esc(s.status)}</td><td class="small">${esc(md(s.closeAt))}</td><td><b>${d.length}</b> / ${n}</td><td class="small">${miss.length?miss.map(r=>esc(r.name)).join(', '):'<span class="c-ok">모두 냄</span>'}</td></tr>`}).join('')}</tbody></table></div>
-    <p class="small muted">연수생 사이트에서 설문을 낸 기록만 셉니다. 설문 주소를 직접 받아 낸 응답은 여기 안 잡힐 수 있어요.</p>`:`<p class="muted">${esc(ADM_GEN)} 설문이 아직 없습니다. 설문 시스템에서 과정 '${COURSE}', 기수 '${esc(ADM_GEN)}'로 만들면 여기와 연수생 [설문]에 뜹니다.</p>`;
+  B.innerHTML=L.length?`<div class="scroll"><table class="svat"><thead><tr><th>설문</th><th style="width:90px">상태</th><th style="width:120px">마감</th><th style="width:90px">응답 수</th><th style="width:110px">확인된 사람</th><th>안 낸 사람</th></tr></thead><tbody>${L.map(s=>{const d=S.done[s.id]||[],miss=S.roster.filter((r,i)=>d.indexOf(i)<0);
+    return `<tr><td><b>${esc(short(s.title))}</b></td><td>${esc(s.status)}</td><td class="small">${esc(md(s.closeAt))}</td><td>${s.count!=null?esc(s.count)+'건':''}</td><td><b>${d.length}</b> / ${n}${s.count>d.length?' <span class="tag">확인 중</span>':''}</td><td class="small">${miss.length?miss.map(r=>esc(r.name)).join(', '):'<span class="c-ok">모두 냄</span>'}</td></tr>`}).join('')}</tbody></table></div>
+    <p class="small muted">'확인된 사람'은 연수생 사이트가 그 기기에서 낸 기록을 확인한 사람입니다. 응답 수보다 적으면 아직 사이트를 다시 열지 않은 사람이 있다는 뜻이라, 안 낸 사람 명단에 이미 낸 사람이 섞여 있을 수 있어요.</p>`:`<p class="muted">${esc(ADM_GEN)} 설문이 아직 없습니다. 설문 시스템에서 과정 '${COURSE}', 기수 '${esc(ADM_GEN)}'로 만들면 여기와 연수생 [설문]에 뜹니다.</p>`;
 };
 /* 숫자 표시: 과제와 따로 */
 /* (12.24 사용자) 모든 설문은 다 내야 함 → 열어 보기만 해서는 숫자가 안 없어지고, 낸 뒤에야 없어짐 */
