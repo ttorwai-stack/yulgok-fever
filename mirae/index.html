@@ -377,7 +377,7 @@ body.flat main{padding:4px 14px 0}
 <dialog id="snapDlg"><div class="hp"><div class="snaprow" style="margin-bottom:4px"><h2 style="margin:0">기본계획 · 변경 기록</h2><span class="sub" id="snapMsg"></span><span style="flex:1"></span><button class="btn" id="snapX">닫기</button></div><div id="snapB"></div></div></dialog>
 <dialog id="invDlg"><div class="hp"><div class="snaprow" style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 초빙 현황</h2><span class="sub" id="invMsg"></span><span style="flex:1"></span><button class="btn" id="xsBtn" title="강사 섭외용 구글 시트를 서식까지 갖춰 만듭니다">구글 시트로 뽑기</button><button class="btn" id="invRe" title="초빙 포털에서 다시 불러오기">새로고침</button><button class="btn" id="invX">닫기</button></div><div id="invF"></div><div id="invW"><table id="invT"></table></div></div></dialog>
 <dialog id="xsDlg"><div class="hp"><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 섭외표 뽑기</h2><span style="flex:1"></span><button class="btn" id="xsX">닫기</button></div>
-<p class="sub" style="margin:6px 0 12px">지금 일정을 구글 시트로 정리합니다. 시트에 적은 내용은 앱에 들어오지 않으니, 모은 뒤 앱에서 다시 정리하세요.</p><div id="xsB"></div></div></dialog>
+<p class="sub" style="margin:6px 0 12px">지금 일정을 구글 시트로 정리합니다. 시트에 적은 내용은 앱에 들어오지 않으니, 모은 뒤 앱에서 다시 정리하세요. 교수요원·자치회가 맡는 강좌는 뺍니다.</p><div id="xsB"></div></div></dialog>
 <dialog id="helpDlg"><div class="hp">
   <h2>사용 방법</h2>
   <ul>
@@ -615,11 +615,12 @@ function invDraw(){const all=invList(),cnt={};all.forEach(r=>{const k=r.v.c;cnt[
 async function invOpen(){const d=$('#invDlg');INVI=-1;if(!d.open)d.showModal();if(!INVOK){$('#invT').innerHTML='<tr><td class="sub">초빙 포털에서 불러오는 중…</td></tr>';await invLoad()}invDraw()}
 // (12.25) 강사 섭외표: 강사를 부르는 강좌를 달마다 한 탭으로 정리해 구글 시트로 뽑음(내보내기만, 시트에서 앱으로 되가져오지 않음)
 let XS={g:'',ms:[],all:true,out:null};
+const XS_IN=/^(교수요원|자치회|연수생 주도|원격 콘텐츠)$/; // 섭외할 사람이 없는 강좌는 섭외표에서 뺌
 const XS_ST={'-1':'어려움',0:'섭외 전',1:'연락 중',2:'수락'};
 const xsWhen=a=>{const by={};a.forEach(({date,x})=>{const t=by[date]=by[date]||[],p=t[t.length-1];if(p&&p[1]===x.st)p[1]=x.en;else t.push([x.st,x.en])});return Object.keys(by).sort().map(d=>md(d)+' '+by[d].map(t=>(t[0]||'')+'~'+(t[1]||'')).join(', ')).join('\n')};
 function xsRows(g,ym){const uq=a=>[...new Set(a.filter(Boolean))],out=[];
   for(const a of Object.values(crsSeq(g))){const id=a[0].x.id,L=lecById(id,g);if(!L||noInv(L))continue;
-    const sb=subsOf(L),ib=insOf(L),tl=linesOf(L.tc),inv=invRowsOf(g,id),grp={};
+    const sb=subsOf(L),ib=insOf(L),tl=linesOf(L.tc),inv=invRowsOf(g,id),grp={};if(!inv.length&&!ib.some(Boolean)&&tl.length&&tl.every(v=>XS_IN.test(v)))continue;
     a.forEach((o,n)=>{if(o.date.slice(0,7)===ym)(grp[ib[n]||'']=grp[ib[n]||'']||[]).push({...o,n})}); // 차시마다 강사가 다르면 줄을 나눔
     const own=ib.flatMap(v=>insParse(v).map(x=>x.name)),is=(n,x)=>n===x.name||n.endsWith(' '+x.name);
     for(const [ins,ss] of Object.entries(grp)){const nm=insParse(ins).map(x=>x.name);
