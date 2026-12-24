@@ -55,7 +55,7 @@ const wrap=(n,after)=>{const f=window[n];if(typeof f!=='function')return;window[
 wrap('tbUser',()=>{const u=$('#tbu');if(u&&bellOk()&&!u.querySelector('[data-bell]'))u.insertAdjacentHTML('afterbegin',bellHtml());bellMark()});
 wrap('renderHome',()=>{bellMark();stuBadges();document.readyState==='loading'?document.addEventListener('DOMContentLoaded',goT,{once:true}):goT()}); /* (12.24) 첫 loadHome은 이 파일보다 먼저 불려서 여기서도 goT */
 wrap('loadHome',()=>{stuBadges();if(TAB==='notice')renderNotice();goT()});
-wrap('renderNotice',()=>{((HOME&&HOME.notices)||[]).forEach(n=>{if(ME&&ME.st)n.read=true});stuBadges()});
+wrap('renderNotice',stuBadges);
 wrap('renderHw',stuBadges);
 /* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴 */
 const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal'];

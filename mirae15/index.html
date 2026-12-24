@@ -367,6 +367,10 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
   h1{font-size:1.4rem}.hero h1{font-size:1.45rem}
 }
 
+.card.nt{padding:0;overflow:hidden}.nth{display:flex;align-items:center;gap:10px;width:100%;padding:13px 16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nth b{flex:1;min-width:0}.nth .small{margin:0;white-space:nowrap}.nth i{font-style:normal;color:var(--muted);transition:transform .15s}.nt.op .nth i{transform:rotate(90deg)}
+.nth:hover{background:rgba(20,33,61,.04)}.nth:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.ntb{padding:12px 16px 14px;border-top:1px solid var(--line)}.ntb .small{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -547,7 +551,12 @@ function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);re
 /* (12.20) 미리보기 기수: 관리자(?stu=1)·FEVER! 담당자. 99기는 관리자 본인 시험 계정 그대로 */
 function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;document.title='연수생 화면 미리보기 · 미래인재 15기';const gs=ME.gens||[];let g=LS.get('stu_pvgen');if(!gs.includes(g))g=gs.find(x=>x!=='99기')||gs[0]||'';ADM_GEN=g;PVGEN=g==='99기'?'':g}
 document.addEventListener('change',e=>{if(e.target.id==='pvGen'){LS.set('stu_pvgen',e.target.value);LS.del('stu_home');location.reload()}});
-function noticeCard(n){return `<div class="card nt"><h3>${n.pin?'📌 ':''}${esc(n.title)}${ME&&ME.st&&n.read===false?'<span class="tag new">새 글</span>':''}</h3><p class="small muted">${esc(n.at)}</p>${n.body?`<p>${esc(n.body)}</p>`:''}</div>`}
+/* (12.24) 공지는 제목 줄만, 누르면 내용 펼침. 펼친 공지만 읽음으로 */
+const NT_OPEN=new Set();
+function noticeCard(n){const op=NT_OPEN.has(n.id),nw=ME&&ME.st&&n.read===false;return `<div class="card nt${op?' op':''}"><button type="button" class="nth" data-nt="${esc(n.id)}" aria-expanded="${op}"><b>${n.pin?'📌 ':''}${esc(n.title)}${nw?'<span class="tag new">새 글</span>':''}</b><span class="small muted">${esc(String(n.at||'').replace(/^\d{4}-0?(\d+)-0?(\d+).*$/,'$1. $2.'))}</span><i aria-hidden="true">›</i></button><div class="ntb"${op?'':' hidden'}><p>${n.body?esc(n.body):'내용이 없어요.'}</p><p class="small muted">${esc(n.at)}</p></div></div>`}
+$('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-nt]');if(!b)return;const id=b.dataset.nt,op=!NT_OPEN.has(id),c=b.closest('.nt');op?NT_OPEN.add(id):NT_OPEN.delete(id);
+  c.classList.toggle('op',op);b.setAttribute('aria-expanded',op);c.querySelector('.ntb').hidden=!op;
+  const n=((HOME&&HOME.notices)||[]).find(x=>String(x.id)===id);if(op&&n&&ME&&ME.st&&n.read===false)api('apiReadNotices',[n.id]).then(()=>{n.read=true;const t=b.querySelector('.tag.new');if(t)t.remove();LS.set('stu_home',JSON.stringify(HOME));if(window.stuBadges)stuBadges()}).catch(()=>{})});
 /* (12.15) 일정 = 월 달력. 일요일·공휴일 빨강, 토요일 파랑, 연수 기간 밖은 흐리게. 폰은 날짜 목록 */
 let CALYM='';
 async function renderSched(){
@@ -573,8 +582,6 @@ async function renderSched(){
 $('#pg').addEventListener('click',e=>{if(TAB!=='sched')return;const b=e.target.closest('[data-cal]');if(b&&!b.disabled){CALYM=b.dataset.cal;renderSched()}});
 function renderNotice(){
   const L=(HOME&&HOME.notices)||[];
-  const un=L.filter(n=>n.read===false).map(n=>n.id);
-  if(ME&&ME.st&&un.length)api('apiReadNotices',un).then(()=>{L.forEach(n=>{if(un.includes(n.id))n.read=true});LS.set('stu_home',JSON.stringify(HOME))}).catch(()=>{});
   $('#pg').innerHTML=`${prevBar()}<h1>📢 공지</h1>${L.length?L.map(noticeCard).join(''):'<p class="empty">공지가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
 }
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
@@ -1314,7 +1321,7 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 </script>
 <script src="room.js?v=1"></script>
 <script src="faq.js?v=1"></script>
-<script src="push.js?v=4"></script>
+<script src="push.js?v=5"></script>
 <script src="survey.js?v=3"></script>
 <script src="menu.js?v=2"></script>
 </body>
