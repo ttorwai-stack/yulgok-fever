@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<script src="../common/busy.js?v=11"></script><script src="../common/brand.js?v=5" data-app="예산 집행 관리"></script>
+<title>율곡 예산추적</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💰%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --sub:#5f6878; --line:#e3e6eb; --soft:#f0f2f5;
+  --accent:#2457c5; --accent-soft:#e8eefb;
+  --c-exp:#2457c5; --c-caat:#7ea0e3; --c-cnsul:#c9d6f3; --warn:#b4541a; --warn-soft:#fdf0e6; --ok:#1f7a4d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}
+header .meta{color:var(--sub);font-size:12px}
+header .sp{flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{background:var(--soft)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.pri:hover{filter:brightness(1.08)}
+button.link{border:none;background:none;color:var(--accent);padding:0}
+nav{display:flex;gap:4px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:61px;z-index:4;overflow-x:auto}
+nav button{border:none;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;background:none;color:var(--sub);white-space:nowrap}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:bold}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;margin-left:4px;text-align:center}
+main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--sub);font-size:12px}
+.kpi .v{font-size:20px;font-weight:bold;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--sub);font-size:12px;margin-top:2px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+.box h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.box h2 .r{margin-left:auto;font-weight:normal;font-size:12px;color:var(--sub)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--sub);font-weight:normal;background:var(--soft);position:sticky;top:0}
+td.n,th.n{text-align:right}
+td.wrap{white-space:normal;min-width:220px}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#fafbfc}
+tr.sub td{background:#fafbfc;padding:0}
+tr.tot td{font-weight:bold;background:var(--soft)}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--soft);min-width:140px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:0}
+.bar .p{background:var(--c-cnsul)} .bar .c{background:var(--c-caat)} .bar .x{background:var(--c-exp)}
+.bar.over{outline:2px solid var(--warn)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub)}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--k)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border-radius:14px;padding:3px 10px;font-size:12px}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.neg{color:var(--warn);font-weight:bold}
+.muted{color:var(--sub)}
+#login{max-width:360px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px}
+#login h2{margin:0 0 6px;font-size:18px}#login label{display:block;margin:12px 0 4px;font-size:13px;color:var(--sub)}#login input{width:100%;box-sizing:border-box;padding:9px 10px}#login .pri{width:100%;margin-top:16px;padding:10px}
+#login .err{display:block;margin-top:10px}
+.warnbox{background:var(--warn-soft);border:1px solid #f1cfb4;color:#7a3a12;border-radius:8px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff;color:var(--ink)}
+input.num{text-align:right;width:130px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input[type=search]{min-width:240px}
+.saved{color:var(--ok);font-size:12px}
+.err{color:var(--warn);font-size:12px}
+.step{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--sub)}
+.step.s2{background:#e6eefc;color:#2457c5}.step.s3{background:#e2f3ea;color:#1f7a4d}.step.s4{background:#1f7a4d;color:#fff}
+#saveBar{position:fixed;bottom:16px;right:16px;z-index:8;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.15);border-radius:8px;padding:8px 12px;display:none;align-items:center;gap:10px;font-size:13px}
+#saveBar.on{display:flex}
+tr.dirty td{background:#fff8e1}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;display:none;z-index:9}
+.loading{padding:60px;text-align:center;color:var(--sub)}
+.hide{display:none}
+/* 품의 분류 표: 창 안에 들어오게 (사업 선택이 잘리지 않도록 건명 바로 옆) */
+#clsBox .tw{max-height:72vh;overflow:auto}
+#clsT td.wrap{min-width:200px;max-width:340px}
+#clsT td.cardc{white-space:normal;max-width:130px;font-size:12px}
+#clsT select.biz{width:190px;max-width:190px}
+#clsT input.memo{width:110px}
+#clsT .no{font-size:12px;color:var(--sub)}
+@media (max-width:1100px){#clsT .hn{display:none}}
+@media (max-width:700px){#clsT td.wrap{min-width:130px}#clsT select.biz{width:150px}#clsT input.memo{width:80px}}
+.pr-only{display:none}
+@media print{
+  footer{display:none!important}
+  @page{size:A4 landscape;margin:10mm}
+  body{background:#fff;font-size:11px}
+  header,nav,#saveBar,#toast,#loading,.no-print,button,.tools{display:none!important}
+  .pr-only{display:block!important}
+  main{padding:0;max-width:none}
+  .box{border:1px solid #bbb;padding:8px;margin-bottom:10px}
+  .kpis{grid-template-columns:repeat(6,1fr);gap:6px}
+  .kpi{border:1px solid #bbb;padding:6px 8px}.kpi .v{font-size:14px}
+  .warnbox{padding:4px 8px;margin-bottom:6px}
+  th{position:static}
+  th,td{padding:3px 5px}
+  td.wrap{min-width:0}
+  .tw{overflow:visible}
+  tr{break-inside:avoid}
+  select,input{border:none;appearance:none;-webkit-appearance:none;padding:0;background:none;width:auto}
+  body.pr-brief .pr-d{display:none!important}
+  #prHead{border-bottom:2px solid #333;margin-bottom:10px;padding-bottom:6px}
+  #prHead h1{font-size:16px;margin:0}
+}
+@media (max-width:700px){main{padding:14px}header,nav{padding-left:14px;padding-right:14px}nav{top:0;position:static}header{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1>율곡 예산추적</h1>
+  <span class="meta">회계연도 누적 · <span id="meta">불러오는 중…</span></span>
+  <span class="sp"></span>
+  <select id="prMode" title="보고서 종류"><option value="brief">간략</option><option value="full">상세</option></select>
+  <button id="printBtn" title="지금 보고 있는 탭을 인쇄하거나 PDF로 저장">보고서 출력</button>
+  <button id="me" title="수정 기록에 남는 이름"></button>
+  <button id="pwBtn" style="display:none" title="내 비밀번호 바꾸기">비밀번호 변경</button>
+  <button id="logout" style="display:none" title="이 컴퓨터에서 로그아웃">로그아웃</button>
+  <button class="pri" id="reload">새로고침</button>
+</header>
+<nav id="tabs">
+  <button data-t="dash" class="on">현황</button>
+  <button data-t="bx">사업추진경비</button>
+  <button data-t="cls">품의 분류 <span class="badge" id="unN"></span></button>
+  <button data-t="bud">예산 설정</button>
+  <button data-t="card">사업관리카드·품의 연결 <span class="badge" id="rcN"></span></button>
+</nav>
+<main>
+  <div id="prHead" class="pr-only"></div>
+  <div id="login" style="display:none"></div>
+  <div id="loading" class="loading">데이터를 불러오는 중…</div>
+
+  <section id="dash" class="hide">
+    <div id="unWarn"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="box" id="cardBox">
+      <h2>사업관리카드별 현황 <span class="r">에듀파인 장부 금액 · 가용재원 = 예산현액 + 재배정(도교육청 목적사업비) · 예산 잔액 = 가용재원 − 원인행위액 · 카드를 누르면 원가통계비목별로 펼쳐져요</span></h2>
+      <div class="tw"><table id="cardSumT"></table></div>
+    </div>
+    <div class="box" id="teamBox">
+      <h2>팀별 현황 <span class="r">팀 예산 = 팀 사업 예산 합 + 미할당(팀 예비비) · 줄을 누르면 원가통계비목별</span></h2>
+      <div class="tw"><table id="teamT"></table></div>
+    </div>
+    <div class="box">
+      <h2>사업별 현황 <span class="chips" id="teamChips"></span>
+        <span class="r legend"><span style="--k:var(--c-exp)">지출</span><span style="--k:var(--c-caat)">원인행위</span> · 막대 = 예산 대비</span></h2>
+      <div class="tw"><table id="bizT"></table></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">사업 줄을 누르면 원가통계비목별 예산·집행과 분류된 품의가 보여요. 예산 잔액 = 예산액 − 원인행위액. 품의액은 참고로만 보여요(쓰지 않고 남는 품의가 있어 잔액 기준이 아님).</p>
+    </div>
+    <div class="box pr-d">
+      <h2>원가통계비목별<span id="bmTitle" style="font-weight:normal"></span> <span class="r">비목 예산은 사업별 비목 예산(부서 집행실적 엑셀)의 합 · 집행은 에듀파인 원인행위·지출의 원가통계비목</span></h2>
+      <div class="tw" id="bmAll"></div>
+    </div>
+    <div class="box pr-d" id="rcBox"></div>
+  </section>
+
+  <section id="bx" class="hide">
+    <div class="kpis" id="bxK"></div>
+    <div class="box">
+      <h2>팀별 사업추진경비 <span class="r">배정액은 총괄이 정해요 · 잔액 = 배정액 − 원인행위액 · 집행은 품의의 사업추진경비 비목 금액(품의 → 사업 → 팀) · 줄을 누르면 품의 목록</span></h2>
+      <div class="tw"><table id="bxT"></table></div>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" id="bxTools"></div>
+    </div>
+    <div class="box pr-d">
+      <h2>사업관리카드별 사업추진경비 <span class="r">에듀파인 사업관리카드 [예산현액] 탭 · 가용재원 = 예산현액 + 재배정</span></h2>
+      <div class="tw"><table id="bxCardT"></table></div>
+    </div>
+  </section>
+
+  <section id="cls" class="hide">
+    <div id="clsSum" class="pr-only"></div>
+    <div class="box pr-d" id="clsBox">
+      <h2>품의 분류 <span class="r">품의 건명을 보고 사업만 골라 주세요. 고르면 바로 저장돼요.</span></h2>
+      <div class="tools">
+        <input type="search" id="q" placeholder="건명·품의번호·기안자 검색">
+        <select id="fBiz"></select>
+        <select id="fStep"><option value="">진행단계 전체</option></select>
+        <span class="muted" id="clsN"></span>
+      </div>
+      <div class="tw"><table id="clsT"></table></div>
+    </div>
+  </section>
+
+  <section id="bud" class="hide">
+    <div class="box"><div id="roleLine"></div></div>
+    <div id="saveBar"><span id="dirtyN"></span><button class="pri" id="saveAll">모두 저장</button><span id="saveSt"></span></div>
+    <div class="box">
+      <h2>팀 <span class="r">팀 예산 = 사업 예산 합 + 미할당(팀 예비비)</span></h2>
+      <div class="tw"><table id="teamSetT"></table></div>
+      <div style="margin-top:10px"><button id="addTeam">+ 팀 추가</button></div>
+    </div>
+    <div class="box no-print" id="moveBox">
+      <h2>예산 옮기기 <span class="r">같은 팀 안에서 사업 ↔ 사업 ↔ 팀 미할당 (팀 예산 합은 그대로)</span></h2>
+      <div class="tools"><select id="mvTeam"></select> 보내는 곳 <select id="mvFrom"></select> → 받는 곳 <select id="mvTo"></select> <input class="num" id="mvAmt" inputmode="numeric" placeholder="금액(원)"> <button class="pri" id="mvGo">옮기기</button> <span id="mvSt"></span></div>
+    </div>
+    <div class="box">
+      <h2>사업 <select id="budTeamF"></select> <span class="r">종료 = 원인행위까지 끝남. 예산을 원인행위액으로 줄이고 남는 돈은 팀 미할당으로</span></h2>
+      <div class="tw"><table id="budT"></table></div>
+      <div style="margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="addBud">+ 사업 추가</button><span class="muted" style="font-size:12px" id="budNote"></span></div>
+    </div>
+    <div class="box no-print" id="userBox">
+      <h2>사람 (담당자 명단) <span class="r">품의 기안자는 자동으로 들어와요. 들어오는 권한(총괄·팀 예산 담당·담당)과 팀은 율곡FEVER! [관리 → 사용자·권한 → 앱 권한]에서 정해요</span></h2>
+      <div class="tools"><select id="userF"></select> </div>
+      <div class="tw"><table id="userT"></table></div>
+      <div style="margin-top:10px"><button id="addUser">+ 사람 추가</button></div>
+    </div>
+    <div class="box pr-d">
+      <h2>예산 변경 이력 <span class="r">최근 150건</span></h2>
+      <div class="tw"><table id="histT"></table></div>
+    </div>
+  </section>
+
+  <section id="card" class="hide">
+    <div class="box">
+      <h2>사업관리카드별 원인행위·지출과 품의 연결 <span class="r">원 단위</span></h2>
+      <div class="tw"><table id="cardT"></table></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">사업관리카드(장부)와 실적조회 합계는 같은 에듀파인 장부라 같아야 정상이에요(다르면 빨간색). '품의에 연결'은 이 시스템이 원인행위 상세로 어느 품의에서 나왔는지 확인한 금액이고, 연결률이 낮으면 아직 원인행위 상세를 다 못 읽은 거예요. 출장여비처럼 실적조회에 줄이 없는 카드는 따로 확인이 필요해요.</p>
+    </div>
+    <div class="box pr-d">
+      <h2>원인행위 한 건씩: 어느 품의로 이어졌나 <span class="r"><select id="lkF"><option value="un">미연결만</option><option value="gs">추정 연결(담당자 확인)</option><option value="rep">대표 품의로 연결(확인 필요)</option><option value="">전체</option></select></span></h2>
+      <div id="lkSum"></div>
+      <div class="tw"><table id="lkT"></table></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">금액은 실적조회(=사업관리카드) 값 그대로예요. 원인행위가 줄어들거나 바뀌면(변경 차수) 자동으로 반영돼요. '미연결'은 그 원인행위의 상세를 아직 못 읽은 것이고, '대표 품의'는 원인행위에 적힌 통합품의번호로만 이은 것이라 여러 품의를 묶은 원인행위면 나눔이 다를 수 있어요. '추정'은 에듀파인 원인행위에 품의번호가 아예 없는 건(강사수당 등)을 제목·월·기수·남은 품의액으로 맞춘 것이에요. 틀렸으면 시트 '연결_수동'에 원인행위번호·품의번호를 적으면 그게 우선해요.</p>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+<footer style="text-align:center;color:var(--sub);font-size:12px;padding:18px 0 28px">Prompted by kidsreturn_79 · © 2026.11</footer>
+
+<script>
+/* (12.25) 화면을 앱스크립트에서 GitHub Pages로 옮김. 서버(데이터·확장 수신)는 그대로 앱스크립트 */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzyCJktc6tBUHDfSSpscv6MtZLUN2IHH_dok49Y9leVYqxRt-HhmkcAB-6-LILXWmDn3w/exec';
+let KEY = '';  // 율곡FEVER!에서 열면 ?yp=통행증 → 서버에서 6시간 열쇠(bk_…)로 바꿈
+let HUB_MSG = '';
+const YP = new URLSearchParams(location.search).get('yp') || '';
+if (YP) history.replaceState(null, '', location.pathname + location.hash);
+const HUB_GO = 'https://ttorwai-stack.github.io/yulgok-fever/?go=c5e8389cc2';
+let D = null, team = '', open = {}, prAll = false, bxDraft = {}, curTab = 'dash';
+const $ = (id) => document.getElementById(id);
+const won = (n) => (Math.round(n) || 0).toLocaleString('ko-KR');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (a, b) => (b ? (Math.round(a / b * 1000) / 10) + '%' : '-');
+const toast = (t) => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (e.style.display = 'none'), 2200); };
+const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let me = store.get('yb_me');
+const LINK_KEY = true;  // 로그아웃 버튼 없음 (율곡FEVER!에서 들어옴)
+store.del = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+if (!YP) KEY = store.get('yb_key');
+
+// ---- 서버 호출 (앱스크립트 서버에 fetch, 시험용 __mock 있으면 예시 데이터) ----
+async function post(body) {
+  let r;
+  try { r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요'); }
+  let o; try { o = await r.json(); } catch (e) { throw new Error('서버 응답을 읽지 못했어요'); }
+  if (!o.ok) throw new Error(o.err || '서버 오류');
+  return o.data;
+}
+const run = (fn, ...args) => (window.__mock ? Promise.resolve(window.__mock(fn, args)) : post({ fn, k: KEY, args }));
+// 바로 접속(즐겨찾기·주소 입력): 열쇠가 없거나 6시간이 지나면 율곡FEVER!에서 로그인만 하고 자동으로 돌아옴
+const toHub = () => location.replace(HUB_GO);
+
+async function load() {
+  $('meta').textContent = '불러오는 중…';
+  if (YP && !KEY) {
+    try { KEY = (await post({ fn: 'pass', yp: YP })).k; store.set('yb_key', KEY); }
+    catch (e) { HUB_MSG = String(e.message || e); return showLogin(); }
+  }
+  if (!KEY) return toHub();
+  run('apiData').then((d) => { D = d; render(); }).catch((e) => {
+    const m = String(e.message || e);
+    if (/접근 키/.test(m)) { store.del('yb_key'); KEY = ''; return toHub(); }
+    $('loading').textContent = '불러오지 못했어요: ' + m;
+  });
+}
+// ---- v31 로그인 (공용 주소 + 이름·비밀번호) ----
+function lgShow() {
+  $('login').style.display = ''; $('loading').classList.add('hide');
+  document.querySelectorAll('main > :not(#login):not(#loading)').forEach((e) => { if (!('lgHid' in e.dataset)) e.dataset.lgHid = e.style.display; e.style.display = 'none'; });
+  $('tabs').style.display = 'none';
+}
+function lgHide() {
+  $('login').style.display = 'none'; $('tabs').style.display = '';
+  document.querySelectorAll('main > [data-lg-hid]').forEach((e) => { e.style.display = e.dataset.lgHid || ''; delete e.dataset.lgHid; });
+}
+function showLogin(msg) {
+  $('pwBtn').style.display = 'none'; $('logout').style.display = 'none'; $('me').textContent = ''; $('me').disabled = true;
+  $('login').innerHTML = `<h2>율곡 예산추적</h2><div class="muted" style="font-size:13px;line-height:1.6">율곡FEVER!에서 구글 계정으로 들어와 주세요.<br>예산 권한(총괄·팀 예산 담당·담당)은 율곡FEVER!에서 받습니다.</div>${msg || HUB_MSG ? `<span class="err">${esc(msg || HUB_MSG)}</span>` : ''}<a class="pri" href="${HUB_GO}" style="display:block;text-align:center;margin-top:16px;padding:10px;border-radius:8px;text-decoration:none">율곡FEVER!로 들어가기</a>`;
+  lgShow(); $('meta').textContent = '로그인 필요';
+}
+// 예산 잔액 기준 = 원인행위액 (품의는 쓰지 않고 남는 '죽은 품의'가 많아 기준이 될 수 없음 — 사용자 지시 11.17)
+function need(r) { return r.c; }
+// 종결 후보: 원인행위가 있고 지출이 원인행위만큼 끝났는데 품의액보다 적게 쓴 건
+// 지급명령까지 갔는데 원인행위·지출이 0 = 연결 확인 필요
+function zeroPay(r) { return r.step === '지급명령' && !r.c && !r.x; }
+// 우리 품의목록에 없는 품의(안양교육관 등 다른 곳 품의)로 연결된 것
+function outside(r) { return /^품의 미확인|^목록에 없음/.test(r.det); }
+function cand(r) { return false; } // 잔액이 원인행위 기준이라 종결 후보 안내는 쓰지 않음
+// ---- 권한 (서버와 같은 규칙. 실제 막는 건 서버) ----
+const ownerHas = (owners, n) => !!n && String(owners || '').split(/[,，、\/\s]+/).filter(String).indexOf(n) >= 0;
+const canTeam = (t) => D.me.admin || (D.me.lead && !!t && D.me.team === t);
+const canBiz = (b) => canTeam(b.team) || ownerHas(b.owner || b.autoOwner, D.me.name);
+// 팀 고르기: 총괄이 정한 팀 목록에서 (목록에 없는 예전 값은 그대로 보이게)
+const teamSel = (cls, sel, extraStyle) => { const ns = (D.teams || []).map((t) => t.name); if (sel && ns.indexOf(sel) < 0) ns.push(sel); return `<select class="${cls}"${extraStyle ? ` style="${extraStyle}"` : ''}><option value="">(팀 없음)</option>${ns.map((n) => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`; };
+const actor = () => (D.me.master ? me : D.me.name);
+const bmName = (c) => (c === '-' ? '(비목 미상)' : String(D.bmn[c] || c).replace(/^\[\d+\]\s*/, ''));
+function addBm(m, code, k, v) { const e = m[code] = m[code] || { b: 0, c: 0, x: 0 }; e[k] += v; }
+function aggregate() {
+  const by = {};
+  const Z = () => ({ a: 0, c: 0, x: 0, r: 0, n: 0, rows: [], bm: {} });
+  D.budget.forEach((b) => { const g = by[b.name] = by[b.name] || Object.assign(Z(), { name: b.name, team: b.team, bud: 0, b }); g.bud += b.amt; });
+  (D.bmBud || []).forEach(([n, c, a]) => { if (by[n]) addBm(by[n].bm, c, 'b', a); });
+  D.cls.forEach((r) => {
+    const k = r.biz || '(미분류)';
+    const g = by[k] = by[k] || Object.assign(Z(), { name: k, team: '', bud: 0, unknown: k !== '(미분류)' });
+    g.a += r.a; g.c += r.c; g.x += r.x; g.r += need(r); g.n++; g.rows.push(r);
+    let sc = 0, sx = 0;
+    ((D.bm || {})[r.no] || []).forEach(([c, cc, xx]) => { addBm(g.bm, c, 'c', cc); addBm(g.bm, c, 'x', xx); sc += cc; sx += xx; });
+    if (r.c - sc || r.x - sx) { addBm(g.bm, '-', 'c', r.c - sc); addBm(g.bm, '-', 'x', r.x - sx); }
+  });
+  return by;
+}
+function teamAgg(groups) {
+  const tg = {};
+  const T0 = (t) => (tg[t] = tg[t] || { name: t, biz: 0, free: 0, a: 0, c: 0, x: 0, r: 0, n: 0, s: 0, bm: {}, listed: false });
+  (D.teams || []).forEach((t) => { const x = T0(t.name); x.free = t.free; x.listed = true; });
+  groups.forEach((g) => { const t = T0(g.team || '(팀 미지정)'); t.biz += g.bud; t.a += g.a; t.c += g.c; t.x += g.x; t.r += g.r; t.n += g.n; t.s++; Object.keys(g.bm).forEach((c) => ['b', 'c', 'x'].forEach((k) => addBm(t.bm, c, k, g.bm[c][k]))); });
+  Object.values(tg).forEach((t) => (t.bud = t.biz + t.free));
+  return tg;
+}
+// 원가통계비목별 표 (bud: 사업 예산 합 — 비목 예산 합과 다르면 '조정분' 줄로 보여 줌)
+// 사업관리카드 × 원가통계비목 (예산현액 탭 세부항목 합)
+function cardBmTable(r) {
+  const L = (D.cardBm || []).filter((x) => x.id === r.id).map((x) => Object.assign({ cur: x.cur0 + x.re }, x)).sort((p, q) => (q.cur - p.cur) || (q.c - p.c));
+  if (!L.length) return '<div class="muted" style="padding:10px 14px">이 카드의 비목별 자료가 아직 없어요. 에듀파인 사업관리카드에서 이 카드를 열고 [예산현액] 탭을 누르면 확장이 읽어 와요.</div>';
+  const S = L.reduce((s, x) => { s.cur0 += x.cur0; s.re += x.re; s.cur += x.cur; s.c += x.c; s.x += x.x; return s; }, { cur0: 0, re: 0, cur: 0, c: 0, x: 0 });
+  const tr = (l, m, e, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td class="muted">${m}</td><td class="n">${won(e.cur0)}</td><td class="n">${e.re ? won(e.re) : '-'}</td><td class="n"><b>${won(e.cur)}</b></td><td class="n">${won(e.c)}</td><td class="n">${won(e.x)}</td><td class="n ${e.cur - e.c < 0 ? 'neg' : ''}"><b>${won(e.cur - e.c)}</b></td><td class="n">${won(e.c - e.x)}</td><td class="n">${pct(e.x, e.cur)}</td></tr>`;
+  const gap = (S.cur !== r.cur || S.c !== r.cc || S.x !== r.cx) ? `<div class="muted" style="font-size:12px;margin-top:4px">카드 합계와 다르면(가용재원 ${won(r.cur)} / 원인행위 ${won(r.cc)} / 지출 ${won(r.cx)}) 예산현액 탭을 다시 열어 새로 읽어 주세요.</div>` : '';
+  return `<table class="bmT"><tr><th>원가통계비목</th><th>목</th><th class="n">예산현액</th><th class="n">재배정</th><th class="n">가용재원</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">예산 잔액<br>(가용−원인행위)</th><th class="n">미지출 잔액</th><th class="n">집행률</th></tr>`
+    + L.map((x) => tr(esc(x.bn || x.b), esc(x.mok || ''), x)).join('') + tr('합계', '', S, 'tot') + '</table>' + gap;
+}
+function bmTable(m, bud) {
+  const ks = Object.keys(m).filter((c) => m[c].b || m[c].c || m[c].x).sort((p, q) => (m[q].b - m[p].b) || (m[q].c - m[p].c));
+  const S = ks.reduce((s, c) => { s.b += m[c].b; s.c += m[c].c; s.x += m[c].x; return s; }, { b: 0, c: 0, x: 0 });
+  const adj = bud == null ? 0 : bud - S.b;
+  if (!ks.length && !adj) return '<div class="muted" style="padding:10px 14px">비목별 자료가 없어요</div>';
+  const tr = (l, e, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td class="n">${won(e.b)}</td><td class="n">${won(e.c)}</td><td class="n">${won(e.x)}</td><td class="n ${e.b - e.c < 0 ? 'neg' : ''}">${won(e.b - e.c)}</td><td class="n">${pct(e.x, e.b)}</td></tr>`;
+  return `<table class="bmT"><tr><th>원가통계비목</th><th class="n">예산액</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">예산 잔액</th><th class="n">집행률</th></tr>`
+    + ks.map((c) => tr(esc(bmName(c)), m[c])).join('')
+    + (adj ? tr('<span class="muted" title="비목 예산을 정하지 않았거나, 사업 예산을 옮기거나 종료로 줄인 금액">(비목 미배분·조정분)</span>', { b: adj, c: 0, x: 0 }) : '')
+    + tr('합계', { b: S.b + adj, c: S.c, x: S.x }, 'tot') + '</table>';
+}
+
+function render() {
+  $('loading').classList.add('hide');
+  $('meta').textContent = '화면 갱신 ' + D.now.slice(5, 16) + (D.last ? ' · 에듀파인 마지막 수집 ' + String(D.last).slice(5, 16) : '');
+  $('me').textContent = D.me.master ? (me ? '👤 ' + me + ' · 총괄' : '이름 정하기') : '👤 ' + D.me.name + ' · ' + D.me.role + (D.me.team ? ' (' + D.me.team + ')' : '');
+  $('me').disabled = !D.me.master;
+  $('pwBtn').style.display = 'none'; $('logout').style.display = 'none';
+  const un = D.cls.filter((r) => !r.biz).length;
+  $('unN').textContent = un || ''; $('unN').style.display = un ? '' : 'none';
+  if (D.me.lead && !store.get('yb_team_set')) { team = D.me.team; store.set('yb_team_set', '1'); }
+  renderDash(); renderBx(); renderCls(); renderBud(); renderCard();
+  showTab(store.get('yb_tab') || 'dash');
+}
+
+function bar(g) {
+  const b = g.bud || Math.max(g.c, 1);
+  const w = (v) => Math.min(100, v / b * 100) + '%';
+  return `<div class="bar${g.bud && g.c > g.bud ? ' over' : ''}" title="예산 대비 원인행위 ${pct(g.c, g.bud)}"><i class="c" style="width:${w(g.c)}"></i><i class="x" style="width:${w(g.x)}"></i></div>`;
+}
+
+function renderDash() {
+  const by = aggregate();
+  const groups = Object.values(by).filter((g) => g.name !== '(미분류)');
+  const tg = teamAgg(groups);
+  const teams = Object.keys(tg).sort();
+  const vis = groups.filter((g) => !team || (g.team || '(팀 미지정)') === team);
+  const un = by['(미분류)'];
+  const T = { bud: 0, a: 0, c: 0, x: 0, r: 0, n: 0 };
+  (team ? vis : groups.concat(un ? [un] : [])).forEach((g) => { T.bud += g.bud; T.a += g.a; T.c += g.c; T.x += g.x; T.r += g.r; T.n += g.n; });
+  const tFree = team ? (tg[team] ? tg[team].free : 0) : Object.values(tg).reduce((s, t) => s + t.free, 0);
+
+  $('unWarn').innerHTML = un ? `<div class="warnbox">사업이 정해지지 않은 품의 <b>${un.n}건</b> (원인행위액 ${won(un.c)}원)은 사업별 합계에 들어가지 않아요. <button class="link" onclick="showTab('cls');$('fBiz').value='__un';renderClsRows()">분류하러 가기 →</button></div>` : '';
+  const zp = D.cls.filter(zeroPay);
+  if (zp.length) $('unWarn').innerHTML += `<div class="warnbox">지급명령까지 갔는데 원인행위·지출이 0으로 잡힌 품의 <b>${zp.length}건</b> (품의액 ${won(zp.reduce((s, r) => s + r.a, 0))}원). 사용자에게 부여되지 않은 사업관리카드(예: 교육훈련여비)라 금액을 못 읽은 거예요. 카드를 부여받으면 채워져요. <button class="link" onclick="showTab('cls');$('fBiz').value='__zero';renderClsRows()">목록 보기 →</button></div>`;
+  if (!D.cards.length) $('unWarn').innerHTML += `<div class="warnbox">총예산은 사업관리카드에서 가져와요. 에듀파인 사업관리카드 화면에서 한 번 [조회]해 주세요.</div>`;
+  if (D.outN) $('unWarn').innerHTML += `<div class="warnbox" style="background:var(--soft);border-color:var(--line);color:var(--sub)">총괄 사업관리카드에 없는 품의 <b>${D.outN}건</b> (품의액 ${won(D.outA)}원, 다른 팀 예산 등)은 관리 대상이 아니라 빼고 보여요.</div>`;
+  if (!D.budget.length) $('unWarn').innerHTML += `<div class="warnbox">사업 예산이 아직 없어요. <button class="link" onclick="showTab('bud')">예산 설정하기 →</button></div>`;
+
+  const k = (l, v, s) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const CT = cardTot();
+  const useAct = D.cards.length > 0; // 위 카드(KPI)는 팀을 골라도 항상 사업관리카드(장부) 전체 금액
+  const AT = { bud: 0, c: 0, x: 0, a: 0, n: 0 }; groups.concat(un ? [un] : []).forEach((g) => { AT.bud += g.bud; AT.c += g.c; AT.x += g.x; AT.a += g.a; AT.n += g.n; });
+  const allFree = Object.values(tg).reduce((s, t) => s + t.free, 0);
+  // 집계 검증: 품의에 붙은 원인행위·지출 합(사업·팀·미분류 전부)은 사업관리카드(장부) 합을 넘을 수 없다
+  if (useAct) {
+    const bad = (D.recon || []).filter(off), oc = AT.c - CT.caat, ox = AT.x - CT.exp;
+    if (oc > 1 || ox > 1 || bad.length) $('unWarn').insertAdjacentHTML('afterbegin', `<div class="warnbox" style="border-color:var(--warn);font-weight:bold">⚠ 집계 검증 실패: 품의에 붙은 금액이 장부(사업관리카드)보다 ${oc > 1 ? `원인행위 ${won(oc)}원` : ''}${ox > 1 ? ` 지출 ${won(ox)}원` : ''} 많거나, 실적조회 합계가 장부와 달라요${bad.length ? ` (카드 ${bad.length}개)` : ''}. 아래 사업·팀 숫자는 맞지 않을 수 있어요 → 에듀파인에서 [전체 갱신] 후 다시 보고, 그래도 같으면 담당자 확인.</div>`);
+    const na = (D.recon || []).filter(noAct);
+    if (na.length) $('unWarn').insertAdjacentHTML('beforeend', `<div class="warnbox">ℹ ${na.map((r) => esc(r.nm)).join(', ')}: 조회 권한이 없어 실적조회 불가. 카드 금액(원인행위 ${na.map((r) => won(r.cc)).join('/')}원, 지출 ${na.map((r) => won(r.cx)).join('/')}원)만 표시하고 검증에서는 제외해요.</div>`);
+  }
+  const bizBud = AT.bud;
+  const bud = useAct ? CT.cur : AT.bud + allFree;
+  $('kpis').innerHTML = k(useAct ? '가용재원' : '총예산', won(bud) + '원', useAct ? `예산현액 ${won(CT.cur0)}원 + 재배정 ${won(CT.re)}원 · 사업 배분 ${won(bizBud)}원` : `사업 ${won(bizBud)}원 + 미할당 ${won(allFree)}원`)
+    + (useAct ? k('원인행위액', won(CT.caat) + '원', `사업관리카드 · 품의에 연결 ${won(AT.c)}원`) : k('원인행위액', won(AT.c) + '원', '예산의 ' + pct(AT.c, bud)))
+    + (useAct ? k('지출액', won(CT.exp) + '원', `집행률 ${pct(CT.exp, bud)} · 품의에 연결 ${won(AT.x)}원`) : k('지출액', won(AT.x) + '원', '집행률 ' + pct(AT.x, bud)))
+    + (() => { const used = useAct ? CT.caat : AT.c, left = bud - used; return k('예산 잔액', `<span class="${left < 0 ? 'neg' : ''}">${won(left)}원</span>`, (useAct ? '가용재원 − 원인행위액 (사업관리카드)' : '예산 − 원인행위액')); })()
+    + k('미지출 잔액', won((useAct ? CT.caat - CT.exp : AT.c - AT.x)) + '원', '원인행위 − 지출')
+    + k('품의액(참고)', won(AT.a) + '원', AT.n + '건 · 잔액 기준 아님');
+
+  // 사업관리카드별 (장부)
+  $('cardBox').style.display = D.recon && D.recon.length ? '' : 'none';
+  if (D.recon && D.recon.length) {
+    const ch = `<tr><th>단위과제카드</th><th>세부사업</th><th class="n">예산현액</th><th class="n">재배정</th><th class="n">가용재원</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">예산 잔액<br>(가용재원−원인행위)</th><th class="n">미지출 잔액<br>(원인행위−지출)</th><th class="n">집행률</th><th>진행</th></tr>`;
+    const cl = (r, cls, click) => `<tr${cls ? ` class="${cls}"` : ''}${click ? ` data-c="${esc(r.id)}"` : ''}><td>${click ? (open['C:' + r.id] ? '▾ ' : '▸ ') : ''}${esc(r.nm)}</td><td>${esc(r.detl || '')}</td><td class="n">${won(r.cur0)}</td><td class="n">${r.re ? won(r.re) : '-'}</td><td class="n"><b>${won(r.cur)}</b></td><td class="n">${won(r.cc)}</td><td class="n">${won(r.cx)}</td><td class="n ${r.cur - r.cc < 0 ? 'neg' : ''}">${won(r.cur - r.cc)}</td><td class="n">${won(r.cc - r.cx)}</td><td class="n">${r.cur ? pct(r.cx, r.cur) : '-'}</td><td>${r.cur ? bar({ bud: r.cur, c: r.cc, x: r.cx }) : ''}</td></tr>`;
+    const rt = recTot(D.recon);
+    $('cardSumT').innerHTML = ch + D.recon.map((r) => cl(r, 'click', true) + (open['C:' + r.id] ? `<tr class="sub"><td colspan="11"><div style="padding:6px 14px 10px"><div class="muted" style="font-size:12px;margin-bottom:4px">${esc(r.nm)} · 원가통계비목별 예산과 잔액 (에듀파인 사업관리카드 예산현액 탭)</div>${cardBmTable(r)}</div></td></tr>` : '')).join('') + cl(Object.assign({ nm: '합계', detl: '' }, rt), 'tot')
+      + (D.recon.some((r) => !r.cur && r.cc) ? `<tr><td colspan="11" class="muted" style="font-size:12px">가용재원(예산현액+재배정)이 0인데 집행이 있는 카드가 있어요 → 담당자 확인</td></tr>` : '');
+    $('cardSumT').querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => { const n = 'C:' + tr.dataset.c; open[n] = !open[n]; renderDash(); }));
+  }
+  $('rcBox').innerHTML = D.recon && D.recon.length ? (() => {
+    const t = recTot(D.recon), has = D.recon.some((r) => r.sc != null);
+    const bc = t.cc, bx = t.cx;
+    const row = (l, c, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td class="n">${c == null ? '-' : won(c)}</td><td class="n">${x == null ? '-' : won(x)}</td></tr>`;
+    const o = D.cls.filter(outside);
+    return `<h2>원인행위·지출, 얼마나 품의와 이어졌나 <span class="r"><button class="link" onclick="showTab('card')">카드별 보기 →</button></span></h2>
+      <div class="tw"><table><tr><th>출처</th><th class="n">원인행위액</th><th class="n">지출액</th></tr>`
+      + row('사업관리카드 (에듀파인 장부)', t.cc, t.cx)
+      + row('지출원인행위실적조회 합계', has ? t.sc : null, has ? t.sx : null)
+      + row('품의에 연결된 금액', t.lc, t.lx)
+      + (o.length ? row('&nbsp;&nbsp;└ 그중 품의 미확인(안양교육관 등 품의목록 밖) ' + o.length + '건', o.reduce((s, r) => s + r.c, 0), o.reduce((s, r) => s + r.x, 0)) : '')
+      + row('아직 품의에 연결 안 된 금액', bc - t.lc, bx - t.lx)
+      + `<tr class="tot"><td>연결률</td><td class="n">${pct(t.lc, bc)}</td><td class="n">${pct(t.lx, bx)}</td></tr></table></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">사업관리카드와 실적조회는 같은 에듀파인 장부라 금액이 같아야 정상이에요${D.recon.filter(off).length ? ` (<span class="err">다른 카드 ${D.recon.filter(off).length}개</span>)` : ''}. '품의 미확인'은 원인행위·지출은 있는데 품의를 우리 품의목록에서 못 찾은 건이에요(품의액 0으로 둠).</p>`;
+  })() : '';
+  $('rcBox').style.display = D.recon && D.recon.length && !team ? '' : 'none';
+  $('teamChips').innerHTML = teams.length > 1 || (teams.length && teams[0] !== '(팀 미지정)') ? ['', ...teams].map((t) => `<button class="chip${t === team ? ' on' : ''}" data-team="${esc(t)}">${t ? esc(t) : '전체'}</button>`).join('') : '';
+  $('teamChips').querySelectorAll('button').forEach((b) => (b.onclick = () => { team = b.dataset.team; renderDash(); }));
+
+  // 팀별 (누르면 원가통계비목별)
+  const th = `<tr><th>팀</th><th class="n">사업</th><th class="n">사업 예산 합</th><th class="n">미할당<br>(팀 예비비)</th><th class="n">팀 예산</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">예산 잔액</th><th class="n">집행률</th><th>진행</th></tr>`;
+  const tl = (x) => {
+    let h = `<tr class="click" data-t="${esc(x.name)}"><td>${open['T:' + x.name] ? '▾' : '▸'} <b>${esc(x.name)}</b></td><td class="n">${x.s}</td><td class="n">${won(x.biz)}</td><td class="n">${won(x.free)}</td><td class="n"><b>${won(x.bud)}</b></td><td class="n">${won(x.c)}</td><td class="n">${won(x.x)}</td><td class="n ${x.bud - x.c < 0 ? 'neg' : ''}">${won(x.bud - x.c)}</td><td class="n">${pct(x.x, x.bud)}</td><td>${bar(x)}</td></tr>`;
+    if (open['T:' + x.name]) h += `<tr class="sub"><td colspan="10"><div style="padding:6px 14px 10px"><div class="muted" style="font-size:12px;margin-bottom:4px">${esc(x.name)} · 원가통계비목별 (미할당 ${won(x.free)}원은 비목 없이 따로)</div>${bmTable(x.bm, x.biz)}</div></td></tr>`;
+    return h;
+  };
+  const TT = Object.values(tg).reduce((s, x) => { ['biz', 'free', 'bud', 'c', 'x', 's'].forEach((k) => (s[k] += x[k])); return s; }, { biz: 0, free: 0, bud: 0, c: 0, x: 0, s: 0 });
+  const rest = D.cards.length ? CT.cur - TT.bud : null;
+  $('teamT').innerHTML = th + teams.map((t) => tl(tg[t])).join('')
+    + `<tr class="tot"><td>팀 합계</td><td class="n">${TT.s}</td><td class="n">${won(TT.biz)}</td><td class="n">${won(TT.free)}</td><td class="n">${won(TT.bud)}</td><td class="n">${won(TT.c)}</td><td class="n">${won(TT.x)}</td><td class="n">${won(TT.bud - TT.c)}</td><td class="n">${pct(TT.x, TT.bud)}</td><td></td></tr>`
+    + (() => {
+      if (rest == null) return '';
+      const uc = un ? un.c : 0, ux = un ? un.x : 0, nc = CT.caat - TT.c - uc, nx = CT.exp - TT.x - ux;
+      const r = (l, b, c, x) => `<tr><td colspan="4" class="muted">${l}</td><td class="n">${b == null ? '' : won(b)}</td><td class="n">${c == null ? '' : won(c)}</td><td class="n">${x == null ? '' : won(x)}</td><td colspan="3"></td></tr>`;
+      return r('팀에 나누지 않은 예산 (사업관리카드 가용재원 − 팀 예산 합)', rest, null, null)
+        + (uc || ux ? r('사업이 정해지지 않은 품의의 집행 (품의 분류 필요)', null, uc, ux) : '')
+        + (nc || nx ? r('품의와 연결 안 된 집행 (예: 교육훈련여비 카드)', null, nc, nx) : '')
+        + `<tr class="tot"><td colspan="4">사업관리카드 합계 (장부)</td><td class="n">${won(CT.cur)}</td><td class="n">${won(CT.caat)}</td><td class="n">${won(CT.exp)}</td><td class="n">${won(CT.cur - CT.caat)}</td><td class="n">${pct(CT.exp, CT.cur)}</td><td></td></tr>`;
+    })();
+  $('teamT').querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => { const n = 'T:' + tr.dataset.t; open[n] = !open[n]; renderDash(); }));
+
+  // 사업별 (누르면 원가통계비목별 + 품의)
+  const head = `<tr><th>사업</th><th>팀</th><th class="n">예산액</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">예산 잔액</th><th class="n">집행률</th><th>진행</th><th class="n">품의액(참고)</th><th class="n">품의</th></tr>`;
+  const line = (g) => {
+    const end = g.b && g.b.status === '종료';
+    let h = `<tr class="click" data-g="${esc(g.name)}"><td>${open[g.name] ? '▾' : '▸'} <b>${esc(g.name)}</b>${end ? ' <span class="step s4">종료</span>' : ''}${g.unknown ? ' <span class="err">예산표에 없는 사업</span>' : ''}</td><td>${esc(g.team)}</td><td class="n">${won(g.bud)}</td><td class="n">${won(g.c)}</td><td class="n">${won(g.x)}</td><td class="n ${g.bud - g.r < 0 ? 'neg' : ''}">${g.name === '(미분류)' ? '-' : won(g.bud - g.r)}</td><td class="n">${pct(g.x, g.bud)}</td><td>${bar(g)}</td><td class="n muted">${won(g.a)}</td><td class="n">${g.n}건</td></tr>`;
+    if (open[g.name]) h += `<tr class="sub"><td colspan="10"><div style="padding:6px 14px 10px"><div class="muted" style="font-size:12px;margin-bottom:4px">원가통계비목별${end && g.b.before != null ? ` · 종료 전 예산 ${won(g.b.before)}원 → ${won(g.bud)}원` : ''}</div>${bmTable(g.bm, g.name === '(미분류)' ? null : g.bud)}<div class="muted" style="font-size:12px;margin:10px 0 4px">품의 ${g.rows.length}건</div>${g.rows.length ? miniList(g.rows) : '<div class="muted">분류된 품의가 없어요</div>'}</div></td></tr>`;
+    return h;
+  };
+  let body = vis.sort((a, b) => b.bud - a.bud || b.c - a.c).map(line).join('');
+  if (un && !team) body += line(un);
+  body += `<tr class="tot"><td>합계</td><td></td><td class="n">${won(T.bud)}</td><td class="n">${won(T.c)}</td><td class="n">${won(T.x)}</td><td class="n">${won(T.bud - T.r)}</td><td class="n">${pct(T.x, T.bud)}</td><td></td><td class="n muted">${won(T.a)}</td><td class="n">${T.n}건</td></tr>`;
+  $('bizT').innerHTML = head + body;
+  $('bizT').querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => { const n = tr.dataset.g; open[n] = !open[n]; renderDash(); }));
+
+  // 원가통계비목별 (전체 또는 고른 팀)
+  const m = {};
+  (team ? vis : groups.concat(un ? [un] : [])).forEach((g) => Object.keys(g.bm).forEach((c) => ['b', 'c', 'x'].forEach((kk) => addBm(m, c, kk, g.bm[c][kk]))));
+  $('bmTitle').textContent = team ? ' · ' + team : ' · 전체 사업';
+  $('bmAll').innerHTML = bmTable(m, team ? T.bud : vis.reduce((s, g) => s + g.bud, 0));
+}
+
+const stepCls = (s) => ({ '지출품의': 's1', '원인행위': 's2', '지출결의': 's3', '지급명령': 's4' }[s] || '');
+const stepOf = (r) => r.step || r.st || '';
+function miniList(rows) {
+  return `<table><tr><th>품의번호</th><th>품의일</th><th>건명</th><th>기안자</th><th>진행</th><th class="n">품의액</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">원인행위 후 미지출</th></tr>`
+    + rows.slice().sort((a, b) => String(b.d || b.no).localeCompare(String(a.d || a.no))).map((r) => `<tr><td>${esc(r.no.slice(-6))}</td><td>${esc(r.d || '')}</td><td class="wrap">${esc(r.sj)}</td><td>${esc(r.man || '')}</td><td><span class="step ${stepCls(stepOf(r))}">${esc(stepOf(r))}</span></td><td class="n">${won(r.a)}</td><td class="n">${won(r.c)}</td><td class="n">${won(r.x)}</td><td class="n">${won(r.c - r.x)}</td></tr>`).join('') + '</table>';
+}
+
+// ---- 품의 분류 ----
+function renderCls() {
+  const names = D.budget.map((b) => b.name);
+  const extra = [...new Set(D.cls.map((r) => r.biz).filter((b) => b && names.indexOf(b) < 0))];
+  const cur = $('fBiz').value || '__un';
+  $('fBiz').innerHTML = `<option value="">사업 전체</option><option value="__un">미분류만</option><option value="__end">종결 표시한 건</option><option value="__zero">지급명령인데 원인행위·지출 0</option><option value="__out">품의 미확인(안양교육관 등 품의목록 밖)</option>` + names.concat(extra).map((n) => `<option>${esc(n)}</option>`).join('');
+  $('fBiz').value = cur === '__un' && !D.cls.some((r) => !r.biz) ? '' : cur;
+  const steps = [...new Set(D.cls.map(stepOf).filter(String))];
+  const cs = $('fStep').value;
+  $('fStep').innerHTML = '<option value="">진행단계 전체</option>' + steps.map((s) => `<option>${esc(s)}</option>`).join('');
+  $('fStep').value = cs;
+  renderClsRows();
+}
+function renderClsRows() {
+  const q = $('q').value.trim().toLowerCase(), fb = $('fBiz').value, fs = $('fStep').value;
+  const names = D.budget.map((b) => b.name);
+  const rows = D.cls.filter((r) => (!fb || (fb === '__un' ? !r.biz : fb === '__cand' ? cand(r) : fb === '__end' ? !!r.end : fb === '__zero' ? zeroPay(r) : fb === '__out' ? outside(r) : r.biz === fb)) && (!fs || stepOf(r) === fs)
+    && (!q || (r.no + ' ' + r.sj + ' ' + (r.man || '')).toLowerCase().indexOf(q) >= 0))
+    .sort((a, b) => String(b.d || b.no).localeCompare(String(a.d || a.no)));
+  $('clsN').textContent = rows.length + '건 / 전체 ' + D.cls.length + '건';
+  const opts = (sel) => `<option value="">(미분류)</option>` + names.concat(sel && names.indexOf(sel) < 0 ? [sel] : []).map((n) => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const shown = prAll ? rows : rows.slice(0, 300);
+  $('clsT').innerHTML = `<tr><th>품의일</th><th>품의번호</th><th>건명</th><th>사업</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n hn">품의액</th><th class="hn">진행</th><th class="hn">기안자</th><th class="hn">에듀파인 카드</th><th>메모</th><th title="더 쓸 계획이 없는 품의 표시(메모용). 예산 잔액은 원인행위 기준이라 영향 없음">종결</th><th></th></tr>`
+    + shown.map((r) => `<tr data-no="${esc(r.no)}"><td>${esc(r.d || '')}</td><td class="no" title="${esc(r.no)}">${esc(/^\d{4}[A-Z]\d{10}/.test(r.no) ? r.no.slice(-6) : r.no)}</td><td class="wrap">${esc(r.sj)}</td><td><select class="biz" title="${esc(r.biz || '(미분류)')}">${opts(r.biz)}</select></td><td class="n">${won(r.c)}</td><td class="n">${won(r.x)}</td><td class="n hn">${won(r.a)}</td><td class="hn"><span class="step ${stepCls(stepOf(r))}">${esc(stepOf(r))}</span></td><td class="hn">${esc(r.man || '')}</td><td class="muted cardc hn">${esc(r.card)}</td><td><input class="memo" value="${esc(r.memo)}" placeholder="메모"></td><td style="text-align:center"><input type="checkbox" class="end"${r.end ? ' checked' : ''}${cand(r) ? ' title="종결 후보"' : ''}>${cand(r) ? ' <span class="err" style="font-size:11px">후보</span>' : ''}</td><td class="st"></td></tr>`).join('')
+    + (!prAll && rows.length > 300 ? `<tr><td colspan="13" class="muted">앞 300건만 보여요. 검색으로 좁혀 주세요.</td></tr>` : '');
+  if (!names.length) $('clsT').insertAdjacentHTML('beforebegin', '');
+  $('clsT').querySelectorAll('tr[data-no]').forEach((tr) => {
+    const save = () => {
+      const r = D.cls.find((x) => x.no === tr.dataset.no), st = tr.querySelector('.st');
+      const biz = tr.querySelector('.biz').value, memo = tr.querySelector('.memo').value, end = tr.querySelector('.end').checked ? (me || 'O') : '';
+      if (r.biz === biz && r.memo === memo && !!r.end === !!end) return;
+      st.innerHTML = '<span class="muted">저장 중…</span>';
+      run('apiSetBiz', r.no, biz, memo, end).then(() => { r.biz = biz; r.memo = memo; r.end = end; st.innerHTML = '<span class="saved">저장됨</span>'; const un = D.cls.filter((x) => !x.biz).length; $('unN').textContent = un || ''; $('unN').style.display = un ? '' : 'none'; renderDash(); })
+        .catch((e) => { st.innerHTML = `<span class="err">실패</span>`; toast('저장 실패: ' + (e.message || e)); });
+    };
+    tr.querySelector('.biz').onchange = save;
+    tr.querySelector('.memo').onchange = save;
+    tr.querySelector('.end').onchange = save;
+  });
+}
+
+// ---- 예산 설정 (팀·사업·옮기기·사용자) ----
+const numIn = (cls, v, ph) => `<input class="num ${cls}" inputmode="numeric" value="${v ? won(v) : ''}" placeholder="${ph || '0'}">`;
+const numOf = (el) => Number(String(el.value || '').replace(/[^0-9-]/g, '')) || 0;
+const fmtNum = (root) => root.querySelectorAll('input.num').forEach((e) => (e.oninput = () => { const v = e.value.replace(/[^0-9]/g, ''); e.value = v ? Number(v).toLocaleString('ko-KR') : ''; }));
+// 일괄 저장: 고친 줄은 노랗게 표시만 하고, [모두 저장] 한 번으로 서버에 보낸다 (사용자 지시 11.18)
+const dirtyRows = () => [...document.querySelectorAll('#bud tr.dirty')];
+function updateSaveBar() {
+  const n = dirtyRows().length, onBud = !$('bud').classList.contains('hide');
+  $('saveBar').classList.toggle('on', onBud && n > 0);
+  $('dirtyN').textContent = `고친 줄 ${n}개`;
+}
+function markDirty(tr) { tr.classList.add('dirty'); updateSaveBar(); }
+function watchRow(tr, kind, get) {
+  tr._kind = kind; tr._get = get;
+  const h = (e) => { if (e.target.matches('input,select')) markDirty(tr); };
+  tr.addEventListener('input', h); tr.addEventListener('change', h);
+}
+function saveAll() {
+  const rows = dirtyRows(); if (!rows.length) return;
+  if (D.me.master && !me) { askName(); if (!me) setMe('총괄'); }
+  const P = { teams: [], users: [], biz: [] };
+  rows.forEach((tr) => { if (tr._kind) P[tr._kind].push([tr.dataset.orig || '', tr._get()]); });
+  $('saveAll').disabled = true; $('saveSt').innerHTML = '<span class="muted">저장 중…</span>';
+  run('apiSaveAll', P, actor()).then((r) => {
+    $('saveAll').disabled = false; $('saveSt').innerHTML = '';
+    if (r.errs.length) { toast(`${r.ok}줄 저장, ${r.errs.length}줄 실패`); alert('저장 못 한 줄\n\n' + r.errs.map((e) => `· ${e[0]} ${e[1]}: ${e[2]}`).join('\n')); }
+    else toast(`${r.ok}줄 저장했어요`);
+    load();
+  }).catch((e) => { $('saveAll').disabled = false; $('saveSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
+}
+// 만든 주소는 바로 클립보드로 (막히면 복사 창)
+const copyLink = (name, link) => { const ask = () => prompt(name + ' 주소예요. Ctrl+C로 복사해서 보내 주세요', link); try { navigator.clipboard.writeText(link).then(() => toast(name + ' 주소를 복사했어요. 붙여넣기로 보내 주세요'), ask); } catch (e) { ask(); } };
+const call = (fn, args, st, okMsg) => {
+  if (D.me.master && !me) { askName(); if (!me) setMe('총괄'); }
+  const nd = dirtyRows().length;
+  if (nd && !confirm(`저장하지 않은 고친 줄 ${nd}개가 있어요. 이 작업을 하면 화면이 새로 그려져 사라져요.\n먼저 [모두 저장]을 누르려면 '취소'를 누르세요.`)) return;
+  if (st) st.innerHTML = '<span class="muted">저장 중…</span>';
+  return run(fn, ...args, actor()).then((r) => { toast(okMsg || '저장했어요'); load(); return r; }).catch((e) => { if (st) st.innerHTML = `<span class="err">${esc(e.message || e)}</span>`; else toast('실패: ' + (e.message || e)); });
+};
+// 고친 줄이 있으면 필터를 바꾸기 전에 저장부터 (다시 그리면 고친 내용이 사라짐)
+const guardSel = (el) => { el.dataset.prev = el.value; el.onchange = () => { if (dirtyRows().length) { el.value = el.dataset.prev; toast('고친 줄이 있어요. 먼저 [모두 저장]을 눌러 주세요'); return; } renderBud(); }; };
+function renderBud() {
+  const M = D.me, by = aggregate();
+  $('saveAll').onclick = saveAll;
+  const tg = teamAgg(Object.values(by).filter((g) => g.name !== '(미분류)'));
+  const teamNames = [...new Set((D.teams || []).map((t) => t.name).concat(D.budget.map((b) => b.team).filter(String)))];
+  $('roleLine').innerHTML = `내 권한: <b>${esc(M.role)}</b>${M.team ? ' · ' + esc(M.team) : ''} — ` + (M.admin ? '팀·사업·예산·사용자 모두 고칠 수 있어요.' : M.lead ? `${esc(M.team)} 사업의 예산을 줄이고 늘리거나(팀 미할당과 주고받음), 새 사업을 만들고, 사업 종료 표시를 할 수 있어요.` : '담당자로 적힌 사업의 종료 표시와 품의 분류를 할 수 있어요.');
+  const tdl = `<datalist id="peopleList">${(D.people || []).map((p) => `<option value="${esc(p.name)}">${esc(p.team)}</option>`).join('')}</datalist>`;
+
+  // 팀
+  const trow = (t, isNew) => {
+    const a = tg[t.name] || { s: 0, biz: 0, c: 0 }, ed = M.admin;
+    return `<tr data-orig="${isNew ? '' : esc(t.name)}"><td>${ed ? `<input class="f-name" value="${esc(t.name)}" placeholder="팀 이름">` : `<b>${esc(t.name)}</b>`}${!isNew && !t.listed ? ' <span class="err" style="font-size:11px">팀 목록에 없음</span>' : ''}</td><td class="n">${a.s}</td><td class="n">${won(a.biz)}</td><td class="n">${ed ? numIn('f-free', t.free) : won(t.free)}</td><td class="n"><b>${won(a.biz + (t.free || 0))}</b></td><td class="n">${won(a.c)}</td><td class="n">${won(a.biz + (t.free || 0) - a.c)}</td><td>${ed ? `<input class="f-memo" value="${esc(t.memo || '')}">` : esc(t.memo || '')}</td><td>${ed ? `${isNew || t.listed ? `<button class="del">${isNew ? '취소' : '삭제'}</button>` : ''} ` : ''}<span class="st"></span></td></tr>`;
+  };
+  const tlist = (D.teams || []).map((t) => Object.assign({ listed: true }, t)).concat(teamNames.filter((n) => !(D.teams || []).some((t) => t.name === n)).map((n) => ({ name: n, free: 0, memo: '', listed: false })));
+  $('teamSetT').innerHTML = `<tr><th>팀</th><th class="n">사업</th><th class="n">사업 예산 합</th><th class="n">미할당 (팀 예비비)</th><th class="n">팀 예산</th><th class="n">원인행위액</th><th class="n">팀 잔액</th><th>메모</th><th></th></tr>`
+    + (tlist.length ? tlist.map((t) => trow(t, false)).join('') : `<tr><td colspan="9" class="muted">아직 팀이 없어요.${M.admin ? ' 아래 [+ 팀 추가]로 만들어 주세요.' : ''}</td></tr>`);
+  $('addTeam').style.display = M.admin ? '' : 'none';
+  const bindTeam = (tr) => {
+    fmtNum(tr);
+    if (tr.querySelector('.f-name')) watchRow(tr, 'teams', () => ({ name: tr.querySelector('.f-name').value.trim(), free: numOf(tr.querySelector('.f-free')), memo: tr.querySelector('.f-memo').value.trim() }));
+    const del = tr.querySelector('.del'); if (del) del.onclick = () => { if (!tr.dataset.orig) { tr.remove(); return updateSaveBar(); } if (confirm(`'${tr.dataset.orig}' 팀을 지울까요? (사업의 팀 이름은 그대로 남아요)`)) call('apiSaveTeam', [tr.dataset.orig, null], null, '지웠어요'); };
+  };
+  $('teamSetT').querySelectorAll('tr[data-orig]').forEach(bindTeam);
+  $('addTeam').onclick = () => { const t = document.createElement('tbody'); t.innerHTML = trow({ name: '', free: 0, memo: '' }, true); const tr = t.firstElementChild; $('teamSetT').appendChild(tr); bindTeam(tr); markDirty(tr); tr.querySelector('.f-name').focus(); };
+
+  // 예산 옮기기
+  const movable = M.admin ? teamNames : M.lead && M.team ? [M.team] : [];
+  $('moveBox').style.display = movable.length ? '' : 'none';
+  if (movable.length) {
+    const cur = $('mvTeam').value && movable.indexOf($('mvTeam').value) >= 0 ? $('mvTeam').value : movable[0];
+    $('mvTeam').innerHTML = movable.map((n) => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const fill = () => {
+      const t = $('mvTeam').value, free = (tg[t] || { free: 0 }).free;
+      const opts = `<option value="">팀 미할당 (${won(free)}원)</option>` + D.budget.filter((b) => b.team === t).map((b) => `<option value="${esc(b.name)}">${esc(b.name)} (${won(b.amt)}원 · 원인행위 ${won((by[b.name] || { c: 0 }).c)}원)${b.status === '종료' ? ' · 종료' : ''}</option>`).join('');
+      $('mvFrom').innerHTML = opts; $('mvTo').innerHTML = opts;
+      if ($('mvTo').options.length > 1) $('mvTo').selectedIndex = 1;
+    };
+    fill(); $('mvTeam').onchange = fill; fmtNum($('moveBox'));
+    $('mvGo').onclick = () => {
+      const amt = numOf($('mvAmt')), f = $('mvFrom'), t = $('mvTo');
+      if (!amt) return toast('금액을 적어 주세요');
+      if (!confirm(`${f.options[f.selectedIndex].text.replace(/ \(.*$/, '')} → ${t.options[t.selectedIndex].text.replace(/ \(.*$/, '')} 로 ${won(amt)}원 옮길까요?`)) return;
+      call('apiMove', [$('mvTeam').value, f.value, t.value, amt], $('mvSt'), '옮겼어요');
+    };
+  }
+
+  // 사업
+  const fT = $('budTeamF').value || (M.lead && !M.admin ? M.team : '');
+  $('budTeamF').innerHTML = `<option value="">팀 전체</option><option value="__none"${fT === '__none' ? ' selected' : ''}>팀 미지정</option>` + teamNames.map((n) => `<option${n === fT ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const cardNames = [...new Set(D.cards.map((c) => c.nm).filter(String))];
+  const cdl = `<datalist id="cardList">${cardNames.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  const canNew = M.admin || M.lead;
+  const brow = (b, isNew) => {
+    const ed = isNew ? canNew : canTeam(b.team), c = (by[b.name] || { c: 0 }).c, end = b.status === '종료';
+    const tIn = M.admin ? teamSel('f-team', b.team, 'width:120px') : `<input class="f-team" value="${esc(isNew ? M.team : b.team)}" readonly style="width:110px;background:var(--soft)">`;
+    const ow = b.owner || b.autoOwner || '', owAuto = !b.owner && !!b.autoOwner;
+    const st = end ? `<span class="step s4">종료</span> <span class="muted" style="font-size:11px">${esc(b.endInfo)}</span>${canBiz(b) ? ' <button class="unend">해제</button>' : ''}` : (!isNew && canBiz(b) ? '<button class="end">종료</button>' : '<span class="muted">진행</span>');
+    return `<tr data-orig="${isNew ? '' : esc(b.name)}">`
+      + (ed ? `<td><input class="f-name" value="${esc(b.name)}" placeholder="사업명" style="min-width:240px"></td><td>${tIn}</td><td><input class="f-owner" list="peopleList" value="${esc(ow)}" placeholder="담당자(쉼표로 여러 명)" style="width:150px"${owAuto ? ' title="품의 기안자에서 가져온 이름이에요. 저장하면 확정돼요"' : ''}>${owAuto ? ' <span class="muted" style="font-size:11px">품의에서</span>' : ''}</td><td class="n">${numIn('f-amt', b.amt)}</td>`
+        : `<td><b>${esc(b.name)}</b></td><td>${esc(b.team)}</td><td>${esc(ow)}${owAuto ? ' <span class="muted" style="font-size:11px">품의에서</span>' : ''}</td><td class="n">${won(b.amt)}</td>`)
+      + `<td class="n">${isNew ? '' : won(c)}</td><td class="n ${b.amt - c < 0 ? 'neg' : ''}">${isNew ? '' : won(b.amt - c)}</td><td>${isNew ? '' : st}</td>`
+      + (ed ? `<td><input class="f-card" list="cardList" value="${esc(b.card)}" style="min-width:160px"></td><td><input class="f-memo" value="${esc(b.memo)}"></td><td><button class="del">${isNew ? '취소' : '삭제'}</button> <span class="st"></span></td>`
+        : `<td class="muted">${esc(b.card)}</td><td class="wrap muted">${esc(b.memo)}</td><td><span class="st"></span></td>`) + '</tr>';
+  };
+  const shown = D.budget.filter((b) => !fT || (fT === '__none' ? !b.team : b.team === fT));
+  $('budT').innerHTML = `<tr><th>사업명</th><th>팀</th><th>담당자</th><th class="n">예산액(원)</th><th class="n">원인행위액</th><th class="n">잔액</th><th>상태</th><th>에듀파인 카드(참고)</th><th>메모</th><th></th></tr>`
+    + shown.map((b) => brow(b, false)).join('')
+    + (shown.length ? `<tr class="tot"><td>합계 ${shown.length}개</td><td></td><td></td><td class="n">${won(shown.reduce((s, b) => s + b.amt, 0))}</td><td class="n">${won(shown.reduce((s, b) => s + (by[b.name] || { c: 0 }).c, 0))}</td><td colspan="5"></td></tr>` : '') + cdl + tdl;
+  $('addBud').style.display = canNew ? '' : 'none';
+  $('budNote').textContent = M.admin ? '총괄 관리자가 예산액을 직접 고치면 그 팀 예산이 그만큼 바뀌어요. 팀 안에서만 옮기려면 위 [예산 옮기기]를 쓰세요.' : M.lead ? '예산액을 늘리면 팀 미할당에서 빠지고, 줄이면 팀 미할당으로 들어가요. 팀 예산 합은 그대로예요.' : '';
+  const bind = (tr) => {
+    fmtNum(tr);
+    const g = (c) => { const e = tr.querySelector(c); return e ? e.value.trim() : ''; };
+    if (tr.querySelector('.f-name')) watchRow(tr, 'biz', () => ({ name: g('.f-name'), team: g('.f-team'), owner: g('.f-owner'), amt: numOf(tr.querySelector('.f-amt')), card: g('.f-card'), memo: g('.f-memo') }));
+    const del = tr.querySelector('.del'); if (del) del.onclick = () => { if (!tr.dataset.orig) { tr.remove(); return updateSaveBar(); } if (confirm(`'${tr.dataset.orig}' 사업을 지울까요? 예산은 팀 미할당으로 돌아가고, 분류된 품의의 사업명은 그대로 남아요.`)) call('apiSaveBudget', [tr.dataset.orig, null], null, '지웠어요'); };
+    const b = D.budget.find((x) => x.name === tr.dataset.orig);
+    const en = tr.querySelector('.end'); if (en) en.onclick = () => {
+      const c = (by[b.name] || { c: 0 }).c, rel = Math.max(b.amt - c, 0);
+      if (confirm(`'${b.name}'을(를) 종료할까요?\n\n원인행위까지 끝난 것으로 보고, 예산 ${won(b.amt)}원을 원인행위액 ${won(Math.min(c, b.amt))}원으로 줄여요.\n남는 ${won(rel)}원은 ${b.team || '팀'} 미할당(팀 예비비)으로 옮겨요.\n(나중에 [해제]하면 되돌릴 수 있어요)`)) call('apiEndBiz', [b.name, true], tr.querySelector('.st'), rel ? `종료: ${won(rel)}원을 팀 미할당으로 옮겼어요` : '종료했어요');
+    };
+    const ue = tr.querySelector('.unend'); if (ue) ue.onclick = () => { if (confirm(`'${b.name}' 종료를 해제할까요? 예산을 종료 전 ${won(b.before == null ? b.amt : b.before)}원으로 되돌리고, 그만큼 팀 미할당에서 빼요.`)) call('apiEndBiz', [b.name, false], tr.querySelector('.st'), '종료를 해제했어요'); };
+  };
+  $('budT').querySelectorAll('tr[data-orig]').forEach(bind);
+  guardSel($('budTeamF'));
+  $('addBud').onclick = () => { const t = document.createElement('tbody'); t.innerHTML = brow({ name: '', team: M.admin ? (fT && fT !== '__none' ? fT : '') : M.team, owner: '', amt: 0, card: '', memo: '' }, true); const tr = t.firstElementChild; const tot = $('budT').querySelector('tr.tot'); (tot ? tot.parentNode.insertBefore(tr, tot) : $('budT').appendChild(tr)); bind(tr); markDirty(tr); tr.querySelector('.f-name').focus(); };
+
+  // 사용자 (총괄만)
+  $('userBox').style.display = M.admin && D.users ? '' : 'none';
+  if (M.admin && D.users) {
+    const roles = ['총괄 관리자', '팀 예산 담당자', '담당자'];
+    if (!$('userF').options.length) $('userF').innerHTML = '<option value="">전체</option>';
+    const urow = (u, isNew) => `<tr data-orig="${isNew ? '' : esc(u.name)}"><td><input class="f-name" value="${esc(u.name)}" placeholder="이름 (사업 담당자 이름과 같게)"></td><td>${teamSel('f-team', u.team, 'width:120px')}</td><td class="muted" data-role="${esc(u.role || '담당자')}">${esc(u.role || '담당자')}</td><td><input class="f-memo" value="${esc(u.memo || '')}"></td><td><button class="del">${isNew ? '취소' : '삭제'}</button> <span class="st"></span></td></tr>`;
+    const uf = $('userF').value;
+    const us = D.users.filter((u) => !uf || (uf === '__none' ? !u.team : uf === '__key' ? u.hasKey : u.team === uf));
+    $('userF').innerHTML = `<option value="">전체 ${D.users.length}명</option><option value="__none">팀 미지정</option>` + (D.teams || []).map((t) => `<option${t.name === uf ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+    $('userF').value = uf; guardSel($('userF'));
+    $('userT').innerHTML = `<tr><th>이름</th><th>팀</th><th>역할(율곡FEVER!)</th><th>메모</th><th></th></tr>` + (us.length ? us.map((u) => urow(u, false)).join('') : `<tr><td colspan="5" class="muted">해당하는 사람이 없어요.</td></tr>`);
+    const bindU = (tr) => {
+      const g = (c) => tr.querySelector(c).value.trim(), u = D.users.find((x) => x.name === tr.dataset.orig);
+      const row = (nk) => ({ name: g('.f-name'), team: g('.f-team'), role: tr.querySelector('[data-role]').dataset.role, memo: g('.f-memo'), newKey: !!nk });
+      watchRow(tr, 'users', () => row(false));
+      tr.querySelector('.del').onclick = () => { if (!tr.dataset.orig) { tr.remove(); return updateSaveBar(); } if (confirm(`'${tr.dataset.orig}' 사용자를 지울까요? 담당자 명단에서만 빠져요.`)) call('apiSaveUser', [tr.dataset.orig, null], null, '지웠어요'); };
+    };
+    $('userT').querySelectorAll('tr[data-orig]').forEach(bindU);
+    $('addUser').onclick = () => { const t = document.createElement('tbody'); t.innerHTML = urow({ name: '', team: '', role: '담당자', memo: '' }, true); const tr = t.firstElementChild; $('userT').appendChild(tr); bindU(tr); markDirty(tr); tr.querySelector('.f-name').focus(); };
+  }
+
+  $('histT').innerHTML = `<tr><th>시각</th><th>사업·팀</th><th>항목</th><th>이전 값</th><th>바꾼 값</th><th>수정자</th></tr>`
+    + (D.hist.length ? D.hist.map((h) => `<tr>${h.map((v, i) => `<td${i === 3 || i === 4 ? ' class="wrap n"' : ''}>${esc(typeof v === 'number' ? won(v) : v)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="6" class="muted">아직 변경 이력이 없어요</td></tr>`);
+  updateSaveBar();
+}
+
+// ---- 사업관리카드 ----
+function cardTot() {
+  return D.cards.reduce((s, c) => { s.cur += c.cur; s.cur0 += (c.cur0 == null ? c.cur : c.cur0); s.re += c.re || 0; s.caat += c.caat; s.exp += c.exp; return s; }, { cur: 0, cur0: 0, re: 0, caat: 0, exp: 0 });
+}
+// 사업관리카드와 실적조회 합계가 다른 카드 (같은 장부라 보통 같음)
+// 실적조회가 한 줄도 없는 카드 = 조회 권한 없는 카드(예: 미래인재 여비). 검증 대상에서 빼고 안내만
+function noAct(r) { return !r.sc && !r.sx && !r.lc && !r.lx && (r.cc || r.cx); }
+function off(r) { return !noAct(r) && r.sc != null && (r.cc !== r.sc || (r.sx != null && r.cx !== r.sx)); }
+function recTot(R) {
+  return R.reduce((s, r) => { ['cur', 'cur0', 're', 'cc', 'sc', 'lc', 'cx', 'sx', 'lx', 'n'].forEach((k) => (s[k] += r[k] || 0)); return s; }, { cur: 0, cur0: 0, re: 0, cc: 0, sc: 0, lc: 0, cx: 0, sx: 0, lx: 0, n: 0 });
+}
+function renderCard() {
+  const R = D.recon || [];
+  const bad = R.filter(off).length;
+  $('rcN').textContent = bad || ''; $('rcN').style.display = bad ? '' : 'none';
+  if (!R.length) { $('cardT').innerHTML = `<tr><td class="muted">아직 읽은 사업관리카드가 없어요. 에듀파인 사업관리카드 화면에서 [조회]하면 확장이 읽어 와요.</td></tr>`; renderLinks(); return; }
+  const has = R.some((r) => r.sc != null);
+  const v = (x) => `<td class="n">${x == null ? '-' : won(x)}</td>`;
+  const line = (r, cls) => {
+    const bc = r.cc, bx = r.cx;
+    const na = noAct(r);
+    const m = (a, b) => na ? `<td class="n muted" title="이 카드는 조회 권한이 없어 실적조회 불가">권한 없음</td>` : `<td class="n${a != null && a !== b ? ' neg' : ''}">${a == null ? '-' : won(a)}</td>`;
+    return `<tr${cls ? ` class="${cls}"` : ''}><td>${esc(r.nm)}</td><td>${esc(r.detl || '')}</td><td class="n">${won(r.cur0)}</td><td class="n">${r.re ? won(r.re) : '-'}</td><td class="n">${won(r.cur)}</td>`
+      + v(r.cc) + m(r.sc, r.cc) + v(r.lc) + v(bc - r.lc) + `<td class="n"><b>${pct(r.lc, bc)}</b></td>`
+      + v(r.cx) + m(r.sx, r.cx) + v(r.lx) + v(bx - r.lx) + `<td class="n"><b>${pct(r.lx, bx)}</b></td>`
+      + `<td class="n">${won(r.cur - r.cc)}</td><td class="n">${r.n}건</td></tr>`;
+  };
+  const sub = `<th class="n">사업관리카드<br>(장부)</th><th class="n">실적조회<br>합계</th><th class="n">품의에<br>연결</th><th class="n">미연결</th><th class="n">연결률</th>`;
+  const t = recTot(R); if (!has) { t.sc = null; t.sx = null; }
+  $('cardT').innerHTML = `<tr><th rowspan="2">단위과제카드</th><th rowspan="2">세부사업</th><th class="n" rowspan="2">예산현액</th><th class="n" rowspan="2">재배정</th><th class="n" rowspan="2">가용재원</th><th colspan="5" style="text-align:center">원인행위액</th><th colspan="5" style="text-align:center">지출액</th><th class="n" rowspan="2">원인행위 잔액<br>(가용재원−원인행위)</th><th class="n" rowspan="2">연결된<br>품의</th></tr>`
+    + `<tr>${sub}${sub}</tr>`
+    + R.map((r) => line(r)).join('') + line(Object.assign({ nm: '합계', detl: '' }, t), 'tot');
+  renderLinks();
+}
+
+function renderLinks() {
+  const L = D.links || [], f = $('lkF').value;
+  if (!L.length) { $('lkSum').innerHTML = ''; $('lkT').innerHTML = `<tr><td class="muted">아직 실적조회 자료가 없어요. 에듀파인 지출원인행위실적조회에서 [조회]하면 확장이 읽어 와요.</td></tr>`; return; }
+  const kind = (r) => /^(지출 )?미연결/.test(r.src) ? 'un' : /^대표/.test(r.src) ? 'rep' : /^추정/.test(r.src) ? 'gs' : 'ok';
+  const g = { ok: [0, 0], rep: [0, 0], gs: [0, 0], un: [0, 0] };
+  L.forEach((r) => { const k = kind(r); g[k][0]++; g[k][1] += r.c; });
+  const all = g.ok[1] + g.rep[1] + g.gs[1] + g.un[1];
+  $('lkSum').innerHTML = `<div class="tw"><table><tr><th>연결 상태</th><th class="n">원인행위 건수</th><th class="n">금액</th><th class="n">비율</th></tr>`
+    + [['품의 줄까지 확인', 'ok'], ['대표 품의로 연결 (확인 필요)', 'rep'], ['추정 연결: 품의번호 없는 강사수당 등, 제목·월·기수·금액으로 (담당자 확인)', 'gs'], ['미연결', 'un']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${g[k][0]}건</td><td class="n">${won(g[k][1])}</td><td class="n">${pct(g[k][1], all)}</td></tr>`).join('')
+    + `<tr class="tot"><td>실적조회 합계</td><td class="n">${L.length}건</td><td class="n">${won(all)}</td><td class="n">100%</td></tr></table></div>`;
+  const R = L.filter((r) => !f || kind(r) === f).sort((a, b) => b.c - a.c);
+  $('lkT').innerHTML = `<tr><th>원인행위번호</th><th>제목</th><th class="n">원인행위액</th><th class="n">지출액</th><th>연결 품의</th><th>근거</th><th>단위과제카드</th></tr>`
+    + (R.length ? R.slice(0, 300).map((r) => `<tr><td>${esc(r.no.slice(-6))}</td><td class="wrap">${esc(r.sj)}</td><td class="n">${won(r.c)}</td><td class="n">${r.x == null ? '-' : won(r.x)}</td><td>${esc(r.u.split(', ').map((u) => u.slice(-6)).join(', '))}</td><td>${esc(r.src)}</td><td class="wrap">${esc(r.card)}</td></tr>`).join('')
+      + (R.length > 300 ? `<tr><td colspan="7" class="muted">… 외 ${R.length - 300}건 (시트 '현황_원인행위연결'에 전체)</td></tr>` : '')
+      : `<tr><td colspan="7" class="muted">해당하는 원인행위가 없어요</td></tr>`);
+}
+
+// ---- 사업추진경비 (전체 현황과 따로, 사용자 요청 11.18) ----
+const BXRE = /사업추진경비/;
+const toNum = (v) => Number(String(v == null ? '' : v).replace(/[^\d.-]/g, '')) || 0;
+function bxData() {
+  const codes = Object.keys(D.bmn || {}).filter((c) => BXRE.test(D.bmn[c]));
+  const cb = (D.cardBm || []).filter((x) => BXRE.test(x.bn || x.b));
+  const C = cb.reduce((s, x) => { s.cur0 += x.cur0; s.re += x.re; s.c += x.c; s.x += x.x; return s; }, { cur0: 0, re: 0, c: 0, x: 0 }); C.cur = C.cur0 + C.re;
+  const bizTeam = {}; D.budget.forEach((b) => (bizTeam[b.name] = b.team || ''));
+  const tm = {}, T0 = (t) => (tm[t] = tm[t] || { team: t, amt: 0, memo: '', c: 0, x: 0, rows: [] });
+  (D.teams || []).forEach((t) => T0(t.name));
+  (D.bx || []).forEach((r) => Object.assign(T0(r.team), { amt: r.amt, memo: r.memo }));
+  Object.keys(bxDraft).forEach((t) => Object.assign(T0(t), bxDraft[t]));
+  D.cls.forEach((r) => {
+    let c = 0, x = 0; ((D.bm || {})[r.no] || []).forEach(([k, cc, xx]) => { if (codes.indexOf(k) >= 0) { c += cc; x += xx; } });
+    if (!c && !x) return;
+    const t = T0((r.biz && bizTeam[r.biz]) || '(팀 미지정)'); t.c += c; t.x += x; t.rows.push({ r, c, x });
+  });
+  return { cb, C, tm };
+}
+function renderBx() {
+  const { cb, C, tm } = bxData(), admin = D.me.admin;
+  const L = Object.values(tm).sort((a, b) => (a.team === '(팀 미지정)') - (b.team === '(팀 미지정)') || a.team.localeCompare(b.team));
+  const S = L.reduce((s, t) => { s.amt += t.amt; s.c += t.c; s.x += t.x; return s; }, { amt: 0, c: 0, x: 0 });
+  const k = (l, v, s) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const neg = (v) => `<span class="${v < 0 ? 'neg' : ''}">${won(v)}원</span>`;
+  $('bxK').innerHTML = cb.length || S.amt || S.c ? k('사업추진경비 가용재원', won(C.cur) + '원', `예산현액 ${won(C.cur0)} + 재배정 ${won(C.re)} · 카드 ${new Set(cb.map((x) => x.id)).size}개`)
+    + k('팀 배정 합', won(S.amt) + '원', '미배정 ' + won(C.cur - S.amt) + '원')
+    + k('원인행위액', won(C.c) + '원', '사업관리카드 · 팀에 연결 ' + won(S.c) + '원')
+    + k('지출액', won(C.x) + '원', '집행률 ' + pct(C.x, C.cur))
+    + k('잔액', neg(C.cur - C.c), '가용재원 − 원인행위액')
+    + k('미지출', won(C.c - C.x) + '원', '원인행위 − 지출')
+    : '<div class="muted">사업추진경비 자료가 아직 없어요. 에듀파인 사업관리카드에서 카드를 열고 [예산현액] 탭을 눌러 주세요.</div>';
+  const row = (t) => {
+    const ed = admin && t.team !== '(팀 미지정)', o = open['X:' + t.team];
+    let h = `<tr class="click${bxDraft[t.team] ? ' dirty' : ''}" data-x="${esc(t.team)}"><td>${t.rows.length ? (o ? '▾ ' : '▸ ') : ''}<b>${esc(t.team)}</b></td>`
+      + `<td class="n">${ed ? `<input class="num bxA" inputmode="numeric" value="${won(t.amt)}">` : won(t.amt)}</td><td class="n">${won(t.c)}</td><td class="n">${won(t.x)}</td>`
+      + `<td class="n ${t.amt - t.c < 0 ? 'neg' : ''}">${t.team === '(팀 미지정)' ? '-' : won(t.amt - t.c)}</td><td class="n">${pct(t.x, t.amt)}</td><td class="n">${t.rows.length}건</td>`
+      + `<td>${ed ? `<input class="bxM" value="${esc(t.memo)}" placeholder="메모">` : esc(t.memo)}</td></tr>`;
+    if (o && t.rows.length) h += `<tr class="sub"><td colspan="8"><div style="padding:6px 14px 10px"><table><tr><th>품의일</th><th>품의번호</th><th>건명</th><th>기안자</th><th>사업</th><th class="n">사업추진경비 원인행위</th><th class="n">지출</th></tr>`
+      + t.rows.slice().sort((a, b) => String(b.r.d || b.r.no).localeCompare(String(a.r.d || a.r.no))).map(({ r, c, x }) => `<tr><td>${esc(r.d || '')}</td><td>${esc(r.no.slice(-6))}</td><td class="wrap">${esc(r.sj)}</td><td>${esc(r.man || '')}</td><td>${esc(r.biz || '(미분류)')}</td><td class="n">${won(c)}</td><td class="n">${won(x)}</td></tr>`).join('')
+      + `</table></div></td></tr>`;
+    return h;
+  };
+  const nc = C.c - S.c, nx = C.x - S.x;
+  $('bxT').innerHTML = `<tr><th>팀</th><th class="n">배정액</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">잔액<br>(배정−원인행위)</th><th class="n">집행률<br>(지출/배정)</th><th class="n">품의</th><th>메모</th></tr>`
+    + L.map(row).join('')
+    + `<tr class="tot"><td>팀 합계</td><td class="n">${won(S.amt)}</td><td class="n">${won(S.c)}</td><td class="n">${won(S.x)}</td><td class="n">${won(S.amt - S.c)}</td><td class="n">${pct(S.x, S.amt)}</td><td></td><td></td></tr>`
+    + `<tr><td class="muted">팀에 배정하지 않은 금액 (가용재원 − 배정 합)</td><td class="n ${C.cur - S.amt < 0 ? 'neg' : ''}">${won(C.cur - S.amt)}</td><td colspan="6"></td></tr>`
+    + (nc || nx ? `<tr><td class="muted">품의와 연결 안 된 사업추진경비 집행</td><td></td><td class="n">${won(nc)}</td><td class="n">${won(nx)}</td><td colspan="4"></td></tr>` : '')
+    + `<tr class="tot"><td>사업관리카드 합계 (장부)</td><td class="n">${won(C.cur)}</td><td class="n">${won(C.c)}</td><td class="n">${won(C.x)}</td><td class="n">${won(C.cur - C.c)}</td><td class="n">${pct(C.x, C.cur)}</td><td></td><td></td></tr>`;
+  $('bxT').querySelectorAll('tr.click').forEach((tr) => {
+    const t = tr.dataset.x;
+    tr.onclick = (e) => { if (e.target.tagName === 'INPUT') return; const n = 'X:' + t; open[n] = !open[n]; renderBx(); };
+    const ch = () => { const a = tr.querySelector('.bxA'), m = tr.querySelector('.bxM'); bxDraft[t] = { amt: toNum(a.value), memo: m.value }; a.value = won(bxDraft[t].amt); tr.classList.add('dirty'); bxTools(); };
+    tr.querySelectorAll('input').forEach((i) => (i.onchange = ch));
+  });
+  bxTools();
+  const nm = {}; (D.recon || []).forEach((r) => (nm[r.id] = r.nm));
+  const ct = cb.map((x) => Object.assign({ cur: x.cur0 + x.re }, x));
+  const tr2 = (l, e, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td class="n">${won(e.cur0)}</td><td class="n">${e.re ? won(e.re) : '-'}</td><td class="n"><b>${won(e.cur)}</b></td><td class="n">${won(e.c)}</td><td class="n">${won(e.x)}</td><td class="n ${e.cur - e.c < 0 ? 'neg' : ''}">${won(e.cur - e.c)}</td><td class="n">${pct(e.x, e.cur)}</td></tr>`;
+  $('bxCardT').innerHTML = ct.length ? `<tr><th>사업관리카드</th><th class="n">예산현액</th><th class="n">재배정</th><th class="n">가용재원</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">잔액</th><th class="n">집행률</th></tr>`
+    + ct.map((x) => tr2(esc(nm[x.id] || x.id), x)).join('') + tr2('합계', C, 'tot') : '<tr><td class="muted">자료 없음</td></tr>';
+}
+function bxTools() {
+  const n = Object.keys(bxDraft).length;
+  $('bxTools').innerHTML = D.me.admin ? `<button class="pri" id="bxSave"${n ? '' : ' disabled'}>배정 저장${n ? ` (${n}팀)` : ''}</button>${n ? '<button id="bxUndo">되돌리기</button>' : ''}<span class="muted" style="font-size:12px">팀 이름은 [예산 설정]의 팀 목록에서 와요. 바뀐 금액은 예산 변경 이력에 남아요.</span><span id="bxSt"></span>`
+    : '<span class="muted" style="font-size:12px">배정액은 총괄 관리자만 고칠 수 있어요.</span>';
+  if (!D.me.admin) return;
+  $('bxSave').onclick = () => {
+    const { tm } = bxData();
+    const rows = Object.values(tm).filter((t) => t.team !== '(팀 미지정)' && (t.amt || t.memo)).map((t) => ({ team: t.team, amt: t.amt, memo: t.memo }));
+    $('bxSt').innerHTML = '<span class="muted">저장 중…</span>';
+    run('apiSaveBx', rows, actor()).then(() => { D.bx = rows; bxDraft = {}; renderBx(); toast('사업추진경비 배정 저장됨'); }).catch((e) => { $('bxSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
+  };
+  if ($('bxUndo')) $('bxUndo').onclick = () => { bxDraft = {}; renderBx(); };
+}
+
+// ---- 보고서 출력 (탭마다, 상세 = 모두 펼침 / 간략 = 요약만) ----
+const TABN = { dash: '현황', bx: '사업추진경비', cls: '품의 분류', bud: '예산 설정', card: '사업관리카드·품의 연결' };
+function clsSummary() {
+  const g = {};
+  D.cls.forEach((r) => { const k = r.biz || '(미분류)', e = g[k] = g[k] || { n: 0, a: 0, c: 0, x: 0 }; e.n++; e.a += r.a; e.c += r.c; e.x += r.x; });
+  const ks = Object.keys(g).sort((a, b) => (a === '(미분류)') - (b === '(미분류)') || g[b].c - g[a].c);
+  const S = ks.reduce((s, k) => { ['n', 'a', 'c', 'x'].forEach((f) => (s[f] += g[k][f])); return s; }, { n: 0, a: 0, c: 0, x: 0 });
+  const tr = (l, e, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td class="n">${e.n}건</td><td class="n">${won(e.a)}</td><td class="n">${won(e.c)}</td><td class="n">${won(e.x)}</td></tr>`;
+  return `<div class="box"><h2>사업별 품의 분류 요약</h2><table><tr><th>사업</th><th class="n">품의</th><th class="n">품의액(참고)</th><th class="n">원인행위액</th><th class="n">지출액</th></tr>` + ks.map((k) => tr(esc(k), g[k])).join('') + tr('합계', S, 'tot') + '</table></div>';
+}
+function printReport() {
+  if (!D) return;
+  const tab = curTab, full = $('prMode').value === 'full', o = open;
+  $('prHead').innerHTML = `<h1>율곡 예산추적 · ${TABN[tab] || ''} 보고서 (${full ? '상세' : '간략'})</h1><div class="muted">출력 ${esc(nowLocal())} · 출력자 ${esc(D.me.master ? (me || '총괄') : D.me.name)}${D.last ? ' · 에듀파인 마지막 수집 ' + esc(String(D.last).slice(0, 16)) : ''}${tab === 'dash' && team ? ' · ' + esc(team) : ''} · 금액 단위 원</div>`;
+  open = full ? new Proxy({}, { get: (t, p) => (typeof p === 'string' ? true : undefined), set: () => true }) : {};
+  prAll = full;
+  document.body.classList.toggle('pr-brief', !full);
+  const re = () => { if (tab === 'dash') renderDash(); else if (tab === 'bx') renderBx(); else if (tab === 'cls') renderClsRows(); else if (tab === 'card') renderCard(); };
+  if (tab === 'cls') $('clsSum').innerHTML = clsSummary();
+  re();
+  setTimeout(() => {
+    window.print();
+    open = o; prAll = false; document.body.classList.remove('pr-brief'); re();
+  }, 50);
+}
+function nowLocal() { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+
+// ---- 탭·이름 ----
+function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  ['dash', 'bx', 'cls', 'bud', 'card'].forEach((s) => $(s).classList.toggle('hide', s !== t));
+  store.set('yb_tab', t); curTab = t;
+  updateSaveBar();
+}
+function askName() {
+  const n = prompt('수정 기록에 남길 이름을 적어 주세요 (비워 두면 "총괄"로 남아요)', me || '');
+  if (n != null && n.trim()) setMe(n.trim());
+}
+function setMe(n) { me = n; store.set('yb_me', me); $('me').textContent = '👤 ' + me; }
+document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.t)));
+$('reload').onclick = load;
+$('logout').onclick = () => { store.del('yb_key'); KEY = ''; D = null; showLogin('로그아웃했어요'); };
+$('printBtn').onclick = printReport;
+$('me').onclick = askName;
+$('lkF').onchange = renderLinks; $('q').oninput = renderClsRows; $('fBiz').onchange = renderClsRows; $('fStep').onchange = renderClsRows;
+load();
+</script>
+</body>
+</html>
