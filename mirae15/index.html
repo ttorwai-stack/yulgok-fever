@@ -881,7 +881,7 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 
 /* ---------- 관리자 ---------- */
 /* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
-LS.del('stu_view');const TITLE0='미래인재 15기';let FORCE_STU=/[?&]stu=1/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+LS.del('stu_view');const TITLE0='미래인재 15기';let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy)\b)/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
 function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');document.title=TITLE0;if(window.YBrand)YBrand.hide()}
 /* ===== 폰 담당자 화면(12.19) =====
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
