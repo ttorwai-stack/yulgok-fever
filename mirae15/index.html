@@ -647,10 +647,11 @@ let HW=[];
 function hwCard(h){
   const m=h.mine,now=todayStr()+' '+nowHM(),over=h.due<now;
   const st=m?`<span class="${m.late?'c-late':'c-ok'}"><b>${m.late?'늦게 냄':'냈어요'}</b> · ${esc(m.at)}</span>`:over?'<span class="c-no"><b>마감 지남</b></span>':'<span class="muted">아직 안 냈어요</span>';
-  return `<div class="card hw"><h3>${esc(h.title)}</h3><p class="meta">마감 ${dueTxt(h.due)} · ${esc(h.how)}로 내기</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
+  const F=window.HWF&&HWF.isForm(h.how);
+  return `<div class="card hw"><h3>${esc(h.title)}</h3><p class="meta">마감 ${dueTxt(h.due)} · ${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
    <p class="small" style="margin-bottom:8px">${st}</p>
-   ${m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
-   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${m?'다시 내기':'제출하기'}</button></div>`;
+   ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li></ul>':''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
+   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div>`;
 }
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
@@ -662,6 +663,7 @@ async function renderHw(){
 }
 function openSubmit(id){
   const h=HW.find(x=>x.id===id);if(!h)return;
+  if(window.HWF&&HWF.isForm(h.how)){HWF.open(h);return} /* (12.25) 서식 과제: 칸에 바로 쓰고 A4·PDF */
   if(!ME.st){toast('미리보기에서는 제출되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}
   const m=h.mine,useF=h.how!=='글',useT=h.how!=='파일';
   const s=sheet(`<p class="org">과제 제출</p><h1>📝 ${esc(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${dueTxt(h.due)}</p>
@@ -1189,11 +1191,11 @@ async function aHw(){
   let ed=null;const now=()=>todayStr()+' '+nowHM();
   const draw=()=>{const h=ed||{gen:ADM_GEN,how:'파일·글',due:''};const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59';
     B.innerHTML=`<div class="grid2"><div id="hwL"><div class="scroll"><table><thead><tr><th>기수</th><th>과제</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
-    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${esc(x.title)}</b>${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(x.how)}</td>
+    ${L.length?L.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${esc(x.title)}</b>${x.desc?`<br><span class="small muted">${esc(x.desc.length>70?x.desc.slice(0,70)+'…':x.desc)}</span>`:''}</td><td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?'<br><span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}</td>
      <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">낸 과제가 없습니다. 오른쪽에서 새 과제를 내 주세요.</td></tr>'}
     </tbody></table></div></div><div class="side"><div class="card"><b>${ed?'과제 고치기':'새 과제'}</b>
     <div class="tools" style="margin:8px 0"><select class="in" id="hGen">${ME.gens.concat(['전체']).map(g=>`<option ${g===h.gen?'selected':''}>${esc(g)}</option>`).join('')}</select>
-    <select class="in" id="hHow">${['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>
+    <select class="in" id="hHow">${window.HWF?HWF.adminHowOpts(h.how):['파일·글','파일','글'].map(g=>`<option ${g===h.how?'selected':''}>${g}</option>`).join('')}</select></div>${window.HWF?HWF.adminHowExtra(h.how):''}
     <input class="in" id="hTitle" placeholder="과제 제목" style="width:100%;margin-bottom:8px" value="${esc(h.title||'')}"><textarea class="in" id="hDesc" placeholder="설명(분량, 양식, 파일 이름 규칙 등)">${esc(h.desc||'')}</textarea>
     <div class="tools" style="margin:8px 0 0"><span class="small">마감</span><input type="date" class="in" id="hDate" value="${dd}"><input type="time" class="in" id="hTime" value="${dt}"></div>
     <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="hCancel">취소</button>':'<label class="small"><input type="checkbox" id="hPush" checked> 폰 알림 보내기</label>'}<span style="flex:1"></span><button class="b2 pri" id="hSave">${ed?'저장':'과제 내기'}</button></div></div>
@@ -1202,18 +1204,20 @@ async function aHw(){
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(x.n&&!confirm(`제출이 ${x.n}건 있어요. 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
     if($('#hCancel'))$('#hCancel').onclick=()=>{ed=null;draw()};
+    if(window.HWF)HWF.adminBind(B);
     $('#hSave').onclick=async()=>{const d=$('#hDate').value;if(!d){toast('마감 날짜를 골라 주세요');return}
-      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59'),push:!!($('#hPush')&&$('#hPush').checked)});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
+      try{await api('apiSaveHw',{id:ed&&ed.id,gen:$('#hGen').value,how:window.HWF?HWF.adminHowValue(B):$('#hHow').value,title:$('#hTitle').value,desc:$('#hDesc').value,due:d+' '+($('#hTime').value||'23:59'),push:!!($('#hPush')&&$('#hPush').checked)});L=await api('apiHwAdmin');ed=null;draw();toast('저장했습니다')}catch(e){toast(e.message)}};
   };
   const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
     try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
-    const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at);
-    W.innerHTML=`<div class="tools"><button class="b2" id="hBack">← 과제 목록</button><b>${esc(x.title)}</b><span class="small muted">마감 ${dueTxt(x.due)} · 제출 ${n}/${R.list.length} · 늦음 ${R.list.filter(p=>p.late).length}</span>${R.folder?`<a class="b2" href="${esc(R.folder)}" target="_blank" rel="noopener" style="text-decoration:none">드라이브 폴더 열기</a>`:''}</div>
+    const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at),FM=window.HWF&&HWF.isForm(x.how);
+    W.innerHTML=`<div class="tools"><button class="b2" id="hBack">← 과제 목록</button><b>${esc(x.title)}</b><span class="small muted">마감 ${dueTxt(x.due)} · 제출 ${n}/${R.list.length} · 늦음 ${R.list.filter(p=>p.late).length}</span>${R.folder?`<a class="b2" href="${esc(R.folder)}" target="_blank" rel="noopener" style="text-decoration:none">드라이브 폴더 열기</a>`:''}${FM?'<button class="b2 pri" id="hwfAll">낸 서식 모두 A4 인쇄·PDF</button>':''}</div>
      ${miss.length?`<p class="small"><b class="x">미제출 ${miss.length}명</b> · ${miss.map(p=>esc(p.no+' '+p.name)).join(', ')}</p>`:'<p class="small o">모두 냈어요</p>'}
      <div class="scroll" style="max-height:calc(100vh - 280px)"><table><thead><tr><th>번호</th><th>이름</th><th>소속</th><th>제출</th><th>파일</th><th>글</th></tr></thead><tbody>
      ${R.list.map(p=>`<tr><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td class="small">${esc(p.org)}</td><td class="small" style="white-space:nowrap">${p.at?`<span class="${p.late?'l':'o'}">${esc(p.at.slice(5))}${p.late?' 늦음':''}</span>`:'<span class="x">미제출</span>'}</td>
-      <td class="small">${p.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('<br>')}</td><td class="small" style="white-space:pre-wrap;max-width:420px">${esc(p.text)}</td></tr>`).join('')}</tbody></table></div>`;
-    $('#hBack').onclick=draw};
+      <td class="small">${p.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('<br>')}</td><td class="small" style="white-space:pre-wrap;max-width:420px">${FM?(p.at?`<button class="b2 mini" data-fv="${esc(p.no)}|${esc(p.name)}">A4로 보기</button>`:''):esc(p.text)}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#hBack').onclick=draw;
+    if(FM){W.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{const p=R.list.find(q=>q.no+'|'+q.name===b.dataset.fv);if(p)HWF.adminView(x,p)});$('#hwfAll').onclick=e=>HWF.adminPrintAll(x,R,e.currentTarget)}};
   draw();
 }
 async function aFile(){
@@ -1360,5 +1364,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=7"></script>
 <script src="menu.js?v=2"></script>
+<script src="hwform.js?v=1"></script>
 </body>
 </html>
