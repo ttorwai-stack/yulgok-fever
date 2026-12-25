@@ -127,6 +127,37 @@ body.lec .guide .gk{color:#9a7a35}
   body.lec #cardModal{padding:0} body.lec #cardModal>.sheet{border-radius:0;border:0;min-height:100%;max-width:none;box-sizing:border-box}
   body.lec .cardbar{margin:16px -16px -16px;border-radius:0}
 }
+/* PC 강사 화면: 넓게 두 칸(왼쪽 할 일·서류, 오른쪽 강의 안내 고정) */
+@media(min-width:1000px){
+  body.lec .wrap{max-width:1160px;padding:0 28px 24px}
+  body.lec #app:has(>#l-info){display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:0 24px;align-items:start}
+  body.lec #app>*{grid-column:1} body.lec #app>#l-head{grid-column:1/-1;margin:0 0 4px;padding:12px 0 10px}
+  body.lec #app:has(>#l-info){grid-template-rows:auto auto auto 1fr auto} body.lec #app>#l-act~*{grid-row:5}
+  body.lec #app>#l-info{grid-column:2;grid-row:2/span 3;position:sticky;top:12px;margin-top:12px;max-height:calc(100vh - 24px);overflow-y:auto;box-sizing:border-box}
+  body.lec #l-head .steps{max-width:720px}
+}
+/* PC 강사카드: 화면 전체 + 왼쪽 목차 고정 */
+#cardModal.pcv{padding:0;background:var(--bg);cursor:auto}
+#cardModal.pcv>.sheet{max-width:1180px;margin:0 auto;padding:0 28px;border:0;border-radius:0;background:transparent;display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start}
+#cardModal.pcv .cside{position:sticky;top:0;padding:24px 0 16px;max-height:100vh;box-sizing:border-box;overflow-y:auto}
+#cardModal.pcv .cside h2{font-size:20px}
+.cnav{display:flex;flex-direction:column;gap:2px;margin:16px 0}
+.cnav button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;color:var(--ink);font-size:14px}
+.cnav button:hover{background:var(--card)} .cnav button.on{background:var(--card);font-weight:700;box-shadow:inset 3px 0 0 #c9a45c}
+.cnav i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);font-style:normal;font-size:11.5px;line-height:19px;text-align:center;color:var(--bad);font-weight:700;box-sizing:border-box}
+.cnav button.ok i{background:var(--ok);border-color:var(--ok);color:#fff} .cnav button.opt i{border-style:dashed}
+#cardModal.pcv .cardbar{margin:8px 0 0;border:1px solid var(--line);border-radius:10px;padding:12px;flex-direction:column;align-items:stretch;gap:8px}
+#cardModal.pcv .cardbar #cardSubmitBtn{width:100%;padding:11px}
+#cardModal.pcv .cmain{padding:24px 0 80px}
+#cardModal.pcv .csec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 24px 22px;margin:0 0 14px}
+#cardModal.pcv .csec>h3{font-size:16px;color:var(--ink);margin:16px 0 4px}
+#cardModal.pcv .grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+#cardModal.pcv .grid3{gap:0 14px}
+#cardModal.pcv label.f input,#cardModal.pcv label.f select{font-size:14.5px}
+#cardModal.pcv input[data-k=career],#cardModal.pcv input[data-k=prep],#cardModal.pcv input[data-k=layoutLines]{max-width:760px;display:block}
+#cardModal.pcv .sigbox{max-width:560px}
+#cardModal.pcv input[data-k=rrn]{max-width:360px;display:block} #cardModal.pcv select[data-k=grade]{max-width:480px;display:block} #cardModal.pcv input[data-k=intro]{max-width:760px;display:block}
+@media(min-width:1000px){.pev .pevb img{max-width:880px;margin-left:auto;margin-right:auto}.pev .cvpg,.pev .pnotes{max-width:820px;margin-left:auto;margin-right:auto}}
 .pevb.cvb{background:var(--card)}.cvs{padding:14px 0;border-bottom:1px solid var(--line);transition:opacity .2s}.cvs h3{font-size:17px;color:var(--ink);margin:4px 0 6px}.cvs .cvck{display:block;margin:8px 0 0 auto;padding:8px 16px}.cvs.on .cvck{border-color:var(--ok);color:var(--ok);background:var(--okbg);font-weight:700}.cvs.now h3,.cvs.now h2{color:var(--pri)}.cvpg{max-width:640px;margin:0 auto;padding:18px 18px 40px;font-size:16px;line-height:1.7}.cvpg h2{font-size:19px;margin:6px 0 12px}.cvpg .priv{font-size:15px;color:var(--ink)}
 .pnotes{padding-bottom:8px;background:var(--card);max-width:none}.pnotes ol.notes{font-size:15px;color:var(--ink);line-height:1.7}
 .cpre{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;gap:8px;align-items:center}
@@ -1730,6 +1761,39 @@ function cardPreHtml() {
   const ok = !!(L.room && L.room.preAck);
   return '<div class="row cpre" id="cardPre"><b class="grow">강사 사전 교육자료 <b class="req">*</b></b>' + (ok ? '<span class="chip ok">✓ 확인 완료</span><button type="button" class="link" data-act="peView">다시 보기</button>' : '<span class="chip warn">필수</span><button type="button" class="pri" data-act="peView">확인하기</button>') + '</div>';
 }
+// (12.25 사용자 "데톱은 데톱스럽게 입력") PC: 창 대신 화면 전체, 왼쪽에 항목 목차(채운 곳 ✓)·제출 단추 고정, 오른쪽에 넓은 입력 서식
+function cardPc(m) {
+  m.classList.add('pcv'); const sh = $('.sheet', m), kids = [...sh.children];
+  const head = kids[0], intro = kids[1], bar = $('.cardbar', sh), main = document.createElement('div'); main.className = 'cmain';
+  let sec = null, n = 0;
+  kids.slice(2).forEach(el => { if (el === bar) return;
+    if (el.tagName === 'H3') { sec = document.createElement('section'); sec.className = 'csec'; sec.id = 'csec' + n++; main.appendChild(sec); }
+    (sec || main).appendChild(el); });
+  const side = document.createElement('aside'); side.className = 'cside';
+  const nav = document.createElement('nav'); nav.className = 'cnav';
+  nav.innerHTML = $$('.csec', main).map(x => { const h = x.querySelector('h3'); const t = h.cloneNode(true); $$('button,.req', t).forEach(b => { b.outerHTML = ''; });
+    return '<button type="button" data-sec="' + x.id + '"><i></i><span>' + esc(t.textContent.trim()) + '</span></button>'; }).join('');
+  side.append(head, intro, nav); if (bar) side.appendChild(bar);
+  sh.innerHTML = ''; sh.append(side, main);
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; const x = $('#' + b.dataset.sec);
+    m.scrollTo({ top: m.scrollTop + x.getBoundingClientRect().top - 20, behavior: 'smooth' });
+    const f = $$('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select', x).find(e => e.offsetParent && !e.value); if (f) setTimeout(() => f.focus({ preventScroll: true }), 350); });
+  m.addEventListener('scroll', () => { const secs = $$('.csec', m); let cur = secs[0]; secs.forEach(x => { if (x.getBoundingClientRect().top < 160) cur = x; });
+    $$('.cnav button', m).forEach(b => b.classList.toggle('on', !!cur && b.dataset.sec === cur.id)); }, { passive: true });
+  m.addEventListener('pointerup', () => setTimeout(() => cardNav(m), 0)); setTimeout(() => cardNav(m), 0);
+}
+// 항목마다 필수 칸을 다 채웠는지: ✓(다 됨) · 숫자(남은 칸) · 점선(선택 항목)
+function cardNav(m) {
+  $$('.csec', m).forEach(x => { const b = $('.cnav [data-sec=' + x.id + ']', m); if (!b) return;
+    let need = 0, left = 0;
+    $$('label.f', x).forEach(l => { if (!l.querySelector('.req')) return; const e = $$('input:not([type=hidden]),select', l).find(e => e.offsetParent); if (!e) return; need++; if (!e.value.trim()) left++; });
+    if ($('input[name=ms]', x)) { need++; if (!$('input[name=ms]:checked', x)) left++; }
+    if ($('#consRow', x)) { need++; if (!CARD_CONSENT.every(c => { const e = $('input[name=c_' + c[0] + ']', m); return e && e.checked; })) left++; }
+    if ($('#notesRow', x)) { need++; if (!$('#notesOk').checked) left++; }
+    if ($('.sigbox', x)) { need++; if (!CF.inked) left++; }
+    b.classList.toggle('ok', need > 0 && !left); b.classList.toggle('opt', !need);
+    $('i', b).textContent = !need ? '' : left ? left : '✓'; });
+}
 function cardOpen() {
   CF.d = cardDefaults(L.room); CF.sign = null;
   // (12.25 사용자) 강사 구분은 담당자가 정한 구분으로 미리 골라 둔다(강사가 바꿀 수 있음)
@@ -1739,6 +1803,7 @@ function cardOpen() {
   const w = document.createElement('div'); w.innerHTML = cardFormHtml(); document.body.appendChild(w.firstChild);
   document.body.style.overflow = 'hidden'; dock('');   // 카드 창 뒤로 하단 단추 줄이 비치지 않게
   const m = $('#cardModal');
+  const pc = matchMedia('(min-width:1000px)').matches && !matchMedia('(pointer:coarse)').matches; if (pc) cardPc(m);
   m.addEventListener('input', e => { const k = e.target.dataset.k; if (k === 'rrn') rrnFmt(e.target, false);
     if (k === 'phone' || k === 'officePhone') { const v = telFmt(e.target.value); if (v !== e.target.value) e.target.value = v; }
     if (k === 'account' || k === 'bank') { const a = $('input[data-k=account]', m), bk = $('input[data-k=bank]', m).value.trim(); const v = acctFmt(bk, a.value); if (v !== a.value) a.value = v; acctShow(false); }
@@ -1756,7 +1821,7 @@ function cardOpen() {
   m.addEventListener('input', cardRead); m.addEventListener('change', cardRead);
   // (12.25 사용자 "설문처럼 입력하면 자동 스크롤") 칸을 누르면 그 칸이 키보드 위 화면 3분의 1쯤으로 오고, 엔터는 다음 칸으로, 고르는 칸은 고르면 다음 칸으로
   const fields = () => $$('input:not([type=hidden]):not([hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea', m).filter(x => !x.disabled && x.offsetParent);
-  const toView = el => { const vh = window.visualViewport ? visualViewport.height : innerHeight, top = el.getBoundingClientRect().top; if (top < vh * 0.15 || top > vh * 0.55) m.scrollBy({ top: top - vh * 0.3, behavior: 'smooth' }); };
+  const toView = el => { if (pc) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; } const vh = window.visualViewport ? visualViewport.height : innerHeight, top = el.getBoundingClientRect().top; if (top < vh * 0.15 || top > vh * 0.55) m.scrollBy({ top: top - vh * 0.3, behavior: 'smooth' }); };
   const goNext = el => { const f = fields(), i = f.indexOf(el), n = f[i + 1]; if (n) { n.focus({ preventScroll: true }); setTimeout(() => toView(n), 50); } else el.blur(); };
   m.addEventListener('focusin', e => { if (e.target.matches('input,select,textarea') && e.target.type !== 'checkbox' && e.target.type !== 'radio') setTimeout(() => toView(e.target), 350); });
   m.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'radio') { e.preventDefault(); goNext(e.target); } });
@@ -1998,7 +2063,7 @@ function cardRead() {
   { const a = $('#c_all', m); if (a) a.checked = CARD_CONSENT.every(x => d.consent[x[0]] === true); }
   d.shareTel = false;   // (12.25 사용자) 연수생 대표에게 번호 제공 줄 없앰 → 번호는 늘 안 보임
   d.notesOk = $('#notesOk').checked;
-  cardGate();
+  cardGate(); if (m.classList.contains('pcv')) cardNav(m);
   const keep = Object.assign({}, d); delete keep.rrn; delete keep.account; delete keep.sessions; delete keep.date;
   lstore.set('card:' + BOOT.r, JSON.stringify(keep));
 }
