@@ -96,6 +96,18 @@ dl.info dt{color:var(--sub);font-size:13px} dl.info dd{margin:0;white-space:pre-
 button.done{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:700}
 .hint{background:var(--warnbg);color:var(--warn);padding:10px 12px;border-radius:8px;font-size:13px}
 .okbox{background:var(--okbg);color:var(--ok);padding:10px 12px;border-radius:8px}
+.guide{border-color:color-mix(in srgb,var(--pri) 35%,var(--line))}
+.guide .gk{font-size:12px;color:var(--pri);font-weight:700}
+.guide .gt{font-size:17px;font-weight:700;margin:2px 0 4px}
+.guide .gs{line-height:1.6}
+.guide .gn{margin-top:6px;color:var(--sub);line-height:1.5}
+.nx{margin-top:8px;font-size:13px;color:var(--sub)}
+#pv{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
+#pv .pv-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+#pv .pv-body{flex:1;overflow:auto;background:color-mix(in srgb,var(--line) 40%,var(--bg))}
+#pv .pv-in{max-width:430px;margin:16px auto 120px;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+#pv #l-head{position:static;margin:0 0 8px;padding:0}
+body.pvon{overflow:hidden}
 .center{text-align:center;padding:40px 0}
 /* 강사카드 작성 */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;overflow:auto;padding:16px 8px}
@@ -330,8 +342,8 @@ function call0(fn, a) {
 }
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 const fail = e => toast((e && e.message) || String(e));
-function steps(st) {
-  const n = STEP[st];
+function steps(st, lec) {
+  const n = lec && st === 'proposed' ? 1 : STEP[st];   // 강사 화면: 제안은 이미 받은 것, 지금 할 일은 '수락'
   if (n < 0) return '<div class="steps x">' + SNAME.map((x, i) => '<div class="' + (i === 0 ? 'done' : '') + '">' + x + '</div>').join('') + '</div><div class="sub" style="margin-top:6px">' + ST[st] + ' 상태입니다.</div>';
   return '<div class="steps">' + SNAME.map((x, i) => '<div class="' + (i < n || (i === n && n === 2) ? 'done' : i === n ? 'now' : '') + '">' + x + '</div>').join('') + '</div>';
 }
@@ -787,7 +799,7 @@ function lecOpen() {
   if (!L.vis) { L.vis = 1; document.addEventListener('visibilitychange', () => { if (!document.hidden && L.sess && L.room) loadRoom(true).catch(() => { }); }); }
 }
 function lecShell() {
-  $('#app').innerHTML = '<div id="l-head"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
+  $('#app').innerHTML = '<div id="l-head"></div><div id="l-guide"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
     '<div class="card"><h2><span class="ic">💬</span>담당자와 대화</h2><div class="chat" id="l-chat"></div>' + composer(true) + '</div>' +
     '<div class="card" id="l-share"></div><div class="card"><h2><span class="ic">🔔</span>알림 설정</h2><div id="l-notify"></div></div>' +
     '<div class="sub" style="text-align:center;margin:20px 0">율곡연수원 · 이 주소는 선생님 전용입니다. 다른 분께 전달하지 말아 주세요.<br><button class="link" data-act="lecLogout">이 기기에서 인증 지우기</button></div>';
@@ -844,6 +856,7 @@ function dockLec(r) {
 }
 A.dockDecline = () => { A.declineOpen(); const b = $('#declineBox'); if (b) { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = $('#declineReason', b); if (t) setTimeout(() => t.focus({ preventScroll: true }), 300); } };
 function dockAdm() {
+  if (L.preview) return;
   const r = Adm.cur; if (!r) return Adm.list && $('.rl') ? dockList() : dock('');
   const st = r.status, dt = Adm.dirty || {}, b = [];
   let msg = '', bad = false;
@@ -852,19 +865,30 @@ function dockAdm() {
   if (Adm.tab === 'fee') b.push('<button data-act="feeXlsxOne">품의 엑셀</button>');
   if (Adm.tab === 'info' || Adm.tab === 'fee' || dn.length) b.push('<button class="' + (dn.length ? 'pri' : '') + '" data-act="saveAll">' + (dn.length ? '모두 저장' : '저장') + '</button>');
   if (dn.length) { msg = dn.join('·') + '에 저장 안 된 변경이 있어요'; bad = true; }
+  if (Adm.tell && Adm.tell === st) {   // (12.25) 강사가 할 일이 생긴 때만 알린다: 메일은 서버가 자동, 문자는 담당자 폰으로
+    const auto = r.notifyLec !== 'app' && /@/.test(r.lecEmail || '');
+    b.push('<button data-act="tellOff">닫기</button><button data-act="mailOpen">✉️ 메일</button><button class="pri" data-act="smsOpen">📱 문자로 알리기</button>');
+    msg = msg || (auto ? '강사에게 메일은 자동으로 갔어요. 문자로도 알릴까요?' : '강사에게 다음 할 일을 알려 주세요');
+  }
   if (st === 'accepted') { b.push('<button class="pri" data-act="confirm">강의 확정</button>'); msg = msg || '강사가 수락했어요'; }
   if (st === 'confirmed') { b.push('<button class="pri" data-act="dockDocs">서류 요청하기</button>'); msg = msg || '확정됐어요. 서류를 요청하세요'; }
   dock(b.join(''), msg, bad);
 }
+A.tellOff = () => { Adm.tell = ''; dockAdm(); };
 A.dockDocs = () => { A.docsOpen(); const s = $('#subBox'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); dockAdm(); };
 function lecRender() {
   const r = L.room, st = r.status;
-  $('#l-head').innerHTML = '<div class="hs">율곡연수원' + (r.trainingName ? '<i>/</i>' + esc(r.trainingName) : '') + (r.lecName ? '<i>/</i>' + esc(r.lecName) + ' 선생님' : '') + '</div><h1>' + esc(r.courseName) + '</h1>' + steps(st);
+  $('#l-head').innerHTML = '<div class="hs">율곡연수원' + (r.trainingName ? '<i>/</i>' + esc(r.trainingName) : '') + (r.lecName ? '<i>/</i>' + esc(r.lecName) + ' 선생님' : '') + '</div><h1>' + esc(r.courseName) + '</h1>' + steps(st, 1);
   // 제목칸은 늘 같은 크기로 위에 떠 있고, 스크롤하면 그림자만 생긴다(크기가 안 바뀌니 떨림 없음)
   stkOn();
   const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 강의 당일 실제 참여 인원에 따라 강사료가 바뀔 수 있어요.']]), ['사전 교육자료', '강의 전에 꼭 읽어 주세요(개인정보보호·저작권·초상권·인권·성인지 감수성·차별과 혐오·장애인 인권·강사 유의사항). <button class="link" data-act="preDl">PDF 보기</button>'], ['내부강사 안내', '경기도교육청 소속 지방공무원은 강의를 마친 뒤 나이스에 상시학습(개인학습) 실적으로 직접 등록할 수 있어요(시간당 5시간, 최대 50시간). <button class="link" data-act="innerHelp">자세히 보기</button>']];
   if (r.extra) rows.push(['안내사항', esc(r.extra)]);
-  $('#l-info').innerHTML = '<h2><span class="ic">📋</span>강의 안내</h2><div class="hl"><div class="k">강의 제목</div><div class="t">' + esc(r.courseName) + '</div><div class="k">교수요목</div><div class="s">' + (esc(r.syllabus) || '담당자가 정하면 여기에 표시돼요.') + '</div></div><dl class="info">' + rows.map(x => x[0] === null ? '<dd class="sub" style="grid-column:1/-1;margin-top:-4px">' + x[1] + '</dd>' : '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' +
+  const ask = st === 'proposed' || st === 'declined';
+  $('#l-guide').innerHTML = lecGuide(r);
+  // 제안 단계: 제안 내용 → 수락 카드 순서. 수락한 뒤에는 지금 할 일(서류 등)을 위로, 강의 안내는 아래로.
+  const gi = $('#l-info'), ga = $('#l-act');
+  if (ask && gi.nextElementSibling !== ga) gi.after(ga); else if (!ask && ga.nextElementSibling !== gi) ga.after(gi);
+  $('#l-info').innerHTML = '<h2><span class="ic">📋</span>' + (ask ? '담당자가 보낸 제안 내용' : '강의 안내') + '</h2><div class="hl"><div class="k">강의 제목</div><div class="t">' + esc(r.courseName) + '</div><div class="k">교수요목</div><div class="s">' + (esc(r.syllabus) || '담당자가 정하면 여기에 표시돼요.') + '</div></div><dl class="info">' + rows.map(x => x[0] === null ? '<dd class="sub" style="grid-column:1/-1;margin-top:-4px">' + x[1] + '</dd>' : '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' +
     '<div class="sub" style="margin-top:10px">※ 교수요목은 담당자가 미리 정해 둔 안입니다. 바꾸고 싶은 내용이 있으시면 아래 대화창으로 담당자와 상의해 주세요.</div>';
   $('#l-act').innerHTML = lecAct(r); dockLec(r);
   const files = r.files;
@@ -874,6 +898,22 @@ function lecRender() {
   setChat($('#l-chat'), chatHtml(r.msgs, 'lecturer', files, { admin: r.adminName, lecturer: r.lecName }));
   if (st === 'cancelled') $('#l-chat').nextElementSibling.style.display = 'none'; else $('#l-chat').nextElementSibling.style.display = '';
   if (!$('#l-notify').dataset.init) lecNotifyRender();
+}
+// (12.25) 강사 화면 맨 위 '지금 하실 일': 단계 순서와 지금 할 일·다음 일을 한눈에
+function lecGuide(r) {
+  const st = r.status;
+  if (st === 'cancelled') return '';
+  const left = st === 'docs_requested' ? r.docs.filter(d => d.required && !docDone(r, d.key)).length : 0;
+  const G = {
+    proposed: ['제안 내용을 확인하고 수락해 주세요', '아래 제안 내용(일정·장소·강사료·교수요목)을 보시고, 이상이 없으면 맨 아래 [수락합니다]를 눌러 주세요.', '수락하시면 담당자가 강의를 확정해요.'],
+    declined: ['어렵다고 회신하셨어요', '생각이 바뀌시면 [다시 수락합니다]를 눌러 주세요.', ''],
+    accepted: ['담당자의 확정을 기다리는 중이에요', '그동안 아래 「강사 사전 교육자료」를 읽고 [읽고 확인했어요]를 눌러 주세요.', '확정되면 문자나 메일로 알려 드려요.'],
+    confirmed: ['강의가 확정됐어요', '지금은 하실 일이 없어요.', '제출하실 서류(강사카드·원고)를 곧 문자나 메일로 안내드려요.'],
+    docs_requested: ['서류를 내 주세요', left ? '필수 서류 ' + left + '개가 남았어요. 아래에서 내신 뒤 [서류 제출 완료]를 눌러 주세요.' : '필수 서류를 다 올리셨어요. [서류 제출 완료]를 눌러 주세요.', ''],
+    docs_submitted: ['모든 절차가 끝났어요', '서류를 잘 받았어요. 강의 당일 뵙겠습니다.', '']
+  }[st] || ['', '', ''];
+  return '<div class="card guide"><div class="gk">지금 하실 일</div><div class="gt">' + G[0] + '</div><div class="gs">' + G[1] + '</div>' + (G[2] ? '<div class="gn">다음 → ' + G[2] + '</div>' : '') +
+    '<div class="sub" style="margin-top:8px">진행 순서: 제안 확인 → 수락 → 담당자 확정 → 서류 제출. 단계가 바뀌면 담당자가 문자나 메일로 알려 드려요.</div></div>';
 }
 // 공유 링크 한 줄: 설명 + 접속 링크(새 창). 관리자 화면에는 삭제 단추.
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
@@ -900,14 +940,15 @@ function lecFileRow(f, st) {
 function lecAct(r) {
   const st = r.status;
   if (st === 'proposed' || st === 'declined') {
-    return '<div class="card"><h2><span class="ic">✉️</span>' + (st === 'declined' ? '어렵다고 회신하셨어요' : '이 강의를 맡아 주실 수 있을까요?') + '</h2>' +
-      '<div class="sub">일정·강사료·장소를 확인하신 뒤 선택해 주세요. 궁금한 점은 아래 대화로 먼저 물어보셔도 됩니다.</div>' +
+    return '<div class="card"><h2><span class="ic">✉️</span>' + (st === 'declined' ? '어렵다고 회신하셨어요' : '위 내용으로 강의를 맡아 주실 수 있을까요?') + '</h2>' +
+      '<div class="sub">이상이 없으면 [수락합니다]를 눌러 주세요. 바꾸고 싶은 점이나 궁금한 점은 아래 대화로 먼저 말씀해 주셔도 됩니다.</div>' +
+      '<div class="nx">수락하시면 → 담당자가 강의를 확정하고 → 강사카드·원고 제출을 안내드려요.</div>' +
       '<div class="row" style="margin-top:12px"><button class="pri" data-act="accept">' + (st === 'declined' ? '다시 수락합니다' : '수락합니다') + '</button>' +
       (st === 'proposed' ? '<button data-act="declineOpen">어렵습니다</button>' : '') + '</div>' +
       '<div id="declineBox" style="display:none"><label class="f">사유 (선택)<textarea id="declineReason" rows="2" placeholder="예: 해당 일정에 다른 강의가 있습니다"></textarea></label><div class="row" style="margin-top:8px"><button class="bad" data-act="decline">어렵다고 회신</button></div></div></div>';
   }
-  if (st === 'accepted') return '<div class="card"><div class="okbox">수락해 주셔서 감사합니다. 담당자가 강의를 확정하면 알려 드립니다.</div>' + preSlot(r) + '</div>';
-  if (st === 'confirmed' && !r.files.some(f => f.by === 'lecturer')) return '<div class="card"><div class="okbox">강의가 확정되었습니다. 감사합니다. 제출하실 서류(강사카드·원고 등)는 담당자가 곧 안내드립니다.</div>' + preSlot(r) + '</div>';
+  if (st === 'accepted') return '<div class="card"><h2><span class="ic">📘</span>강사 사전 교육자료</h2>' + preSlot(r) + '</div>';
+  if (st === 'confirmed' && !r.files.some(f => f.by === 'lecturer')) return '<div class="card"><h2><span class="ic">📘</span>강사 사전 교육자료</h2>' + preSlot(r) + '</div>';
   if (st === 'cancelled') return '<div class="card"><div class="hint">이 초빙은 취소되었습니다. 문의는 담당자에게 해 주세요.</div></div>';
   // 서류 요청 이후
   const fs = r.files.filter(f => f.by === 'lecturer' || (f.by === 'admin' && f.slot !== 'share'));
@@ -2388,7 +2429,8 @@ A.settings = () => call('adm_settings', Adm.tok).then(s => {
 A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('input[name=am]:checked') || {}).value, adminEmail: $('#a_e').value, adminName: $('#a_n').value, retainDays: ($('#a_rd') || {}).value }).then(() => { $('#aSaved').textContent = '저장됨'; }).catch(fail);
 
 function admDetail() {
-  const r = Adm.cur; Adm.sig = ''; Adm.dirty = {};
+  const r = Adm.cur; Adm.sig = ''; Adm.dirty = {}; Adm.tell = '';
+  if (r) tellContact(r);
   if (!IN_GAS && window.YNav) YNav.go('r');
   clearInterval(Adm.timer);
   Adm.timer = setInterval(() => { if (!document.hidden) admPoll(); }, 8000);
@@ -2439,10 +2481,9 @@ function admRenderLive(force) {
 }
 function admActions(r) {
   const st = r.status, link = r.link;
-  const mail = 'mailto:' + esc(r.lecEmail) + '?subject=' + encodeURIComponent('[율곡연수원] ' + r.courseName + ' 강의 초빙') + '&body=' + encodeURIComponent(r.lecName + ' 선생님,\n\n아래 주소에서 강의 안내를 확인하시고 회신 부탁드립니다.\n' + link + '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.\n');
   const say = { proposed: '강사의 회신을 기다리는 중이에요.', accepted: '강사가 수락했어요. 확정한 뒤 서류를 요청하세요.', confirmed: '확정했어요. 서류(강사카드·원고)를 요청하세요.', docs_requested: '강사가 서류를 내는 중이에요.', docs_submitted: '강사가 서류를 다 냈어요.', declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
   let h = '<div class="lk"><div class="st">' + esc(say) + (r.pinSet ? '' : ' <span class="chip warn" title="강사가 처음 열 때 정해요">인증번호 아직 없음</span>') + '</div>' +
-    '<button data-act="copyLink">🔗 강사 주소 복사</button><button data-act="smsOpen" title="휴대폰에서 누르면 문자 앱이 받는 번호·초빙 문구·주소가 채워진 채로 열려요">📱 문자로 보내기</button><a class="btn" style="text-decoration:none" href="' + mail + '">메일로 보내기</a>' +
+    '<button data-act="copyLink">🔗 주소 복사</button><button data-act="smsOpen" title="폰에서 누르면 문자 앱이 강사 번호·지금 단계 안내 문구·주소가 채워진 채로 열려요(PC는 문구만 복사)">📱 문자로 보내기</button><button data-act="mailOpen" title="메일 앱이 강사 메일·지금 단계 안내 문구·주소가 채워진 채로 열려요">✉️ 메일로 보내기</button><button data-act="pvOpen" title="강사에게 보이는 화면을 그대로 봅니다(누르는 것은 안 됨)">👀 강사 화면 보기</button>' +
     '<button data-act="ledOpen" title="강사 정보의 기준인 「강좌·강사 대장」에서 이 강사를 보고 고칩니다">👤 강사 대장' + (r.lecT ? ' ' + esc(r.lecT) : ' (연결 안 됨)') + '</button>';
   if (st === 'accepted') h += '<button class="pri" data-act="confirm">확정</button>';
   if (isConf(st)) h += '<button class="' + (st === 'confirmed' ? 'pri' : '') + '" data-act="docsOpen">' + (st === 'confirmed' ? '서류 요청하기' : '서류 요청 변경') + '</button>';
@@ -2473,47 +2514,74 @@ A.moreTog = b => { Adm.more = !Adm.more; const m = $('#d-more'); if (m) m.hidden
 A.purgeCard = b => arm(b, '한 번 더 누르면 강사카드 파일을 지워요(되돌릴 수 없음)', () => call('adm_purgeCard', Adm.tok, Adm.cur.id).then(r => { Adm.cur = r; admRenderLive(true); toast('강사카드 파일을 서버에서 지웠어요'); }).catch(admErr));
 A.pinReset = b => arm(b, '한 번 더 누르면 초기화돼요', () => call('adm_pinReset', Adm.tok, Adm.cur.id).then(r => { Adm.cur = r; admRenderLive(true); toast('인증번호를 초기화했어요. 강사가 다음에 들어올 때 새로 정합니다.'); }).catch(admErr));
 A.copyLink = () => { const l = Adm.cur.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('주소를 복사했어요'), () => { prompt('주소를 복사하세요', l); }); };
-A.confirm = b => arm(b, '한 번 더 누르면 확정', () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'confirmed').then(r => { Adm.cur = r; admRenderLive(true); toast('확정했어요'); }).catch(admErr));
+A.confirm = b => arm(b, '한 번 더 누르면 확정', () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'confirmed').then(r => { Adm.cur = r; Adm.tell = r.status; admRenderLive(true); toast('확정했어요'); }).catch(admErr));
 A.cancel = b => arm(b, '한 번 더 누르면 취소', () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'cancelled').then(r => { Adm.cur = r; admRenderLive(true); }).catch(admErr));
 A.reopen = () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'proposed').then(r => { Adm.cur = r; admRenderLive(true); toast('다시 제안했어요'); }).catch(admErr);
 A.cloneOpen = () => {
   $('#subBox').innerHTML = '<div style="margin-top:12px"><label class="f">새 강사 이름<input id="c_l"></label><label class="f">이메일 (선택)<input id="c_e" type="email"></label><div class="row" style="margin-top:8px"><button class="pri" data-act="cloneGo">만들기</button></div></div>';
   $('#c_l').focus();
 };
-// 문자로 보내기: 초빙 문구+강사 주소를 채운 채 폰 문자 앱을 연다(발송은 담당자 폰에서, 비용 없음).
-const smsText = r => {
-  const ss = (r.sessions || []).filter(s => s && s.date);
-  const when = ss.slice(0, 4).map(s => '- ' + fsess(s)).join('\n') + (ss.length > 4 ? '\n- 외 ' + (ss.length - 4) + '회' : '');
-  return r.lecName + ' 강사님, 안녕하세요.\n율곡연수원 ' + (r.adminName || '연수 담당자') + '입니다.\n' +
-    (r.trainingName ? r.trainingName + ' ' : '') + '「' + r.courseName + '」 강의를 부탁드리고 싶어 연락드립니다.\n' +
-    (when ? '\n[일정]\n' + when + '\n' : '') +
-    '\n아래 주소에서 강의 안내를 확인하시고 회신 부탁드립니다.\n' + r.link + '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.';
-};
-const smsHref = () => { const d = ($('#s_ph') || {}).value ? $('#s_ph').value.replace(/\D/g, '') : ''; return 'sms:' + d + '?&body=' + encodeURIComponent(($('#s_tx') || {}).value || ''); };   // ?& = 아이폰·안드로이드 모두
-const smsOk = () => /^01\d{8,9}$/.test((($('#s_ph') || {}).value || '').replace(/\D/g, ''));
-const smsPaint = () => { const h = $('#s_hint'); if (h) h.textContent = smsOk() ? '' : '휴대폰 번호를 넣어 주세요.'; };
-A.smsGo = () => { if (!smsOk()) { $('#s_ph').focus(); return; } smsSavePhone(); location.href = smsHref(); };
-A.smsOpen = async () => {
-  const r = Adm.cur, mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  $('#subBox').innerHTML = '<div style="margin-top:12px"><b>문자로 초빙 보내기</b>' +
-    '<label class="f">받는 사람 휴대폰<input id="s_ph" inputmode="numeric" autocomplete="off" placeholder="숫자만 입력"></label>' +
-    '<label class="f">보낼 내용 (고쳐도 돼요)<textarea id="s_tx" rows="11">' + esc(smsText(r)) + '</textarea></label>' +
-    '<div class="row" style="margin-top:8px;align-items:center;flex-wrap:wrap;gap:8px"><button id="s_go" class="pri" data-act="smsGo">📱 문자 앱 열기</button><button data-act="smsCopy">문구 복사</button><span class="sub" id="s_hint"></span></div>' +
-    (mob ? '' : '<div class="sub" style="margin-top:6px">PC에서는 문자 앱이 없어요. 폰에서 이 초빙을 열어 [📱 문자로 보내기]를 누르거나, [문구 복사]를 쓰세요.</div>') + '</div>';
-  $('#s_ph').addEventListener('input', e => { const v = telFmt(e.target.value); if (v !== e.target.value) e.target.value = v; smsPaint(); });
-  $('#s_tx').addEventListener('input', smsPaint);
-  smsPaint(); dockAdm();
-  A.smsLed = null;
-  if (r.lecT) { try { const p = await call('led_get', Adm.tok, r.lecT); A.smsLed = p; if (p && p.phone && $('#s_ph') && !$('#s_ph').value) { $('#s_ph').value = telFmt(p.phone); smsPaint(); } } catch (err) { } }
-  if (!$('#s_ph').value) $('#s_ph').focus();
-};
-// 대장 강사에 휴대폰이 없거나 다르면 대장에도 적어 둔다(이름·메일은 그대로).
-function smsSavePhone() {
-  const p = A.smsLed, ph = telFmt(($('#s_ph') || {}).value || '');
-  if (!p || !p.t || !ph || (p.phone || '').replace(/\D/g, '') === ph.replace(/\D/g, '')) return;
-  call('led_save', Adm.tok, { t: p.t, name: p.name, phone: ph, email: p.email || '' }).then(x => { A.smsLed = x; toast('대장에 휴대폰을 적어 두었어요'); }).catch(() => { });
+// (12.25) 문자·메일로 보내기: 화면에 문구 상자를 띄우지 않고, 지금 단계에 맞는 안내 문구+강사 주소를 채운 채 문자·메일 앱을 바로 연다.
+// 번호·메일은 강사 대장(없으면 초빙의 메일)에서. 고칠 곳이 있으면 문자·메일 앱에서 고쳐 보내면 된다(발송은 담당자 폰·메일, 비용 없음).
+const TELL_SUBJ = { proposed: '강의 초빙 안내', declined: '강의 초빙 안내', accepted: '수락 감사 인사', confirmed: '강의 확정 안내', docs_requested: '서류 제출 요청', docs_submitted: '서류 접수 안내' };
+function tellText(r) {
+  const st = r.status, ss = (r.sessions || []).filter(s => s && s.date);
+  const when = ss.length ? '\n[일정]\n' + ss.slice(0, 4).map(s => '- ' + fsess(s)).join('\n') + (ss.length > 4 ? '\n- 외 ' + (ss.length - 4) + '회' : '') + '\n' : '';
+  const cn = (r.trainingName ? r.trainingName + ' ' : '') + '「' + r.courseName + '」';
+  let body, after = '';
+  if (st === 'docs_requested') {
+    const left = (r.docs || []).filter(d => !docDone(r, d.key));
+    body = cn + ' 강의 서류 제출을 부탁드립니다.\n' + (left.length ? '\n[제출할 서류]\n' + left.map(d => '- ' + d.label + (d.due ? ' (' + dueText(d.due) + '까지)' : '')).join('\n') + '\n' : '') +
+      '\n아래 페이지에서 강사카드는 온라인으로 작성·서명하시고, 원고는 파일로 올려 주세요. 다 내시면 [서류 제출 완료]를 눌러 주세요.';
+  } else if (st === 'confirmed') body = cn + ' 강의가 확정되었습니다. 감사합니다.\n' + when + '\n제출하실 서류는 곧 안내드리겠습니다.';
+  else if (st === 'accepted') body = cn + ' 강의를 수락해 주셔서 감사합니다.\n확정되면 다시 알려 드리겠습니다. 그 전에 아래 페이지의 「강사 사전 교육자료」를 읽고 [읽고 확인했어요]를 눌러 주세요.';
+  else if (st === 'docs_submitted') body = cn + ' 강의 서류를 잘 받았습니다. 감사합니다.\n' + when + '\n강의 당일 뵙겠습니다.';
+  else {
+    body = cn + ' 강의를 부탁드리고 싶어 연락드립니다.\n' + when + '\n아래 페이지에서 제안 내용(일정·장소·강사료·교수요목)을 확인하시고, 괜찮으시면 [수락합니다]를 눌러 주세요.';
+    after = '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.';
+  }
+  return r.lecName + ' 강사님, 안녕하세요.\n율곡연수원 ' + (r.adminName || '연수 담당자') + '입니다.\n' + body + '\n\n▶ 강사 전용 페이지\n' + r.link + after;
 }
-A.smsCopy = () => { const t = $('#s_tx').value; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('문구를 복사했어요'), () => prompt('문구를 복사하세요', t)); };
+// 강사 연락처(대장 우선). 상세 화면을 열 때 미리 받아 두어 단추를 누르면 바로 열린다.
+Adm.ct = {};
+function tellContact(r) {
+  const k = r.id;
+  if (!Adm.ct[k]) Adm.ct[k] = (r.lecT ? call('led_get', Adm.tok, r.lecT).catch(() => null) : Promise.resolve(null)).then(p => ({ phone: (p && p.phone) || '', email: r.lecEmail || (p && p.email) || '' }));
+  return Adm.ct[k];
+}
+const isMob = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const copyText = (t, ok) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok), () => prompt('복사해서 쓰세요', t));
+A.smsOpen = async () => {
+  const r = Adm.cur; if (!r) return; Adm.tell = ''; dockAdm();
+  const t = tellText(r);
+  if (!isMob()) return copyText(t, 'PC에는 문자 앱이 없어 안내 문구를 복사했어요. 폰 문자에 붙여 넣어 보내세요.');
+  const c = await tellContact(r), d = (c.phone || '').replace(/\D/g, '');
+  location.href = 'sms:' + d + '?&body=' + encodeURIComponent(t);   // ?& = 아이폰·안드로이드 모두
+  if (!d) toast('강사 대장에 휴대폰 번호가 없어요. 문자 앱에서 받는 사람을 골라 주세요.');
+};
+A.mailOpen = async () => {
+  const r = Adm.cur; if (!r) return; Adm.tell = ''; dockAdm();
+  const c = await tellContact(r);
+  location.href = 'mailto:' + encodeURIComponent(c.email || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent('[율곡연수원] ' + r.courseName + ' · ' + (TELL_SUBJ[r.status] || '안내')) + '&body=' + encodeURIComponent(tellText(r));
+  if (!c.email) toast('강사 메일 주소가 없어요. 메일 앱에서 받는 사람을 적어 주세요.');
+};
+// (12.25) 강사 화면 미리 보기: 강사에게 보이는 그대로 그리되, 누르거나 입력하는 것은 막는다.
+A.pvOpen = () => {
+  const r = Adm.cur; if (!r) return;
+  const w = document.createElement('div'); w.id = 'pv';
+  w.innerHTML = '<div class="pv-bar"><b>👀 강사 화면 미리 보기</b><span class="sub">' + esc(r.lecName) + ' 강사에게 지금 이렇게 보여요. 누르거나 입력할 수는 없어요.</span><span class="grow"></span><button data-act="pvClose">닫기 (Esc)</button></div>' +
+    '<div class="pv-body"><div class="pv-in"><div id="l-head"></div><div id="l-guide"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
+    '<div class="card"><h2><span class="ic">💬</span>담당자와 대화</h2><div class="chat" id="l-chat"></div><div class="composer"><textarea rows="2" placeholder="메시지" disabled></textarea></div></div>' +
+    '<div class="card" id="l-share"></div><div class="card"><h2><span class="ic">🔔</span>알림 설정</h2><div id="l-notify"></div></div></div></div>';
+  document.body.appendChild(w); document.body.classList.add('pvon');
+  L.preview = 1; L.room = Object.assign({}, r, { selfUrl: r.link, unread: 0 });
+  lecRender();
+  $$('#pv .pv-in input,#pv .pv-in textarea,#pv .pv-in select').forEach(x => { x.disabled = true; });
+};
+A.pvClose = () => { const w = $('#pv'); if (w) w.remove(); document.body.classList.remove('pvon'); L.preview = 0; L.room = null; dockAdm(); };
+// 미리 보기 중에는 닫기 말고는 아무것도 눌리지 않게(강사 기능이 담당자 권한으로 돌지 않게)
+addEventListener('click', e => { if (!L.preview) return; const t = e.target.closest && e.target.closest('#pv [data-act],#dock [data-act],#pv a,#pv label'); if (t && t.dataset.act !== 'pvClose') { e.preventDefault(); e.stopPropagation(); toast('미리 보기라 누를 수 없어요'); } }, true);
+addEventListener('keydown', e => { if (L.preview && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); A.pvClose(); } }, true);
 A.cloneGo = () => call('adm_cloneRoom', Adm.tok, Adm.cur.id, $('#c_l').value, $('#c_e').value).then(r => { Adm.cur = r; admDetail(); toast('새 초빙을 만들었어요'); }).catch(admErr);
 const DOC_PRESET = [['card', '강사카드', true], ['manuscript', '원고(강의자료)', true], ['photo', '사진', false]];   // 원고 = 강의자료(같은 것)
 A.docsOpen = () => {
@@ -2531,7 +2599,7 @@ A.docsGo = () => {
   const noDue = docs.filter(d => (d.key === 'card' || d.key === 'manuscript') && !d.due);
   if (noDue.length) return toast(noDue.map(d => d.label).join('·') + ' 제출 기한을 정해 주세요.');
   ($('#d_more').value || '').split(',').map(s => s.trim()).filter(Boolean).forEach((l, i) => docs.push({ key: 'x' + (i + 1), label: l, required: true }));
-  call('adm_requestDocs', Adm.tok, Adm.cur.id, docs, $('#d_msg').value).then(r => { Adm.cur = r; admRenderLive(true); toast('서류를 요청했어요'); }).catch(admErr);
+  call('adm_requestDocs', Adm.tok, Adm.cur.id, docs, $('#d_msg').value).then(r => { Adm.cur = r; Adm.tell = r.status; admRenderLive(true); toast('서류를 요청했어요'); }).catch(admErr);
 };
 function admFiles(r) {
   const ls = r.files.filter(f => f.by === 'lecturer' || (f.by === 'admin' && f.slot !== 'share')), sh = r.files.filter(f => f.by === 'admin' && f.slot === 'share');
