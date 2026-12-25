@@ -912,7 +912,7 @@ function lecRender() {
   $('#l-head').innerHTML = '<div class="hs">율곡연수원' + (r.trainingName ? '<i>/</i>' + esc(r.trainingName) : '') + (r.lecName ? '<i>/</i>' + esc(r.lecName) + ' 선생님' : '') + '</div><h1>' + esc(r.courseName) + '</h1>' + steps(st, 1);
   // 제목칸은 늘 같은 크기로 위에 떠 있고, 스크롤하면 그림자만 생긴다(크기가 안 바뀌니 떨림 없음)
   stkOn();
-  const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 실제 참여 인원에 따라 바뀔 수 있어요.' + ib('fee')]]), ['사전 교육자료', '강의 전에 꼭 읽어 주세요. <button class="link" data-act="peView">보기</button>'], ['내부강사', '상시학습 실적 등록 가능 <button class="link" data-act="innerHelp">자세히</button>']];
+  const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 실제 참여 인원에 따라 바뀔 수 있어요.' + ib('fee')]]), ['내부강사', '상시학습 실적 등록 가능 <button class="link" data-act="innerHelp">자세히</button>']];
   if (r.extra) rows.push(['안내사항', esc(r.extra)]);
   const ask = st === 'proposed' || st === 'declined';
   $('#l-guide').innerHTML = lecGuide(r);
