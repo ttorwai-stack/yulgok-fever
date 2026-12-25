@@ -988,7 +988,8 @@ function lecGuide(r) {
     accepted: ['담당자의 확정을 기다리는 중이에요', '그동안 「강사 사전 교육자료」를 읽어 주세요.', ''],
     confirmed: ['강의가 확정됐어요', '지금은 하실 일이 없어요.', '제출하실 서류(강사카드·원고)를 곧 문자나 메일로 안내드려요.'],
     docs_requested: ['강사카드를 작성해 주세요', left ? '[작성·서명하기]를 눌러 적고, 유의사항·사전 교육자료를 읽고 서명하면 끝나요.' : '[서류 제출 완료]를 눌러 주세요.', ''],
-    docs_submitted: ['모든 절차가 끝났어요', '강의 당일 뵙겠습니다. 강의자료는 언제든 올리셔도 돼요.', '']
+    docs_submitted: (() => { const m = (r.docs || []).find(d => d.key === 'manuscript' && !docDone(r, d.key));
+      return m ? ['강의자료(원고)를 올려 주세요', (m.due ? dueText(m.due) + '까지 ' : '기한 안에 ') + '아래 원고(강의자료) 칸에 올려 주세요.', ''] : ['모든 절차가 끝났어요', '강의 당일 뵙겠습니다.', '']; })()
   }[st] || ['', '', ''];
   return '<div class="card guide"><div class="gk">지금 하실 일</div><div class="gt">' + G[0] + '</div><div class="gs">' + G[1] + '</div>' + (G[2] ? '<div class="gn">다음 → ' + G[2] + '</div>' : '') + '</div>';
 }
