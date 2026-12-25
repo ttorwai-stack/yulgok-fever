@@ -127,6 +127,7 @@ body.lec .guide .gk{color:#9a7a35}
   body.lec #cardModal{padding:0} body.lec #cardModal>.sheet{border-radius:0;border:0;min-height:100%;max-width:none;box-sizing:border-box}
   body.lec .cardbar{margin:16px -16px -16px;border-radius:0}
 }
+.cpre{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;gap:8px;align-items:center}
 .pev{position:fixed;inset:0;z-index:65;background:var(--bg);display:flex;flex-direction:column}.pevh{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}.pevb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#888}.pevb img{display:block;width:100%;max-width:820px;margin:0 auto 6px;background:#fff;aspect-ratio:1100/1492}.pevf{display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}.pevf .pri{margin-left:auto;min-width:140px;padding:11px 18px;font-weight:700}
 .notesbox summary{cursor:pointer;color:var(--pri);padding:6px 0;font-weight:600}
 .hl.pe input,.hl.pe textarea{width:100%;box-sizing:border-box;margin:4px 0 10px;font-size:16px}
@@ -973,14 +974,14 @@ function linkRow(l, admin) {
 // 강사 사전 교육자료 칸: 보기 + '읽고 확인했어요'(서류 제출 완료 전 필수)
 function preSlot(r) {
   const ok = !!r.preAck;
-  return '<div class="slot ' + (ok ? 'done' : '') + '"><div class="row"><b class="grow">강사 사전 교육자료</b>' + (ok ? '<span class="chip ok">' + fat(r.preAck).split(' ')[0] + ' 확인</span><button class="link" data-act="peView">다시 보기</button>' : '<button class="pri" data-act="peView">확인하기</button>') + '</div></div>';
+  return '<div class="slot ' + (ok ? 'done' : '') + '"><div class="row"><b class="grow">강사 사전 교육자료</b>' + (ok ? '<span class="chip ok">확인 완료</span><button class="link" data-act="peView">다시 보기</button>' : '<span class="chip warn">필수</span><button class="pri" data-act="peView">확인하기</button>') + '</div>' + (ok ? '' : '<div class="sub" style="margin-top:4px">먼저 확인해야 강사카드를 쓸 수 있어요.</div>') + '</div>';
 }
 // (12.25 사용자) 보험 앱처럼: 확인하기 → 자료를 크게 → 아래 단추로 한 화면씩 내려가며 읽기 → 끝에서 '확인했어요'
 const PE_PAGES = 9;
 A.peView = (b, done) => {
   if ($('#peV')) return;
   const ok = !!(L.room && L.room.preAck), w = document.createElement('div');
-  w.innerHTML = '<div class="pev" id="peV"><div class="pevh"><b class="grow">강사 사전 교육자료</b><button class="link" data-act="preDl">원본 PDF</button><button data-act="peClose">닫기</button></div>' +
+  w.innerHTML = '<div class="pev" id="peV"><div class="pevh"><b class="grow">강사 사전 교육자료 <span class="chip warn" style="font-weight:600">필수 확인</span></b><button class="link" data-act="preDl">원본 PDF</button><button data-act="peClose">닫기</button></div>' +
     '<div class="pevb">' + Array.from({ length: PE_PAGES }, (_, i) => '<img src="pre-edu/' + (i + 1) + '.jpg" alt="' + (i + 1) + '쪽" loading="' + (i < 2 ? 'eager' : 'lazy') + '">').join('') + '</div>' +
     '<div class="pevf"><span class="sub" id="peP"></span><button class="pri" id="peBtn" data-act="peNext">' + (ok ? '닫기' : '다음 ▼') + '</button></div></div>';
   const v = w.firstChild; document.body.appendChild(v); document.body.style.overflow = 'hidden';
@@ -989,8 +990,8 @@ A.peView = (b, done) => {
   const upd = () => {
     const end = body.scrollTop + body.clientHeight >= body.scrollHeight - 8;
     const imgs = $$('img', body), mid = body.scrollTop + body.clientHeight / 2; let n = 1; imgs.forEach((im, i) => { if (im.offsetTop <= mid) n = i + 1; });
-    pp.textContent = n + ' / ' + PE_PAGES + '쪽';
     if (end && !v._end) v._end = true;
+    pp.textContent = n + ' / ' + PE_PAGES + '쪽' + (ok || v._end ? '' : ' · 끝까지 봐 주세요');
     if (!ok) btn.textContent = v._end ? '확인했어요' : '다음 ▼';
   };
   body.addEventListener('scroll', upd, { passive: true }); setTimeout(upd, 50);
@@ -1000,7 +1001,7 @@ A.peNext = () => {
   if (L.room && L.room.preAck) return A.peClose();
   if (!v._end) { body.scrollBy({ top: body.clientHeight * 0.85, behavior: 'smooth' }); return; }
   const done = v._done;
-  call('pub_ackPreEdu', BOOT.r).then(r => { L.room = r; L.sig = ''; A.peClose(); if (!$('#cardModal')) lecRender(); toast('확인했어요. 감사합니다.'); if (done) done(); }).catch(fail);
+  call('pub_ackPreEdu', BOOT.r).then(r => { L.room = r; L.sig = ''; A.peClose(); const cp = $('#cardPre'); if (cp) cp.outerHTML = cardPreHtml(); if (!$('#cardModal')) lecRender(); toast('사전 교육자료 확인 완료'); if (done) done(); }).catch(fail);
 };
 A.peClose = () => { const v = $('#peV'); if (v) v.remove(); document.body.style.overflow = ''; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#peV') && !$$('.ipop').length) { e.preventDefault(); e.stopImmediatePropagation(); A.peClose(); } }, true);
@@ -1074,7 +1075,7 @@ A.accept = async () => {
     if (L.edit && peDirty()) await peSave();
     const r = await call('pub_respond', BOOT.r, true);
     L.edit = 0; L.room = r; L.sig = ''; lecRender(); toast('수락해 주셔서 감사합니다. 이어서 강사카드를 적어 주세요.');
-    if (r.docs.some(d => d.key === 'card') && !docDone(r, 'card')) setTimeout(cardOpen, 400);
+    if (r.docs.some(d => d.key === 'card') && !docDone(r, 'card')) setTimeout(A.cardOpen, 400);
   } catch (e) { fail(e); }
 };
 A.declineOpen = () => { $('#declineBox').style.display = 'block'; };
@@ -1643,11 +1644,16 @@ function cardFormHtml() {
     CARD_CONSENT.map(x => '<div class="cons"><div>' + esc(x[1].replace(/ 여부$/, '')) + (x[0] === 'monitor' ? ' <span class="sub">(별도 장소, 녹화 안 함)</span>' : '') + '</div><label class="ck cagree"><input type="checkbox" name="c_' + x[0] + '"' + (d.consent[x[0]] === true ? ' checked' : '') + '> 동의합니다</label></div>').join('') +
     '<div class="cons"><div>(선택) 강의 안내를 맡은 연수생 대표에게 성명·휴대폰 번호 제공 <span class="sub">(강의 3일 전~당일만 보임, 동의 안 해도 위촉과 무관)</span></div><label class="ck cagree"><input type="checkbox" name="c_tel"' + (d.shareTel === true ? ' checked' : '') + '> 동의합니다</label></div>' +
     '<h3>강사 유의사항 <b class="req">*</b></h3><details class="notesbox"><summary>유의사항 9가지 읽기</summary><ol class="notes">' + CARD_NOTES.map(n => '<li>' + n.map(esc).join('<br>') + '</li>').join('') + '</ol></details>' +
-    '<label class="ck blk"><input type="checkbox" id="notesOk"' + (d.notesOk ? ' checked' : '') + '> 「강사 유의사항」 및 「강사 사전 교육 자료」를 숙지·확인했습니다.</label>' + ((L.room && L.room.preAck) ? '' : '<div class="sub">체크하면 사전 교육자료가 열려요. 끝까지 보고 \'확인했어요\'를 누르면 체크돼요.</div>') +
+    cardPreHtml() +
+    '<label class="ck blk"><input type="checkbox" id="notesOk"' + (d.notesOk ? ' checked' : '') + '> 「강사 유의사항」 및 「강사 사전 교육 자료」를 숙지·확인했습니다.</label>' +
     '<h3>서명 <b class="req">*</b></h3><div class="sub">아래 칸에 손가락이나 마우스로 서명해 주세요.</div>' +
     '<div class="sigbox"><canvas id="sigPad"></canvas></div><div class="row" style="margin-top:6px"><button data-act="sigClear">다시 쓰기</button><span class="sub grow">작성일 ' + esc(CardGen.dotDate(d.date)) + '</span></div>' +
     '<div class="cardbar"><span class="dl">내려받기<button class="link" data-act="cardHwpx">한글</button><button class="link" data-act="cardPdf">PDF</button></span>' + (CF.canSubmit ? '<button class="pri" data-act="cardSubmit" id="cardSubmitBtn">제출하기</button>' : '') + '<div class="sub" id="cardGate" style="width:100%"></div>' + '</div>' +
     '</div></div>';
+}
+function cardPreHtml() {
+  const ok = !!(L.room && L.room.preAck);
+  return '<div class="row cpre" id="cardPre"><b class="grow">강사 사전 교육자료 <b class="req">*</b></b>' + (ok ? '<span class="chip ok">✓ 확인 완료</span><button type="button" class="link" data-act="peView">다시 보기</button>' : '<span class="chip warn">필수</span><button type="button" class="pri" data-act="peView">확인하기</button>') + '</div>';
 }
 function cardOpen() {
   CF.d = cardDefaults(L.room); CF.sign = null;
@@ -2120,7 +2126,8 @@ async function cardRun(fn, btn, forSubmit) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = '만드는 중…'; load(1);
   try { await fn(); } catch (e) { fail(e); } finally { load(-1); btn.disabled = false; btn.textContent = t; }
 }
-A.cardOpen = () => cardOpen();
+// (12.25 사용자) 사전 교육자료는 필수: 확인해야 강사카드로 넘어간다(확인 → 창 닫힘 → 강사카드)
+A.cardOpen = () => (L.room && !L.room.preAck && !L.preview) ? (toast('먼저 사전 교육자료를 확인해 주세요'), A.peView(null, cardOpen)) : cardOpen();
 A.cardClose = () => cardClose();
 A.cardHwpx = b => cardRun(async () => saveBytes(await cardMakeHwpx(), cardBase() + '.hwpx', 'application/hwp+zip'), b);
 A.cardPdf = b => cardRun(async () => saveBytes(await cardMakePdf(), cardBase() + '.pdf', 'application/pdf'), b);
