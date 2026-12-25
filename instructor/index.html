@@ -102,6 +102,9 @@ button.done{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-w
 .guide .gs{line-height:1.6}
 .guide .gn{margin-top:6px;color:var(--sub);line-height:1.5}
 .nx{margin-top:8px;font-size:13px;color:var(--sub)}
+.ib{border:0;background:none;padding:0 2px;margin:0;color:var(--pri);font-size:15px;line-height:1;cursor:pointer;min-height:0;vertical-align:baseline}
+.ipop{z-index:70}
+.notesbox summary{cursor:pointer;color:var(--pri);padding:6px 0;font-weight:600}
 .hl.pe input,.hl.pe textarea{width:100%;box-sizing:border-box;margin:4px 0 10px;font-size:16px}
 .hl.pe label.k{display:block}
 #pv{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
@@ -750,7 +753,7 @@ function lecGate(mode) {
   const head = '<div class="sub">율곡연수원 강사 초빙</div><h1>' + esc(g.courseName) + '</h1><div class="sub">' + esc(g.lecName) + ' 선생님께</div>';
   if (mode === 'setup') {
     $('#app').innerHTML = '<div class="card">' + head + '<h2 style="margin-top:14px">처음 오셨네요</h2>' +
-      '<div class="sub">이 페이지는 선생님 전용입니다. 본인만 아는 <b>인증번호 6자리</b>를 정해 주세요. 다음부터는 이 번호를 넣어야 들어올 수 있어요(이 기기는 30일 동안 기억).</div>' +
+      '<div class="sub">본인만 아는 <b>인증번호 6자리</b>를 정해 주세요. 이 기기는 30일 동안 기억해요.</div>' +
       privNotice(g.retainDays) +
       '<label class="ck blk" style="margin-top:8px"><input type="checkbox" id="g_agree"> 위 개인정보 처리 안내를 읽었고 동의합니다.</label>' +
       '<label class="f">인증번호 정하기' + pinInput('g_p1') + '</label><label class="f">한 번 더' + pinInput('g_p2') + '</label>' +
@@ -759,8 +762,7 @@ function lecGate(mode) {
     return;
   }
   $('#app').innerHTML = '<div class="card">' + head + '<h2 style="margin-top:14px">인증번호를 넣어 주세요</h2>' +
-    '<div class="sub">처음 들어오실 때 정하신 6자리 번호입니다.</div>' +
-    '<div class="sub" style="margin-top:6px;color:var(--warn)">※ 처음 들어오셨는데 번호를 묻는다면 다른 분의 주소일 수 있어요. 담당자에게 받은 주소가 맞는지 확인해 주세요. 남의 주소에서 번호를 5번 틀리면 그 방이 잠깁니다.</div>' +
+    '<div class="sub">처음 들어오실 때 정하신 6자리 번호예요.' + ib('pinWarn') + '</div>' +
     '<div class="row" style="margin-top:8px">' + pinInput('g_pin') + '<button class="pri" data-act="gCheck">들어가기</button></div>' +
     '<div style="margin-top:12px"><button class="link" data-act="gForgot">번호를 잊었어요</button></div><div id="g_forgot"></div></div>';
   const i = $('#g_pin'); i.focus(); i.onkeydown = e => { if (e.key === 'Enter') A.gCheck(); };
@@ -815,7 +817,7 @@ function lecFeeRow(r) {
   // 기본으로 보여 준다(담당자가 '보여 주기'를 끈 경우만 숨김). 등급·일정이 아직 없으면 안내만.
   if (r.fee && r.fee.show === false) return [];
   const c = r.fee && r.fee.grade ? FeeCalc.calc(r) : { ok: false, rows: [] };
-  if (!c.ok || !c.rows.length) return [['예상 강사료', '<span class="sub">' + (r.fee && r.fee.grade ? '강의 일정(시간)이 정해지면 자동으로 계산돼요.' : '담당자가 강사료 구분을 정하면 산출 내역과 함께 자동으로 계산돼요.') + '</span>']];
+  if (!c.ok || !c.rows.length) return [['예상 강사료', '<span class="sub">' + (r.fee && r.fee.grade ? '일정이 정해지면 계산돼요.' : '담당자가 정하면 표시돼요.') + '</span>']];
   const W = FeeCalc.won;
   const lines = c.rows.map(x => (c.rows.length > 1 ? FeeCalc.mmdd(x.date) + ': ' : '') + x.formula + ' = ' + W(x.pay) + '원').join('\n');
   return [['예상 강사료', '<b>' + W(c.total.pay) + '원</b> (세전) · 실지급 약 ' + W(c.total.net) + '원\n<span class="sub">' + esc(lines) + '</span>']];
@@ -886,7 +888,7 @@ function lecRender() {
   $('#l-head').innerHTML = '<div class="hs">율곡연수원' + (r.trainingName ? '<i>/</i>' + esc(r.trainingName) : '') + (r.lecName ? '<i>/</i>' + esc(r.lecName) + ' 선생님' : '') + '</div><h1>' + esc(r.courseName) + '</h1>' + steps(st, 1);
   // 제목칸은 늘 같은 크기로 위에 떠 있고, 스크롤하면 그림자만 생긴다(크기가 안 바뀌니 떨림 없음)
   stkOn();
-  const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 강의 당일 실제 참여 인원에 따라 강사료가 바뀔 수 있어요.']]), ['사전 교육자료', '강의 전에 꼭 읽어 주세요(개인정보보호·저작권·초상권·인권·성인지 감수성·차별과 혐오·장애인 인권·강사 유의사항). <button class="link" data-act="preDl">PDF 보기</button>'], ['내부강사 안내', '경기도교육청 소속 지방공무원은 강의를 마친 뒤 나이스에 상시학습(개인학습) 실적으로 직접 등록할 수 있어요(시간당 5시간, 최대 50시간). <button class="link" data-act="innerHelp">자세히 보기</button>']];
+  const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 실제 참여 인원에 따라 바뀔 수 있어요.' + ib('fee')]]), ['사전 교육자료', '강의 전에 꼭 읽어 주세요. <button class="link" data-act="preDl">PDF 보기</button>'], ['내부강사', '상시학습 실적 등록 가능 <button class="link" data-act="innerHelp">자세히</button>']];
   if (r.extra) rows.push(['안내사항', esc(r.extra)]);
   const ask = st === 'proposed' || st === 'declined';
   $('#l-guide').innerHTML = lecGuide(r);
@@ -898,7 +900,7 @@ function lecRender() {
     (ed ? '<div class="hl pe"><label class="k" for="pe_c">강좌명</label><input id="pe_c" value="' + esc(r.courseName) + '"><label class="k" for="pe_s">교수요목</label><textarea id="pe_s" rows="7">' + esc(r.syllabus) + '</textarea>' +
       '<div class="row" style="margin-top:8px"><button data-act="peCancel">취소</button><button class="pri" data-act="peSave">고친 내용 저장</button></div></div>'
       : '<div class="hl"><div class="k">강의 제목</div><div class="t">' + esc(r.courseName) + '</div><div class="k">교수요목</div><div class="s">' + (esc(r.syllabus) || '담당자가 정하면 여기에 표시돼요.') + '</div>' + (ask ? '<div style="margin-top:8px"><button data-act="peOpen">✏️ 강좌명·교수요목 고치기</button></div>' : '') + '</div>') + '<dl class="info">' + rows.map(x => x[0] === null ? '<dd class="sub" style="grid-column:1/-1;margin-top:-4px">' + x[1] + '</dd>' : '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' +
-    (ask ? '<div class="sub" style="margin-top:10px">※ 강좌명·교수요목은 담당자가 미리 정해 둔 안이에요. 고치시면 담당자에게 바로 알려 드려요. 그 밖에 궁금한 점은 연락 주신 담당자에게 문자나 전화로 물어봐 주세요.</div>' : '');
+    '';
   if (ed && !$('#pe_c').dataset.f) { $('#pe_c').dataset.f = 1; }
   $('#l-act').innerHTML = lecAct(r); dockLec(r);
   const files = r.files;
@@ -906,21 +908,43 @@ function lecRender() {
   const lks = r.links || [];
   // (12.25 사용자) 강사 화면은 제안 확인 → 수락 → 강사카드만. 대화·공유 자료·알림 설정 카드는 없앰(담당자가 확인하고 필요하면 직접 연락).
 }
+// (12.25 사용자 "안내가 너무 자세하다") 화면엔 짧게, 자세한 내용은 ⓘ 팝업으로. 바깥 클릭·Esc로 닫힘.
+const INFO = {
+  pinWarn: ['번호를 처음 묻는다면', '처음 들어오셨는데 번호를 묻는다면 다른 분의 주소일 수 있어요. 담당자에게 받은 주소가 맞는지 확인해 주세요. 남의 주소에서 번호를 5번 틀리면 그 방이 잠깁니다.'],
+  preEdu: ['강사 사전 교육자료', '강의 전에 꼭 읽어 주세요. 개인정보보호, 저작권, 초상권, 인권과 인권감수성, 성인지 감수성, 차별과 혐오, 장애인 인권, 강사 유의사항을 담은 경기도교육청 자료(9쪽)예요.<div style="margin-top:10px"><button data-act="preDl">자료 보기(PDF)</button></div>'],
+  fee: ['예상 강사료', '강의 당일 실제 참여 인원과 원고 구분에 따라 강사료가 바뀔 수 있어요. 최종 금액은 강의 뒤 연수원에서 확정해요.'],
+  ms: ['원고(강의자료) 올리기', '300MB까지 올릴 수 있어요(8MB가 넘으면 담당자 구글 드라이브로 바로 저장). 더 크거나 이미 올려 둔 곳이 있으면 "링크로 내기"로 공유 주소를 주세요. 링크는 받은 사람 누구나 볼 수 있게 공유 설정해 주세요.'],
+  card: ['강사카드', '강사카드는 이 화면에서 작성·서명해서만 낼 수 있어요. 연수원 양식(강사카드 + 강사 유의사항 확인서) 그대로 한글(hwpx)·PDF로 만들어져 자동 제출되고, 내려받아 보관하실 수도 있어요.'],
+  rrn: ['생년월일(주민등록번호)', '<b>율곡연수원 첫 출강이면 주민등록번호 전체</b>를, 전에 출강하신 적이 있으면 <b>생년월일(앞 6자리)까지만</b> 쓰시면 됩니다.<br>숫자만 쓰면 가운데 - 는 저절로 들어가요. 앞 6자리만 쓰고 넘어가면 뒷자리는 *로 채워집니다.<br>서버에 그대로 저장되지 않고, 강사료 지급(품의)에만 쓰도록 암호화해 보관한 뒤 정해진 기간이 지나면 자동 삭제됩니다.'],
+  prep: ['강의 준비 요청', '양식 칸을 넘지 않도록 줄마다 글자 수가 정해져 있어요. 요청이 많거나 복잡하면 담당자에게 문자나 전화로 따로 알려 주세요.'],
+  grade: ['강사 구분', '담당자가 초빙할 때 정한 구분이 미리 골라져 있어요. 본인에게 해당하지 않으면 바꿔 주세요(바꾸시면 담당자에게 알려 드려요).<br>본인의 선택과 별개로, 강사료 등급은 연수원에서 이력 등을 판단해 정합니다.<br>※ 교육경력 30년 이상 교육공무원은 증빙서류(연금복지포털-재직정보 조회 화면 캡처)를 기타 파일로 따로 올려 주세요. 현직 교(원)장은 불필요.'],
+  msKind: ['강의 원고 구분', '율곡연수원에서 같은 회계연도에 강의했던 자료와 비교해 얼마나 고쳤는지 골라 주세요. 처음 쓰는 원고라면 \'새 원고\'입니다.<br>※ 선택에 따라 원고료가 달라져, 앞서 안내받은 강사료 내역이 바뀔 수 있습니다.'],
+  cardTop: ['강사카드 작성', '연수원 강사카드 양식(강사카드 + 강사 유의사항 확인서)에 그대로 들어갑니다. 작성 후 아래에서 한글(hwpx)·PDF로 내려받거나 바로 제출할 수 있어요.<br>이 기기에는 작성 중인 내용 중 주민번호·계좌를 뺀 항목이 저장돼, 닫았다 열어도 이어서 쓸 수 있어요.']
+};
+const ib = k => ' <button type="button" class="ib" data-act="info" data-k="' + k + '" aria-label="자세히">ⓘ</button>';
+A.info = b => {
+  const x = INFO[b.dataset.k]; if (!x) return;
+  const w = document.createElement('div');
+  w.innerHTML = '<div class="modal ipop"><div class="sheet" style="max-width:480px"><div class="row"><h2 class="grow" style="margin:0;font-size:17px">' + x[0] + '</h2><button data-act="infoClose">닫기</button></div><div style="margin-top:10px;line-height:1.7">' + x[1] + '</div></div></div>';
+  const m = w.firstChild; m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+  document.body.appendChild(m);
+};
+A.infoClose = b => { const m = b.closest('.ipop'); if (m) m.remove(); };
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; const ms = $$('.ipop'); if (ms.length) { e.preventDefault(); e.stopImmediatePropagation(); ms[ms.length - 1].remove(); } }, true);
 // (12.25) 강사 화면 맨 위 '지금 하실 일': 단계 순서와 지금 할 일·다음 일을 한눈에
 function lecGuide(r) {
   const st = r.status;
   if (st === 'cancelled') return '';
   const left = st === 'docs_requested' ? r.docs.filter(d => d.required && !docDone(r, d.key)).length : 0;
   const G = {
-    proposed: ['제안 내용을 확인하고 수락해 주세요', '아래 제안 내용(일정·장소·강사료·교수요목)을 보시고, 이상이 없으면 [수락합니다]를 눌러 주세요. 강좌명·교수요목은 직접 고치실 수 있어요.', '수락하시면 바로 강사카드(연락처·계좌 등)를 적어 내시면 끝나요.'],
+    proposed: ['제안 내용을 확인하고 수락해 주세요', '강좌명·교수요목은 직접 고치실 수 있어요.', '수락하면 강사카드만 내시면 끝나요.'],
     declined: ['어렵다고 회신하셨어요', '생각이 바뀌시면 [다시 수락합니다]를 눌러 주세요.', ''],
-    accepted: ['담당자의 확정을 기다리는 중이에요', '그동안 아래 「강사 사전 교육자료」를 읽고 [읽고 확인했어요]를 눌러 주세요.', '확정되면 문자나 메일로 알려 드려요.'],
+    accepted: ['담당자의 확정을 기다리는 중이에요', '그동안 「강사 사전 교육자료」를 읽어 주세요.', ''],
     confirmed: ['강의가 확정됐어요', '지금은 하실 일이 없어요.', '제출하실 서류(강사카드·원고)를 곧 문자나 메일로 안내드려요.'],
-    docs_requested: ['강사카드를 작성해 주세요', left ? '아래 [온라인으로 작성·서명]을 눌러 이름·연락처·계좌 등을 적고 서명해 제출하시면 끝나요.' : '필수 서류를 다 내셨어요. [서류 제출 완료]를 눌러 주세요.', '원고(강의자료)는 있으면 올려 주세요. 나중에 올리셔도 돼요.'],
-    docs_submitted: ['모든 절차가 끝났어요', '강사카드를 잘 받았어요. 강의 당일 뵙겠습니다.', '강의자료가 생기면 아래에서 언제든 올려 주세요.']
+    docs_requested: ['강사카드를 작성해 주세요', left ? '[온라인으로 작성·서명]을 눌러 적고 서명하시면 끝나요.' : '[서류 제출 완료]를 눌러 주세요.', ''],
+    docs_submitted: ['모든 절차가 끝났어요', '강의 당일 뵙겠습니다. 강의자료는 언제든 올리셔도 돼요.', '']
   }[st] || ['', '', ''];
-  return '<div class="card guide"><div class="gk">지금 하실 일</div><div class="gt">' + G[0] + '</div><div class="gs">' + G[1] + '</div>' + (G[2] ? '<div class="gn">다음 → ' + G[2] + '</div>' : '') +
-    '<div class="sub" style="margin-top:8px">진행 순서: 제안 확인 → 수락 → 강사카드 작성 → 끝</div></div>';
+  return '<div class="card guide"><div class="gk">지금 하실 일</div><div class="gt">' + G[0] + '</div><div class="gs">' + G[1] + '</div>' + (G[2] ? '<div class="gn">다음 → ' + G[2] + '</div>' : '') + '</div>';
 }
 // 공유 링크 한 줄: 설명 + 접속 링크(새 창). 관리자 화면에는 삭제 단추.
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
@@ -933,7 +957,7 @@ function linkRow(l, admin) {
 function preSlot(r) {
   const ok = !!r.preAck;
   return '<div class="slot ' + (ok ? 'done' : '') + '"><div class="row"><b class="grow">강사 사전 교육자료 확인</b><span class="chip ' + (ok ? 'ok' : 'warn') + '">' + (ok ? '확인함' : '필수') + '</span></div>' +
-    '<div class="sub" style="margin-top:4px">강의 전에 꼭 읽어 주세요. 개인정보보호, 저작권, 초상권, 인권과 인권감수성, 성인지 감수성, 차별과 혐오, 장애인 인권, 강사 유의사항(9쪽, 경기도교육청).</div>' +
+    '<div class="sub" style="margin-top:4px">강의 전에 꼭 읽어 주세요.' + ib('preEdu') + '</div>' +
     '<div class="row" style="margin-top:8px"><button data-act="preDl">자료 보기(PDF)</button>' + (ok ? '<span class="sub">' + fat(r.preAck) + ' 확인했어요</span>' : '<button class="pri" data-act="preAck">읽고 확인했어요</button>') + '</div></div>';
 }
 // (12.18) 서류 칸이 찼는지: 강사·담당자(메일로 받아 등록)가 올린 파일, 강사카드는 같은 강사가 다른 강좌에 낸 것도 인정
@@ -948,8 +972,8 @@ function lecAct(r) {
   const st = r.status;
   if (st === 'proposed' || st === 'declined') {
     return '<div class="card"><h2><span class="ic">✉️</span>' + (st === 'declined' ? '어렵다고 회신하셨어요' : '위 내용으로 강의를 맡아 주실 수 있을까요?') + '</h2>' +
-      '<div class="sub">이상이 없으면 [수락합니다]를 눌러 주세요. 강좌명·교수요목은 위에서 직접 고치실 수 있고, 그 밖에 궁금한 점은 담당자에게 문자나 전화로 물어봐 주세요.</div>' +
-      '<div class="nx">수락하시면 → 바로 강사카드(이름·연락처·계좌 등) 작성 화면이 열려요. 작성·서명해 내시면 끝이에요.</div>' +
+      '<div class="sub">궁금한 점은 담당자에게 문자나 전화로 물어봐 주세요.</div>' +
+      '<div class="nx">수락하면 바로 강사카드 작성으로 넘어가요.</div>' +
       '<div class="row" style="margin-top:12px"><button class="pri" data-act="accept">' + (st === 'declined' ? '다시 수락합니다' : '수락합니다') + '</button>' +
       (st === 'proposed' ? '<button data-act="declineOpen">어렵습니다</button>' : '') + '</div>' +
       '<div id="declineBox" style="display:none"><label class="f">사유 (선택)<textarea id="declineReason" rows="2" placeholder="예: 해당 일정에 다른 강의가 있습니다"></textarea></label><div class="row" style="margin-top:8px"><button class="bad" data-act="decline">어렵다고 회신</button></div></div></div>';
@@ -966,14 +990,14 @@ function lecAct(r) {
       (other ? '<div class="sub" style="margin-top:4px">' + (other.course ? '「' + esc(other.course) + '」 강의 때 ' : '전에 ') + '내신 강사카드가 있어 다시 내지 않으셔도 돼요. 계좌·연락처 등이 바뀌었으면 다시 작성해 주세요.</div>' : '') +
       mine.map(f => f.by === 'admin' ? '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">담당자가 받아 등록함 · ' + fat(f.at) + '</span></span></div>' : lecFileRow(f, st)).join('') + (d.key === 'card' && (mine.length || other) && r.purgeDue ? '<div class="sub" style="margin-top:4px">이 파일은 늦어도 ' + fat(r.purgeDue).split(' ')[0] + '에 서버에서 자동 삭제돼요.</div>' : '') + upProg(d.key) +
       ('<div class="row" style="margin-top:8px">' + (d.key === 'card' ? '<button class="pri" data-act="cardOpen">온라인으로 작성·서명</button>' : '<label class="btn">파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="' + d.key + '"></label><button data-act="docLinkOpen" data-slot="' + d.key + '">링크로 내기</button>') + '</div>' +
-        (d.key === 'card' ? '<div class="sub" style="margin-top:4px">강사카드는 이 화면에서 작성·서명해서만 낼 수 있어요. 연수원 양식 한글(hwpx)·PDF로 만들어 자동 제출됩니다.</div>' : '<div class="sub" style="margin-top:4px">300MB까지 올릴 수 있어요(8MB가 넘으면 담당자 구글 드라이브로 바로 저장). 더 크거나 이미 올려 둔 곳이 있으면 "링크로 내기"로 공유 주소를 주세요.</div>' +
-          '<div id="dl_' + d.key + '" style="display:none" class="ro"><label class="f">설명<input id="dlt_' + d.key + '" placeholder="예: 강의 원고(구글 드라이브)"></label><label class="f">링크<input id="dlu_' + d.key + '" type="url" placeholder="https://"></label><div class="sub">링크를 받은 사람은 누구나 볼 수 있게 공유 설정해 주세요.</div><div class="row" style="margin-top:6px"><button class="pri" data-act="docLinkGo" data-slot="' + d.key + '">링크 내기</button></div></div>')) + '</div>';
+        (d.key === 'card' ? '<div class="sub" style="margin-top:4px">이 화면에서 작성·서명해 내요.' + ib('card') + '</div>' : '<div class="sub" style="margin-top:4px">파일이나 링크로 내요.' + ib('ms') + '</div>' +
+          '<div id="dl_' + d.key + '" style="display:none" class="ro"><label class="f">설명<input id="dlt_' + d.key + '" placeholder="예: 강의 원고(구글 드라이브)"></label><label class="f">링크<input id="dlu_' + d.key + '" type="url" placeholder="https://"></label><div class="row" style="margin-top:6px"><button class="pri" data-act="docLinkGo" data-slot="' + d.key + '">링크 내기</button></div></div>')) + '</div>';
   }).join('');
   const others = fs.filter(f => f.slot === 'etc');
   let h = '<div class="card">';
   if (st === 'confirmed') h += '<div class="okbox">강의가 확정되었습니다. 감사합니다.</div>';
   else if (st === 'docs_submitted') h += '<div class="okbox">서류를 제출해 주셨어요. 담당자가 확인 중입니다. 추가·수정할 파일은 아래에서 올려 주세요.</div>';
-  else h += '<h2><span class="ic">📄</span>강사카드 작성</h2><div class="sub">강사카드를 작성·서명해 내시면 끝나요. 원고(강의자료)는 있으면 올려 주시고, 나중에 올리셔도 돼요.</div>';
+  else h += '<h2><span class="ic">📄</span>강사카드 작성</h2>';
   h += preSlot(r) + slotHtml;
   h += '<div class="slot"><b>기타 파일</b>' + others.map(f => lecFileRow(f, st)).join('') + upProg('etc') +
     ('<div style="margin-top:8px"><label class="btn">파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="etc"></label></div>') + '</div>';
@@ -1552,30 +1576,30 @@ function cardFormHtml() {
   const sess = CardGen.sessionLines(d.sessions);
   return '<div class="modal" id="cardModal"><div class="sheet">' +
     '<div class="row"><h2 class="grow" style="margin:0">강사카드 작성</h2><button data-act="cardClose">닫기</button></div>' +
-    '<div class="sub" style="margin-top:6px">연수원 강사카드 양식(강사카드 + 강사 유의사항 확인서)에 그대로 들어갑니다. 작성 후 아래에서 한글(hwpx)·PDF로 내려받거나 바로 제출할 수 있어요.</div>' +
+    '<div class="sub" style="margin-top:6px">연수원 양식에 그대로 들어가요.' + ib('cardTop') + '</div>' +
     '<h3>강의</h3><div class="grid2">' + inp('training', '과정명') + inp('course', '강좌명') + '</div>' +
     '<label class="f">강의 일시 (담당자가 정한 일정)</label><div class="ro">' + (sess.length ? esc(sess.join(' ')) : '일정 미정') + '</div>' +
     '<h3>인적사항</h3><div class="grid2">' + inp('name', '성명', '', 1) + inp('org', '소속기관', '', 1) + inp('rank', '직급', '예: 교수, 주무관(6급)', 1) + inp('phone', '휴대폰', '010-0000-0000', 1, 'tel') + inp('email', 'E-mail', 'name@example.com', 1, 'email') + inp('officePhone', '직장전화', '02-123-4567', 0, 'tel') + '</div>' +
     '<label class="f">생년월일(주민등록번호) <b class="req">*</b><input data-k="rrn" value="" placeholder="000000-0000000" autocomplete="off" inputmode="numeric" maxlength="14"></label>' +
-    '<div class="sub"><b>율곡연수원 첫 출강이면 주민등록번호 전체</b>를, 전에 출강하신 적이 있으면 <b>생년월일(앞 6자리)까지만</b> 쓰시면 됩니다.<br>숫자만 쓰면 가운데 - 는 저절로 들어가요. 앞 6자리만 쓰고 넘어가면 뒷자리는 *로 채워집니다. 서버에 저장되지 않고 만들어지는 파일에만 들어갑니다.</div>' +
+    '<div class="sub">첫 출강은 전체, 재출강은 앞 6자리만.' + ib('rrn') + '</div>' +
     lines3('career', '주요경력 (선택, 3개까지, 칸에 맞게 짧게)', '예: 현) ○○대학교 교수') +
     '<div class="sub">적어 주신 이력으로 강의 때 강사 소개를 합니다.</div>' +
     '<label class="f">비고: 소개 때 원하는 멘트 (선택, 간략히)<input data-k="intro" maxlength="100" value="' + esc(d.intro || '') + '" placeholder="예: ○○ 분야 현장 경험 20년"></label>' +
-    '<h3>강사료 받을 계좌</h3><div class="grid3">' + bankFieldHtml() + '<label class="f">계좌번호 <b class="req">*</b><input data-k="account" value="" autocomplete="off" inputmode="numeric" placeholder="숫자만 입력"><div class="sub" style="font-size:12px;margin-top:3px">숫자만 넣어 주세요. 하이픈(-)은 자동으로 들어가요.</div><div id="acctMsg" class="fmsg"></div></label>' + inp('holder', '예금주', '', 1) + '</div>' +
-    '<div class="sub">계좌번호도 서버에 저장되지 않습니다.</div>' +
+    '<h3>강사료 받을 계좌</h3><div class="grid3">' + bankFieldHtml() + '<label class="f">계좌번호 <b class="req">*</b><input data-k="account" value="" autocomplete="off" inputmode="numeric" placeholder="숫자만 입력"><div id="acctMsg" class="fmsg"></div></label>' + inp('holder', '예금주', '', 1) + '</div>' +
+
     '<h3>강의 준비</h3>' + lines3('prep', '강의 준비 요청 사항 (선택, 3개까지, 칸에 맞게 짧게)', '예: 무선마이크 2개') +
-    '<div class="sub">양식 칸을 넘지 않도록 줄마다 글자 수가 정해져 있어요. 요청이 많거나 복잡하면 "담당자와 대화"로 따로 알려 주세요.</div>' +
+    '<div class="sub">칸에 맞게 짧게 써 주세요.' + ib('prep') + '</div>' +
     '<label class="f">강의실 책걸상 재배치 요청 (선택, 기본은 2인 1조 배치)</label>' + [0, 1].map(i => '<input data-k="layoutLines" data-i="' + i + '" data-cap="layoutLines" value="' + esc(fitCap((d.layoutLines || [])[i], CAPS.layoutLines)) + '" placeholder="' + (i === 0 ? '예: 4인 1조 모둠 6개' : '') + '" style="margin-top:4px">').join('') +
     '<h3>강사 구분 <button type="button" class="qbtn" data-act="gradeHelp" title="강사 구분 기준 보기">?</button></h3>' +
-    '<label class="f">본인에게 해당하는 강사 구분<select data-k="grade"><option value="">선택해 주세요</option>' + CARD_GRADES.map(g => '<option value="' + g[0] + '"' + (d.grade === g[0] ? ' selected' : '') + '>' + g[1] + '</option>').join('') + '</select></label>' +
+    '<label class="f">' + (CF.gradeSet ? '담당자가 정한 구분이에요. 해당하지 않으면 바꿔 주세요.' : '본인에게 해당하는 강사 구분') + '<select data-k="grade"><option value="">선택해 주세요</option>' + CARD_GRADES.map(g => '<option value="' + g[0] + '"' + (d.grade === g[0] ? ' selected' : '') + '>' + g[1] + '</option>').join('') + '</select></label>' +
     '<div id="gradeHelp" style="display:none"></div>' +
-    '<div class="sub">본인의 선택과 별개로, 강사료 등급은 연수원에서 이력 등을 판단해 정합니다.<br>※ 교육경력 30년 이상 교육공무원은 증빙서류(연금복지포털-재직정보 조회 화면 캡처)를 기타 파일로 따로 올려 주세요. 현직 교(원)장은 불필요.</div>' +
-    '<h3>강의 원고 <b class="req">*</b></h3><div class="sub">율곡연수원에서 같은 회계연도에 강의했던 자료와 비교해 얼마나 고쳤는지 골라 주세요. 처음 쓰는 원고라면 \'새 원고\'입니다.<br>※ 선택에 따라 원고료가 달라져, 앞서 안내받은 강사료 내역이 바뀔 수 있습니다.</div>' + CARD_MS.map((t, i) => '<label class="ck blk"><input type="radio" name="ms" value="' + i + '"' + (d.manuscript === i ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') +
+    '<div class="sub">최종 등급은 연수원에서 정해요.' + ib('grade') + '</div>' +
+    '<h3>강의 원고 <b class="req">*</b></h3><div class="sub">처음 쓰는 원고면 \'새 원고\'예요.' + ib('msKind') + '</div>' + CARD_MS.map((t, i) => '<label class="ck blk"><input type="radio" name="ms" value="' + i + '"' + (d.manuscript === i ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') +
     '<h3>개인정보 수집·이용 및 제공 동의 <b class="req">*</b></h3><div class="sub" style="color:var(--bad)">아래 네 가지에 모두 \'예\'로 동의하셔야 강사로 위촉될 수 있어요. 하나라도 동의하지 않으면 제출할 수 없습니다.</div><div class="sub priv">' + CARD_PRIV.map(esc).join('<br>') + '<br><b>※ 온라인 제출 안내</b>: 강사카드 파일은 연수 담당자 구글 드라이브에 보관하고, 주민등록번호는 강사료 지급에만 쓰도록 암호화해 보관합니다. 둘 다 율곡연수원에서 맡으신 마지막 강의일로부터 ' + ((L.room && L.room.retainDays) || 60) + '일 뒤 자동 삭제됩니다. 성명·연락처·소속·계좌는 연수원 강사 대장에 위 4)의 기간(5년) 동안 보관됩니다.</div>' +
     '<button type="button" class="pri allyes" data-act="consentAll">✓ 네 가지 모두 동의(예)</button>' +
     CARD_CONSENT.map(x => '<div class="row cons"><span class="grow">' + esc(x[1]) + (x[0] === 'monitor' ? ' <span class="sub">(별도장소, 녹화 안 함)</span>' : '') + '</span><label class="ck"><input type="radio" name="c_' + x[0] + '" value="1"' + (d.consent[x[0]] === true ? ' checked' : '') + '> 예</label><label class="ck"><input type="radio" name="c_' + x[0] + '" value="0"' + (d.consent[x[0]] === false ? ' checked' : '') + '> 아니오</label></div>').join('') +
     '<div class="row cons"><span class="grow">(선택) 강의 안내를 맡은 연수생 대표에게 성명·휴대폰 번호 제공 <span class="sub">(강의 3일 전부터 당일까지만 보이며, 동의하지 않아도 위촉과 무관해요)</span></span><label class="ck"><input type="radio" name="c_tel" value="1"' + (d.shareTel === true ? ' checked' : '') + '> 예</label><label class="ck"><input type="radio" name="c_tel" value="0"' + (d.shareTel === false ? ' checked' : '') + '> 아니오</label></div>' +
-    '<h3>강사 유의사항 <b class="req">*</b></h3><ol class="notes">' + CARD_NOTES.map(n => '<li>' + n.map(esc).join('<br>') + '</li>').join('') + '</ol>' +
+    '<h3>강사 유의사항 <b class="req">*</b></h3><details class="notesbox"><summary>유의사항 9가지 읽기</summary><ol class="notes">' + CARD_NOTES.map(n => '<li>' + n.map(esc).join('<br>') + '</li>').join('') + '</ol></details>' +
     '<label class="ck blk"><input type="checkbox" id="notesOk"' + (d.notesOk ? ' checked' : '') + '> 「강사 유의사항」 및 「강사 사전 교육 자료」를 숙지·확인했습니다.</label>' +
     '<h3>서명 <b class="req">*</b></h3><div class="sub">아래 칸에 손가락이나 마우스로 서명해 주세요.</div>' +
     '<div class="sigbox"><canvas id="sigPad"></canvas></div><div class="row" style="margin-top:6px"><button data-act="sigClear">다시 쓰기</button><span class="sub grow">작성일 ' + esc(CardGen.dotDate(d.date)) + '</span></div>' +
@@ -1584,6 +1608,9 @@ function cardFormHtml() {
 }
 function cardOpen() {
   CF.d = cardDefaults(L.room); CF.sign = null;
+  // (12.25 사용자) 강사 구분은 담당자가 정한 구분으로 미리 골라 둔다(강사가 바꿀 수 있음)
+  const fg = (L.room.fee || {}).grade; CF.gradeSet = CARD_GRADES.some(g => g[0] === fg) ? fg : '';
+  if (CF.gradeSet && !CF.d.grade) CF.d.grade = CF.gradeSet;
   CF.canSubmit = ['docs_requested', 'docs_submitted', 'accepted'].indexOf(L.room.status) >= 0 && L.room.docs.some(x => x.key === 'card');
   const w = document.createElement('div'); w.innerHTML = cardFormHtml(); document.body.appendChild(w.firstChild);
   document.body.style.overflow = 'hidden'; dock('');   // 카드 창 뒤로 하단 단추 줄이 비치지 않게
@@ -2056,7 +2083,8 @@ A.cardSubmit = b => cardRun(async () => {
   await call('pub_upload', BOOT.r, 'card', cardBase() + '.hwpx', 'application/hwp+zip', b64of(hw));
   let r = await call('pub_upload', BOOT.r, 'card', cardBase() + '.pdf', 'application/pdf', b64of(pdf));
   const gl = (CARD_GRADES.find(g => g[0] === CF.d.grade) || [])[1], note = [];
-  if (gl) note.push('본인 선택 강사 구분: ' + gl);
+  if (gl && CF.gradeSet && CF.d.grade !== CF.gradeSet) note.push('강사 구분을 바꿈: ' + ((CARD_GRADES.find(g => g[0] === CF.gradeSet) || [])[1] || CF.gradeSet) + ' → ' + gl + ' (강사료 확인 필요)');
+  else if (gl && !CF.gradeSet) note.push('본인 선택 강사 구분: ' + gl);
   if (String(CF.d.intro || '').trim()) note.push('강사 소개 때 원하는 멘트: ' + CF.d.intro.trim());
   if (note.length) r = await call('pub_send', BOOT.r, '[강사카드 제출]\n' + note.join('\n')) || r;
   // (12.18) 연락처·소속·계좌는 강사 대장, 주민번호는 서버에서 암호화해 보관(품의 엑셀 자동 채움용)
