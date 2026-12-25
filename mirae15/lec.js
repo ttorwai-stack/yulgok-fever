@@ -11,9 +11,7 @@ function lgWhen(x) {
 }
 function lgCard(x, today) {
   const who = [x.org, x.pos].filter(Boolean).join(' '), on = x.sessions.some(s => s.date === today);
-  const tel = x.tel ? `<a class="lgtel" href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}">📞 ${esc(x.tel)}</a>`
-    : x.telState === 'later' ? `<span class="small muted">연락처는 강의 ${LG.telDays}일 전부터 보여요</span>`
-      : x.telState === 'none' ? `<span class="small muted">연락처는 담당자에게 문의</span>` : '';
+  const tel = '';   // (12.25 사용자) 강사 휴대폰 번호는 대표 화면에 보이지 않음. 연락은 담당자가 맡음
   return `<div class="card lg${on ? ' today' : ''}">
     <p class="lgw">${on ? '<span class="tag new">오늘</span>' : ''}${esc(lgWhen(x))}${x.place ? ' · ' + esc(x.place) : ''}</p>
     <h3>${esc(x.course)}</h3>
