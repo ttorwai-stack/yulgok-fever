@@ -104,6 +104,30 @@ button.done{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-w
 .nx{margin-top:8px;font-size:13px;color:var(--sub)}
 .ib{border:0;background:none;padding:0 2px;margin:0;color:var(--pri);font-size:15px;line-height:1;cursor:pointer;min-height:0;vertical-align:baseline}
 .ipop{z-index:70}
+/* (12.25 사용자 "양옆 빈 공간·안 이뻐, 율곡FEVER!와 톤 맞춰") 강사 화면: 남색 머리 띠(FEVER 색, 이름·불밤톨은 없음), 폰은 화면 폭 전부, 카드 안 카드 없앰 */
+body.lec #l-head,#pv .pv-in #l-head{background:#14213d;color:#fff;border-bottom:0}
+body.lec #l-head{border-image:linear-gradient(#14213d,#14213d) fill 0//0 100vmax} #pv .pv-in #l-head{padding:8px 12px;border-radius:8px}
+body.lec #l-head .hs,#pv #l-head .hs{color:rgba(255,255,255,.72)} body.lec #l-head .hs i,#pv #l-head .hs i{color:rgba(255,255,255,.4)}
+body.lec #l-head h1,#pv #l-head h1{color:#fff}
+body.lec #l-head .steps div,#pv #l-head .steps div{color:rgba(255,255,255,.6)}
+body.lec #l-head .steps div::before,#pv #l-head .steps div::before{background:#14213d;border-color:rgba(255,255,255,.35)}
+body.lec #l-head .steps div::after,#pv #l-head .steps div::after{background:rgba(255,255,255,.25)}
+body.lec #l-head .steps div.done,#pv #l-head .steps div.done{color:#e6c784} body.lec #l-head .steps div.done::before,#pv #l-head .steps div.done::before{background:#c9a45c;border-color:#c9a45c;color:#14213d}
+body.lec #l-head .steps div.done::after,body.lec #l-head .steps div.now::after,#pv #l-head .steps div.done::after,#pv #l-head .steps div.now::after{background:#c9a45c}
+body.lec #l-head .steps div.now,#pv #l-head .steps div.now{color:#fff;font-weight:700} body.lec #l-head .steps div.now::before,#pv #l-head .steps div.now::before{background:#fff;border-color:#fff;box-shadow:0 0 0 3px rgba(201,164,92,.55)}
+body.lec .hl,#pv .pv-in .hl{border-left-width:1px}
+body.lec .guide .gk{color:#9a7a35}
+@media(max-width:560px){
+  body.lec .wrap{padding:0}
+  body.lec #l-head{margin:0;padding:10px 16px 8px}
+  body.lec .card{border-radius:0;border-left:0;border-right:0;margin:0 0 8px;padding:14px 16px}
+  body.lec .card .slot{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:12px 0}
+  body.lec .card h2+.slot,body.lec .card .okbox+.slot{border-top:0;padding-top:4px}
+  body.lec .hl{margin:0 0 12px}
+  body.lec #cardModal{padding:0} body.lec #cardModal>.sheet{border-radius:0;border:0;min-height:100%;max-width:none;box-sizing:border-box}
+  body.lec .cardbar{margin:16px -16px -16px;border-radius:0}
+}
+.pev{position:fixed;inset:0;z-index:65;background:var(--bg);display:flex;flex-direction:column}.pevh{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}.pevb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#888}.pevb img{display:block;width:100%;max-width:820px;margin:0 auto 6px;background:#fff;aspect-ratio:1100/1492}.pevf{display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}.pevf .pri{margin-left:auto;min-width:140px;padding:11px 18px;font-weight:700}
 .notesbox summary{cursor:pointer;color:var(--pri);padding:6px 0;font-weight:600}
 .hl.pe input,.hl.pe textarea{width:100%;box-sizing:border-box;margin:4px 0 10px;font-size:16px}
 .hl.pe label.k{display:block}
@@ -125,13 +149,13 @@ label.ck{border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;backg
 label.ck input{width:18px;height:18px;margin:0;accent-color:var(--pri);flex:none}
 label.ck:has(input:checked){border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card));font-weight:600}
 label.ck.blk{display:flex;align-items:flex-start;margin:6px 0} label.ck.blk input{margin-top:2px}
-.cons{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:15px;gap:6px;flex-wrap:wrap} .cons label.ck{margin:0;padding:6px 14px}
+.cons{border-bottom:1px solid var(--line);padding:8px 0;margin:0;font-size:15px;line-height:1.5} .cons label.cagree{display:flex;width:max-content;margin:4px 0 0 auto;padding:5px 12px;font-size:14px}
 .missbox{outline:2px solid var(--bad);outline-offset:2px;background:var(--badbg)!important;border-color:var(--bad)!important}
-.allyes{width:100%;margin:8px 0 2px;padding:11px;font-weight:700}
+.allyes{display:flex;margin:8px 0 2px;padding:10px 12px;font-weight:700}
 input.bad{border-color:var(--bad)!important;background:var(--badbg)} .fmsg{color:var(--bad);font-size:12px;margin-top:3px} .fmsg.fwarn{color:var(--warn)} input.warnin{border-color:var(--warn)} .priv{line-height:1.6;margin-bottom:6px}
 ol.notes{padding-left:20px;font-size:13px;color:var(--sub)} ol.notes li{margin:4px 0}
 .sigbox{border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;margin-top:6px} .sigbox canvas{display:block;touch-action:none}
-.cardbar{position:sticky;bottom:-16px;background:var(--card);border-top:1px solid var(--line);margin:16px -16px -16px;padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;border-radius:0 0 12px 12px}
+.cardbar{position:static;background:var(--card);border-top:1px solid var(--line);margin:16px -16px -16px;padding:8px 16px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;border-radius:0 0 12px 12px} .cardbar .dl{font-size:13px;color:var(--sub)} .cardbar .dl button{padding:4px 6px;font-size:13px} .cardbar #cardSubmitBtn{margin-left:auto;padding:9px 18px} .cardbar #cardGate{font-size:12px;line-height:1.35}#cardGate:empty{display:none}
 /* PDF용 종이(화면 밖에서 그림) */
 .paper{position:fixed;left:-10000px;top:0;color:#000;background:#fff}
 .paper .pg{width:794px;min-height:1123px;padding:36px 44px;box-sizing:border-box;background:#fff;font:11.5px/1.38 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;color:#000}
@@ -316,7 +340,7 @@ function dueHtml(r, d, done, adm) {
   if (!d.due) return '';
   const n = dDay(d.due), late = !done && n < 0;
   const tail = done ? '' : n > 0 ? ' · D-' + n : n === 0 ? ' · 오늘까지' : ' · 기한이 지났어요';
-  return '<div class="due' + (late ? ' late' : '') + '">📅 제출 기한 <b>' + dueText(d.due) + '까지</b>' + tail + '<a href="' + esc(gcalUrl(r, d, adm)) + '" target="_blank" rel="noopener noreferrer">구글 캘린더에 넣기</a></div>';
+  return '<div class="due' + (late ? ' late' : '') + '"><b>' + dueText(d.due) + '까지</b>' + tail + ' <a href="' + esc(gcalUrl(r, d, adm)) + '" target="_blank" rel="noopener noreferrer" title="구글 캘린더에 넣기">📅 캘린더</a></div>';
 }
 const fat = iso => { const d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const fsize = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
@@ -807,6 +831,7 @@ function lecOpen() {
   if (!L.vis) { L.vis = 1; document.addEventListener('visibilitychange', () => { if (!document.hidden && L.sess && L.room) loadRoom(true).catch(() => { }); }); }
 }
 function lecShell() {
+  document.body.classList.add('lec'); { const tc = $('meta[name=theme-color]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' })); tc.content = '#14213d'; }
   $('#app').innerHTML = '<div id="l-head"></div><div id="l-guide"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
 
     '<div class="sub" style="text-align:center;margin:20px 0">율곡연수원 · 이 주소는 선생님 전용입니다. 다른 분께 전달하지 말아 주세요.<br><button class="link" data-act="lecLogout">이 기기에서 인증 지우기</button></div>';
@@ -851,16 +876,8 @@ document.addEventListener('input', e => {
   else if (t.closest('#d-fee') && t.dataset.chg !== 'pumuiOne') { if (!(Adm.dirty || {}).fee) markDirty('fee', true, '#f-saved'); }
 });
 A.dockScroll = b => { const t = $(b.dataset.to); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-function dockLec(r) {
-  const st = r.status;
-  if (st === 'proposed') return dock('<button data-act="dockDecline">어렵습니다</button><button class="pri" data-act="accept">수락합니다</button>', '일정·강사료를 확인하셨나요?');
-  if (st === 'declined') return dock('<button class="pri" data-act="accept">다시 수락합니다</button>');
-  if (st === 'docs_requested') {
-    const left = r.docs.filter(d => d.required && !docDone(r, d.key)).length;
-    return dock('<button class="pri" data-act="submitDocs">서류 제출 완료</button>', left ? '필수 서류 ' + left + '개가 아직 없어요' : '서류를 다 올리셨으면 눌러 주세요', !!left);
-  }
-  dock('');
-}
+// (12.25 사용자 "밑에 떠 있는 단추가 스크롤에 불편") 강사 화면은 아래 고정 단추 줄을 쓰지 않는다. 단추는 각 카드 안에만.
+function dockLec(r) { dock(''); }
 A.dockDecline = () => { A.declineOpen(); const b = $('#declineBox'); if (b) { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = $('#declineReason', b); if (t) setTimeout(() => t.focus({ preventScroll: true }), 300); } };
 function dockAdm() {
   if (L.preview) return;
@@ -888,7 +905,7 @@ function lecRender() {
   $('#l-head').innerHTML = '<div class="hs">율곡연수원' + (r.trainingName ? '<i>/</i>' + esc(r.trainingName) : '') + (r.lecName ? '<i>/</i>' + esc(r.lecName) + ' 선생님' : '') + '</div><h1>' + esc(r.courseName) + '</h1>' + steps(st, 1);
   // 제목칸은 늘 같은 크기로 위에 떠 있고, 스크롤하면 그림자만 생긴다(크기가 안 바뀌니 떨림 없음)
   stkOn();
-  const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 실제 참여 인원에 따라 바뀔 수 있어요.' + ib('fee')]]), ['사전 교육자료', '강의 전에 꼭 읽어 주세요. <button class="link" data-act="preDl">PDF 보기</button>'], ['내부강사', '상시학습 실적 등록 가능 <button class="link" data-act="innerHelp">자세히</button>']];
+  const rows = [['일정', r.sessions.length ? r.sessions.map(s => esc(fsess(s))).join('\n') : '미정'], ['강의 방법', esc(r.method) || '-'], ['강의 장소', esc(r.place) || '-'], ...(r.feeText ? [['강사료', esc(r.feeText)]] : []), ...lecFeeRow(r), ['예상 수강생', esc(r.expected) || '-'], ...((r.fee && r.fee.show === false) ? [] : [[null, '※ 실제 참여 인원에 따라 바뀔 수 있어요.' + ib('fee')]]), ['사전 교육자료', '강의 전에 꼭 읽어 주세요. <button class="link" data-act="peView">보기</button>'], ['내부강사', '상시학습 실적 등록 가능 <button class="link" data-act="innerHelp">자세히</button>']];
   if (r.extra) rows.push(['안내사항', esc(r.extra)]);
   const ask = st === 'proposed' || st === 'declined';
   $('#l-guide').innerHTML = lecGuide(r);
@@ -941,7 +958,7 @@ function lecGuide(r) {
     declined: ['어렵다고 회신하셨어요', '생각이 바뀌시면 [다시 수락합니다]를 눌러 주세요.', ''],
     accepted: ['담당자의 확정을 기다리는 중이에요', '그동안 「강사 사전 교육자료」를 읽어 주세요.', ''],
     confirmed: ['강의가 확정됐어요', '지금은 하실 일이 없어요.', '제출하실 서류(강사카드·원고)를 곧 문자나 메일로 안내드려요.'],
-    docs_requested: ['강사카드를 작성해 주세요', left ? '[온라인으로 작성·서명]을 눌러 적고 서명하시면 끝나요.' : '[서류 제출 완료]를 눌러 주세요.', ''],
+    docs_requested: ['강사카드를 작성해 주세요', left ? '사전 교육자료를 확인하고 [작성·서명하기]를 누르면 끝나요.' : '[서류 제출 완료]를 눌러 주세요.', ''],
     docs_submitted: ['모든 절차가 끝났어요', '강의 당일 뵙겠습니다. 강의자료는 언제든 올리셔도 돼요.', '']
   }[st] || ['', '', ''];
   return '<div class="card guide"><div class="gk">지금 하실 일</div><div class="gt">' + G[0] + '</div><div class="gs">' + G[1] + '</div>' + (G[2] ? '<div class="gn">다음 → ' + G[2] + '</div>' : '') + '</div>';
@@ -956,10 +973,37 @@ function linkRow(l, admin) {
 // 강사 사전 교육자료 칸: 보기 + '읽고 확인했어요'(서류 제출 완료 전 필수)
 function preSlot(r) {
   const ok = !!r.preAck;
-  return '<div class="slot ' + (ok ? 'done' : '') + '"><div class="row"><b class="grow">강사 사전 교육자료 확인</b><span class="chip ' + (ok ? 'ok' : 'warn') + '">' + (ok ? '확인함' : '필수') + '</span></div>' +
-    '<div class="sub" style="margin-top:4px">강의 전에 꼭 읽어 주세요.' + ib('preEdu') + '</div>' +
-    '<div class="row" style="margin-top:8px"><button data-act="preDl">자료 보기(PDF)</button>' + (ok ? '<span class="sub">' + fat(r.preAck) + ' 확인했어요</span>' : '<button class="pri" data-act="preAck">읽고 확인했어요</button>') + '</div></div>';
+  return '<div class="slot ' + (ok ? 'done' : '') + '"><div class="row"><b class="grow">강사 사전 교육자료</b>' + (ok ? '<span class="chip ok">' + fat(r.preAck).split(' ')[0] + ' 확인</span><button class="link" data-act="peView">다시 보기</button>' : '<button class="pri" data-act="peView">확인하기</button>') + '</div></div>';
 }
+// (12.25 사용자) 보험 앱처럼: 확인하기 → 자료를 크게 → 아래 단추로 한 화면씩 내려가며 읽기 → 끝에서 '확인했어요'
+const PE_PAGES = 9;
+A.peView = (b, done) => {
+  if ($('#peV')) return;
+  const ok = !!(L.room && L.room.preAck), w = document.createElement('div');
+  w.innerHTML = '<div class="pev" id="peV"><div class="pevh"><b class="grow">강사 사전 교육자료</b><button class="link" data-act="preDl">원본 PDF</button><button data-act="peClose">닫기</button></div>' +
+    '<div class="pevb">' + Array.from({ length: PE_PAGES }, (_, i) => '<img src="pre-edu/' + (i + 1) + '.jpg" alt="' + (i + 1) + '쪽" loading="' + (i < 2 ? 'eager' : 'lazy') + '">').join('') + '</div>' +
+    '<div class="pevf"><span class="sub" id="peP"></span><button class="pri" id="peBtn" data-act="peNext">' + (ok ? '닫기' : '다음 ▼') + '</button></div></div>';
+  const v = w.firstChild; document.body.appendChild(v); document.body.style.overflow = 'hidden';
+  const body = $('.pevb', v), btn = $('#peBtn', v), pp = $('#peP', v);
+  v._done = done; v._end = ok;
+  const upd = () => {
+    const end = body.scrollTop + body.clientHeight >= body.scrollHeight - 8;
+    const imgs = $$('img', body), mid = body.scrollTop + body.clientHeight / 2; let n = 1; imgs.forEach((im, i) => { if (im.offsetTop <= mid) n = i + 1; });
+    pp.textContent = n + ' / ' + PE_PAGES + '쪽';
+    if (end && !v._end) v._end = true;
+    if (!ok) btn.textContent = v._end ? '확인했어요' : '다음 ▼';
+  };
+  body.addEventListener('scroll', upd, { passive: true }); setTimeout(upd, 50);
+};
+A.peNext = () => {
+  const v = $('#peV'); if (!v) return; const body = $('.pevb', v);
+  if (L.room && L.room.preAck) return A.peClose();
+  if (!v._end) { body.scrollBy({ top: body.clientHeight * 0.85, behavior: 'smooth' }); return; }
+  const done = v._done;
+  call('pub_ackPreEdu', BOOT.r).then(r => { L.room = r; L.sig = ''; A.peClose(); if (!$('#cardModal')) lecRender(); toast('확인했어요. 감사합니다.'); if (done) done(); }).catch(fail);
+};
+A.peClose = () => { const v = $('#peV'); if (v) v.remove(); document.body.style.overflow = ''; };
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#peV') && !$$('.ipop').length) { e.preventDefault(); e.stopImmediatePropagation(); A.peClose(); } }, true);
 // (12.18) 서류 칸이 찼는지: 강사·담당자(메일로 받아 등록)가 올린 파일, 강사카드는 같은 강사가 다른 강좌에 낸 것도 인정
 const docDone = (r, k) => r.files.some(f => f.slot === k && f.slot !== 'share') || (k === 'card' && !!r.cardOnFile);
 function lecFileRow(f, st) {
@@ -972,8 +1016,7 @@ function lecAct(r) {
   const st = r.status;
   if (st === 'proposed' || st === 'declined') {
     return '<div class="card"><h2><span class="ic">✉️</span>' + (st === 'declined' ? '어렵다고 회신하셨어요' : '위 내용으로 강의를 맡아 주실 수 있을까요?') + '</h2>' +
-      '<div class="sub">궁금한 점은 담당자에게 문자나 전화로 물어봐 주세요.</div>' +
-      '<div class="nx">수락하면 바로 강사카드 작성으로 넘어가요.</div>' +
+      '<div class="sub">궁금한 점은 담당자에게 물어봐 주세요.</div>' +
       '<div class="row" style="margin-top:12px"><button class="pri" data-act="accept">' + (st === 'declined' ? '다시 수락합니다' : '수락합니다') + '</button>' +
       (st === 'proposed' ? '<button data-act="declineOpen">어렵습니다</button>' : '') + '</div>' +
       '<div id="declineBox" style="display:none"><label class="f">사유 (선택)<textarea id="declineReason" rows="2" placeholder="예: 해당 일정에 다른 강의가 있습니다"></textarea></label><div class="row" style="margin-top:8px"><button class="bad" data-act="decline">어렵다고 회신</button></div></div></div>';
@@ -989,19 +1032,19 @@ function lecAct(r) {
       (purged ? '<div class="sub" style="margin-top:4px">담당자가 처리를 마쳐, 개인정보 보호를 위해 강사카드 파일을 ' + fat(r.cardPurged) + '에 서버에서 지웠어요.</div>' : '') +
       (other ? '<div class="sub" style="margin-top:4px">' + (other.course ? '「' + esc(other.course) + '」 강의 때 ' : '전에 ') + '내신 강사카드가 있어 다시 내지 않으셔도 돼요. 계좌·연락처 등이 바뀌었으면 다시 작성해 주세요.</div>' : '') +
       mine.map(f => f.by === 'admin' ? '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">담당자가 받아 등록함 · ' + fat(f.at) + '</span></span></div>' : lecFileRow(f, st)).join('') + (d.key === 'card' && (mine.length || other) && r.purgeDue ? '<div class="sub" style="margin-top:4px">이 파일은 늦어도 ' + fat(r.purgeDue).split(' ')[0] + '에 서버에서 자동 삭제돼요.</div>' : '') + upProg(d.key) +
-      ('<div class="row" style="margin-top:8px">' + (d.key === 'card' ? '<button class="pri" data-act="cardOpen">온라인으로 작성·서명</button>' : '<label class="btn">파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="' + d.key + '"></label><button data-act="docLinkOpen" data-slot="' + d.key + '">링크로 내기</button>') + '</div>' +
-        (d.key === 'card' ? '<div class="sub" style="margin-top:4px">이 화면에서 작성·서명해 내요.' + ib('card') + '</div>' : '<div class="sub" style="margin-top:4px">파일이나 링크로 내요.' + ib('ms') + '</div>' +
-          '<div id="dl_' + d.key + '" style="display:none" class="ro"><label class="f">설명<input id="dlt_' + d.key + '" placeholder="예: 강의 원고(구글 드라이브)"></label><label class="f">링크<input id="dlu_' + d.key + '" type="url" placeholder="https://"></label><div class="row" style="margin-top:6px"><button class="pri" data-act="docLinkGo" data-slot="' + d.key + '">링크 내기</button></div></div>')) + '</div>';
+      ('<div class="row" style="margin-top:8px">' + (d.key === 'card' ? '<button class="pri" data-act="cardOpen">' + (done ? '다시 작성' : '작성·서명하기') + '</button>' + ib('card') : '<label class="btn">파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="' + d.key + '"></label><button data-act="docLinkOpen" data-slot="' + d.key + '">링크로 내기</button>' + ib('ms')) + '</div>' +
+        (d.key === 'card' ? '' : 
+          ('<div id="dl_' + d.key + '" style="display:none" class="ro"><label class="f">설명<input id="dlt_' + d.key + '" placeholder="예: 강의 원고(구글 드라이브)"></label><label class="f">링크<input id="dlu_' + d.key + '" type="url" placeholder="https://"></label><div class="row" style="margin-top:6px"><button class="pri" data-act="docLinkGo" data-slot="' + d.key + '">링크 내기</button></div></div>'))) + '</div>';
   }).join('');
   const others = fs.filter(f => f.slot === 'etc');
   let h = '<div class="card">';
   if (st === 'confirmed') h += '<div class="okbox">강의가 확정되었습니다. 감사합니다.</div>';
-  else if (st === 'docs_submitted') h += '<div class="okbox">서류를 제출해 주셨어요. 담당자가 확인 중입니다. 추가·수정할 파일은 아래에서 올려 주세요.</div>';
+  else if (st === 'docs_submitted') h += '<div class="okbox">제출해 주셔서 감사합니다. 고칠 것이 있으면 아래에서 다시 내 주세요.</div>';
   else h += '<h2><span class="ic">📄</span>강사카드 작성</h2>';
   h += preSlot(r) + slotHtml;
-  h += '<div class="slot"><b>기타 파일</b>' + others.map(f => lecFileRow(f, st)).join('') + upProg('etc') +
-    ('<div style="margin-top:8px"><label class="btn">파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="etc"></label></div>') + '</div>';
-  if (st === 'docs_requested') h += '<div class="row" style="margin-top:12px"><button class="pri" data-act="submitDocs">서류 제출 완료</button></div>';
+  h += (others.length ? '<div class="slot"><b>기타 파일</b>' + others.map(f => lecFileRow(f, st)).join('') + '</div>' : '') + upProg('etc') +
+    '<div style="margin-top:8px"><label class="link" style="cursor:pointer;font-size:13px">+ 다른 파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="etc"></label></div>';
+  if (st === 'docs_requested' && !r.docs.some(d => d.required && !docDone(r, d.key))) h += '<div class="row" style="margin-top:12px"><button class="pri" data-act="submitDocs">서류 제출 완료</button></div>';
   if (!isConf(st)) h += '<div style="margin-top:12px"><button class="link bad" data-act="declineOpen2">사정이 생겨 어려워졌어요</button></div><div id="declineBox2" style="display:none"><label class="f">사유<textarea id="declineReason" rows="2"></textarea></label><div class="row" style="margin-top:8px"><button class="bad" data-act="decline">어렵다고 회신</button></div></div>';
   return h + '</div>';
 }
@@ -1595,15 +1638,15 @@ function cardFormHtml() {
     '<div id="gradeHelp" style="display:none"></div>' +
     '<div class="sub">최종 등급은 연수원에서 정해요.' + ib('grade') + '</div>' +
     '<h3>강의 원고 <b class="req">*</b></h3><div class="sub">처음 쓰는 원고면 \'새 원고\'예요.' + ib('msKind') + '</div>' + CARD_MS.map((t, i) => '<label class="ck blk"><input type="radio" name="ms" value="' + i + '"' + (d.manuscript === i ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') +
-    '<h3>개인정보 수집·이용 및 제공 동의 <b class="req">*</b></h3><div class="sub" style="color:var(--bad)">아래 네 가지에 모두 \'예\'로 동의하셔야 강사로 위촉될 수 있어요. 하나라도 동의하지 않으면 제출할 수 없습니다.</div><div class="sub priv">' + CARD_PRIV.map(esc).join('<br>') + '<br><b>※ 온라인 제출 안내</b>: 강사카드 파일은 연수 담당자 구글 드라이브에 보관하고, 주민등록번호는 강사료 지급에만 쓰도록 암호화해 보관합니다. 둘 다 율곡연수원에서 맡으신 마지막 강의일로부터 ' + ((L.room && L.room.retainDays) || 60) + '일 뒤 자동 삭제됩니다. 성명·연락처·소속·계좌는 연수원 강사 대장에 위 4)의 기간(5년) 동안 보관됩니다.</div>' +
-    '<button type="button" class="pri allyes" data-act="consentAll">✓ 네 가지 모두 동의(예)</button>' +
-    CARD_CONSENT.map(x => '<div class="row cons"><span class="grow">' + esc(x[1]) + (x[0] === 'monitor' ? ' <span class="sub">(별도장소, 녹화 안 함)</span>' : '') + '</span><label class="ck"><input type="radio" name="c_' + x[0] + '" value="1"' + (d.consent[x[0]] === true ? ' checked' : '') + '> 예</label><label class="ck"><input type="radio" name="c_' + x[0] + '" value="0"' + (d.consent[x[0]] === false ? ' checked' : '') + '> 아니오</label></div>').join('') +
-    '<div class="row cons"><span class="grow">(선택) 강의 안내를 맡은 연수생 대표에게 성명·휴대폰 번호 제공 <span class="sub">(강의 3일 전부터 당일까지만 보이며, 동의하지 않아도 위촉과 무관해요)</span></span><label class="ck"><input type="radio" name="c_tel" value="1"' + (d.shareTel === true ? ' checked' : '') + '> 예</label><label class="ck"><input type="radio" name="c_tel" value="0"' + (d.shareTel === false ? ' checked' : '') + '> 아니오</label></div>' +
+    '<h3>개인정보 수집·이용 및 제공 동의 <b class="req">*</b></h3><div class="sub" style="color:var(--bad)">네 가지에 모두 동의하셔야 강사로 위촉될 수 있어요.</div><div class="sub priv">' + CARD_PRIV.map(esc).join('<br>') + '<br><b>※ 온라인 제출 안내</b>: 강사카드 파일은 연수 담당자 구글 드라이브에 보관하고, 주민등록번호는 강사료 지급에만 쓰도록 암호화해 보관합니다. 둘 다 율곡연수원에서 맡으신 마지막 강의일로부터 ' + ((L.room && L.room.retainDays) || 60) + '일 뒤 자동 삭제됩니다. 성명·연락처·소속·계좌는 연수원 강사 대장에 위 4)의 기간(5년) 동안 보관됩니다.</div>' +
+    '<label class="ck allyes"><input type="checkbox" id="c_all"' + (CARD_CONSENT.every(x => d.consent[x[0]] === true) ? ' checked' : '') + '> 아래 네 가지 모두 동의합니다</label>' +
+    CARD_CONSENT.map(x => '<div class="cons"><div>' + esc(x[1].replace(/ 여부$/, '')) + (x[0] === 'monitor' ? ' <span class="sub">(별도 장소, 녹화 안 함)</span>' : '') + '</div><label class="ck cagree"><input type="checkbox" name="c_' + x[0] + '"' + (d.consent[x[0]] === true ? ' checked' : '') + '> 동의합니다</label></div>').join('') +
+    '<div class="cons"><div>(선택) 강의 안내를 맡은 연수생 대표에게 성명·휴대폰 번호 제공 <span class="sub">(강의 3일 전~당일만 보임, 동의 안 해도 위촉과 무관)</span></div><label class="ck cagree"><input type="checkbox" name="c_tel"' + (d.shareTel === true ? ' checked' : '') + '> 동의합니다</label></div>' +
     '<h3>강사 유의사항 <b class="req">*</b></h3><details class="notesbox"><summary>유의사항 9가지 읽기</summary><ol class="notes">' + CARD_NOTES.map(n => '<li>' + n.map(esc).join('<br>') + '</li>').join('') + '</ol></details>' +
-    '<label class="ck blk"><input type="checkbox" id="notesOk"' + (d.notesOk ? ' checked' : '') + '> 「강사 유의사항」 및 「강사 사전 교육 자료」를 숙지·확인했습니다.</label>' +
+    '<label class="ck blk"><input type="checkbox" id="notesOk"' + (d.notesOk ? ' checked' : '') + '> 「강사 유의사항」 및 「강사 사전 교육 자료」를 숙지·확인했습니다.</label>' + ((L.room && L.room.preAck) ? '' : '<div class="sub">체크하면 사전 교육자료가 열려요. 끝까지 보고 \'확인했어요\'를 누르면 체크돼요.</div>') +
     '<h3>서명 <b class="req">*</b></h3><div class="sub">아래 칸에 손가락이나 마우스로 서명해 주세요.</div>' +
     '<div class="sigbox"><canvas id="sigPad"></canvas></div><div class="row" style="margin-top:6px"><button data-act="sigClear">다시 쓰기</button><span class="sub grow">작성일 ' + esc(CardGen.dotDate(d.date)) + '</span></div>' +
-    '<div class="cardbar"><button data-act="cardHwpx">한글(hwpx) 내려받기</button><button data-act="cardPdf">PDF 내려받기</button>' + (CF.canSubmit ? '<button class="pri" data-act="cardSubmit" id="cardSubmitBtn">강사카드로 제출</button>' : '') + '<div class="sub" id="cardGate" style="width:100%"></div>' + '</div>' +
+    '<div class="cardbar"><span class="dl">내려받기<button class="link" data-act="cardHwpx">한글</button><button class="link" data-act="cardPdf">PDF</button></span>' + (CF.canSubmit ? '<button class="pri" data-act="cardSubmit" id="cardSubmitBtn">제출하기</button>' : '') + '<div class="sub" id="cardGate" style="width:100%"></div>' + '</div>' +
     '</div></div>';
 }
 function cardOpen() {
@@ -1626,6 +1669,9 @@ function cardOpen() {
     if (v === BANK_ETC) { b.style.display = ''; if (BANKS.some(x => (x.short || x.name) === b.value)) b.value = ''; b.focus(); } else { b.style.display = 'none'; b.value = v; }
     const a = $('input[data-k=account]', m); a.value = acctFmt(b.value.trim(), a.value); acctShow(false); cardRead(); });
   m.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.k === 'account') acctShow(true); });
+  const allTog = e => { if (e.target.id === 'c_all') A.consentAll(e.target.checked);
+    // 사전 교육자료를 아직 안 봤으면 체크할 때 자료를 열고, 끝까지 보고 '확인했어요'를 누르면 체크된다
+    if (e.target.id === 'notesOk' && e.target.checked && !(L.room && L.room.preAck)) { e.target.checked = false; A.peView(null, () => { const n = $('#notesOk'); if (n) { n.checked = true; cardRead(); } }); } }; m.addEventListener('input', allTog); m.addEventListener('change', allTog);
   m.addEventListener('input', cardRead); m.addEventListener('change', cardRead);
   const unmark = e => { const t = e.target; if (!t.closest) return;
     const box = t.closest('.missbox'); if (box) { box.classList.remove('missbox'); const n = box.nextElementSibling; if (n && n.classList.contains('missmsg')) n.remove(); }
@@ -1839,9 +1885,9 @@ function cardGate() {
   const d = CF.d, btn = $('#cardSubmitBtn'), g = $('#cardGate'); if (!d) return;
   const allYes = CARD_CONSENT.every(x => d.consent[x[0]] === true), ok = allYes && d.notesOk;
   if (btn) btn.disabled = false;
-  if (g && !$('#cardModal .missbox, #cardModal .missmsg')) { g.style.color = ''; g.textContent = ok ? '' : (CF.canSubmit ? '제출하려면 개인정보 동의 네 가지에 모두 \'예\', 유의사항 확인이 필요해요.' : ''); }
+  if (g && !$('#cardModal .missbox, #cardModal .missmsg')) { g.style.color = ''; g.textContent = ok ? '' : (CF.canSubmit ? '제출하려면 동의 네 가지와 유의사항 확인이 필요해요.' : ''); }
 }
-A.consentAll = () => { CARD_CONSENT.forEach(x => { const e = $('#cardModal input[name=c_' + x[0] + '][value="1"]'); if (e) { e.checked = true; const row = e.closest('.cons'); if (row && row.classList.contains('missbox')) { row.classList.remove('missbox'); const n = row.nextElementSibling; if (n && n.classList.contains('missmsg')) n.remove(); } } }); cardRead(); toast('네 가지 모두 \'예\'로 동의했어요.'); };
+A.consentAll = on => { CARD_CONSENT.forEach(x => { const e = $('#cardModal input[name=c_' + x[0] + ']'); if (e) { e.checked = on; const row = e.closest('.cons'); if (on && row && row.classList.contains('missbox')) { row.classList.remove('missbox'); const n = row.nextElementSibling; if (n && n.classList.contains('missmsg')) n.remove(); } } }); };
 A.gradeHelp = () => {
   const box = $('#gradeHelp'); if (!box) return;
   if (box.style.display !== 'none') { box.style.display = 'none'; return; }
@@ -1858,8 +1904,10 @@ function cardRead() {
   $$('input[data-k]', m).forEach(e => { const k = e.dataset.k; if (e.dataset.i !== undefined) { d[k] = d[k] || []; d[k][+e.dataset.i] = e.value; } else d[k] = e.value; });
   d.grade = ($('select[data-k=grade]', m) || {}).value || '';
   const ms = $('input[name=ms]:checked', m); d.manuscript = ms ? +ms.value : -1;
-  d.consent = {}; CARD_CONSENT.forEach(x => { const c = $('input[name=c_' + x[0] + ']:checked', m); if (c) d.consent[x[0]] = c.value === '1'; });
-  { const c = $('input[name=c_tel]:checked', m); d.shareTel = c ? c.value === '1' : undefined; }
+  // (12.25 사용자) 예/아니오 대신 '동의합니다' 체크 하나: 체크 = 예, 안 하면 아직(필수) / 아니오(선택)
+  d.consent = {}; CARD_CONSENT.forEach(x => { const c = $('input[name=c_' + x[0] + ']', m); if (c && c.checked) d.consent[x[0]] = true; });
+  { const a = $('#c_all', m); if (a) a.checked = CARD_CONSENT.every(x => d.consent[x[0]] === true); }
+  { const c = $('input[name=c_tel]', m); d.shareTel = !!(c && c.checked); }
   d.notesOk = $('#notesOk').checked;
   cardGate();
   const keep = Object.assign({}, d); delete keep.rrn; delete keep.account; delete keep.sessions; delete keep.date;
@@ -1934,8 +1982,7 @@ function cardCheck(forSubmit) {
   if (d.manuscript < 0) { const l = $$('input[name=ms]', M).map(e => e.closest('label')).pop(); cardMiss(l, '강의 원고 구분을 하나 골라 주세요.', miss, '강의 원고'); }
   CARD_CONSENT.forEach(x => {
     const row = $('input[name=c_' + x[0] + ']', M).closest('.cons'), v = d.consent[x[0]];
-    if (v === undefined) cardMiss(row, '\'예\' 또는 \'아니오\'를 골라 주세요.', miss, '개인정보 동의');
-    else if (forSubmit && v !== true) cardMiss(row, '\'예\'로 동의하셔야 강사로 위촉될 수 있어요.', miss, '개인정보 동의(예)');
+    if (forSubmit && v !== true) cardMiss(row, '동의하셔야 강사로 위촉될 수 있어요.', miss, '개인정보 동의');
   });
   if (!d.notesOk) cardMiss($('#notesOk').closest('label'), '유의사항을 읽고 체크해 주세요.', miss, '유의사항 확인');
   CF.sign = sigExport(); if (!CF.sign) cardMiss($('.sigbox', M), '서명해 주세요.', miss, '서명');
@@ -2078,7 +2125,7 @@ A.cardClose = () => cardClose();
 A.cardHwpx = b => cardRun(async () => saveBytes(await cardMakeHwpx(), cardBase() + '.hwpx', 'application/hwp+zip'), b);
 A.cardPdf = b => cardRun(async () => saveBytes(await cardMakePdf(), cardBase() + '.pdf', 'application/pdf'), b);
 A.cardSubmit = b => cardRun(async () => {
-  if (!CARD_CONSENT.every(x => CF.d.consent[x[0]] === true)) throw new Error('개인정보 동의 네 가지에 모두 \'예\'로 동의하셔야 강사로 위촉될 수 있어요.');
+  if (!CARD_CONSENT.every(x => CF.d.consent[x[0]] === true)) throw new Error('개인정보 동의 네 가지에 모두 동의하셔야 강사로 위촉될 수 있어요.');
   const hw = await cardMakeHwpx(), pdf = await cardMakePdf();
   await call('pub_upload', BOOT.r, 'card', cardBase() + '.hwpx', 'application/hwp+zip', b64of(hw));
   let r = await call('pub_upload', BOOT.r, 'card', cardBase() + '.pdf', 'application/pdf', b64of(pdf));
@@ -2585,7 +2632,7 @@ function tellText(r) {
   if (st === 'docs_requested') {
     const left = (r.docs || []).filter(d => !docDone(r, d.key));
     body = cn + ' 강의 서류 제출을 부탁드립니다.\n' + (left.length ? '\n[제출할 서류]\n' + left.map(d => '- ' + d.label + (d.due ? ' (' + dueText(d.due) + '까지)' : '')).join('\n') + '\n' : '') +
-      '\n아래 페이지에서 강사카드는 온라인으로 작성·서명하시고, 원고는 파일로 올려 주세요. 다 내시면 [서류 제출 완료]를 눌러 주세요.';
+      '\n아래 페이지에서 사전 교육자료를 확인하고 강사카드를 작성·서명해 주세요. 제출하면 끝납니다.';
   } else if (st === 'confirmed') body = cn + ' 강의가 확정되었습니다. 감사합니다.\n' + when + '\n제출하실 서류는 곧 안내드리겠습니다.';
   else if (st === 'accepted') body = cn + ' 강의를 수락해 주셔서 감사합니다.\n확정되면 다시 알려 드리겠습니다. 그 전에 아래 페이지의 「강사 사전 교육자료」를 읽고 [읽고 확인했어요]를 눌러 주세요.';
   else if (st === 'docs_submitted') body = cn + ' 강의 서류를 잘 받았습니다. 감사합니다.\n' + when + '\n강의 당일 뵙겠습니다.';
