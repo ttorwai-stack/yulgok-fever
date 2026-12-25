@@ -118,7 +118,7 @@ body.pub .mh .mcf,body.snapv .mh .mcf{display:none}
 body.cpy,body.cpy *{cursor:copy!important}
 .bar .lb{position:absolute;top:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--panel) 70%,transparent) 0 5px,color-mix(in srgb,var(--sub) 18%,transparent) 5px 7px);border-left:1px dashed color-mix(in srgb,var(--c) 50%,transparent);border-right:1px dashed color-mix(in srgb,var(--c) 50%,transparent);display:flex;align-items:flex-end;justify-content:center}
 .bar .bi{position:relative;z-index:1}
-.bar .bkb{float:none;position:absolute;right:5px;bottom:2px;z-index:2;margin:0;padding:0 3px;border-radius:3px;background:color-mix(in srgb,var(--c) var(--chip),var(--panel));pointer-events:none;display:flex;justify-content:flex-end;align-items:baseline;max-width:calc(100% - 9px);overflow:hidden;white-space:pre}.bar .bkb>*{flex:none}.bar .bkb>.fn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .bkb>.iv{margin-left:4px}
+.bar .bkb{float:none;position:absolute;right:5px;bottom:2px;z-index:2;margin:0;padding:0 3px;border-radius:3px;background:color-mix(in srgb,var(--c) var(--chip),var(--panel));pointer-events:none;display:flex;justify-content:flex-end;align-items:baseline;max-width:calc(100% - 9px);overflow:hidden;white-space:pre}.bar .bkb>*{flex:none}.bar .bkb>:is(.fn,.rmn){flex:0 99 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .bkb>.rmn{flex-shrink:1}.bar .bkb>:is(.iv,.rw){margin-left:5px}
 .bar .lb i{font-style:normal;font-size:10px;color:var(--sub);padding-bottom:1px}
 .dlp{position:fixed;z-index:30;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);max-height:240px;overflow:auto;font-size:13px;padding:4px}
 .dlp div{padding:5px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
@@ -793,7 +793,7 @@ function barHTML(s,i,date,ov,lane){
   const col=colOf(s);const dimmed=(Q&&!match(s))||(AUTO&&!s.auto);
   const rb=rmBad(s,date);
   const cls=['bar',SELK.has(sKey(date,s))?'sel':'',ov||rb?'ovl':'',lane!=null?'ln':'',Q&&match(s)?'hit':'',dimmed?'dim':'',mkDone(s)?'dn':''].join(' ');
-  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:'')+mkTip(s))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${cmH(date,s)}${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}<span class="fn">${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}</span>${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}${invH(s)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${cmH(date,s)}${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}${invH(s)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>${mkH(s,pct(b),lane)}`;
+  return `<div class="${cls}" data-d="${date}" data-i="${i}" style="--c:${col};left:${pct(a)}%;width:${pct(b)-pct(a)}%${lane!=null?';top:'+(3+lane*29)+'px':''}" title="${esc(s.st+'~'+s.en+(lunSkip(a,b,s)?' (점심 제외 '+fmtH(dur(s))+'h)':'')+' '+srT(s)+' · '+fLabel(s)+(rb?'\n⚠ '+rb:'')+mkTip(s))}"><span class="hl"></span>${(()=>{if(!lunSkip(a,b,s))return '';const [x,y]=LUN(s);return `<span class="lb" style="left:${(x-a)/(b-a)*100}%;width:${(y-x)/(b-a)*100}%"><i>점심</i></span>`})()}${lane==null?`<span class="bk bkb">${cmH(date,s)}${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}<span class="fn">${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}</span>${s.rm?` · <b class="rmn" style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}${invH(s)}</span>`:''}<span class="bi"${biLun(a,b,s)}>${lane!=null?`<span class="bk">${cmH(date,s)}${kBad(s)?`<b style="color:var(--bad)" title="${kBad(s)}">⚠</b> `:''}${esc(s.f?(fInfo(s.f)||{}).name||s.f:'분야 없음')}${s.rm?` · <b style="font-weight:600">${esc(s.rm)}</b>`:''}${rwH(s,date)}${invH(s)}</span>`:''}<span class="bt">${mTag(mOf(s,date))}${esc(srT(s)||'(제목 없음)')}</span>${bmT(s)?`<span class="bm">${esc(bmT(s))}</span>`:''}</span><span class="hr"></span></div>${mkH(s,pct(b),lane)}`;
 }
 // 내용(강좌명·메모)이 긴 교시가 있는 날만 줄 높이를 아래로 늘립니다. 나머지 줄은 기본 높이 그대로.
 function fitRows(){const T=$('#tl');if(!T||!T.clientWidth)return;const rows=[...T.querySelectorAll('.tr[data-d]:not(.hol)')];
@@ -2464,7 +2464,7 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.ledb');if(!b)r
 const LEDF={}; // 이름 → 대장 찾기 결과(Promise)
 const tcName=v=>{const w=String(v||'').replace(/\(.*?\)/g,' ').trim().split(/\s+/);return w[w.length-1]||''};
 const tcLine=p=>{const o=(p.orgs||[]).find(x=>x.kind==='현재')||(p.orgs||[])[0]||{};const org=p.org||o.org||'';return [org,p.name].filter(Boolean).join(' ')};
-function tcFind(nm){if(!nm||!SESS)return Promise.resolve(null);if(!LEDF[nm])LEDF[nm]=ledCall('led_find',nm).catch(e=>{delete LEDF[nm];return null});return LEDF[nm]}
+function tcFind(nm){if(!nm||!SESS)return Promise.resolve(null);if(!LEDF[nm])LEDF[nm]=ledAll().catch(()=>null).then(()=>LEDA?ledFindL(nm):pcall('led_find',nm)).catch(e=>{delete LEDF[nm];return null});return LEDF[nm]}
 function ledFlush(){for(const k in LEDF)delete LEDF[k];for(const k in LEDC)delete LEDC[k];tcPaint()}
 function tcPaint(){document.querySelectorAll('#drB .tcr').forEach(r=>{const i=r.querySelector('.ctcl'),b=r.querySelector('.tcs');if(!i||!b)return;const v=i.value.trim(),nm=tcName(v);
   if(!v){b.textContent='';b.className='tcs';b.title='';return}if(!SESS){b.textContent='';return}
@@ -2516,6 +2516,7 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
   if(!cached)render();
   await reload();layPull();
   DAM=ME.role==='담당';RO=!(ME.role==='편집'||ME.role==='관리자'||DAM);
+  if(SESS&&!RO)setTimeout(()=>ledAll().catch(()=>{}),1500); // 강사 대장을 미리 받아 둠(담당 이상)
   document.body.classList.toggle('ro',RO);document.body.classList.toggle('dam',DAM);document.body.classList.toggle('adm',ME.role==='관리자');render();
   $('#invBtn').style.display=SESS&&!PUB?'':'none';$('#rvBtn').style.display=RO?'none':'';
   if(gotData)setSt('최신 상태');
