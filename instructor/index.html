@@ -1724,6 +1724,14 @@ function cardOpen() {
     // 사전 교육자료를 아직 안 봤으면 체크할 때 자료를 열고, 끝까지 보고 '확인했어요'를 누르면 체크된다
     if (e.target.id === 'notesOk' && e.target.checked && !(L.room && L.room.preAck)) { e.target.checked = false; A.peView(null, () => { const n = $('#notesOk'); if (n) { n.checked = true; cardRead(); } }); } }; m.addEventListener('input', allTog); m.addEventListener('change', allTog);
   m.addEventListener('input', cardRead); m.addEventListener('change', cardRead);
+  // (12.25 사용자 "설문처럼 입력하면 자동 스크롤") 칸을 누르면 그 칸이 키보드 위 화면 3분의 1쯤으로 오고, 엔터는 다음 칸으로, 고르는 칸은 고르면 다음 칸으로
+  const fields = () => $$('input:not([type=hidden]):not([hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea', m).filter(x => !x.disabled && x.offsetParent);
+  const toView = el => { const vh = window.visualViewport ? visualViewport.height : innerHeight, top = el.getBoundingClientRect().top; if (top < vh * 0.15 || top > vh * 0.55) m.scrollBy({ top: top - vh * 0.3, behavior: 'smooth' }); };
+  const goNext = el => { const f = fields(), i = f.indexOf(el), n = f[i + 1]; if (n) { n.focus({ preventScroll: true }); setTimeout(() => toView(n), 50); } else el.blur(); };
+  m.addEventListener('focusin', e => { if (e.target.matches('input,select,textarea') && e.target.type !== 'checkbox' && e.target.type !== 'radio') setTimeout(() => toView(e.target), 350); });
+  m.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'radio') { e.preventDefault(); goNext(e.target); } });
+  m.addEventListener('change', e => { if (e.target.tagName === 'SELECT') goNext(e.target); else if (e.target.type === 'radio') { const f = fields(), nx = f.find(x => x.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_PRECEDING); const tgt = nx || $('#consRow', m); if (tgt) setTimeout(() => toView(tgt), 150); } });
+  $$('input:not([type=checkbox]):not([type=radio])', m).forEach(x => x.setAttribute('enterkeyhint', 'next'));
   const unmark = e => { const t = e.target; if (!t.closest) return;
     const box = t.closest('.missbox'); if (box) { box.classList.remove('missbox'); const n = box.nextElementSibling; if (n && n.classList.contains('missmsg')) n.remove(); }
     if (t.classList.contains('bad') && !FMT_RULE[t.dataset.k] && t.value.trim()) { t.classList.remove('bad'); const h = t.closest('label.f') || t.parentNode; const mm = h.querySelector('.missmsg'); if (mm) mm.remove(); const n = t.nextElementSibling; if (n && n.classList.contains('missmsg')) n.remove(); }
