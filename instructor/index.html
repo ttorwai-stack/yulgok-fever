@@ -143,6 +143,8 @@ body.pvon{overflow:hidden}
 .center{text-align:center;padding:40px 0}
 /* 강사카드 작성 */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;overflow:auto;padding:16px 8px;cursor:pointer} .modal>.sheet{cursor:auto}
+#clrX{position:fixed;z-index:80;display:none;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--sub) 35%,transparent);color:var(--card);font-size:18px;line-height:28px;text-align:center;cursor:pointer}
+input.hasx,textarea.hasx{padding-right:40px!important}
 .sheet{max-width:760px;margin:0 auto;background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--line)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:0 10px}
 @media (max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
@@ -868,6 +870,23 @@ A.innerHelp = () => {
   document.body.appendChild(w.firstChild);
 };
 A.innerClose = () => { const m = $('#innerModal'); if (m) m.remove(); };
+// (12.25 사용자 "모든 입력창은 x로 한 방에 지우기, 맨 끝에") 글을 쓰는 칸에 들어가 있고 글이 있으면 칸 오른쪽 끝에 ×. 누르면 비우고 그 칸에 그대로 남음
+(() => {
+  const X = document.createElement('button'); X.type = 'button'; X.id = 'clrX'; X.textContent = '×'; X.setAttribute('aria-label', '지우기'); X.tabIndex = -1;
+  let cur = null;
+  const ok = el => el && ((el.tagName === 'INPUT' && /^(text|email|tel|url|search|number|password|)$/.test(el.type || '') && !el.readOnly && !el.disabled && !el.classList.contains('pin')) || (el.tagName === 'TEXTAREA' && !el.readOnly && !el.disabled));
+  const place = () => {
+    if (!cur || !document.contains(cur) || !cur.value) { X.style.display = 'none'; if (cur) cur.classList.toggle('hasx', !!(cur.value && document.contains(cur))); return; }
+    const r = cur.getBoundingClientRect(); X.style.display = 'block'; X.style.left = (r.right - 34) + 'px'; X.style.top = (cur.tagName === 'TEXTAREA' ? r.top + 6 : r.top + r.height / 2 - 14) + 'px'; cur.classList.add('hasx');
+  };
+  document.addEventListener('focusin', e => { if (cur && cur !== e.target) cur.classList.remove('hasx'); cur = ok(e.target) ? e.target : null; if (!document.body.contains(X)) document.body.appendChild(X); place(); });
+  document.addEventListener('focusout', e => { setTimeout(() => { if (document.activeElement !== cur) { if (cur) cur.classList.remove('hasx'); cur = null; place(); } }, 0); });
+  document.addEventListener('input', e => { if (e.target === cur) place(); });
+  document.addEventListener('scroll', () => { if (cur) place(); }, true); addEventListener('resize', () => { if (cur) place(); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cur) place(); });
+  X.addEventListener('pointerdown', e => e.preventDefault());   // 칸에서 초점이 빠지지 않게
+  X.addEventListener('click', e => { e.preventDefault(); if (!cur) return; cur.value = ''; cur.dispatchEvent(new Event('input', { bubbles: true })); cur.dispatchEvent(new Event('change', { bubbles: true })); cur.focus(); place(); });
+})();
 // (12.25 사용자 "팝업은 바깥 눌러도 닫히게") 모든 팝업 공통: 바깥(어두운 곳)을 누르거나 Esc면 맨 위 팝업부터 닫힘. 강사카드 작성 창은 쓰던 내용이 있어 제외
 document.addEventListener('click', e => { const m = e.target; if (m && m.classList && m.classList.contains('modal') && m.id !== 'cardModal') m.remove(); });
 addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || !document.body.classList.contains('lec') || $('#peV') || $('#cvV')) return; const ms = $$('.modal').filter(m => m.id !== 'cardModal'); if (ms.length) { e.preventDefault(); ms[ms.length - 1].remove(); } });
@@ -1213,7 +1232,7 @@ const CardGen = (() => {
     const pp = (inner.match(/paraPrIDRef="(\d+)"/) || [])[1], cp = (inner.match(/charPrIDRef="(\d+)"/) || [])[1];
     return (lines.length ? lines : ['']).map(l => {
       const w = wt(l);
-      if (cap && w > cap) return P(pp, condId(cp, Math.max(75, Math.floor(cap / w * 100))), l);
+      if (cap && w > cap) return P(pp, condId(cp, Math.max(70, Math.floor(cap / w * 100))), l);
       return P(pp, cp, l);
     }).join('');
   });
@@ -1619,7 +1638,7 @@ function cardDefaults(r) {
 const CAPS = (() => {
   const C = CardGen.CAP, w = CardGen.wt;
   // (12.25 사용자 "이력 입력이 너무 짧다") 글로 쓰는 칸은 장평 75%까지 줄여 넣는 만큼 받는다(한글 서식 최소 75%, PDF 60%)
-  const K = 0.75;
+  const K = 0.7;
   return { training: C.training / 0.8, course: C.course / 0.8, name: C.wide, org: C.wide / K, rank: C.wide / K, email: C.wide / 0.8, phone: C.narrow, officePhone: C.narrow,
     career: (C.wide - w('◦')) / K, bank: C.narrow - w('◦(은 행 명) '), account: (C.narrow - w('◦(계좌번호) ')) / 0.8, holder: C.narrow - w('◦(예금주명) '), prep: (C.prep - w('◦')) / K, layoutLines: C.narrow - w('◦') };
 })();
