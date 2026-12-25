@@ -806,8 +806,7 @@ function lecOpen() {
 }
 function lecShell() {
   $('#app').innerHTML = '<div id="l-head"></div><div id="l-guide"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
-    '<div class="card"><h2><span class="ic">💬</span>담당자와 대화</h2><div class="chat" id="l-chat"></div>' + composer(true) + '</div>' +
-    '<div class="card" id="l-share"></div><div class="card"><h2><span class="ic">🔔</span>알림 설정</h2><div id="l-notify"></div></div>' +
+
     '<div class="sub" style="text-align:center;margin:20px 0">율곡연수원 · 이 주소는 선생님 전용입니다. 다른 분께 전달하지 말아 주세요.<br><button class="link" data-act="lecLogout">이 기기에서 인증 지우기</button></div>';
   bindComposer();
 }
@@ -899,16 +898,13 @@ function lecRender() {
     (ed ? '<div class="hl pe"><label class="k" for="pe_c">강좌명</label><input id="pe_c" value="' + esc(r.courseName) + '"><label class="k" for="pe_s">교수요목</label><textarea id="pe_s" rows="7">' + esc(r.syllabus) + '</textarea>' +
       '<div class="row" style="margin-top:8px"><button data-act="peCancel">취소</button><button class="pri" data-act="peSave">고친 내용 저장</button></div></div>'
       : '<div class="hl"><div class="k">강의 제목</div><div class="t">' + esc(r.courseName) + '</div><div class="k">교수요목</div><div class="s">' + (esc(r.syllabus) || '담당자가 정하면 여기에 표시돼요.') + '</div>' + (ask ? '<div style="margin-top:8px"><button data-act="peOpen">✏️ 강좌명·교수요목 고치기</button></div>' : '') + '</div>') + '<dl class="info">' + rows.map(x => x[0] === null ? '<dd class="sub" style="grid-column:1/-1;margin-top:-4px">' + x[1] + '</dd>' : '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' +
-    (ask ? '<div class="sub" style="margin-top:10px">※ 강좌명·교수요목은 담당자가 미리 정해 둔 안이에요. 고치시면 담당자에게 바로 알려 드려요. 그 밖에 바꾸고 싶은 점은 아래 대화로 말씀해 주세요.</div>' : '');
+    (ask ? '<div class="sub" style="margin-top:10px">※ 강좌명·교수요목은 담당자가 미리 정해 둔 안이에요. 고치시면 담당자에게 바로 알려 드려요. 그 밖에 궁금한 점은 연락 주신 담당자에게 문자나 전화로 물어봐 주세요.</div>' : '');
   if (ed && !$('#pe_c').dataset.f) { $('#pe_c').dataset.f = 1; }
   $('#l-act').innerHTML = lecAct(r); dockLec(r);
   const files = r.files;
   const mine = files.filter(f => f.by === 'admin' && f.slot === 'share');
   const lks = r.links || [];
-  $('#l-share').innerHTML = '<h2><span class="ic">📎</span>담당자가 공유한 자료·링크</h2>' + (mine.length || lks.length ? lks.map(linkRow).join('') + mine.map(f => '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">' + fsize(f.size) + ' · ' + fat(f.at) + '</span></span><button data-act="dl" data-id="' + f.id + '">내려받기</button></div>').join('') : '<div class="sub">아직 없어요.</div>');
-  setChat($('#l-chat'), chatHtml(r.msgs, 'lecturer', files, { admin: r.adminName, lecturer: r.lecName }));
-  if (st === 'cancelled') $('#l-chat').nextElementSibling.style.display = 'none'; else $('#l-chat').nextElementSibling.style.display = '';
-  if (!$('#l-notify').dataset.init) lecNotifyRender();
+  // (12.25 사용자) 강사 화면은 제안 확인 → 수락 → 강사카드만. 대화·공유 자료·알림 설정 카드는 없앰(담당자가 확인하고 필요하면 직접 연락).
 }
 // (12.25) 강사 화면 맨 위 '지금 하실 일': 단계 순서와 지금 할 일·다음 일을 한눈에
 function lecGuide(r) {
@@ -952,7 +948,7 @@ function lecAct(r) {
   const st = r.status;
   if (st === 'proposed' || st === 'declined') {
     return '<div class="card"><h2><span class="ic">✉️</span>' + (st === 'declined' ? '어렵다고 회신하셨어요' : '위 내용으로 강의를 맡아 주실 수 있을까요?') + '</h2>' +
-      '<div class="sub">이상이 없으면 [수락합니다]를 눌러 주세요. 바꾸고 싶은 점이나 궁금한 점은 아래 대화로 먼저 말씀해 주셔도 됩니다.</div>' +
+      '<div class="sub">이상이 없으면 [수락합니다]를 눌러 주세요. 강좌명·교수요목은 위에서 직접 고치실 수 있고, 그 밖에 궁금한 점은 담당자에게 문자나 전화로 물어봐 주세요.</div>' +
       '<div class="nx">수락하시면 → 바로 강사카드(이름·연락처·계좌 등) 작성 화면이 열려요. 작성·서명해 내시면 끝이에요.</div>' +
       '<div class="row" style="margin-top:12px"><button class="pri" data-act="accept">' + (st === 'declined' ? '다시 수락합니다' : '수락합니다') + '</button>' +
       (st === 'proposed' ? '<button data-act="declineOpen">어렵습니다</button>' : '') + '</div>' +
@@ -1091,7 +1087,7 @@ A.send = () => {
   const p = BOOT.admin ? call('adm_send', Adm.tok, Adm.cur.id, v, tag) : call('pub_send', BOOT.r, v, tag);
   p.then(r => {
     t.value = ''; t.disabled = false; if ($('#msgTag')) $('#msgTag').checked = false; t.focus();
-    if (BOOT.admin) { Adm.cur = r; admRenderLive(true); } else { L.room = r; L.sig = ''; lecRender(); $('#l-chat').scrollTop = 1e9; }
+    if (BOOT.admin) { Adm.cur = r; admRenderLive(true); } else { L.room = r; L.sig = ''; lecRender(); }
   }).catch(e => { t.disabled = false; fail(e); });
 };
 
@@ -2465,9 +2461,9 @@ function admDetail() {
   Adm.timer = setInterval(() => { if (!document.hidden) admPoll(); }, 8000);
   document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) admList(); };
   $('#app').innerHTML = '<div class="a-head"><div class="dhead"><button class="iconbtn" data-act="back" title="목록으로" aria-label="목록으로">←</button><div class="tt" id="d-title"></div><span id="d-chip"></span></div><div id="d-steps"></div>' +
-    '<div class="tabs"><button data-act="tab" data-k="chat">대화</button><button data-act="tab" data-k="info">내용</button><button data-act="tab" data-k="files">서류</button><button data-act="tab" data-k="fee">강사료</button></div></div>' +
+    '<div class="tabs"><button data-act="tab" data-k="chat">기록</button><button data-act="tab" data-k="info">내용</button><button data-act="tab" data-k="files">서류</button><button data-act="tab" data-k="fee">강사료</button></div></div>' +
     '<div class="card" id="d-actions" style="margin-top:10px"></div>' +
-    '<div class="panel" id="p-chat"><div class="card"><div class="chat" id="d-chat"></div>' + composer(true) + '</div></div>' +
+    '<div class="panel" id="p-chat"><div class="card"><div class="sub" style="margin-bottom:8px">진행 기록(수락·강좌명·교수요목 고침·강사카드 제출 등)과 예전 대화예요. 강사에게 알릴 일은 위 📱 문자·✉️ 메일 단추로 보내세요.</div><div class="chat" id="d-chat"></div></div></div>' +
     '<div class="panel" id="p-info"><div class="card" id="d-form"></div></div>' +
     '<div class="panel" id="p-files"><div class="card" id="d-files"></div></div>' +
     '<div class="panel" id="p-fee"><div class="card" id="d-fee"></div></div>';
@@ -2506,11 +2502,11 @@ function admRenderLive(force) {
   setChat($('#d-chat'), chatHtml(r.msgs, 'admin', r.files, { admin: r.adminName, lecturer: r.lecName }));
   $('#d-files').innerHTML = admFiles(r);
   const hasSyl = r.msgs.filter(m => m.tag === 'syllabus' && m.from === 'lecturer').length;
-  const tb = $('.tabs button[data-k=chat]'); if (tb) tb.innerHTML = '대화' + (hasSyl ? ' <span class="chip warn">교수요목 의견 ' + hasSyl + '</span>' : '');
+  const tb = $('.tabs button[data-k=chat]'); if (tb) tb.innerHTML = '기록' + (hasSyl ? ' <span class="chip warn">교수요목 의견 ' + hasSyl + '</span>' : '');
 }
 function admActions(r) {
   const st = r.status, link = r.link;
-  const say = { proposed: '강사의 회신을 기다리는 중이에요.', accepted: '강사가 수락했어요. 확정한 뒤 서류를 요청하세요.', confirmed: '확정했어요. 서류(강사카드·원고)를 요청하세요.', docs_requested: '강사가 서류를 내는 중이에요.', docs_submitted: '강사가 서류를 다 냈어요.', declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
+  const say = { proposed: '강사의 회신을 기다리는 중이에요.', accepted: '강사가 수락했어요. 확정한 뒤 서류를 요청하세요.', confirmed: '확정했어요. 서류(강사카드·원고)를 요청하세요.', docs_requested: '강사가 수락했어요. 강사카드 제출을 기다리는 중이에요(안 오면 문자로 연락).', docs_submitted: '강사카드까지 다 냈어요. 끝났어요.', declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
   let h = '<div class="lk"><div class="st">' + esc(say) + (r.pinSet ? '' : ' <span class="chip warn" title="강사가 처음 열 때 정해요">인증번호 아직 없음</span>') + '</div>' +
     '<button data-act="copyLink">🔗 주소 복사</button><button data-act="smsOpen" title="폰에서 누르면 문자 앱이 강사 번호·지금 단계 안내 문구·주소가 채워진 채로 열려요(PC는 문구만 복사)">📱 문자로 보내기</button><button data-act="mailOpen" title="메일 앱이 강사 메일·지금 단계 안내 문구·주소가 채워진 채로 열려요">✉️ 메일로 보내기</button><button data-act="pvOpen" title="강사에게 보이는 화면을 그대로 봅니다(누르는 것은 안 됨)">👀 강사 화면 보기</button>' +
     '<button data-act="ledOpen" title="강사 정보의 기준인 「강좌·강사 대장」에서 이 강사를 보고 고칩니다">👤 강사 대장' + (r.lecT ? ' ' + esc(r.lecT) : ' (연결 안 됨)') + '</button>';
@@ -2600,8 +2596,7 @@ A.pvOpen = () => {
   const w = document.createElement('div'); w.id = 'pv';
   w.innerHTML = '<div class="pv-bar"><b>👀 강사 화면 미리 보기</b><span class="sub">' + esc(r.lecName) + ' 강사에게 지금 이렇게 보여요. 누르거나 입력할 수는 없어요.</span><span class="grow"></span><button data-act="pvClose">닫기 (Esc)</button></div>' +
     '<div class="pv-body"><div class="pv-in"><div id="l-head"></div><div id="l-guide"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
-    '<div class="card"><h2><span class="ic">💬</span>담당자와 대화</h2><div class="chat" id="l-chat"></div><div class="composer"><textarea rows="2" placeholder="메시지" disabled></textarea></div></div>' +
-    '<div class="card" id="l-share"></div><div class="card"><h2><span class="ic">🔔</span>알림 설정</h2><div id="l-notify"></div></div></div></div>';
+    '</div></div>';
   document.body.appendChild(w); document.body.classList.add('pvon');
   L.preview = 1; L.room = Object.assign({}, r, { selfUrl: r.link, unread: 0 });
   lecRender();
@@ -2640,12 +2635,7 @@ function admFiles(r) {
       (d.key === 'card' && (m.length || other) ? '<div class="row" style="margin-top:6px">' + (m.length ? '<button class="bad" data-act="purgeCard">내려받았어요 → 서버에서 삭제</button>' : '') + '<span class="sub grow">자동 삭제 예정: ' + (r.purgeDue ? fat(r.purgeDue).split(' ')[0] : '날짜 미정 강의가 있어 보류') + ' (이 강사의 마지막 강의일 + ' + r.retainDays + '일' + (r.keepUntil ? ', ' + String(r.keepUntil).slice(0, 10) + '까지 연장' : '') + ')</span><button data-act="keepExt">60일 보관 연장</button></div>' : '') +
       (purged ? '<div class="sub" style="margin-top:4px">강사카드 파일은 ' + fat(r.cardPurged) + '에 서버에서 삭제했어요(기록은 대화에 남음).</div>' : '') + '</div>'; }).join('') : '<div class="sub">서류를 요청하면 제출 현황이 여기 표시됩니다.</div>' + (isConf(r.status) ? '<div class="slot"><b>메일로 먼저 받은 서류가 있으면</b><div class="sub">요청하지 않았어도 여기서 등록할 수 있어요.</div>' + admDocTools('card') + admDocTools('manuscript') + '</div>' : '')) + '<div id="cpx"></div>' +
     (ls.filter(f => f.slot === 'etc').length ? '<div class="slot"><b>기타</b>' + ls.filter(f => f.slot === 'etc').map(row).join('') + '</div>' : '') +
-    '<h2 style="margin-top:20px">강사에게 공유한 자료·링크</h2>' + ((r.links || []).length || sh.length ? (r.links || []).map(l => linkRow(l, true)).join('') + sh.map(row).join('') : '<div class="sub">없음</div>') +
-    '<div style="margin-top:10px"><label class="btn">파일 올려 공유하기<input type="file" multiple hidden data-chg="admUp"></label> <span class="sub">8MB 이하, 강사에게 바로 보여요</span></div>' +
-    '<div class="slot" style="margin-top:12px"><b>링크 공유하기</b><label class="f">설명<input id="lk_t" placeholder="예: 강사 사전교육 영상, 강의실 위치 안내, 원고 양식(구글 문서)"></label>' +
-    '<label class="f">접속 링크<input id="lk_u" type="url" placeholder="https://"></label>' +
-    '<label style="display:block;margin:6px 0"><input type="checkbox" id="lk_all" style="width:auto"> 같은 연수(' + esc(r.trainingName || '연수명 없음') + ')의 모든 강사 방에 함께 공유</label>' +
-    '<button class="pri" data-act="addLink">링크 공유</button></div>';
+    '';   // (12.25 사용자) 강사에게 자료·링크 공유하는 칸은 없앰(강사 화면에 안 보임). 예전에 올린 자료는 그대로 둠
 }
 A.addLink = () => call('adm_addLink', Adm.tok, Adm.cur.id, $('#lk_t').value, $('#lk_u').value, $('#lk_all').checked).then(r => { Adm.cur = r; admRenderLive(true); toast('링크를 공유했어요'); }).catch(admErr);
 A.delLink = b => arm(b, '지울까요?', () => call('adm_delLink', Adm.tok, Adm.cur.id, b.dataset.id).then(r => { Adm.cur = r; admRenderLive(true); }).catch(admErr));
@@ -2688,7 +2678,7 @@ A.delf = b => {
 // 초빙 내용 폼: 칸을 벗어나면 바로 저장("저장됨")
 const FIELDS = [['trainingName', '연수명', 'input'], ['courseName', '강좌명', 'input'], ['lecName', '강사 이름', 'input'], ['lecOrg', '강사 소속', 'input'], ['lecPos', '강사 직(직위)', 'input'], ['lecEmail', '강사 이메일', 'input'],
   ['method', '강의 방법', 'select'], ['place', '강의 장소', 'input'], ['feeView', '강사료', 'view'], ['expected', '예상 수강생 (숫자는 강사료 인원가산에 연동)', 'input'],
-  ['syllabus', '교수요목 (강사는 못 고침 · 의견은 대화로 받음)', 'textarea', 8], ['extra', '강사에게 알릴 안내사항', 'textarea'], ['adminMemo', '나만 보는 메모 (강사에게 안 보임)', 'textarea']];
+  ['syllabus', '교수요목 (강사가 수락 전에 고칠 수 있음 · 고치면 기록에 남고 메일로 알림)', 'textarea', 8], ['extra', '강사에게 알릴 안내사항', 'textarea'], ['adminMemo', '나만 보는 메모 (강사에게 안 보임)', 'textarea']];
 function admForm() {
   const r = Adm.cur; r.lecPos = (r.fee || {}).pos || '';
   $('#d-form').innerHTML = '<div class="row"><h2 class="grow">초빙 내용</h2><span class="saved" id="d-saved"></span><button class="pri" data-act="formSave">저장</button></div>' +
