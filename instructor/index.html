@@ -452,7 +452,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. ${o.auto ? '맞는지 보고 [저장]이나 엔터를 누르면 대장과 일정에 한꺼번에 저장되고 창이 닫힙니다.' : '고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.'}</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.id === 'ledm-q') { if (S && S.o.later && S.o.later.ready() && e.target.value.trim()) live(e.target.value.trim()); return; } if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
     ov.addEventListener('keydown', e => { e.stopPropagation(); onKey(e); });
     // 창이 떠 있는 동안은 뒤 화면으로 키가 새지 않게(글자 칸 밖에서 누른 엔터·Esc도 이 창이 받음)
     if (!open.key) { open.key = 1; window.addEventListener('keydown', e => { const v = document.getElementById('ledm-ov'); if (!v || !S || v.contains(e.target)) return; e.stopImmediatePropagation(); onKey(e); }, true); }
@@ -486,6 +486,8 @@ const LedUI = (() => {
     msg(L.length ? L.length + '명 찾았어요' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없어요. 아래 [새 강사 등록]으로 넣으세요.');
     list();
   }
+  // 대장을 미리 받아 두었으면 치는 대로 바로 목록이 나옴
+  function live(q) { Promise.resolve(S.o.call('led_find', q)).then(L => { const i = document.getElementById('ledm-q'); if (!S || !i || i.value.trim() !== q) return; S.list = L; list(); if (!S.busy) msg(L.length ? L.length + '명' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없습니다. 엔터를 누르면 새 강사로 적습니다.'); }).catch(() => { }); }
   function list() {
     const el = document.getElementById('ledm-list'); if (!el) return;
     el.innerHTML = S.list.map(p => `<button class="ledm-it${S.cur && S.cur.t === p.t ? ' on' : ''}" data-l="pick" data-t="${esc(p.t)}"><span class="t">${esc(p.t)}${p.st === '임시' ? ' · 임시' : ''}</span><span class="n">${esc(p.name)}</span> <span class="sub">${esc([p.org, p.pos].filter(Boolean).join(' '))}</span><br><span class="sub">${p.phone ? '☎ ' + esc(p.phone) + ' · ' : ''}강의 ${p.n}건${p.last ? ' · 마지막 ' + esc(p.last) : ''}</span></button>`).join('') || '<div class="sub" style="padding:8px">찾은 강사가 없어요.</div>';
@@ -576,9 +578,48 @@ const LedUI = (() => {
   // 저장 한 번(12.25): 대장 → 연 자리(순위·차시)와 강좌까지 저장하고 창을 닫음
   async function use(force) {
     if (!S || S.busy) return; let p = S.cur; if (S.mg) mgGo(); if (S.mg) return;
+    if (S.o.later && ((!S.dirty && p.t) || S.o.later.ready())) return later(force === true);
     if (S.dirty || !p.t) { p = await save(force === true); if (!p) return; }
     const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {}, o = S.o;
     try { const m = await run('저장하는 중', () => Promise.resolve(o.onPick(p, pk.role))); if (!S || S.o !== o) return; if (o.auto) return close(); foot(); msg(typeof m === 'string' ? m : '반영했어요'); } catch (err) { }
+  }
+  // (12.25 속도) 기다리지 않는 저장: 창에서 바로 확인할 것만 보고 닫은 뒤 뒤에서 저장. 실패하면 적은 내용 그대로 창을 다시 열어 이유를 알림
+  // o.later = { ready:()=>대장을 미리 받아 두었나, same:이름=>같은 이름 강사들, fail:(글)=>창을 다시 열 수 없을 때 알림, alive:()=>창을 다시 열어도 되나 }
+  function later(force) {
+    const o = S.o, base = S.cur, pk = S.pk || 0, ps = o.picks || [{}], role = (ps[Math.min(pk, ps.length - 1)] || {}).role, need = S.dirty || !base.t, f = need ? readForm() : null, dg = x => String(x || '').replace(/\D/g, '');
+    let p = base;
+    if (need) {
+      if (force) f.force = true;
+      if (!f.name) return msg('강사 이름을 적어 주세요.', true);
+      if (f.phone && !/^01\d-\d{3,4}-\d{4}$/.test(f.phone) && dg(f.phone).length < 9) return msg('휴대폰 번호를 확인해 주세요.', true);
+      if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) return msg('메일 형식을 확인해 주세요.', true);
+      if (!f.t) { const same = o.later.same(f.name), ex = f.phone ? same.filter(x => dg(x.phone) === dg(f.phone)) : []; if (ex.length || (same.length && !force)) return dupShow(f, { dup: ex.length ? ex : same, exact: !!ex.length }); }
+      const rk = ['현재', '겸직', '', '이전'], os = f.orgs.filter(x => !x.del && (x.org || x.pos)).map((x, i) => [x, rk.indexOf(x.kind), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]), top = os.find(x => x.kind !== '이전') || os[0] || {};
+      p = Object.assign({}, base, { name: f.name, phone: f.phone, email: f.email, memo: f.memo, orgs: os, org: top.org || '', pos: top.pos || '' });
+    }
+    let done = need ? null : base;
+    const job = need ? o.call('led_save', f).then(r => { if (r.dup) { const e = new Error(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.'); e.dup = r; throw e; } done = r; return r; }) : Promise.resolve(base);
+    job.catch(() => { });
+    close();
+    new Promise(ok => ok(o.onPick(p, role, job))).catch(err => {
+      const t = `${p.name} 님 저장 실패: ${(err && err.message) || err}`;
+      if (document.getElementById('ledm-ov') || !o.later.alive()) return o.later.fail(t);
+      open(Object.assign({}, o, { q: '', t: '' })); S.pk = pk;
+      if (done) show(done); else {
+        if (err && err.dup) return dupShow(f, err.dup, base);
+        show(Object.assign({}, base, { name: f.name, phone: f.phone, email: f.email, memo: f.memo, orgs: f.orgs })); S.dirty = true;
+        const tr = [...document.querySelectorAll('#ledm-orgs tr')]; f.orgs.forEach((x, i) => { if (x.del && tr[i]) { tr[i].dataset.del = '1'; tr[i].style.display = 'none'; } });
+        f.hist.forEach(h => { const el = [...document.querySelectorAll('#ledm-r [data-ha]')].find(x => x.dataset.ha === h.a); if (el) el.value = h.on; });
+      }
+      foot(); msg(t + (/다시/.test(t) ? '' : ' · [저장]을 다시 눌러 주세요.'), true); focusBox();
+    });
+  }
+  function dupShow(f, r, base) { show(Object.assign({}, base || S.cur, f, { orgs: f.orgs, hist: [] }), { list: r.dup, exact: !!r.exact }); S.dirty = true; foot(); msg(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.', true); }
+  // 뒤에서 새로 받은 대장 내용이 지금 보는 것과 다르면 바꿔 보여 줌(고치는 중이면 알리기만)
+  function sync(p) {
+    if (!S || !S.cur || !p || S.cur.t !== p.t || S.split || S.busy) return;
+    const k = x => JSON.stringify([x.name, x.phone, x.email, x.memo, (x.orgs || []).map(o => [o.no, o.org, o.pos, o.kind]), (x.hist || []).map(h => [h.a, h.onT, h.st])]);
+    if (k(S.cur) === k(p)) return; if (S.dirty) return msg('그사이 대장에서 이 강사 정보가 바뀌었습니다. 저장하면 지금 적은 내용으로 덮어씁니다.', true); show(p);
   }
   async function save(force) {
     const f = readForm(); if (force) f.force = true;
@@ -629,7 +670,7 @@ const LedUI = (() => {
       try { const m = await run(x.busy || '처리하는 중', () => Promise.resolve(x.run(p))); if (S) { foot(); msg(typeof m === 'string' ? m : ''); } } catch (err) { }
     }
   }
-  return { open, close, msg, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
+  return { open, close, msg, sync, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
 })();
 /* LEDUI-END */
 
