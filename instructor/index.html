@@ -775,14 +775,15 @@ document.addEventListener('keydown', e => {
   if (go[0] === '#') { const n = $(go); if (n) n.focus(); } else if (A[go]) A[go]();
 });
 function lecGate(mode) {
+  document.body.classList.add('lec');
   dock('');
   const g = L.gate;
   const head = '<div class="sub">율곡연수원 강사 초빙</div><h1>' + esc(g.courseName) + '</h1><div class="sub">' + esc(g.lecName) + ' 선생님께</div>';
   if (mode === 'setup') {
     $('#app').innerHTML = '<div class="card">' + head + '<h2 style="margin-top:14px">처음 오셨네요</h2>' +
       '<div class="sub">본인만 아는 <b>인증번호 6자리</b>를 정해 주세요. 이 기기는 30일 동안 기억해요.</div>' +
-      privNotice(g.retainDays) +
-      '<label class="ck blk" style="margin-top:8px"><input type="checkbox" id="g_agree"> 위 개인정보 처리 안내를 읽었고 동의합니다.</label>' +
+      // (12.25 사용자 "처음에 장황한 동의, 뒤에도 또") 처음 화면은 이 사이트 이용 안내만 한 줄로, 내용은 [안내 보기] 팝업. 강사카드 동의는 카드에서 따로
+      '<label class="ck blk" style="margin-top:10px"><input type="checkbox" id="g_agree"> 온라인 이용을 위한 개인정보 처리 안내에 동의합니다. <button type="button" class="link" data-act="gPriv">안내 보기</button></label>' +
       '<label class="f">인증번호 정하기' + pinInput('g_p1') + '</label><label class="f">한 번 더' + pinInput('g_p2') + '</label>' +
       '<div class="sub">같은 숫자(111111)나 연속된 숫자(123456)는 쓸 수 없어요.</div>' +
       '<div class="row" style="margin-top:10px"><button class="pri" data-act="gSet">번호 정하고 들어가기</button></div></div>';
@@ -794,6 +795,7 @@ function lecGate(mode) {
     '<div style="margin-top:12px"><button class="link" data-act="gForgot">번호를 잊었어요</button></div><div id="g_forgot"></div></div>';
   const i = $('#g_pin'); i.focus(); i.onkeydown = e => { if (e.key === 'Enter') A.gCheck(); };
 }
+A.gPriv = () => { const w = document.createElement('div'); w.innerHTML = '<div class="modal ipop"><div class="sheet" style="max-width:520px"><div class="row"><h2 class="grow" style="margin:0;font-size:17px">온라인 이용 개인정보 처리 안내</h2><button data-act="infoClose">닫기</button></div>' + privNotice((L.gate && L.gate.retainDays) || 60).replace('<b>개인정보 처리 안내</b>', '') + '</div></div>'; const m = w.firstChild; m.addEventListener('click', e => { if (e.target === m) m.remove(); }); document.body.appendChild(m); };
 A.gSet = () => {
   const p1 = $('#g_p1').value.trim(), p2 = $('#g_p2').value.trim();
   if (!$('#g_agree').checked) return toast('개인정보 처리 안내에 동의해 주세요.');
