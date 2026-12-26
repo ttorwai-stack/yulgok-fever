@@ -301,7 +301,7 @@ async function open(h){
   const PC=matchMedia('(min-width:901px)').matches;
   const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 쓰던 내용을 불러왔어요.';
   const s=sheet(`<button type="button" class="hwf-back" id="close">‹ 과제 목록</button><p class="org">과제 · ${E(p.form.name)}${h.cls&&/^\d{4}-\d\d-\d\d$/.test(h.cls)?` · ${+h.cls.slice(5,7)}. ${+h.cls.slice(8)}. 수업`:''}</p><h1>📝 ${E(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${E(dueTxt(h.due))}${m?` · ${m.late?'늦게 냄':'냄'} ${E(m.at)}`:''}</p>
-   ${h.desc?`<details class="hwf-desc"${PC?'':' open'}><summary>과제 안내 보기</summary><p class="desc" style="white-space:pre-wrap">${E(h.desc)}</p></details>`:''}
+   ${h.desc?`<details class="hwf-desc"${PC?'':' open'}><summary>과제 안내 보기</summary><p class="desc" style="white-space:pre-wrap">${E(typeof hwDescTxt==='function'?hwDescTxt(h.desc):h.desc)}</p></details>`:''}
    <div class="hwf-bar"><button class="b2 mini" id="hwfTg">미리보기</button><button class="b2 mini" id="hwfPb">📷 사진 넣기</button><button class="b2 mini" id="hwfPdf">PDF로 저장</button><span class="hwf-note" id="hwfPn"></span></div>
    ${note?`<p class="hwf-note">${E(note)}</p>`:''}
    ${PC?'<p class="hwf-note hwf-tip">서식 안 글자 자리를 눌러 바로 쓰세요. 사진은 글을 쓰던 자리에 들어가고, 사진을 누르면 크기·자리를 바꿀 수 있어요. 사진 파일을 끌어다 놓거나 붙여 넣어도 돼요.</p>':''}

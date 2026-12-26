@@ -682,7 +682,7 @@ function hwCard(h){
   const op=HW_OPEN.has(h.id);
   const chip=m?`<span class="tag ${m.late?'late':'ok'}">${m.late?'늦게 냄':'냄'}</span>`:h.draft?'<span class="tag">임시 저장</span>':over?'<span class="tag no">마감 지남</span>':'';
   return `<div class="card hw nt${op?' op':''}"><button type="button" class="nth" data-hwo="${esc(h.id)}" aria-expanded="${op}"><b>${h.hidden?'<span class="hwhid">비공개</span> ':''}${esc(h.title)}${chip}</b><span class="small muted hwdt">${h.cls?`<span>${clsTxt(h.cls)} 수업</span>`:''}<span>마감 ${dueTxt(h.due)}</span></span><i aria-hidden="true">›</i></button><div class="ntb"${op?'':' hidden'}>
-   <p class="meta">${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(h.desc)}</p>`:''}
+   <p class="meta">${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(hwDescTxt(h.desc))}</p>`:''}
    <p class="small" style="margin-bottom:8px">${st}</p>
    ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li>'+(h.draft?`<li>💾 고치던 내용 임시 저장 · ${esc(h.draft.at)}</li>`:'')+'</ul>':h.draft?`<ul class="files muted"><li>💾 임시 저장 · ${esc(h.draft.at)} · 이어서 쓸 수 있어요</li></ul>`:''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
    <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':h.draft?'이어 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div></div>`;
@@ -693,6 +693,8 @@ const HW_OPEN=new Set();
 $('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-hwo]');if(!b)return;const id=b.dataset.hwo,op=!HW_OPEN.has(id),c=b.closest('.hw');op?HW_OPEN.add(id):HW_OPEN.delete(id);
   c.classList.toggle('op',op);b.setAttribute('aria-expanded',op);c.querySelector('.ntb').hidden=!op});
 /* (12.25 사용자 "최근 게 위로") 관련 수업일 늦은 것 먼저, 같거나 없으면 나중에 올린 것 먼저 */
+/* (12.26 사용자 "## 같은 기호는 AI 티 남, 공개되는 글은 □·○로") 예전 글의 ##·**·- 도 보일 때 바꿔 보여 줌 */
+const hwDescTxt=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').split('\n').map(l=>l.replace(/^\s*#{1,6}\s+/,'□ ').replace(/^\s*[-•*]\s+/,'  ○ ')).join('\n');
 const hwSort=L=>L.slice().sort((a,b)=>(b.cls||'').localeCompare(a.cls||'')||String(b.at||'').localeCompare(String(a.at||'')));
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
@@ -708,7 +710,7 @@ function openSubmit(id){
   if(!ME.st){toast('미리보기에서는 제출되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}
   const m=h.mine,useF=h.how!=='글',useT=h.how!=='파일';
   const s=sheet(`<p class="org">과제 제출</p><h1>📝 ${esc(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${dueTxt(h.due)}</p>
-   ${h.desc?`<p class="desc" style="white-space:pre-wrap">${esc(h.desc)}</p>`:''}
+   ${h.desc?`<p class="desc" style="white-space:pre-wrap">${esc(hwDescTxt(h.desc))}</p>`:''}
    ${useT?`<h3 style="margin-top:16px">글</h3><textarea class="in" id="sText" placeholder="여기에 적어 주세요" style="width:100%;min-height:160px">${esc(m&&m.text||'')}</textarea>`:''}
    ${useF?`<h3 style="margin-top:16px">파일 <span class="small muted">(5개까지, 한 개 15MB까지)</span></h3><input type="file" class="fin" id="sFile" multiple>
    ${m&&m.files.length?`<p class="small muted">이미 낸 파일: ${m.files.map(esc).join(', ')}<br>새 파일을 고르면 이전 파일은 바뀝니다. 글만 고치면 파일은 그대로예요.</p>`:''}`:''}
@@ -1277,14 +1279,14 @@ async function aHw(){
       <div class="fl3"><label class="fl"><span>관련 수업일</span><input type="date" class="in" id="eCls" value="${esc(h.cls||'')}"></label><label class="fl"><span>마감 날짜</span><input type="date" class="in" id="eDate" value="${esc(dd)}"></label><label class="fl"><span>마감 시각</span><input type="time" class="in" id="eTime" value="${esc(dt)}"></label></div>
       <div class="fl"><span>내는 방식</span><div class="seg" id="eHow">${WAYS.map(w=>`<button type="button" data-v="${w[0]}" aria-pressed="${w[0]===cur}" title="${w[2]}">${w[1]}</button>`).join('')}</div><p class="small muted" id="eHowN"></p></div>
       <div class="fl"><span>과제 안내 <small class="muted">연수생이 과제를 펼치면 보이는 설명</small></span>
-        <div class="dtb"><button type="button" class="b2 mini" data-dins="- ">• 목록 줄</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호 줄</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고 줄</button><button type="button" class="b2 mini" data-dins="▶ ">▶ 강조 줄</button></div>
-        <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n- 분량: A4 2쪽 안팎\n- 평가: 제출 여부(10점)">${esc(h.desc||'')}</textarea></div>
+        <div class="dtb"><button type="button" class="b2 mini" data-dins="□ ">□ 소제목 줄</button><button type="button" class="b2 mini" data-dins="  ○ ">○ 항목 줄</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호 줄</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고 줄</button></div>
+        <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n□ 쓰는 요령\n  ○ 분량: A4 2쪽 안팎\n□ 평가: 제출 여부(10점)">${esc(h.desc||'')}</textarea></div>
       <div class="fl"><span>공개</span>${ed?(h.hidden?`<div class="tools"><span class="hwhid">비공개</span><span data-pubw="${esc(h.id)}"><button type="button" class="b2 mini pri" data-pub2="1">공개하기</button></span></div>`:'<p class="small">연수생에게 공개된 과제예요.</p>'):'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
      </div><div class="hwe-r"><p class="hwe-cap" id="eRc"></p><div id="eR"></div></div></div>
      <div class="hwe-bar"><span class="small muted" id="eMsg"></span><span style="flex:1"></span><button class="b2" id="eCancel">닫기</button><button class="btn" id="eSave">${ed?'저장':'과제 올리기'}</button></div>`);
     s.querySelector('.page').classList.add('hwf-wide','hwe-page');
     const R=$('#eR'),Rc=$('#eRc');
-    const prevCard=()=>{const t=$('#eTitle').value||'(과제 제목)',c=$('#eCls').value,d=$('#eDate').value;R.innerHTML=`<div class="card hw nt op" style="max-width:640px"><div class="nth"><b>${esc(t)}</b><span class="small muted hwdt">${c?`<span>${cls(c)} 수업</span>`:''}<span>마감 ${d?dueTxt(d+' '+($('#eTime').value||'23:59')):'-'}</span></span><i>›</i></div><div class="ntb"><p class="meta">${esc(F())}로 내기</p><p class="desc">${esc($('#eDesc').value)}</p><button class="btn sm" disabled>제출하기</button></div></div>`};
+    const prevCard=()=>{const t=$('#eTitle').value||'(과제 제목)',c=$('#eCls').value,d=$('#eDate').value;R.innerHTML=`<div class="card hw nt op" style="max-width:640px"><div class="nth"><b>${esc(t)}</b><span class="small muted hwdt">${c?`<span>${cls(c)} 수업</span>`:''}<span>마감 ${d?dueTxt(d+' '+($('#eTime').value||'23:59')):'-'}</span></span><i>›</i></div><div class="ntb"><p class="meta">${esc(F())}로 내기</p><p class="desc" style="white-space:pre-wrap">${esc(hwDescTxt($('#eDesc').value))}</p><button class="btn sm" disabled>제출하기</button></div></div>`};
     const side=()=>{const f=F();$('#eHowN').textContent=(WAYS.find(w=>w[0]===f)||[])[2]||'';
       if(f==='서식'&&HW){Rc.innerHTML='연수생이 쓸 서식 <small>칸 이름을 눌러 바로 고치고, ▲▼나 ⠿를 끌어 순서를 바꾸고, [＋ 칸 더하기]·[빼기]로 넣고 뺍니다.</small>';if(!se){R.innerHTML='';se=HW.specEditor(R,isF?h.how:'서식:plan180',()=>{dirty=true})}R.hidden=false}
       else{Rc.innerHTML='연수생 [과제] 목록에서 이렇게 보여요 <small>(펼친 모습)</small>';se=null;prevCard()}};
@@ -1460,6 +1462,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=10"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=6"></script>
+<script src="hwform.js?v=7"></script>
 </body>
 </html>
