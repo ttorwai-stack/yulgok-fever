@@ -117,8 +117,12 @@ const CSS=`
 .hwf-pv{background:#d9dce3;border-radius:10px;padding:12px}
 .hwf-pv .pg{margin:0 auto 12px;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
 .hwf-pv .pg>.hwf-a4{transform-origin:0 0}
-.hwf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.hwf-bar .sp{flex:1}
+.hwf-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.hwf-bar .sp{flex:1}.hwf-bar .b2.mini{font-size:.9rem;padding:6px 12px}
+.hwf-back{display:inline-block;border:0;background:none;padding:4px 0;margin:0 0 4px;font:inherit;font-weight:700;color:var(--ink,#14213d);cursor:pointer}.hwf-back:hover{text-decoration:underline}
+.hwf-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:flex-end;background:var(--bg,#f3f4f7);border-top:1px solid var(--line,#dde1ea);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:14px}
+.hwf-foot .b2,.hwf-foot .btn{min-width:140px;min-height:46px;margin:0;font-size:1rem;width:auto}.hwf-foot #hwfDs{margin-right:auto}
 .hwf-bar .btn{width:auto;min-height:44px;font-size:1rem;padding:8px 18px;margin:0}
+@media (max-width:900px){.hwf-foot{gap:8px}.hwf-foot #hwfDs{display:none}.hwf-foot .b2,.hwf-foot .btn{flex:1;min-width:0}}
 .hwf-note{font-size:.85rem;color:var(--muted)}.hwf-tip{margin:8px 0 0}
 .hwf-desc{margin:8px 0 0;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card,#fff)}.hwf-desc summary{cursor:pointer;font-weight:700}.hwf-desc .desc{margin:8px 0 2px}
 /* PC 서식 안 쓰기 */
@@ -296,14 +300,15 @@ async function open(h){
   /* (12.25 사용자) PC = A4 서식 안에 바로 쓰기, 폰 = 항목별로 쓰고 A4로 미리 보기. 둘 다 같은 글·사진 자료 */
   const PC=matchMedia('(min-width:901px)').matches;
   const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 쓰던 내용을 불러왔어요.';
-  const s=sheet(`<p class="org">과제 · ${E(p.form.name)}${h.cls&&/^\d{4}-\d\d-\d\d$/.test(h.cls)?` · ${+h.cls.slice(5,7)}. ${+h.cls.slice(8)}. 수업`:''}</p><h1>📝 ${E(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${E(dueTxt(h.due))}${m?` · ${m.late?'늦게 냄':'냄'} ${E(m.at)}`:''}</p>
+  const s=sheet(`<button type="button" class="hwf-back" id="close">‹ 과제 목록</button><p class="org">과제 · ${E(p.form.name)}${h.cls&&/^\d{4}-\d\d-\d\d$/.test(h.cls)?` · ${+h.cls.slice(5,7)}. ${+h.cls.slice(8)}. 수업`:''}</p><h1>📝 ${E(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${E(dueTxt(h.due))}${m?` · ${m.late?'늦게 냄':'냄'} ${E(m.at)}`:''}</p>
    ${h.desc?`<details class="hwf-desc"${PC?'':' open'}><summary>과제 안내 보기</summary><p class="desc" style="white-space:pre-wrap">${E(h.desc)}</p></details>`:''}
-   <div class="hwf-bar"><button class="b2" id="hwfTg">${PC?'A4 쪽으로 보기':'A4로 보기'}</button><button class="b2" id="hwfPb">📷 사진 넣기</button><span class="hwf-note" id="hwfPn"></span><span class="sp"></span><span class="hwf-note" id="hwfDs">${sd?'임시 저장 '+E(sd.at.slice(5)):''}</span><button class="b2" id="hwfPdf">PDF로 저장</button><button class="b2" id="hwfSv">임시 저장</button><button class="btn" id="hwfGo">${m?'고쳐서 다시 내기':'제출하기'}</button><button class="b2" id="close">닫기</button></div>
+   <div class="hwf-bar"><button class="b2 mini" id="hwfTg">미리보기</button><button class="b2 mini" id="hwfPb">📷 사진 넣기</button><button class="b2 mini" id="hwfPdf">PDF로 저장</button><span class="hwf-note" id="hwfPn"></span></div>
    ${note?`<p class="hwf-note">${E(note)}</p>`:''}
    ${PC?'<p class="hwf-note hwf-tip">서식 안 글자 자리를 눌러 바로 쓰세요. 사진은 글을 쓰던 자리에 들어가고, 사진을 누르면 크기·자리를 바꿀 수 있어요. 사진 파일을 끌어다 놓거나 붙여 넣어도 돼요.</p>':''}
    ${p.at?`<div class="hwf-at" id="hwfAt"></div><input type="file" multiple id="hwfAi" accept="application/pdf,image/*,.hwp,.hwpx,.doc,.docx,.xlsx,.pptx" style="display:none">`:''}
    <div class="hwf-ed pvoff${PC?' pc':''}" id="hwfEd"><div class="hwf-in" id="hwfIn"></div><div class="hwf-pv" id="hwfPv"></div></div>
-   <input type="file" accept="image/*" multiple id="hwfPi" style="display:none">`);
+   <input type="file" accept="image/*" multiple id="hwfPi" style="display:none">
+   <div class="hwf-foot"><span class="hwf-note" id="hwfDs">${sd?'임시 저장 '+E(sd.at.slice(5)):''}</span><button class="b2" id="hwfSv">임시 저장</button><button class="btn" id="hwfGo">${m?'고쳐서 다시 내기':'제출하기'}</button></div>`);
   s.querySelector('.page').classList.add('hwf-wide');
   const IN=s.querySelector('#hwfIn'),PV=s.querySelector('#hwfPv'),ED=s.querySelector('#hwfEd'),PI=s.querySelector('#hwfPi');
   const docs=docsOf(p),phLabel=(docs.find(d=>d.photos)||{}).photos;
@@ -320,7 +325,7 @@ async function open(h){
   let last=null,insAt=null,T=0,pages=[];
   const stamp=()=>typeof todayStr==='function'?todayStr()+' '+nowHM():'';
   const snap=()=>Object.assign({},data,{ph:photos.map(phOpt)},p.at?{at:atts.map(a=>({name:a.name,mime:a.mime}))}:{});
-  const render=()=>{if(!document.body.contains(ED))return;data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=`A4 ${pages.length}쪽`};
+  const render=()=>{if(!document.body.contains(ED))return;data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=ED.classList.contains('pvon')?`미리보기 A4 ${pages.length}쪽`:''};
   const changed=()=>{clearTimeout(T);T=setTimeout(()=>{if(!document.body.contains(ED))return;render();if(!PC)drawPhTags();LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc})},400)};
 
   /* ===== PC: A4 서식 안에 바로 쓰기 ===== */
@@ -458,7 +463,7 @@ async function open(h){
     photos=await loadPhotos(h.id,{ph},phSrc==='d'?ph.map((_,i)=>'d'+i):null);(PC?drawEd:drawPh)();render()}
   window.addEventListener('resize',function rz(){if(!document.body.contains(PV)){window.removeEventListener('resize',rz);return}if(ED.classList.contains('pvon'))showPages(PV,pages)});
   s.querySelector('#close').onclick=closeSheet;
-  s.querySelector('#hwfTg').onclick=e=>{const on=ED.classList.toggle('pvon');ED.classList.toggle('pvoff',!on);e.currentTarget.textContent=on?(PC?'서식에 쓰기':'다시 쓰기'):(PC?'A4 쪽으로 보기':'A4로 보기');
+  s.querySelector('#hwfTg').onclick=e=>{const on=ED.classList.toggle('pvon');ED.classList.toggle('pvoff',!on);e.currentTarget.textContent=on?(PC?'서식에 쓰기':'다시 쓰기'):'미리보기';if(!on)s.querySelector('#hwfPn').textContent='';
     s.querySelector('#hwfPb').style.display=on?'none':'';const tip=s.querySelector('.hwf-tip');if(tip)tip.style.display=on?'none':'';if(on){render();showPages(PV,pages)}};
   s.querySelector('#hwfPdf').onclick=()=>{render();printPages(pages,fileName(p,meta))};
   const phFiles=()=>photos.filter(x=>x.src).map((x,i)=>({name:`${p.form.file}_사진${i+1}.jpg`,mime:'image/jpeg',b64:x.src.split(',')[1]}));
