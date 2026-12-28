@@ -186,6 +186,8 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .hw .meta{font-size:.88rem;color:var(--muted);margin-bottom:6px}
 .hw .desc{margin-bottom:10px}.hd,.hd-p,.hd-g{display:block}.hd{display:flex;gap:.4em}.hd i{flex:none;font-style:normal}.hd>span{min-width:0;overflow-wrap:anywhere}.hd-1{font-weight:700}.hd-2{padding-left:.5em}.hd-3{padding-left:1.5em}.hd-g{height:.7em}
 .hwt td{vertical-align:middle}.hwt tr:hover td{background:#f7f8fb}
+.hwhid.res{background:#fff3d6;color:#7a5200}.pubp{display:flex;flex-direction:column;gap:8px;align-items:flex-start;outline:0;font-size:.95rem}.pubp>div{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.pubp>div>b{min-width:7.2em}.pubp .in{width:auto;padding:5px 8px;min-height:34px}.pubp label{display:inline-flex;gap:5px;align-items:center;margin:0}.pubr td,.hwt tr.pubr:hover td{background:#f3f5fa}.hwe .fl .pubp{padding:10px 12px;border-radius:8px;background:#eef0f5}.hwe .fl .pubp input.in{width:auto}
+@media (max-width:700px){.pubp>div>b{min-width:100%}}
 .hwe-page h1{margin-bottom:6px}.hwe{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,822px);gap:22px;align-items:start;margin-top:10px}
 .hwe-l{display:flex;flex-direction:column;gap:12px}.hwe .fl{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;margin:0;text-align:left;min-width:0}.hwe .fl>span{font-weight:700;font-size:.92rem}.hwe .fl>span small{font-weight:400;margin-left:6px}
 .hwe .fl input.in,.hwe .fl select.in,.hwe .fl textarea.in{width:100%}.hwe .fl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hwe .fl3 .in{min-width:0;padding-left:8px;padding-right:4px}
@@ -1256,25 +1258,37 @@ async function aHw(only){
   /* (12.25 사용자 "고치기 창이 옆에 조그맣게 뜨면 어떻게 쓰냐 · 고치기 누르면 상세 화면으로") 목록은 한 줄씩, 만들기·고치기는 큰 화면 */
   const draw=()=>{B.innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="b2 pri" id="hNew">＋ 새 과제</button><span class="small muted">새 과제는 비공개로 올라갑니다. 연수생 화면 미리보기로 본 뒤 [공개하기]를 누르세요.</span></div>
     <div id="hwL"><div class="scroll"><table class="hwt"><thead><tr><th>기수</th><th>과제</th><th>관련 수업</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
-    ${L.length?hwSort(L).map(x=>`<tr${x.desc?` title="${esc(x.desc.slice(0,300))}"`:''}><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b></td><td class="small" style="white-space:nowrap">${x.cls?cls(x.cls)+' 수업':'<span class="muted">-</span>'}</td>
+    ${L.length?hwSort(L).map(x=>`<tr${x.desc?` title="${esc(x.desc.slice(0,300))}"`:''}><td>${esc(x.gen)}</td><td>${x.hidden?hidTag(x)+' ':''}<b>${esc(x.title)}</b>${x.hidden&&x.pubAt?`<br><span class="small muted">${esc(pubTxt(x))}</span>`:''}</td><td class="small" style="white-space:nowrap">${x.cls?cls(x.cls)+' 수업':'<span class="muted">-</span>'}</td>
      <td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?' <span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}${window.HWF&&HWF.edited(x.how)?' <span class="muted">(고친 서식)</span>':''}</td>
      <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td>
-     <td style="white-space:nowrap">${x.hidden?`<span data-pubw="${esc(x.id)}"><button class="b2 mini pri" data-pub="${esc(x.id)}">공개하기</button></span> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini" data-cp="${esc(x.id)}" title="이 과제를 바탕으로 새 과제 만들기">복사</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">낸 과제가 없습니다. [＋ 새 과제]를 눌러 주세요.</td></tr>'}
+     <td style="white-space:nowrap">${x.hidden?`<button class="b2 mini pri" data-pub="${esc(x.id)}">${x.pubAt?'예약 바꾸기':'공개하기'}</button> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini" data-cp="${esc(x.id)}" title="이 과제를 바탕으로 새 과제 만들기">복사</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">낸 과제가 없습니다. [＋ 새 과제]를 눌러 주세요.</td></tr>'}
     </tbody></table></div></div>`;
     B.querySelector('#hNew').onclick=()=>hwEdit(null);
     B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.ed)));
     B.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.cp),true));
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(x.n?`제출이 ${x.n}건 있어요. '${x.title}' 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`:`'${x.title}' 과제를 지울까요?`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');draw();toast('지웠습니다')}catch(e){toast(e.message)}});
     B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
-    B.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>pubAsk(b.dataset.pub,B.querySelector(`[data-pubw="${b.dataset.pub}"]`),draw));
+    B.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>{const tr=b.closest('tr'),o=B.querySelector('.pubr'),same=o&&o.previousElementSibling===tr;if(o)o.remove();if(same)return; /* 그 과제 바로 아래 줄에 펼침, 한 번 더 누르면 접힘 */
+      const r=document.createElement('tr');r.className='pubr';r.innerHTML='<td colspan="7"></td>';tr.after(r);pubAsk(b.dataset.pub,r.firstChild,draw,()=>{r.remove();b.focus()})});
   };
-  const pubAsk=(id,w,back)=>{w.innerHTML='<button class="b2 mini pri" data-pg="0">공개만</button> <button class="b2 mini pri" data-pg="1">공개+폰 알림</button> <button class="b2 mini" data-pg="x">취소</button> ';
-    w.querySelectorAll('[data-pg]').forEach(c=>c.onclick=async()=>{if(c.dataset.pg==='x'){back();return}
-      try{const r=await api('apiHwPublish',id,c.dataset.pg==='1');L=await api('apiHwAdmin');back();toast(c.dataset.pg==='1'?`공개했어요 · 폰 알림 ${r.sent||0}대`:'공개했어요')}catch(e){toast(e.message)}})};
+  /* (12.29 사용자 "낼 아침에 공개하고 싶은데") 지금 공개하거나, 날짜·시각을 정해 두면 서버가 5분마다 확인해서 저절로 공개 */
+  const hidTag=x=>x.pubAt?'<span class="hwhid res">공개 예약</span>':'<span class="hwhid">비공개</span>';
+  const pubTxt=x=>dueTxt(x.pubAt)+'에 공개'+(x.pubPush?' · 폰 알림도 보냄':' · 폰 알림 없음');
+  const pubAsk=(id,w,done,close)=>{const x=L.find(y=>y.id===id)||{},n=new Date();if(n.getHours()>=9)n.setDate(n.getDate()+1);
+    const d0=x.pubAt?x.pubAt.slice(0,10):n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),t0=x.pubAt?x.pubAt.slice(11):'09:00';
+    w.innerHTML=`<div class="pubp" tabindex="-1"><div><b>지금 공개</b><button type="button" class="b2 mini pri" data-pg="0">공개만</button><button type="button" class="b2 mini pri" data-pg="1">공개+폰 알림</button></div>
+      <div><b>시각 정해 공개</b><input type="date" class="in" data-pd value="${d0}" min="${todayStr()}" aria-label="공개할 날짜"><input type="time" class="in" data-pt value="${t0}" aria-label="공개할 시각"><label><input type="checkbox" data-pp ${x.pubPush?'checked':''}> 폰 알림도 보내기</label><button type="button" class="b2 mini pri" data-pg="at">이 시각으로 예약</button><span class="small muted">정한 시각부터 5분 안에 공개됩니다.</span></div>
+      <div>${x.pubAt?'<button type="button" class="b2 mini" data-pg="off">예약 취소</button>':''}<button type="button" class="b2 mini" data-pg="x">닫기</button></div></div>`;
+    const P=w.firstChild,go=async(f,msg)=>{const bs=[...P.querySelectorAll('button')];if(bs[0].disabled)return;bs.forEach(b=>b.disabled=true);try{const r=await f();L=await api('apiHwAdmin');done();toast(msg(r),4000)}catch(e){bs.forEach(b=>b.disabled=false);toast(e.message,4000)}};
+    const act={0:()=>go(()=>api('apiHwPublish',id,false),()=>'공개했어요'),1:()=>go(()=>api('apiHwPublish',id,true),r=>`공개했어요 · 폰 알림 ${r.sent||0}대`),off:()=>go(()=>api('apiHwPubSet',id,'',false),()=>'예약을 취소했어요. 비공개로 남아 있어요'),x:close,
+      at:()=>{const d=P.querySelector('[data-pd]').value,t=P.querySelector('[data-pt]').value,p=P.querySelector('[data-pp]').checked;if(!d||!t){toast('공개할 날짜와 시각을 정해 주세요');return}go(()=>api('apiHwPubSet',id,d+' '+t,p),()=>dueTxt(d+' '+t)+'에 공개되도록 예약했어요')}};
+    P.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>act[b.dataset.pg]());
+    P.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Enter'&&e.target.matches('[data-pd],[data-pt],[data-pp]')){e.preventDefault();act.at()}};
+    P.addEventListener('input',e=>e.stopPropagation());P.focus({preventScroll:true});if(P.scrollIntoView)P.scrollIntoView({block:'nearest'})};
   /* 과제 만들기·고치기·복사: 화면 전체. 왼쪽 = 제목·수업일·마감·방식·안내·공개, 오른쪽 = 연수생이 쓸 서식(칸 이름 바꾸기·넣기·빼기·끌어 옮기기) */
   function hwEdit(x,copy){
     const h=x?Object.assign({},x):{gen:ADM_GEN&&ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0],how:'서식:plan180',due:'',cls:'',hidden:true};
-    if(copy){delete h.id;h.title=(h.title||'')+' (복사)';h.hidden=true}
+    if(copy){delete h.id;delete h.pubAt;h.title=(h.title||'')+' (복사)';h.hidden=true}
     const ed=!!h.id,F=()=>$('#eHow [aria-pressed="true"]').dataset.v;let se=null,dirty=false;
     const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59',HW=window.HWF,isF=HW&&HW.isForm(h.how);
     const WAYS=[['서식','서식에 바로 작성','연수생이 앱의 서식 칸에 바로 작성해서 냅니다'],['파일','파일 올리기','한글·PDF 등 파일만'],['글','글 작성','짧은 글만'],['파일·글','파일·글','파일과 글 둘 다']];
@@ -1288,7 +1302,7 @@ async function aHw(only){
       <div class="fl"><span>과제 안내 <small class="muted">연수생이 과제를 펼치면 보이는 설명</small></span>
         <div class="dtb"><button type="button" class="b2 mini" data-dins="□ ">□ 큰 항목</button><button type="button" class="b2 mini" data-dins="- ">- 세부 항목</button><button type="button" class="b2 mini" data-dins="○ ">○ 그 아래</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고</button></div>
         <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n□ 작성 요령\n- 분량은 A4 2쪽 안팎이면 됩니다.\n□ 평가: 제출 여부로 평가합니다.">${esc(h.desc||'')}</textarea></div>
-      <div class="fl"><span>공개</span>${ed?(h.hidden?`<div class="tools"><span class="hwhid">비공개</span><span data-pubw="${esc(h.id)}"><button type="button" class="b2 mini pri" data-pub2="1">공개하기</button></span></div>`:'<p class="small">연수생에게 공개된 과제예요.</p>'):'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
+      <div class="fl"><span>공개</span>${ed?'<div id="ePub"></div>':'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
      </div><div class="hwe-r"><p class="hwe-cap" id="eRc"></p><div id="eR"></div></div></div>
      <div class="hwe-bar"><span class="small muted" id="eMsg"></span><span style="flex:1"></span><button class="b2" id="eCancel" data-esc>닫기</button><button class="btn" id="eSave">${ed?'저장':'과제 올리기'}</button></div>`);
     s.querySelector('.page').classList.add('hwf-wide','hwe-page');
@@ -1307,7 +1321,8 @@ async function aHw(only){
       t.focus();t.setSelectionRange(ls,le);if(!(N?document.execCommand('insertText',false,N):document.execCommand('delete'))&&t.value===v&&N!==v.slice(ls,le)){t.value=v.slice(0,ls)+N+v.slice(le);t.dispatchEvent(new Event('input',{bubbles:true}))}
       const np=Math.max(ls,ls+N.length-Math.max(0,tail));t.setSelectionRange(np,np)}});
     if($('#eHid'))$('#eHid').onchange=e=>{const p=$('#ePush');p.disabled=e.target.checked;if(e.target.checked)p.checked=false};
-    const pb=s.querySelector('[data-pub2]');if(pb)pb.onclick=()=>pubAsk(h.id,s.querySelector(`[data-pubw="${h.id}"]`),()=>{const y=L.find(z=>z.id===h.id);if(y&&!y.hidden){s.querySelector(`[data-pubw="${h.id}"]`).closest('.fl').querySelector('.tools').innerHTML='<p class="small">연수생에게 공개됐어요.</p>'}draw()});
+    const pubBox=()=>{const w=$('#ePub');if(!w)return;const y=L.find(z=>z.id===h.id)||h;if(!y.hidden){w.innerHTML='<p class="small">연수생에게 공개된 과제예요.</p>';return}
+      w.innerHTML=`<div class="tools">${hidTag(y)}${y.pubAt?`<span class="small">${esc(pubTxt(y))}</span>`:''}<button type="button" class="b2 mini pri">${y.pubAt?'예약 바꾸기':'공개하기'}</button></div><div></div>`;const b=w.querySelector('button');b.onclick=()=>{const q=w.lastChild;if(q.firstChild){q.innerHTML='';return}pubAsk(h.id,q,()=>{pubBox();draw()},()=>{q.innerHTML='';b.focus()})}};pubBox();
     $('#eCancel').onclick=()=>{if(dirty&&!confirm('저장하지 않은 내용이 있어요. 닫을까요?'))return;closeSheet()};
     $('#eSave').onclick=async e=>{const title=$('#eTitle').value.trim(),d=$('#eDate').value;
       if(!title){toast('과제 제목을 넣어 주세요');$('#eTitle').focus();return}if(!d){toast('마감 날짜를 골라 주세요');$('#eDate').focus();return}
