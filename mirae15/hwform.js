@@ -472,7 +472,7 @@ async function open(h){
   s.querySelector('#hwfPdf').onclick=()=>{render();printPages(pages,fileName(p,meta))};
   const phFiles=()=>photos.filter(x=>x.src).map((x,i)=>({name:`${p.form.file}_사진${i+1}.jpg`,mime:'image/jpeg',b64:x.src.split(',')[1]}));
   const AT=s.querySelector('#hwfAt'),AI=s.querySelector('#hwfAi');
-  const drawAt=()=>{if(!AT)return;AT.innerHTML=`<div class="hwf-ath"><b>📎 ${E(p.at.l)}</b><span class="hwf-note">파일을 ${p.at.n}개까지 함께 올려요(PDF·사진·한글 등, 한 파일 10MB까지). 서식과 같이 제출돼요.</span></div>
+  const drawAt=()=>{if(!AT)return;AT.innerHTML=`<div class="hwf-ath"><b>📎 ${E(p.at.l)}</b><span class="hwf-note">파일을 ${p.at.n}개까지 함께 올려요(PDF·이미지·한글 등, 한 파일 10MB까지). 서식과 같이 제출돼요.</span></div>
       <ul class="hwf-atl">${atts.map((a,i)=>`<li><span class="nm">${E(a.name)}</span><button type="button" class="b2 mini dang" data-ad="${i}">빼기</button></li>`).join('')||'<li class="hwf-note">아직 고른 파일이 없어요.</li>'}</ul>
       ${atts.length<p.at.n?`<button type="button" class="b2" id="hwfAb">📎 ${E(p.at.l)} 파일 고르기</button>`:''}`;
     const ab=AT.querySelector('#hwfAb');if(ab)ab.onclick=()=>AI.click();
