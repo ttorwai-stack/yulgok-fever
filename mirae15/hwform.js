@@ -61,13 +61,15 @@ const FORMS={
 const normDoc=d=>{d=d&&typeof d==='object'?d:{};const hd=d.head||{};const F=a=>(Array.isArray(a)?a:[]).filter(f=>f&&f.k&&f.l).map(f=>({k:String(f.k).slice(0,20),l:String(f.l).slice(0,200),h:f.h?String(f.h).slice(0,200):undefined,one:f.one?1:undefined}));
   const o={head:{band:/^#[0-9a-f]{6}$/i.test(hd.band||'')?hd.band:'#e3e7f0',title:(Array.isArray(hd.title)?hd.title:[String(hd.title||'')]).map(x=>String(x).slice(0,80)).slice(0,3),meta:['center','who','period'].includes(hd.meta)?hd.meta:'center'},sty:['plan','visit','remote'].includes(d.sty)?d.sty:'visit'};
   if(d.cap)o.cap=String(d.cap).slice(0,60);if(d.group&&typeof d.group==='object')o.group={name:String(d.group.name||'강좌').slice(0,20),f:F(d.group.f)};else o.f=F(d.f);if(d.photos)o.photos=String(d.photos).slice(0,80);return o};
-/* 방식 = '서식:<id>|<첫 줄 제목>|<머리 정보>' + (과제마다 고친 서식이면) '#{"d":[문서…]}' */
+/* 방식 = '서식:<id>|<첫 줄 제목>|<머리 정보>' + (과제마다 고친 서식이면) '#{"d":[문서…],"at":붙임 파일,"ph":사진 넣기 0|1}' */
 const parseHow=how=>{how=String(how||'');const hi=how.indexOf('#'),hd=hi<0?how:how.slice(0,hi);const m=/^서식:([a-z0-9]+)(?:\|([^|]*))?(?:\|(.*))?$/.exec(hd);if(!m||!FORMS[m[1]])return null;
-  let form=FORMS[m[1]],custom=null,at=null;if(hi>=0){try{const o=JSON.parse(how.slice(hi+1));if(o&&Array.isArray(o.d)&&o.d.length){custom=o.d.map(normDoc);form=Object.assign({},form,{docs:custom})}
-    if(o&&o.at&&typeof o.at==='object')at={l:String(o.at.l||'붙임 파일').slice(0,40),n:Math.min(5,Math.max(1,+o.at.n||1))}}catch(e){}}
-  return{id:m[1],form,t1:custom?'':(m[2]||'').trim(),info:(m[3]||'').trim(),custom,at}};
+  let form=FORMS[m[1]],custom=null,at=null,ph=null;if(hi>=0){try{const o=JSON.parse(how.slice(hi+1));if(o&&Array.isArray(o.d)&&o.d.length){custom=o.d.map(normDoc);form=Object.assign({},form,{docs:custom})}
+    if(o&&o.at&&typeof o.at==='object')at={l:String(o.at.l||'붙임 파일').slice(0,40),n:Math.min(5,Math.max(1,+o.at.n||1))};if(o&&(o.ph===0||o.ph===1))ph=o.ph}catch(e){}}
+  return{id:m[1],form,t1:custom?'':(m[2]||'').trim(),info:(m[3]||'').trim(),custom,at,ph}};
+/* (12.29 사용자 "사진 넣는 것도 관리자가 넣 뺏, 지금 과제는 필요 없어 헷갈려") 정한 게 없으면 원래 사진(증빙) 쪽이 있는 서식만 켬 */
+const phOn=p=>p.ph!=null?!!p.ph:p.form.docs.some(d=>d.photos);
 const isForm=how=>!!parseHow(how);
-const howLabel=how=>{const p=parseHow(how);return p?'서식 · '+p.form.name+(p.at?' + '+p.at.l+' 파일':''):how};
+const howLabel=how=>{const p=parseHow(how);return p?'서식 · '+p.form.name+(phOn(p)?' + 사진':'')+(p.at?' + '+p.at.l+' 파일':''):how};
 const parseData=t=>{try{const o=JSON.parse(t||'');return o&&o.f?o:null}catch(e){return null}};
 const genTitle=g=>{const n=String(g||'').replace(/\D/g,'');return n?`제${n}기 6급 미래인재 성장과정`:'6급 미래인재 성장과정'};
 const docsOf=p=>p.form.docs.map((d,i)=>i===0&&p.t1?Object.assign({},d,{head:Object.assign({},d.head,{title:[p.t1].concat(d.head.title.slice(1))})}):d);
@@ -277,7 +279,7 @@ async function loadPhotos(hwId,data,keys){
 const draftKey=id=>'hwf_draft_'+id;
 const LSd={get:k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 async function open(h){
-  const p=parseHow(h.how);if(!p)return false;
+  const p=parseHow(h.how);if(!p)return false;const PHO=phOn(p); /* 사진 넣기 켠 과제인지 */
   const m=h.mine,sub=m&&parseData(m.text),dr=LSd.get(draftKey(h.id)),sd=h.draft&&parseData(h.draft.text)?h.draft:null;
   /* 가장 최근 것: 낸 글 / 서버 임시본 / 이 기기에 쓰던 것 */
   const C=[];if(sub)C.push({k:'s',at:m.at||'',data:sub});if(sd)C.push({k:'d',at:sd.at||'',data:parseData(sd.text)});if(dr&&dr.data)C.push({k:'l',at:dr.at||'',data:dr.data,phs:dr.phs});
@@ -299,12 +301,12 @@ async function open(h){
   if(p.at&&phSrc){const src=phSrc==='d'?parseData(sd.text):sub,o=(src&&src.ph||[]).length;(src&&src.at||[]).forEach((a,j)=>atts.push({name:String(a.name||'파일'),mime:a.mime||'',key:phSrc==='d'?'d'+(o+j):o+j}))}
   /* (12.25 사용자) PC = A4 서식 안에 바로 쓰기, 폰 = 항목별로 쓰고 A4로 미리 보기. 둘 다 같은 글·사진 자료 */
   const PC=matchMedia('(min-width:901px)').matches;
-  const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 쓰던 내용을 불러왔어요.';
+  const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 작성하던 내용을 불러왔어요.';
   const s=sheet(`<button type="button" class="hwf-back" id="close">‹ 과제 목록</button><p class="org">과제 · ${E(p.form.name)}${h.cls&&/^\d{4}-\d\d-\d\d$/.test(h.cls)?` · ${+h.cls.slice(5,7)}. ${+h.cls.slice(8)}. 수업`:''}</p><h1>📝 ${E(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${E(dueTxt(h.due))}${m?` · ${m.late?'늦게 냄':'냄'} ${E(m.at)}`:''}</p>
-   ${h.desc?`<details class="hwf-desc"${PC?'':' open'}><summary>과제 안내 보기</summary><p class="desc" style="white-space:pre-wrap">${E(typeof hwDescTxt==='function'?hwDescTxt(h.desc):h.desc)}</p></details>`:''}
-   <div class="hwf-bar"><button class="b2 mini" id="hwfTg">미리보기</button><button class="b2 mini" id="hwfPb">📷 사진 넣기</button><button class="b2 mini" id="hwfPdf">PDF로 저장</button><span class="hwf-note" id="hwfPn"></span></div>
+   ${h.desc?`<details class="hwf-desc"${PC?'':' open'}><summary>과제 안내 보기</summary><p class="desc" style="white-space:pre-wrap">${typeof hwDescHTML==='function'?hwDescHTML(h.desc):E(h.desc)}</p></details>`:''}
+   <div class="hwf-bar"><button class="b2 mini" id="hwfTg">미리보기</button>${PHO?'<button class="b2 mini" id="hwfPb">📷 사진 넣기</button>':''}<button class="b2 mini" id="hwfPdf">PDF로 저장</button><span class="hwf-note" id="hwfPn"></span></div>
    ${note?`<p class="hwf-note">${E(note)}</p>`:''}
-   ${PC?'<p class="hwf-note hwf-tip">서식 안 글자 자리를 눌러 바로 쓰세요. 사진은 글을 쓰던 자리에 들어가고, 사진을 누르면 크기·자리를 바꿀 수 있어요. 사진 파일을 끌어다 놓거나 붙여 넣어도 돼요.</p>':''}
+   ${PC?`<p class="hwf-note hwf-tip">서식 안의 칸을 눌러 바로 작성해 주세요.${PHO?' 사진은 글을 쓰던 자리에 들어가고, 사진을 누르면 크기·자리를 바꿀 수 있어요. 사진 파일을 끌어다 놓거나 붙여 넣어도 돼요.':''}</p>`:''}
    ${p.at?`<div class="hwf-at" id="hwfAt"></div><input type="file" multiple id="hwfAi" accept="application/pdf,image/*,.hwp,.hwpx,.doc,.docx,.xlsx,.pptx" style="display:none">`:''}
    <div class="hwf-ed pvoff${PC?' pc':''}" id="hwfEd"><div class="hwf-in" id="hwfIn"></div><div class="hwf-pv" id="hwfPv"></div></div>
    <input type="file" accept="image/*" multiple id="hwfPi" style="display:none">
@@ -322,11 +324,11 @@ async function open(h){
     if(i<0)return v;done=true;const j=i+dir;if(j<0||j>=L.length)return v;[L[i],L[j]]=[L[j],L[i]];return L.join('\n')});return done};
   const whereOf=i=>{const refs=refsOf(data);return refs.has(i)?'글 사이':phLabel?'증빙자료 쪽':'첨부 사진 쪽'};
   const optBtns=(i,x)=>{const o=phOpt(x);return `<span class="g">${Object.keys(SZ).map(k=>`<button type="button" class="${o.w===k?'on':''}" data-fz="${k}" data-i="${i}">${SZ[k].n}</button>`).join('')}</span><span class="g">${Object.keys(AL).map(k=>`<button type="button" class="${o.al===k?'on':''}" data-fa="${k}" data-i="${i}">${AL[k]}</button>`).join('')}</span><span class="g"><button type="button" data-fm="-1" data-i="${i}" title="한 줄 위로">▲</button><button type="button" data-fm="1" data-i="${i}" title="한 줄 아래로">▼</button></span>`};
-  let last=null,insAt=null,T=0,pages=[];
+  let last=null,insAt=null,T=0,pages=[];const NOPH=PHO?'사진 파일만 넣을 수 있어요':'이 과제에는 사진을 넣지 않아요';
   const stamp=()=>typeof todayStr==='function'?todayStr()+' '+nowHM():'';
   const snap=()=>Object.assign({},data,{ph:photos.map(phOpt)},p.at?{at:atts.map(a=>({name:a.name,mime:a.mime}))}:{});
   const render=()=>{if(!document.body.contains(ED))return;data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=ED.classList.contains('pvon')?`미리보기 A4 ${pages.length}쪽`:''};
-  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{if(!document.body.contains(ED))return;render();if(!PC)drawPhTags();LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc})},400)};
+  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc});if(!document.body.contains(ED))return;render();if(!PC)drawPhTags()},400)};
 
   /* ===== PC: A4 서식 안에 바로 쓰기 ===== */
   const figHTML=n=>{const x=photos[n-1];if(!x)return `<div>${E(`[사진${n}]`)}</div>`;const o=phOpt(x),z=SZ[o.w];
@@ -352,9 +354,9 @@ async function open(h){
         const f=g.querySelector('figure');if(G.length>1){g.style.width=(z.w-3)+'%';f.style.width='100%';g.style.marginLeft=gi===0?(al==='c'?(100-sum)/2:al==='r'?100-sum:0)+'%':'3%'}
         else{g.style.width='';g.style.marginLeft='';f.style.width=z.w+'%';f.style.marginLeft=al==='l'?'0':'auto';f.style.marginRight=al==='r'?'0':'auto'}});
       i=j}};
-  const feHTML=(k,gi,one,ph)=>`<div class="hwf-fe${one?' one':''}" contenteditable="true" spellcheck="false" data-k="${k}"${gi==null?'':` data-gi="${gi}"`} data-ph="${E(ph||'여기에 바로 쓰세요')}">${one?(E(getT(k,gi))||''):linesHTML(getT(k,gi))}</div>`;
+  const feHTML=(k,gi,one,ph)=>`<div class="hwf-fe${one?' one':''}" contenteditable="true" spellcheck="false" data-k="${k}"${gi==null?'':` data-gi="${gi}"`} data-ph="${E(ph||'여기에 작성해 주세요')}">${one?(E(getT(k,gi))||''):linesHTML(getT(k,gi))}</div>`;
   const eviHTML=(lab)=>{const R=refsOf(data),L=photos.map((x,i)=>R.has(i)?'':`<div class="hwf-ev"><img src="${x.src||''}" alt=""><input data-fc="${i}" value="${E(x.cap)}" placeholder="사진 설명"><button type="button" class="b2 mini dang" data-fx="${i}">빼기</button></div>`).join('');
-    return `<div class="hwf-lb">▢ ${E(lab)}</div><div class="hwf-evl">${L||'<p class="hwf-note">아직 없어요. 글에 넣지 않은 사진이 여기 모여요.</p>'}</div><button type="button" class="b2 mini" data-evadd="1">＋ 사진 더하기</button>`};
+    return `<div class="hwf-lb">▢ ${E(lab)}</div><div class="hwf-evl">${L||'<p class="hwf-note">아직 없어요. 글에 넣지 않은 사진이 여기 모여요.</p>'}</div>${PHO?'<button type="button" class="b2 mini" data-evadd="1">＋ 사진 더하기</button>':''}`};
   function drawEd(){let H='';const shown={},R=refsOf(data),rest=photos.some((x,i)=>!R.has(i));
     docs.forEach((doc,di)=>{const hd=headEl(doc,meta,meta.gen);
       if(doc.head.meta==='who'){const mt=hd.querySelector('.mt');mt.innerHTML=`참석자(번호, 이름): <span class="hwf-fe one il" contenteditable="true" spellcheck="false" data-k="who" data-ph="예: 1번 홍길동, 5번 김○○">${E(data.d.who||'')}</span>`}
@@ -362,10 +364,10 @@ async function open(h){
       if(doc.cap)H+=`<div class="hwf-cap">❑ ${E(doc.cap)}</div>`;
       if(doc.group){data.g.forEach((g,i)=>{H+=`<div class="hwf-gp" data-gi="${i}"><div class="hwf-gh"><span>${E(doc.group.name)} ${i+1}</span>${data.g.length>1?`<button type="button" class="b2 mini dang" data-gdel="${i}">이 ${E(doc.group.name)} 빼기</button>`:''}</div>`;
           doc.group.f.forEach(f=>{H+=f.one?`<div class="hwf-lb t">${E(f.l)}</div>${feHTML(f.k,i,1,'강좌 이름')}`:`<div class="hwf-lb">${E(f.l)}</div>${feHTML(f.k,i)}`});H+=`</div>`});
-        H+=`<button type="button" class="b2" id="hwfGadd">＋ ${E(doc.group.name)} 더 쓰기(새 쪽)</button>`}
-      else doc.f.forEach(f=>{if(f.one&&!shown[f.k]){shown[f.k]=1;H+=`<div class="hwf-lb">▢ ${E(f.l)} <span class="hwf-fe one il" contenteditable="true" spellcheck="false" data-k="${f.k}" data-ph="${E(f.h||'여기에 쓰세요')}">${E(data.d[f.k]||'')}</span></div>`;return}
-        H+=`<div class="hwf-lb">▢ ${E(f.l)}</div>`;if(shown[f.k]){H+=`<p class="hwf-note">위 계획서에 쓴 내용이 그대로 들어가요.</p>`;return}shown[f.k]=1;H+=feHTML(f.k,null,f.one,f.h)});
-      if(doc.photos)H+=eviHTML(doc.photos);else if(!phLabel&&di===docs.length-1&&rest)H+=eviHTML('첨부 사진');
+        H+=`<button type="button" class="b2" id="hwfGadd">＋ ${E(doc.group.name)} 추가(새 쪽)</button>`}
+      else doc.f.forEach(f=>{if(f.one&&!shown[f.k]){shown[f.k]=1;H+=`<div class="hwf-lb">▢ ${E(f.l)} <span class="hwf-fe one il" contenteditable="true" spellcheck="false" data-k="${f.k}" data-ph="${E(f.h||'여기에 작성해 주세요')}">${E(data.d[f.k]||'')}</span></div>`;return}
+        H+=`<div class="hwf-lb">▢ ${E(f.l)}</div>`;if(shown[f.k]){H+=`<p class="hwf-note">위 계획서에 작성한 내용이 그대로 들어가요.</p>`;return}shown[f.k]=1;H+=feHTML(f.k,null,f.one,f.h)});
+      if(doc.photos&&(PHO||rest))H+=eviHTML(doc.photos);else if(!phLabel&&di===docs.length-1&&rest)H+=eviHTML('첨부 사진');
       H+=`</div></div>`});
     IN.innerHTML=H;IN.querySelectorAll('.hwf-fe').forEach(fe=>{markFigs(fe);emptyMark(fe)});
   }
@@ -381,10 +383,12 @@ async function open(h){
     IN.addEventListener('compositionend',e=>{const fe=e.target.closest&&e.target.closest('.hwf-fe');if(fe)feInput(fe)});
     IN.addEventListener('keydown',e=>{const fe=e.target.closest&&e.target.closest('.hwf-fe.one');if(fe&&e.key==='Enter'){e.preventDefault()}});
     IN.addEventListener('paste',e=>{const fe=e.target.closest&&e.target.closest('.hwf-fe');if(!fe)return;e.preventDefault();
-      const fs=[...(e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length&&!fe.classList.contains('one')){keepSel();addPhotos(fs,'caret');return}
-      let t=e.clipboardData.getData('text/plain')||'';if(fe.classList.contains('one'))t=t.replace(/\s*\n\s*/g,' ');document.execCommand('insertText',false,t)});
+      let t=e.clipboardData.getData('text/plain')||'';const fs=[...(e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));
+      if(fs.length&&!t.trim()){if(!PHO){toast(NOPH);return}if(!fe.classList.contains('one')){keepSel();addPhotos(fs,'caret')}return} /* 한글·워드 글은 그림도 같이 와서 글이 먼저 */
+      if(fe.classList.contains('one'))t=t.replace(/\s*\n\s*/g,' ');document.execCommand('insertText',false,t)});
     IN.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
-    IN.addEventListener('drop',e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/^image\//.test(f.type));if(!fs.length)return;e.preventDefault();
+    IN.addEventListener('drop',e=>{const all=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(!all.length)return;e.preventDefault(); /* 안 막으면 브라우저가 그 파일을 열어 작성 화면이 사라짐 */
+      const fs=PHO?all.filter(f=>/^image\//.test(f.type)):[];if(!fs.length){if(p.at)addAtts(all);else toast(NOPH);return}
       const fe=e.target.closest&&e.target.closest('.hwf-fe:not(.one)');let r=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;
       if(fe&&r&&fe.contains(r.startContainer)){last={fe,r}}else if(!fe)last=null;addPhotos(fs,fe?'caret':'end')});
     IN.addEventListener('mousedown',e=>{if(e.target.closest('.hwf-ftb button'))e.preventDefault()});
@@ -424,20 +428,20 @@ async function open(h){
       drawPh()}
     changed()}
   PI.onchange=e=>{const fs=[...e.target.files];e.target.value='';const mode=insAt==='evi'?'evi':'caret';if(PC)insAt=null;addPhotos(fs,mode).then(()=>{if(!PC)insAt=null})};
-  s.querySelector('#hwfPb').onclick=()=>{if(PC){insAt=last?null:(phLabel?'evi':null);PI.click();return}
+  if(PHO)s.querySelector('#hwfPb').onclick=()=>{if(PC){insAt=last?null:(phLabel?'evi':null);PI.click();return}
     const a=document.activeElement;insAt=a&&a.tagName==='TEXTAREA'&&IN.contains(a)?{el:a,pos:a.selectionStart}:(last&&last.el?{el:last.el,pos:last.pos}:null);PI.click()};
 
   /* ===== 폰: 항목별 글 칸 + A4로 보기 ===== */
   const phBtn=k=>`<button class="b2 mini" data-ins="${k}" title="글 사이(커서 자리)에 사진 넣기">📷 사진</button>`;
-  const ta=(k,l,v,ph,one)=>one?`<label>${E(l)}</label><input class="in" data-k="${k}" value="${E(v||'')}">`:`<div class="hwf-lbr"><label>${E(l)}</label>${phBtn(k)}</div><textarea class="in" data-k="${k}" placeholder="${E(ph||'')}">${E(v||'')}</textarea>`;
+  const ta=(k,l,v,ph,one)=>one?`<label>${E(l)}</label><input class="in" data-k="${k}" value="${E(v||'')}">`:`<div class="hwf-lbr"><label>${E(l)}</label>${PHO?phBtn(k):''}</div><textarea class="in" data-k="${k}" placeholder="${E(ph||'')}">${E(v||'')}</textarea>`;
   const drawIn=()=>{let H='';const shown={};
     if(docs.some(d=>d.head.meta==='who'))H+=`<label>참석자(번호, 이름)</label><input class="in" data-k="who" value="${E(data.d.who||'')}" placeholder="예: 1번 홍길동, 5번 김○○">`;
     docs.forEach(doc=>{if(docs.length>1)H+=`<h3 class="dochd">${E(doc.head.title.join(' '))}</h3>`;
       if(doc.group){data.g.forEach((g,i)=>{H+=`<div class="grp" data-gi="${i}"><h4><span>${E(doc.group.name)} ${i+1}</span>${data.g.length>1?`<button class="b2 mini dang" data-gdel="${i}">빼기</button>`:''}</h4>${doc.group.f.map(f=>ta(f.k,f.l,g[f.k],'',f.one)).join('')}</div>`});
-        H+=`<button class="b2" id="hwfGadd" style="margin-top:10px">＋ ${E(doc.group.name)} 더 쓰기(새 쪽)</button>`;return}
-      doc.f.forEach(f=>{if(shown[f.k]){H+=`<label>${E(f.l)}</label><p class="hwf-note">위 계획서에 쓴 내용이 그대로 들어가요.</p>`;return}shown[f.k]=1;H+=ta(f.k,f.l,data.d[f.k],f.h||(doc.sty==='visit'?'- 로 시작하면 줄마다 내어 써져요':''),f.one)});
+        H+=`<button class="b2" id="hwfGadd" style="margin-top:10px">＋ ${E(doc.group.name)} 추가(새 쪽)</button>`;return}
+      doc.f.forEach(f=>{if(shown[f.k]){H+=`<label>${E(f.l)}</label><p class="hwf-note">위 계획서에 작성한 내용이 그대로 들어가요.</p>`;return}shown[f.k]=1;H+=ta(f.k,f.l,data.d[f.k],f.h||(doc.sty==='visit'?'- 로 시작하면 줄마다 내어 써져요':''),f.one)});
     });
-    H+=`<div id="hwfPw"><label>${E(phLabel||'넣은 사진')} <span class="hwf-note">(${MAXPH}장까지 · 📷 사진 단추를 누르면 커서 자리에 [사진N] 줄이 생기고 A4에 그 자리 사진이 들어가요)</span></label><div class="hwf-phl" id="hwfPh"></div>${phLabel?'<button class="b2" id="hwfPadd" style="margin-top:8px">＋ 증빙 사진 더하기</button>':''}</div>`;
+    H+=`<div id="hwfPw"><label>${E(phLabel||'넣은 사진')}${PHO?` <span class="hwf-note">(${MAXPH}장까지 · 📷 사진 단추를 누르면 커서 자리에 [사진N] 줄이 생기고 A4에 그 자리 사진이 들어가요)</span>`:''}</label><div class="hwf-phl" id="hwfPh"></div>${PHO&&phLabel?'<button class="b2" id="hwfPadd" style="margin-top:8px">＋ 증빙 사진 더하기</button>':''}</div>`;
     IN.innerHTML=H;drawPh();
     IN.querySelectorAll('[data-k]').forEach(el=>{el.addEventListener('input',()=>{const gi=el.closest('[data-gi]');if(gi)data.g[+gi.dataset.gi][el.dataset.k]=el.value;else data.d[el.dataset.k]=el.value;if(el.dataset.k==='who')meta.who=el.value;changed()});
       el.addEventListener('blur',()=>{last={el,pos:el.selectionStart}})});
@@ -449,7 +453,7 @@ async function open(h){
     const pa=IN.querySelector('#hwfPadd');if(pa)pa.onclick=()=>{insAt=null;PI.click()};
   };
   function drawPh(){if(PC)return;const B=IN.querySelector('#hwfPh'),W=IN.querySelector('#hwfPw');if(!B)return;
-    if(W)W.style.display=photos.length||phLabel?'':'none';
+    if(W)W.style.display=photos.length||PHO&&phLabel?'':'none';
     B.innerHTML=photos.map((x,i)=>`<div><p class="tg">[사진${i+1}] · ${whereOf(i)}</p>${x.src?`<img src="${x.src}" alt="">`:'<p class="hwf-note">사진을 못 불러왔어요</p>'}<input class="in" data-pc="${i}" value="${E(x.cap)}" placeholder="사진 설명"><div class="hwf-ftb m">${optBtns(i,x)}</div><button class="b2 mini dang" data-pd="${i}">빼기</button></div>`).join('');
     B.querySelectorAll('[data-pc]').forEach(el=>el.addEventListener('input',()=>{photos[+el.dataset.pc].cap=el.value;changed()}));
     B.querySelectorAll('[data-fz],[data-fa]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(b.dataset.fz)photos[i].w=b.dataset.fz;else photos[i].al=b.dataset.fa;drawPh();changed()});
@@ -463,8 +467,8 @@ async function open(h){
     photos=await loadPhotos(h.id,{ph},phSrc==='d'?ph.map((_,i)=>'d'+i):null);(PC?drawEd:drawPh)();render()}
   window.addEventListener('resize',function rz(){if(!document.body.contains(PV)){window.removeEventListener('resize',rz);return}if(ED.classList.contains('pvon'))showPages(PV,pages)});
   s.querySelector('#close').onclick=closeSheet;
-  s.querySelector('#hwfTg').onclick=e=>{const on=ED.classList.toggle('pvon');ED.classList.toggle('pvoff',!on);e.currentTarget.textContent=on?(PC?'서식에 쓰기':'다시 쓰기'):'미리보기';if(!on)s.querySelector('#hwfPn').textContent='';
-    s.querySelector('#hwfPb').style.display=on?'none':'';const tip=s.querySelector('.hwf-tip');if(tip)tip.style.display=on?'none':'';if(on){render();showPages(PV,pages)}};
+  s.querySelector('#hwfTg').onclick=e=>{const on=ED.classList.toggle('pvon');ED.classList.toggle('pvoff',!on);e.currentTarget.textContent=on?'계속 작성하기':'미리보기';if(!on)s.querySelector('#hwfPn').textContent='';
+    const pb=s.querySelector('#hwfPb');if(pb)pb.style.display=on?'none':'';const tip=s.querySelector('.hwf-tip');if(tip)tip.style.display=on?'none':'';if(on){render();showPages(PV,pages)}};
   s.querySelector('#hwfPdf').onclick=()=>{render();printPages(pages,fileName(p,meta))};
   const phFiles=()=>photos.filter(x=>x.src).map((x,i)=>({name:`${p.form.file}_사진${i+1}.jpg`,mime:'image/jpeg',b64:x.src.split(',')[1]}));
   const AT=s.querySelector('#hwfAt'),AI=s.querySelector('#hwfAi');
@@ -474,11 +478,12 @@ async function open(h){
     const ab=AT.querySelector('#hwfAb');if(ab)ab.onclick=()=>AI.click();
     AT.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{atts.splice(+b.dataset.ad,1);phSrc=null;drawAt();changed()})};
   const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('파일을 읽을 수 없어요: '+f.name));r.readAsDataURL(f)});
-  if(AI)AI.onchange=async e=>{const fs=[...e.target.files];e.target.value='';
+  async function addAtts(fs){
     for(const f of fs){if(atts.length>=p.at.n){toast(`${p.at.l} 파일은 ${p.at.n}개까지예요`);break}if(photos.length+atts.length>=MAXPH){toast(`사진과 파일을 합쳐 ${MAXPH}개까지예요`);break}
       if(f.size>10*1024*1024){toast(`${f.name}: 10MB가 넘어요`,3500);continue}
       try{atts.push({name:f.name,mime:f.type||'application/octet-stream',b64:await readB64(f)});phSrc=null}catch(err){toast(err.message,3500)}}
-    drawAt();changed()};
+    drawAt();changed()}
+  if(AI)AI.onchange=e=>{const fs=[...e.target.files];e.target.value='';addAtts(fs)};
   drawAt();
   /* 보낼 붙임 파일: 예전에 올린 것(key)은 서버에서 다시 받아 같이 보냄 */
   const atFiles=async()=>{const out=[];for(const a of atts){if(!a.b64&&a.key!=null){const r=await api('apiHwImg',h.id,a.key);a.b64=r.b64;a.mime=a.mime||r.mime}if(a.b64)out.push({name:a.name,mime:a.mime||'application/octet-stream',b64:a.b64})}return out};
@@ -488,12 +493,12 @@ async function open(h){
     if(txt.length>45000){toast('글이 너무 길어요(4만 5천 자까지). 조금 줄여 주세요.',4500);return}
     b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
     try{const r=await api('apiHwDraftSave',h.id,txt,phSrc==='d'?null:phFiles().concat(await atFiles()));phSrc='d';atts.forEach((a,j)=>{a.key='d'+(photos.filter(x=>x.src).length+j)});
-      h.draft={text:txt,at:r.at,n:photos.filter(x=>x.src).length};LSd.del(draftKey(h.id));
-      s.querySelector('#hwfDs').textContent='임시 저장 '+String(r.at).slice(5);toast('임시 저장했어요. 다음에 로그인해도 여기서 이어 쓸 수 있어요.',3500);
+      h.draft={text:txt,at:r.at,n:photos.filter(x=>x.src).length};clearTimeout(T);LSd.del(draftKey(h.id));
+      s.querySelector('#hwfDs').textContent='임시 저장 '+String(r.at).slice(5);toast('임시 저장했어요. 다음에 로그인해도 이어서 작성할 수 있어요.',3500);
       if(typeof renderHw==='function'&&typeof TAB!=='undefined'&&TAB==='hw')renderHw()}
     catch(err){toast(err.message,4000)}finally{b.disabled=false;b.textContent=t0}};
   s.querySelector('#hwfGo').onclick=async e=>{
-    if(!ME.st){toast('미리보기에서는 제출되지 않아요. 쓰기·A4 보기·PDF 저장은 해 볼 수 있어요.',4000);return}
+    if(!ME.st){toast('미리보기에서는 제출되지 않아요. 작성·미리보기·PDF 저장은 해 볼 수 있어요.',4000);return}
     const b=e.currentTarget,out=snap();out.f=p.id;out.v=1;
     const empty=[];docs.forEach(doc=>{if(doc.group)out.g.forEach((g,i)=>doc.group.f.forEach(f=>{if(!String(g[f.k]||'').trim())empty.push(f.l)}));else doc.f.forEach(f=>{if(!String(out.d[f.k]||'').trim())empty.push(f.l)})});
     if(empty.length&&!confirm(`비어 있는 칸이 ${empty.length}개 있어요(${empty.slice(0,3).join(', ')}${empty.length>3?' 등':''}). 그대로 낼까요?`))return;
@@ -503,7 +508,7 @@ async function open(h){
     try{const send=phSrc!=='s',files=send?phFiles().concat(await atFiles()):[];
       if(send&&!files.length&&sub&&((sub.ph||[]).length||(sub.at||[]).length)){out.ph=[];out.at=[]}
       const r=await api('apiSubmit',h.id,JSON.stringify(out),files);h.mine={text:r.text,files:r.files,at:r.at,late:r.late};h.draft=null;
-      LSd.del(draftKey(h.id));closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
+      clearTimeout(T);LSd.del(draftKey(h.id));closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
       if(typeof HOME!=='undefined'&&HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);if(typeof renderHw==='function')renderHw()}
     catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'고쳐서 다시 내기':'제출하기'}};
   return true;
@@ -538,14 +543,17 @@ async function adminPrintAll(x,R,btn){
 const formOpts=cur=>{const id=(parseHow(cur)||{}).id,G={};Object.keys(FORMS).forEach(k=>{const g=FORMS[k].grp||'기타';(G[g]=G[g]||[]).push(k)});
   return Object.keys(G).map(g=>`<optgroup label="${E(g)} 서식">${G[g].map(k=>`<option value="${k}" ${k===id?'selected':''}>${E(FORMS[k].name)}</option>`).join('')}</optgroup>`).join('')};
 const cloneDocs=p=>JSON.parse(JSON.stringify(docsOf(p))).map(normDoc);
+const edited=how=>{const p=parseHow(how);return !!(p&&p.custom)&&JSON.stringify(p.custom)!==JSON.stringify(cloneDocs({form:FORMS[p.id],t1:''}))};
 const META={center:'연수번호 · 이름',who:'참석자(번호, 이름)',period:'연수기간 + 연수번호 · 이름'};
 function specEditor(box,cur,onChange){
-  let p=parseHow(cur)||parseHow('서식:plan180'),id=p.id,W=cloneDocs(p),info=p.info||'',at=p.at?Object.assign({},p.at):null;
+  let p=parseHow(cur)||parseHow('서식:plan180'),id=p.id,W=cloneDocs(p),info=p.info||'',at=p.at?Object.assign({},p.at):null,ph=phOn(p);
+  const phDef=()=>W.some(d=>d.photos);
   const base=()=>JSON.stringify(cloneDocs({form:FORMS[id],t1:''}));
   const nk=()=>'x'+Math.random().toString(36).slice(2,7);
   const fl=(d)=>d.group?d.group.f:d.f;
   function draw(){
     box.innerHTML=`<div class="se-top"><label class="se-l">서식<select class="in" id="seForm">${formOpts('서식:'+id)}</select></label><button type="button" class="b2" id="seReset" title="고친 것을 모두 버리고 고른 서식 처음 모양으로">처음 서식대로</button><span class="hwf-note" id="seSt">${JSON.stringify(W)===base()?'고른 서식 그대로':'이 과제에 맞게 고친 서식'}</span></div>
+    <div class="se-top se-at"><label class="se-ck" style="font-size:14px;font-weight:700"><input type="checkbox" id="sePh" ${ph?'checked':''}> 사진 넣기 <small class="hwf-note">(끄면 연수생 화면에 사진 단추가 안 보입니다)</small></label></div>
     <div class="se-top se-at"><label class="se-ck" style="font-size:14px;font-weight:700"><input type="checkbox" id="seAt" ${at?'checked':''}> 서식과 함께 파일도 받기 <small class="hwf-note">(이수증·발표 자료 등)</small></label>${at?`<label class="se-l">파일 이름<input class="in" id="seAtL" value="${E(at.l)}" placeholder="예: K-MOOC 이수증" style="width:200px"></label><label class="se-l">최대<select class="in" id="seAtN" style="min-width:0">${[1,2,3,4,5].map(n=>`<option ${n===at.n?'selected':''}>${n}</option>`).join('')}</select>개</label>`:''}</div>
     ${W.map((d,di)=>`<div class="hwf-a4 hwf-paper s-${d.sty} se-doc" data-di="${di}">
       <div class="hwf-hd"><div class="bd" style="background:${d.head.band}"><div class="org">${E(genTitle(''))}</div>
@@ -553,15 +561,15 @@ function specEditor(box,cur,onChange){
         <div class="mt" style="background:${d.head.band}"><label class="se-m">머리 줄 <select data-hm="${di}">${Object.keys(META).map(k=>`<option value="${k}" ${d.head.meta===k?'selected':''}>${META[k]}</option>`).join('')}</select></label>
           ${d.head.meta==='period'?`<input class="se-info" data-info="1" value="${E(info)}" placeholder="예: 연수기간: 2027. 1. 5.">`:''}${W.length>1?`<button type="button" class="b2 mini dang" data-ddel="${di}">이 문서 빼기</button>`:''}</div></div>
       ${d.cap!=null?`<div class="hwf-cap se-row1">❑ <input class="se-lab" data-cap="${di}" value="${E(d.cap)}" placeholder="소제목"></div>`:''}
-      ${d.group?`<div class="se-gp">연수생이 <input class="se-gn" data-gn="${di}" value="${E(d.group.name)}">마다 아래 칸을 새 쪽에 되풀이해 씁니다.</div>`:''}
+      ${d.group?`<div class="se-gp">연수생이 <input class="se-gn" data-gn="${di}" value="${E(d.group.name)}">마다 아래 칸을 새 쪽에 되풀이해 작성합니다.</div>`:''}
       <div class="se-fl" data-fl="${di}">${fl(d).map((f,fi)=>`<div class="se-f" data-di="${di}" data-fi="${fi}">
         <span class="se-h" title="끌어서 순서 바꾸기">⠿</span>
         <div class="se-b"><div class="se-r"><span class="se-bx">▢</span><input class="se-lab" data-l="${fi}" value="${E(f.l)}" placeholder="칸 이름(예: 탐방 주제)"></div>
           <div class="se-r se-sub"><input class="se-hint" data-hh="${fi}" value="${E(f.h||'')}" placeholder="도움말(연수생 칸에 흐리게 보임, 비워도 됨)"><label class="se-ck"><input type="checkbox" data-one="${fi}" ${f.one?'checked':''}> 한 줄 칸</label></div>
-          ${f.one?'':'<div class="se-area">연수생이 여기에 씁니다</div>'}</div>
+          ${f.one?'':'<div class="se-area">연수생이 작성하는 칸</div>'}</div>
         <div class="se-c"><button type="button" class="b2 mini" data-up="${fi}" title="위로" ${fi?'':'disabled'}>▲</button><button type="button" class="b2 mini" data-dn="${fi}" title="아래로" ${fi<fl(d).length-1?'':'disabled'}>▼</button><button type="button" class="b2 mini dang" data-fdel="${fi}">빼기</button></div></div>`).join('')}</div>
       <button type="button" class="b2 se-add" data-fadd="${di}">＋ 칸 더하기</button>
-      <div class="se-ph"><label class="se-ck"><input type="checkbox" data-phon="${di}" ${d.photos?'checked':''}> 맨 끝에 사진(증빙) 쪽 넣기</label>${d.photos?`<input class="se-lab" data-phl="${di}" value="${E(d.photos)}" placeholder="사진 쪽 제목">`:''}</div>
+      ${ph?`<div class="se-ph"><label class="se-ck"><input type="checkbox" data-phon="${di}" ${d.photos?'checked':''}> 맨 끝에 사진(증빙) 쪽 넣기</label>${d.photos?`<input class="se-lab" data-phl="${di}" value="${E(d.photos)}" placeholder="사진 쪽 제목">`:''}</div>`:''}
     </div>`).join('')}`;
   }
   const ch=()=>{const st=box.querySelector('#seSt');if(st)st.textContent=JSON.stringify(W)===base()?'고른 서식 그대로':'이 과제에 맞게 고친 서식';onChange&&onChange()};
@@ -577,9 +585,10 @@ function specEditor(box,cur,onChange){
     else if(t.id==='seAtL'&&at)at.l=t.value.trim()||'붙임 파일';
     else return;ch()});
   box.addEventListener('change',e=>{const t=e.target;
+    if(t.id==='sePh'){ph=t.checked;draw();ch();return}
     if(t.id==='seAt'){at=t.checked?{l:'붙임 파일',n:1}:null;draw();ch();if(at){const x=box.querySelector('#seAtL');x.focus();x.select()}return}
     if(t.id==='seAtN'&&at){at.n=+t.value;ch();return}
-    if(t.id==='seForm'){if(JSON.stringify(W)!==base()&&!confirm('고친 서식을 버리고 다른 서식으로 바꿀까요?')){t.value=id;return}id=t.value;W=cloneDocs({form:FORMS[id],t1:''});draw();ch();return}
+    if(t.id==='seForm'){if(JSON.stringify(W)!==base()&&!confirm('고친 서식을 버리고 다른 서식으로 바꿀까요?')){t.value=id;return}id=t.value;W=cloneDocs({form:FORMS[id],t1:''});ph=phDef();draw();ch();return}
     if(t.dataset.hm!=null){W[+t.dataset.hm].head.meta=t.value;draw();ch();return}
     if(t.dataset.one!=null){const f=fl(docOf(t))[+t.dataset.one];if(t.checked)f.one=1;else delete f.one;draw();ch();return}
     if(t.dataset.phon!=null){const d=W[+t.dataset.phon];if(t.checked)d.photos=d.photos||'사진(증빙자료)';else delete d.photos;draw();ch()}});
@@ -601,9 +610,10 @@ function specEditor(box,cur,onChange){
   draw();
   return{value(){W.forEach(d=>fl(d).forEach(f=>{f.l=String(f.l||'').trim()}));const empty=W.some(d=>fl(d).some(f=>!f.l));if(empty)throw new Error('이름이 빈 칸이 있어요. 칸 이름을 넣거나 그 칸을 빼 주세요.');
       if(W.some(d=>!fl(d).length))throw new Error('칸이 하나도 없는 문서가 있어요.');
-      const same=JSON.stringify(W)===base(),hd='서식:'+id+'|'+'|'+info.trim().slice(0,60);const v=same&&!at?hd.replace(/\|+$/,''):hd+'#'+JSON.stringify(at?{d:W,at:{l:(at.l||'붙임 파일').slice(0,40),n:at.n}}:{d:W});
+      const same=JSON.stringify(W)===base(),hd='서식:'+id+'|'+'|'+info.trim().slice(0,60);const o={d:W};if(at)o.at={l:(at.l||'붙임 파일').slice(0,40),n:at.n};if(ph!==phDef())o.ph=ph?1:0; /* 사진은 서식 기본과 다를 때만 적음 */
+      const v=same&&!at&&o.ph==null?hd.replace(/\|+$/,''):hd+'#'+JSON.stringify(o);
       if(v.length>12000)throw new Error('서식이 너무 길어요. 칸이나 도움말을 줄여 주세요.');return v},
-    name(){return FORMS[id].name},docs(){return W},at(){return at}};
+    name(){return FORMS[id].name},docs(){return W},at(){return at},photo(){return ph}};
 }
 const SE_CSS=`.se-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 auto 12px;max-width:210mm}.se-top .se-l{display:flex;align-items:center;gap:8px;font-weight:700}.se-top select{min-width:300px}
 .se-doc .hwf-hd textarea.se-tt{display:block;width:100%;border:1px dashed transparent;background:transparent;text-align:center;font:800 15.5pt/1.35 inherit;font-family:inherit;resize:none;margin:1.5mm 0 .5mm;color:#111}
@@ -613,12 +623,12 @@ const SE_CSS=`.se-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;ma
 .se-f{display:flex;gap:8px;align-items:flex-start;border:1px solid transparent;border-radius:6px;padding:4px 4px 6px;margin:0 -5px 2mm}.se-f:hover{border-color:#d4d8e3;background:#fafbfd}.se-f.dg{opacity:.4}.se-f.ov{border-color:#3b5bdb;box-shadow:0 -3px 0 #3b5bdb}
 .se-h{cursor:grab;color:#9aa1b2;font-size:16px;padding-top:2px;user-select:none}.se-b{flex:1;min-width:0}.se-r{display:flex;align-items:center;gap:6px}.se-bx{font-weight:700}
 .se-lab{flex:1;min-width:0;font:inherit;font-weight:700;border:1px solid transparent;border-radius:4px;padding:2px 4px;background:transparent;color:#111}.se-lab:hover,.se-lab:focus{border-color:#b9c3dc;background:#fff;outline:none}
-.se-sub{margin:2px 0 0 1.2em;font:12.5px Pretendard,sans-serif}.se-hint{flex:1;font:inherit;border:1px solid #e1e4ec;border-radius:4px;padding:2px 6px;color:#555}.se-ck{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:12.5px Pretendard,sans-serif;font-weight:400;color:#444}
+.se-sub{margin:2px 0 0 1.2em;font:12.5px Pretendard,sans-serif}.se-hint{flex:1;font:inherit;border:1px solid #e1e4ec;border-radius:4px;padding:2px 6px;color:#555}.se-ck input{flex:none}.se-ck{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:12.5px Pretendard,sans-serif;font-weight:400;color:#444}
 .se-area{margin:3px 0 0 1.2em;height:12mm;border:1px dashed #d4d8e3;border-radius:4px;color:#a3a9b8;font:12px Pretendard,sans-serif;display:flex;align-items:center;justify-content:center}
 .se-c{display:flex;gap:4px;flex:0 0 auto}.se-c .b2{min-width:0}.se-add{margin:1mm 0 3mm}.se-ph{display:flex;gap:10px;align-items:center;border-top:1px dashed #d4d8e3;padding-top:3mm;margin-top:2mm}.se-ph .se-lab{flex:1}
 .se-doc{min-height:0!important;padding-bottom:12mm}.se-doc .b2{font-family:Pretendard,sans-serif}`;
 {const st2=document.createElement('style');st2.textContent=SE_CSS;document.head.appendChild(st2)}
 function adminHowOpts(cur){return ['파일·글','파일','글'].map(g=>`<option value="${g}" ${g===cur?'selected':''}>${g}</option>`).join('')}
 
-window.HWF={FORMS,isForm,howLabel,parseHow,parseData,open,paginate,adminView,adminPrintAll,adminHowOpts,specEditor,META};
+window.HWF={FORMS,isForm,howLabel,phOn,edited,parseHow,parseData,open,paginate,adminView,adminPrintAll,adminHowOpts,specEditor,META};
 })();

@@ -184,16 +184,17 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .fl{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .fl .b2{flex:none}
 .hw .meta{font-size:.88rem;color:var(--muted);margin-bottom:6px}
-.hw .desc{white-space:pre-wrap;margin-bottom:10px}
+.hw .desc{margin-bottom:10px}.hd,.hd-p,.hd-g{display:block}.hd{display:flex;gap:.4em}.hd i{flex:none;font-style:normal}.hd>span{min-width:0;overflow-wrap:anywhere}.hd-1{font-weight:700}.hd-2{padding-left:.5em}.hd-3{padding-left:1.5em}.hd-g{height:.7em}
 .hwt td{vertical-align:middle}.hwt tr:hover td{background:#f7f8fb}
-.hwe-page h1{margin-bottom:6px}.hwe{display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px;align-items:start;margin-top:10px}
-.hwe-l{position:sticky;top:10px;display:flex;flex-direction:column;gap:12px}.hwe .fl{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;margin:0;text-align:left;min-width:0}.hwe .fl>span{font-weight:700;font-size:.92rem}.hwe .fl>span small{font-weight:400;margin-left:6px}
+.hwe-page h1{margin-bottom:6px}.hwe{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,822px);gap:22px;align-items:start;margin-top:10px}
+.hwe-l{display:flex;flex-direction:column;gap:12px}.hwe .fl{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;margin:0;text-align:left;min-width:0}.hwe .fl>span{font-weight:700;font-size:.92rem}.hwe .fl>span small{font-weight:400;margin-left:6px}
 .hwe .fl input.in,.hwe .fl select.in,.hwe .fl textarea.in{width:100%}.hwe .fl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hwe .fl3 .in{min-width:0;padding-left:8px;padding-right:4px}
 .hwe .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hwe .seg button{border:1px solid var(--line);background:var(--card,#fff);border-radius:8px;padding:9px 8px;font:inherit;cursor:pointer;color:inherit}.hwe .seg button[aria-pressed="true"]{border-color:#14213d;background:#14213d;color:#fff;font-weight:700}
-.hwe .dtb{display:flex;gap:6px;flex-wrap:wrap}.hwe #eDesc{min-height:240px;line-height:1.6}
+.hwe .dtb{display:flex;gap:6px;flex-wrap:wrap}.hwe #eDesc{height:calc(100vh - 470px);min-height:360px;line-height:1.6;resize:vertical}@supports (field-sizing:content){.hwe #eDesc{field-sizing:content;height:auto}}#sheet .page.hwf-wide.hwe-page{max-width:1480px}
 .hwe-r{background:#d9dce3;border-radius:10px;padding:14px;min-height:60vh}.hwe-cap{font-weight:700;margin:0 auto 10px;max-width:210mm}.hwe-cap small{font-weight:400;color:#555;margin-left:6px}
 .hwe-bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;background:var(--bg,#f3f4f7);padding:12px 0;margin-top:14px;border-top:1px solid var(--line)}.hwe-bar .btn{width:auto;min-width:160px;margin:0}
-@media (max-width:1100px){.hwe{grid-template-columns:minmax(0,1fr)}.hwe-l{position:static}}
+@media (max-width:1100px){.hwe{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){body.admm #sheet .page.hwe-page{padding-top:68px}.hwe .fl3{grid-template-columns:repeat(2,minmax(0,1fr))}.hwe-r{padding:12px;min-height:0}.hwe-r .se-doc,.hwe-cap{display:none}.hwe-r .se-top{margin-bottom:8px}.hwe-r .se-top .se-l{flex-wrap:wrap;width:100%}.hwe-r .se-top select{min-width:0;width:100%}.hwe-r .se-ck small{display:none}.hwe-bar .btn{min-width:0;flex:1}}
 .card.hw .ntb{padding:12px 16px 14px}.card.hw .hwdt{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.3}.card.hw .nth .tag{margin-left:8px;vertical-align:1px}.card.hw .tag.ok{background:#e3f4ea;color:#1d7a46}.card.hw .tag.late{background:#fdf0dc;color:#9a5b00}.card.hw .tag.no{background:#fbe5e5;color:#b42323}
 .fin{display:block;width:100%;margin:6px 0 10px;font-size:.95rem}
 .files{list-style:none;margin:6px 0 0;font-size:.9rem}
@@ -682,10 +683,10 @@ function hwCard(h){
   const op=HW_OPEN.has(h.id);
   const chip=m?`<span class="tag ${m.late?'late':'ok'}">${m.late?'늦게 냄':'냄'}</span>`:h.draft?'<span class="tag">임시 저장</span>':over?'<span class="tag no">마감 지남</span>':'';
   return `<div class="card hw nt${op?' op':''}"><button type="button" class="nth" data-hwo="${esc(h.id)}" aria-expanded="${op}"><b>${h.hidden?'<span class="hwhid">비공개</span> ':''}${esc(h.title)}${chip}</b><span class="small muted hwdt">${h.cls?`<span>${clsTxt(h.cls)} 수업</span>`:''}<span>마감 ${dueTxt(h.due)}</span></span><i aria-hidden="true">›</i></button><div class="ntb"${op?'':' hidden'}>
-   <p class="meta">${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 쓰기':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${esc(hwDescTxt(h.desc))}</p>`:''}
+   <p class="meta">${F?esc(HWF.parseHow(h.how).form.name)+' 서식에 바로 작성':esc(h.how)+'로 내기'}</p>${h.desc?`<p class="desc">${hwDescHTML(h.desc)}</p>`:''}
    <p class="small" style="margin-bottom:8px">${st}</p>
-   ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li>'+(h.draft?`<li>💾 고치던 내용 임시 저장 · ${esc(h.draft.at)}</li>`:'')+'</ul>':h.draft?`<ul class="files muted"><li>💾 임시 저장 · ${esc(h.draft.at)} · 이어서 쓸 수 있어요</li></ul>`:''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
-   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고쳐 쓰기':h.draft?'이어 쓰기':'쓰기'):m?'다시 내기':'제출하기'}</button></div></div>`;
+   ${F?(m?'<ul class="files muted"><li>✏️ 서식으로 냈어요 · 눌러서 보거나 고칠 수 있어요</li>'+(h.draft?`<li>💾 고치던 내용 임시 저장 · ${esc(h.draft.at)}</li>`:'')+'</ul>':h.draft?`<ul class="files muted"><li>💾 임시 저장 · ${esc(h.draft.at)} · 이어서 작성할 수 있어요</li></ul>`:''):m&&(m.files.length||m.text)?`<ul class="files muted">${m.files.map(n=>`<li>📄 ${esc(n)}</li>`).join('')}${m.text?`<li>✏️ ${esc(m.text.length>60?m.text.slice(0,60)+'…':m.text)}</li>`:''}</ul>`:''}
+   <button class="btn sm ${m?'ghost':''}" data-hw="${esc(h.id)}" style="margin-top:10px">${F?(m?'보기·고치기':h.draft?'이어서 작성하기':'작성하기'):m?'다시 내기':'제출하기'}</button></div></div>`;
 }
 const clsTxt=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. '+m[2]+'.':''};
 /* (12.25 사용자 "축약, 확장하면 상세") 과제도 공지처럼 제목 줄만, 누르면 펼침 */
@@ -693,8 +694,11 @@ const HW_OPEN=new Set();
 $('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-hwo]');if(!b)return;const id=b.dataset.hwo,op=!HW_OPEN.has(id),c=b.closest('.hw');op?HW_OPEN.add(id):HW_OPEN.delete(id);
   c.classList.toggle('op',op);b.setAttribute('aria-expanded',op);c.querySelector('.ntb').hidden=!op});
 /* (12.25 사용자 "최근 게 위로") 관련 수업일 늦은 것 먼저, 같거나 없으면 나중에 올린 것 먼저 */
-/* (12.26 사용자 "## 같은 기호는 AI 티 남, 공개되는 글은 □·○로") 예전 글의 ##·**·- 도 보일 때 바꿔 보여 줌 */
-const hwDescTxt=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').split('\n').map(l=>l.replace(/^\s*#{1,6}\s+/,'□ ').replace(/^\s*[-•*]\s+/,'  ○ ')).join('\n');
+/* (12.28·12.29 사용자) 과제 안내 단계 = □ 맨 위 → - 일반 하이픈 → 그 아래 필요하면 ○. ##·** 는 글자 그대로 보이지 않게만 바꾸고 하이픈은 그대로 둠 */
+const hwDescTxt=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').split('\n').map(l=>l.replace(/^\s*#{1,6}\s+/,'□ ').replace(/^(\s*)[•*]\s+/,'$1- ')).join('\n');
+/* 줄마다 단계만큼 들여서(폰에서 줄이 바뀌어도 기호 아래로 글이 안 들어가게) */
+const hwDescHTML=t=>hwDescTxt(t).split('\n').map(l=>{if(!l.trim())return '<span class="hd-g"></span>';const m=/^\s*(□|-|○|※|\d+\.)\s+(.*)$/.exec(l);
+  return m?`<span class="hd ${m[1]==='□'?'hd-1':m[1]==='○'?'hd-3':'hd-2'}"><i>${m[1]}</i><span>${esc(m[2])}</span></span>`:`<span class="hd-p">${esc(l.trim())}</span>`}).join('');
 const hwSort=L=>L.slice().sort((a,b)=>(b.cls||'').localeCompare(a.cls||'')||String(b.at||'').localeCompare(String(a.at||'')));
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
@@ -710,7 +714,7 @@ function openSubmit(id){
   if(!ME.st){toast('미리보기에서는 제출되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}
   const m=h.mine,useF=h.how!=='글',useT=h.how!=='파일';
   const s=sheet(`<p class="org">과제 제출</p><h1>📝 ${esc(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${dueTxt(h.due)}</p>
-   ${h.desc?`<p class="desc" style="white-space:pre-wrap">${esc(hwDescTxt(h.desc))}</p>`:''}
+   ${h.desc?`<p class="desc">${hwDescHTML(h.desc)}</p>`:''}
    ${useT?`<h3 style="margin-top:16px">글</h3><textarea class="in" id="sText" placeholder="여기에 적어 주세요" style="width:100%;min-height:160px">${esc(m&&m.text||'')}</textarea>`:''}
    ${useF?`<h3 style="margin-top:16px">파일 <span class="small muted">(5개까지, 한 개 15MB까지)</span></h3><input type="file" class="fin" id="sFile" multiple>
    ${m&&m.files.length?`<p class="small muted">이미 낸 파일: ${m.files.map(esc).join(', ')}<br>새 파일을 고르면 이전 파일은 바뀝니다. 글만 고치면 파일은 그대로예요.</p>`:''}`:''}
@@ -883,7 +887,9 @@ function getLoc(ms){return new Promise(res=>{if(!navigator.geolocation)return re
 /* ---------- 스캐너(앱 안에서만 QR 읽기) ---------- */
 let CAM=null,SCAN_RAF=0;
 function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';YNav.done('s')}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!e.defaultPrevented){e.preventDefault();closeSheet()}}); /* (12.22) Esc로 창 닫기 */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!e.defaultPrevented&&!e.isComposing){e.preventDefault();escSheet()}}); /* (12.22) Esc로 창 닫기 */
+/* 글을 쓰는 창([data-esc] 닫기 단추가 있는 창)은 그 단추를 눌러 닫음 → 저장 안 한 내용이 있으면 먼저 물음 */
+function escSheet(){const c=$('#sheet [data-esc]');c?c.click():closeSheet();return $('#sheet').hidden}
 function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';YNav.go('s');return s}
 async function openScanner(){
   const half=['오전','오후'].find(k=>halfState(k).st==='open')||'';
@@ -981,14 +987,14 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 
 /* ---------- 관리자 ---------- */
 /* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
-LS.del('stu_view');const TITLE0='미래인재 15기';let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy)\b)/.test(location.search),ADM_TAB='day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+LS.del('stu_view');const TITLE0='미래인재 15기';let HWED=(/[?&]hwed=([\w-]+)/.exec(location.search)||[])[1]||'';let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy)\b)/.test(location.search),ADM_TAB=HWED?'hw':'day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
 function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');document.title=TITLE0;if(window.YBrand)YBrand.hide()}
 /* ===== 폰 담당자 화면(12.19) =====
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
 let MTAB='chk';
 /* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
 let NAVB=0;YNav.swipe('#nav button,#mTabs button');
-YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh)closeSheet();if(pp)hidePop();
+YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh&&!escSheet()){YNav.go('s');return}if(pp)hidePop();
   if(k==='s'||k==='p'){if(!op)history.back();return}
   if(!ME)return;NAVB=1;try{
     if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
@@ -1004,7 +1010,7 @@ function showAdminM(){
   if($('#aGen'))$('#aGen').onchange=e=>{ADM_GEN=e.target.value;mTab(MTAB)};
   $('#out').onclick=e=>{e.preventDefault();logout()};
   $('#mTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t==='stu'){location.href='./?stu=1';return}mTab(b.dataset.t)};
-  mTab(MTAB);
+  mTab(MTAB);if(HWED){const id=HWED;HWED='';aHw(id)}
 }
 function mTab(t){if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
 async function mChk(quiet){
@@ -1241,8 +1247,9 @@ async function aGuide(){
       try{L=await api('apiSaveGuide',{id:ed&&ed.id,gen:$('#gGen').value,icon:$('#gIcon').value,title:$('#gTitle').value,sum:$('#gSum').value,body:$('#gBody').value,show:$('#gShow').checked});ed=null;GUIDES=null;draw();toast('저장했습니다')}catch(err){toast(err.message);b.disabled=false}};
   };draw();
 }
-async function aHw(){
-  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
+/* 주소 끝 ?hwed=과제ID = 그 과제 고치기 화면을 바로 엶. 폰은 과제 목록 탭이 없으니 only(과제ID)로 고치기 화면만 */
+async function aHw(only){
+  const B=only?document.createElement('div'):$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
   try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
   const now=()=>todayStr()+' '+nowHM();
   const cls=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. '+m[2]+'.':''};
@@ -1250,11 +1257,11 @@ async function aHw(){
   const draw=()=>{B.innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="b2 pri" id="hNew">＋ 새 과제</button><span class="small muted">새 과제는 비공개로 올라갑니다. 연수생 화면 미리보기로 본 뒤 [공개하기]를 누르세요.</span></div>
     <div id="hwL"><div class="scroll"><table class="hwt"><thead><tr><th>기수</th><th>과제</th><th>관련 수업</th><th>마감</th><th>방식</th><th>제출</th><th></th></tr></thead><tbody>
     ${L.length?hwSort(L).map(x=>`<tr${x.desc?` title="${esc(x.desc.slice(0,300))}"`:''}><td>${esc(x.gen)}</td><td>${x.hidden?'<span class="hwhid">비공개</span> ':''}<b>${esc(x.title)}</b></td><td class="small" style="white-space:nowrap">${x.cls?cls(x.cls)+' 수업':'<span class="muted">-</span>'}</td>
-     <td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?' <span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}${window.HWF&&(HWF.parseHow(x.how)||{}).custom?' <span class="muted">(고친 서식)</span>':''}</td>
+     <td class="small" style="white-space:nowrap">${dueTxt(x.due)}${x.due<now()?' <span class="muted">마감됨</span>':''}</td><td class="small">${esc(window.HWF?HWF.howLabel(x.how):x.how)}${window.HWF&&HWF.edited(x.how)?' <span class="muted">(고친 서식)</span>':''}</td>
      <td style="white-space:nowrap"><button class="b2 mini pri" data-subs="${esc(x.id)}">${x.n}/${x.total} 보기</button></td>
      <td style="white-space:nowrap">${x.hidden?`<span data-pubw="${esc(x.id)}"><button class="b2 mini pri" data-pub="${esc(x.id)}">공개하기</button></span> `:''}<button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini" data-cp="${esc(x.id)}" title="이 과제를 바탕으로 새 과제 만들기">복사</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">낸 과제가 없습니다. [＋ 새 과제]를 눌러 주세요.</td></tr>'}
     </tbody></table></div></div>`;
-    $('#hNew').onclick=()=>hwEdit(null);
+    B.querySelector('#hNew').onclick=()=>hwEdit(null);
     B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.ed)));
     B.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.cp),true));
     B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(x.n?`제출이 ${x.n}건 있어요. '${x.title}' 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`:`'${x.title}' 과제를 지울까요?`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');draw();toast('지웠습니다')}catch(e){toast(e.message)}});
@@ -1270,7 +1277,7 @@ async function aHw(){
     if(copy){delete h.id;h.title=(h.title||'')+' (복사)';h.hidden=true}
     const ed=!!h.id,F=()=>$('#eHow [aria-pressed="true"]').dataset.v;let se=null,dirty=false;
     const dd=(h.due||'').slice(0,10),dt=(h.due||'').slice(11)||'23:59',HW=window.HWF,isF=HW&&HW.isForm(h.how);
-    const WAYS=[['서식','서식에 바로 쓰기','연수생이 앱의 서식 칸에 바로 쓰고 A4·PDF로 냄'],['파일','파일 올리기','한글·PDF 등 파일만'],['글','글 쓰기','짧은 글만'],['파일·글','파일·글','파일과 글 둘 다']];
+    const WAYS=[['서식','서식에 바로 작성','연수생이 앱의 서식 칸에 바로 작성해서 냅니다'],['파일','파일 올리기','한글·PDF 등 파일만'],['글','글 작성','짧은 글만'],['파일·글','파일·글','파일과 글 둘 다']];
     const cur=isF?'서식':(h.how||'파일·글');
     const s=sheet(`<p class="org">미래인재 운영 · 과제</p><h1>${ed?'과제 고치기':copy?'복사해서 새 과제 만들기':'새 과제'}</h1>
      <div class="hwe"><div class="hwe-l">
@@ -1279,20 +1286,26 @@ async function aHw(){
       <div class="fl3"><label class="fl"><span>관련 수업일</span><input type="date" class="in" id="eCls" value="${esc(h.cls||'')}"></label><label class="fl"><span>마감 날짜</span><input type="date" class="in" id="eDate" value="${esc(dd)}"></label><label class="fl"><span>마감 시각</span><input type="time" class="in" id="eTime" value="${esc(dt)}"></label></div>
       <div class="fl"><span>내는 방식</span><div class="seg" id="eHow">${WAYS.map(w=>`<button type="button" data-v="${w[0]}" aria-pressed="${w[0]===cur}" title="${w[2]}">${w[1]}</button>`).join('')}</div><p class="small muted" id="eHowN"></p></div>
       <div class="fl"><span>과제 안내 <small class="muted">연수생이 과제를 펼치면 보이는 설명</small></span>
-        <div class="dtb"><button type="button" class="b2 mini" data-dins="□ ">□ 소제목 줄</button><button type="button" class="b2 mini" data-dins="  ○ ">○ 항목 줄</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호 줄</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고 줄</button></div>
-        <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n□ 쓰는 요령\n  ○ 분량: A4 2쪽 안팎\n□ 평가: 제출 여부(10점)">${esc(h.desc||'')}</textarea></div>
+        <div class="dtb"><button type="button" class="b2 mini" data-dins="□ ">□ 큰 항목</button><button type="button" class="b2 mini" data-dins="- ">- 세부 항목</button><button type="button" class="b2 mini" data-dins="○ ">○ 그 아래</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고</button></div>
+        <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n□ 작성 요령\n- 분량은 A4 2쪽 안팎이면 됩니다.\n□ 평가: 제출 여부로 평가합니다.">${esc(h.desc||'')}</textarea></div>
       <div class="fl"><span>공개</span>${ed?(h.hidden?`<div class="tools"><span class="hwhid">비공개</span><span data-pubw="${esc(h.id)}"><button type="button" class="b2 mini pri" data-pub2="1">공개하기</button></span></div>`:'<p class="small">연수생에게 공개된 과제예요.</p>'):'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
      </div><div class="hwe-r"><p class="hwe-cap" id="eRc"></p><div id="eR"></div></div></div>
-     <div class="hwe-bar"><span class="small muted" id="eMsg"></span><span style="flex:1"></span><button class="b2" id="eCancel">닫기</button><button class="btn" id="eSave">${ed?'저장':'과제 올리기'}</button></div>`);
+     <div class="hwe-bar"><span class="small muted" id="eMsg"></span><span style="flex:1"></span><button class="b2" id="eCancel" data-esc>닫기</button><button class="btn" id="eSave">${ed?'저장':'과제 올리기'}</button></div>`);
     s.querySelector('.page').classList.add('hwf-wide','hwe-page');
     const R=$('#eR'),Rc=$('#eRc');
-    const prevCard=()=>{const t=$('#eTitle').value||'(과제 제목)',c=$('#eCls').value,d=$('#eDate').value;R.innerHTML=`<div class="card hw nt op" style="max-width:640px"><div class="nth"><b>${esc(t)}</b><span class="small muted hwdt">${c?`<span>${cls(c)} 수업</span>`:''}<span>마감 ${d?dueTxt(d+' '+($('#eTime').value||'23:59')):'-'}</span></span><i>›</i></div><div class="ntb"><p class="meta">${esc(F())}로 내기</p><p class="desc" style="white-space:pre-wrap">${esc(hwDescTxt($('#eDesc').value))}</p><button class="btn sm" disabled>제출하기</button></div></div>`};
+    const prevCard=()=>{const t=$('#eTitle').value||'(과제 제목)',c=$('#eCls').value,d=$('#eDate').value;R.innerHTML=`<div class="card hw nt op" style="max-width:640px"><div class="nth"><b>${esc(t)}</b><span class="small muted hwdt">${c?`<span>${cls(c)} 수업</span>`:''}<span>마감 ${d?dueTxt(d+' '+($('#eTime').value||'23:59')):'-'}</span></span><i>›</i></div><div class="ntb"><p class="meta">${esc(F())}로 내기</p><p class="desc">${hwDescHTML($('#eDesc').value)}</p><button class="btn sm" disabled>제출하기</button></div></div>`};
     const side=()=>{const f=F();$('#eHowN').textContent=(WAYS.find(w=>w[0]===f)||[])[2]||'';
       if(f==='서식'&&HW){Rc.innerHTML='연수생이 쓸 서식 <small>칸 이름을 눌러 바로 고치고, ▲▼나 ⠿를 끌어 순서를 바꾸고, [＋ 칸 더하기]·[빼기]로 넣고 뺍니다.</small>';if(!se){R.innerHTML='';se=HW.specEditor(R,isF?h.how:'서식:plan180',()=>{dirty=true})}R.hidden=false}
       else{Rc.innerHTML='연수생 [과제] 목록에서 이렇게 보여요 <small>(펼친 모습)</small>';se=null;prevCard()}};
     $('#eHow').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#eHow').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));dirty=true;side()};
     s.addEventListener('input',e=>{dirty=true;if(!se&&/^(eTitle|eDesc|eCls|eDate|eTime)$/.test(e.target.id))prevCard()});
-    s.querySelectorAll('[data-dins]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{const t=$('#eDesc'),v=t.value,p=t.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;t.value=v.slice(0,ls)+b.dataset.dins+v.slice(ls);t.focus();const np=p+b.dataset.dins.length;t.setSelectionRange(np,np);t.dispatchEvent(new Event('input',{bubbles:true}))}});
+    s.querySelectorAll('[data-dins]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{ /* 고른 줄마다 앞 기호를 바꿔 끼움(같은 기호면 뺌). 되돌리기(Ctrl+Z) 되게 insertText 로 */
+      const t=$('#eDesc'),v=t.value,LM=/^\s*(?:□|-|○|※|\d+\.)\s+/,mk=b.dataset.dins,ls=v.lastIndexOf('\n',t.selectionStart-1)+1;let le=v.indexOf('\n',Math.max(ls,t.selectionEnd-(t.selectionEnd>t.selectionStart?1:0)));if(le<0)le=v.length;
+      const A=v.slice(ls,le).split('\n'),tail=le-t.selectionEnd,num=mk==='1. ',C=A.filter(l=>l.trim()),off=!!C.length&&C.every(l=>{const k=(LM.exec(l)||[''])[0].trim();return num?/^\d/.test(k):k===mk.trim()});
+      const q=num&&ls?/^\s*(\d+)\.\s/.exec(v.slice(0,ls-1).split('\n').pop()):null;let n=q?+q[1]:0; /* 번호는 윗줄 다음 번호부터 */
+      const N=A.map(l=>A.length>1&&!l.trim()?l:(off?'':num?++n+'. ':mk)+l.replace(LM,'')).join('\n');
+      t.focus();t.setSelectionRange(ls,le);if(!(N?document.execCommand('insertText',false,N):document.execCommand('delete'))&&t.value===v&&N!==v.slice(ls,le)){t.value=v.slice(0,ls)+N+v.slice(le);t.dispatchEvent(new Event('input',{bubbles:true}))}
+      const np=Math.max(ls,ls+N.length-Math.max(0,tail));t.setSelectionRange(np,np)}});
     if($('#eHid'))$('#eHid').onchange=e=>{const p=$('#ePush');p.disabled=e.target.checked;if(e.target.checked)p.checked=false};
     const pb=s.querySelector('[data-pub2]');if(pb)pb.onclick=()=>pubAsk(h.id,s.querySelector(`[data-pubw="${h.id}"]`),()=>{const y=L.find(z=>z.id===h.id);if(y&&!y.hidden){s.querySelector(`[data-pubw="${h.id}"]`).closest('.fl').querySelector('.tools').innerHTML='<p class="small">연수생에게 공개됐어요.</p>'}draw()});
     $('#eCancel').onclick=()=>{if(dirty&&!confirm('저장하지 않은 내용이 있어요. 닫을까요?'))return;closeSheet()};
@@ -1316,6 +1329,7 @@ async function aHw(){
     $('#hBack').onclick=draw;
     if(FM){W.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{const p=R.list.find(q=>q.no+'|'+q.name===b.dataset.fv);if(p)HWF.adminView(x,p)});$('#hwfAll').onclick=e=>HWF.adminPrintAll(x,R,e.currentTarget)}};
   draw();
+  const go=only||HWED;HWED='';if(go){const x=L.find(y=>y.id===go);if(x)hwEdit(x);else toast('그 과제를 찾지 못했어요. 지웠을 수 있어요.',4000)}
 }
 async function aFile(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
@@ -1462,6 +1476,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=10"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=7"></script>
+<script src="hwform.js?v=8"></script>
 </body>
 </html>
