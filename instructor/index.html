@@ -1527,9 +1527,11 @@ const CardGen = (() => {
 // 입력 → 서명 → hwpx(연수원 양식에 내용만 채움)·pdf 만들기 → 내려받기 / 강사카드 칸에 제출.
 // 주민번호·계좌번호는 이 화면과 만들어진 파일 안에만 있고, 임시저장(브라우저)에도 남기지 않는다.
 /* FEECALC-START — 강사료 산출(화면·시험에서 같이 씀)
-   기준: 2026 경기도교육비특별회계 예산편성 기본지침 '자. 강사수당'·'차. 원고료'(사용자 제공 「강사수당 기준2026.pdf」)와
+   기준: 경기도교육비특별회계 예산편성 기본지침의 강사수당·원고료와
    사용자 「5급승진예정자과정 강사비 산출내역.xlsx」의 계산식(진행 등급·청탁금지법 상한·원천징수).
-   STD 는 기본값이고, 관리자가 화면(강사료 기준 설정)에서 고친 값이 있으면 그것을 쓴다. */
+   (12.29) 지침은 해마다 바뀌므로 '강의하는 해'의 기준으로 계산한다: 2026년 강의 = 2026 지침(35~36쪽), 2027년 강의 = 2027 지침(41~43쪽).
+   STDS 는 지침 기본값이고, 관리자가 화면(강사료 기준)에서 저장한 값이 있으면 거기 적힌 '기준 연도' 강의부터 그 값을 쓴다.
+   새해 지침이 나오면 STDS 에 그해 값을 더한다. */
 // 강의 시간(시간): 일정에 '강의 시간'을 직접 넣었으면 그 값, 아니면 시작~끝에서 점심(12:00~13:00)과 겹치는 만큼 뺀다
 function lecHrs(s) {
   if (!s) return 0;
@@ -1541,7 +1543,7 @@ function lecHrs(s) {
 }
 const lecAuto = s => lecHrs(Object.assign({}, s, { hrs: '' }));
 const FeeCalc = (() => {
-  const STD = {
+  const STD26 = {
     grade: { '특별Ⅰ': [400000, 200000], '특별Ⅱ': [300000, 150000], '일반Ⅰ': [200000, 100000], '일반Ⅱ': [130000, 60000], '보조': [40000, 20000], '진행': [10000, 10000] },  // [기본(1시간), 초과 1시간당]
     people: [[200, 2], [160, 1.6], [120, 1.4], [80, 1.2], [0, 1]],                       // 연수 인원 이상 → 가산비율
     ms: { '한글': [15000, 2.5, '매'], '외국어': [13000, 2.5, '매'], 'PPT': [5000, 9, '면'], '사이버강의': [150000, 0, '편(10분)'] },  // 단가, 시간당 최대 매수(0=제한 없음), 단위
@@ -1551,11 +1553,23 @@ const FeeCalc = (() => {
     year: '2026',
     msRateLabel: { 100: '새 원고·70% 이상 수정(100%)', 50: '30~70% 미만 수정(50%)', 0: '30% 미만 수정(미지급)' }
   };
+  // 2027 지침(2026.9.28. 게시, 10.28. 변경 반영본): PPT 1면 5,000원 → 6,000원, 한글 원고 시간당 2.5매 → 3.5매. 나머지(강사수당·외국어·동영상·가산)는 2026년과 같다.
+  const STDS = { 2026: STD26, 2027: Object.assign({}, STD26, { ms: Object.assign({}, STD26.ms, { '한글': [15000, 3.5, '매'], 'PPT': [6000, 9, '면'] }), year: '2027' }) };
+  const TOP = Math.max(...Object.keys(STDS)), STD = STDS[TOP];   // 가장 새 지침
   const won = n => Math.round(n).toLocaleString('ko-KR');
   const fl10 = n => Math.floor(n / 10) * 10;
   const hoursOf = s => lecHrs(s);   // 점심 빼기·직접 넣은 강의 시간 반영
   const hfmt = h => (Math.round(h * 100) / 100) + '시간';
-  const stdOf = s => s && s.grade && Object.keys(s.grade).length ? Object.assign({}, STD, s, { msRateLabel: STD.msRateLabel }) : STD;
+  const yearOf = s => { const m = /\d{4}/.exec(String((s && s.year) || '')); return m ? +m[0] : 0; };
+  // 쓸 기준 고르기. s = 관리자가 저장한 기준(없으면 지침 기본값만), d = 강의일. 강의하는 해보다 새롭지 않은 것 가운데 가장 새 기준, 날짜가 없으면 가장 새 기준
+  const stdOf = (s, d) => {
+    const all = Object.assign({}, STDS);
+    if (s && s.grade && Object.keys(s.grade).length) { const y = yearOf(s) || TOP; all[y] = Object.assign({}, STDS[y] || STD, s, { year: String(y), msRateLabel: STD.msRateLabel }); }
+    const ys = Object.keys(all).map(Number).sort((a, b) => b - a), y = +String(d || '').slice(0, 4) || ys[0];
+    return all[ys.find(x => x <= y) || ys[ys.length - 1]];
+  };
+  // 방 하나의 기준(화면에 단가를 적을 때): 첫 강의일의 해
+  const stdRoom = room => stdOf(room.feeStd, (room.sessions || []).map(s => s.date).filter(Boolean).sort()[0]);
   const multOf = (p, S) => ((S || STD).people.find(x => (p || 0) >= x[0]) || [0, 1])[1];
   // 초과 시간: 기본 1시간을 넘는 부분을 1시간 단위로, 30분 미만은 버리고 30분 이상은 1시간(지침 주1)
   const extraH = h => { const e = Math.max(0, h - 1), w = Math.floor(e + 1e-9); return w + (e - w >= 0.5 - 1e-9 ? 1 : 0); };
@@ -1572,31 +1586,34 @@ const FeeCalc = (() => {
   }
   // 방 하나(강좌×강사) → 강의일(일정)마다 한 줄. 원고료도 강의일마다 따로 계산한다.
   function calc(room, std) {
-    const STD = stdOf(std || room.feeStd), f = room.fee || {}, g = STD.grade[f.grade];
-    const out = { ok: !!g, rows: [], total: { pay: 0, it: 0, lt: 0, net: 0 }, warn: [] };
-    if (!g) { out.warn.push('강사 구분을 고르면 계산됩니다.'); return out; }
-    const sess = (room.sessions || []).filter(s => s.date || s.start);
+    const f = room.fee || {}, sess = (room.sessions || []).filter(s => s.date || s.start);
+    const SS = sess.length ? sess.map(s => stdOf(std || room.feeStd, s.date)) : [stdOf(std || room.feeStd)];   // (12.29) 강의일마다 그해 기준
+    const out = { ok: SS.every(S => S.grade[f.grade]), rows: [], total: { pay: 0, it: 0, lt: 0, net: 0 }, warn: [], years: [], msDay: [], msRate: [], msCap: [], msStd: [], idx: [] };
+    if (!out.ok) { out.warn.push('강사 구분을 고르면 계산됩니다.'); return out; }
     if (!sess.length) out.warn.push('일정(날짜·시간)을 넣으면 계산됩니다.');
-    const people = peopleOf(room), mult = multOf(people, STD), totalH = sess.reduce((a, s) => a + (hoursOf(s) ? 1 + extraH(hoursOf(s)) : 0), 0);   // 인정 시간 합(원고 매수 상한용)
+    // 강의하는 해의 지침 값이 아직 없으면 담당자에게 알린다(강사 화면에는 안 나옴)
+    [...new Set(sess.map(s => +String(s.date || '').slice(0, 4)))].forEach(y => { const y0 = yearOf(stdOf(std || room.feeStd, y)); if (y > y0) out.warn.push(y + '년 강의인데 ' + y + '년 기준이 아직 없어 ' + y0 + '년 기준으로 계산했어요. ' + y + '년 예산편성 기본지침을 확인해 주세요.'); });
+    const people = peopleOf(room), totalH = sess.reduce((a, s) => a + (hoursOf(s) ? 1 + extraH(hoursOf(s)) : 0), 0);   // 인정 시간 합(원고 매수 상한용)
     // (12.17) 원고료는 강의일마다 따로 계산한다. fee.msDay(일정 순서대로 그날 매수)가 있으면 그 값,
     // 없으면(예전 자료) 총 매수(msPages)를 앞 날짜부터 그날 상한까지 채워 나눈다 → 합계 매수는 그대로.
-    const ms = STD.ms[f.msType], msRate = f.msRate === undefined ? 100 : +f.msRate;
-    const capOf = s0 => { const h0 = hoursOf(s0); return ms && ms[1] ? ms[1] * (h0 ? 1 + extraH(h0) : 0) : Infinity; };
+    const msS = SS.map(S => S.ms[f.msType]), msRate = f.msRate === undefined ? 100 : +f.msRate;   // 강의일마다 [단가, 시간당 최대, 단위]
+    const capOf = (s0, i) => { const h0 = hoursOf(s0), ms = msS[i]; return !ms ? 0 : ms[1] ? ms[1] * (h0 ? 1 + extraH(h0) : 0) : Infinity; };
     let dayPages = sess.map(() => 0);
-    if (ms) {
+    if (msS.every(Boolean)) {
       if (Array.isArray(f.msDay) && f.msDay.length) {
-        dayPages = sess.map((s0, i) => { let n = +f.msDay[i] || 0; const cap = capOf(s0); if (n > cap) { out.warn.push((sess.length > 1 ? mmdd(s0.date) + ' ' : '') + '원고 매수가 상한(' + f.msType + ' 시간당 ' + ms[1] + ms[2] + ' × ' + hfmt(hoursOf(s0) ? 1 + extraH(hoursOf(s0)) : 0) + ' = ' + cap + ms[2] + ')을 넘어 상한까지만 셉니다.'); n = cap; } return n; });
+        dayPages = sess.map((s0, i) => { let n = +f.msDay[i] || 0; const cap = capOf(s0, i), ms = msS[i]; if (n > cap) { out.warn.push((sess.length > 1 ? mmdd(s0.date) + ' ' : '') + '원고 매수가 상한(' + f.msType + ' 시간당 ' + ms[1] + ms[2] + ' × ' + hfmt(hoursOf(s0) ? 1 + extraH(hoursOf(s0)) : 0) + ' = ' + cap + ms[2] + ')을 넘어 상한까지만 셉니다.'); n = cap; } return n; });
       } else {
         let left = +f.msPages || 0;
-        sess.forEach((s0, i) => { const n = Math.min(left, capOf(s0)); dayPages[i] = n; left -= n; });
-        if (left > 1e-9) out.warn.push('원고 매수가 상한(' + f.msType + ' 시간당 ' + ms[1] + ms[2] + ' × ' + hfmt(totalH) + ' = ' + (ms[1] * totalH) + ms[2] + ')을 넘어 상한까지만 셉니다.');
+        sess.forEach((s0, i) => { const n = Math.min(left, capOf(s0, i)); dayPages[i] = n; left -= n; });
+        if (left > 1e-9) { const ms = msS[0], same = msS.every(m => m[1] === ms[1]); out.warn.push('원고 매수가 상한(' + f.msType + (same ? ' 시간당 ' + ms[1] + ms[2] + ' × ' + hfmt(totalH) + ' = ' : ' 날짜별 상한 합 ') + sess.reduce((a, s0, i) => a + capOf(s0, i), 0) + ms[2] + ')을 넘어 상한까지만 셉니다.'); }
       }
     }
     // (12.29) 지급비율도 강의일마다: ① 담당자가 그날 따로 정한 값(fee.msRateDay) ② 담당자가 정한 전체 비율(50%·미지급) ③ 강사가 그날 원고에 고른 구분(room.msKind 0~3) ④ 100%
     const rateOf = i => { const v = Array.isArray(f.msRateDay) ? f.msRateDay[i] : null; if (v !== null && v !== undefined && v !== '') return +v; if (msRate !== 100) return msRate; const k = (room.msKind || {})[sess[i].date]; return k === undefined || k === null ? 100 : [100, 100, 50, 0][+k]; };
-    const msOf = i => { const n = dayPages[i] || 0, rt = rateOf(i), amt = ms && n ? Math.round(ms[0] * n * rt / 100) : 0; return { n, amt, rt, text: amt || n ? '원고료 ' + f.msType + ' ' + won(ms[0]) + '원 × ' + n + ms[2] + (rt !== 100 ? ' × ' + rt + '%' : '') + ' = ' + won(amt) + '원' : '' }; };
-    const gr = STD.graft[f.graft || 'N'] || STD.graft.N;
+    const msOf = i => { const ms = msS[i], n = dayPages[i] || 0, rt = rateOf(i), amt = ms && n ? Math.round(ms[0] * n * rt / 100) : 0; return { n, amt, rt, text: amt || n ? '원고료 ' + f.msType + ' ' + won(ms[0]) + '원 × ' + n + ms[2] + (rt !== 100 ? ' × ' + rt + '%' : '') + ' = ' + won(amt) + '원' : '' }; };
+    const graftOf = S => S.graft[f.graft || 'N'] || S.graft.N;
     sess.forEach((s, i) => {
+      const STD = SS[i], g = STD.grade[f.grade], mult = multOf(people, STD), gr = graftOf(STD), ms = msS[i];
       const h = hoursOf(s), eh = extraH(h), base = g[0], extra = g[1] * eh, sum = base + extra, lec = Math.round(sum * mult);
       const rec = f.rec ? (STD.rec || 0) * (1 + eh) : 0;
       const mo = msOf(i), m = mo.amt, msPages = mo.n, msText = mo.text, before = lec + rec + m;
@@ -1607,12 +1624,13 @@ const FeeCalc = (() => {
       if (rec) parts.push('+ 녹화 가산 ' + won(STD.rec) + '원 × ' + (1 + eh) + '시간 = ' + won(rec) + '원');
       if (m) parts.push('+ ' + msText);
       if (pay !== before) parts.push('= ' + won(before) + '원 → 청탁금지법 상한 ' + won(lim) + '원 적용');
-      out.rows.push({ date: s.date, hours: h, extraH: eh, rec, base, extra, sum, mult, lec, msType: m ? f.msType : '', msUnit: m ? ms[0] : '', msPages: m ? msPages : '', ms: m, msRate: mo.rt, before, pay, it: t.it, lt: t.lt, net,
+      out.rows.push({ date: s.date, hours: h, extraH: eh, rec, base, extra, sum, mult, lec, msType: m ? f.msType : '', msUnit: m ? ms[0] : '', msPages: m ? msPages : '', ms: m, msRate: mo.rt, before, pay, it: t.it, lt: t.lt, net, std: STD,
         formula: parts.join(' '), taxText: (f.income || '기타소득') + ' 소득세 ' + won(t.it) + '원 + 지방소득세 ' + won(t.lt) + '원 = ' + won(t.it + t.lt) + '원 공제 → 실지급 ' + won(net) + '원' });
       ['pay', 'it', 'lt', 'net'].forEach(k => { out.total[k] += k === 'pay' ? pay : k === 'it' ? t.it : k === 'lt' ? t.lt : net; });
     });
-    out.mult = mult; out.totalH = totalH; out.graftLabel = gr[0];
-    out.msDay = dayPages; out.msRate = sess.map((x, i) => rateOf(i)); out.msCap = sess.map(s0 => { const c0 = capOf(s0); return c0 === Infinity ? null : Math.floor(c0 + 1e-9); });   // 날짜별 매수·그날 최대(정수)
+    out.mult = multOf(people, SS[0]); out.totalH = totalH; out.graftLabel = graftOf(SS[0])[0];
+    out.years = [...new Set(sess.map((x, i) => SS[i].year))].sort(); out.msStd = msS;   // 쓴 기준 연도, 날짜별 원고 기준
+    out.msDay = dayPages; out.msRate = sess.map((x, i) => rateOf(i)); out.msCap = sess.map((s0, i) => { const c0 = capOf(s0, i); return !msS[i] || c0 === Infinity ? null : Math.floor(c0 + 1e-9); });   // 날짜별 매수·그날 최대(정수)
     out.idx = sess.map(s0 => (room.sessions || []).indexOf(s0));
     return out;
   }
@@ -1638,14 +1656,13 @@ const FeeCalc = (() => {
   }
   // 원고 매수 상한 = 시간당 최대 × 인정 시간 합(소수점 버림). 상한이 없으면 null, 원고 종류·일정이 없으면 0.
   function msMax(room, std) {
-    const STD = stdOf(std || room.feeStd), f = room.fee || {}, ms = STD.ms[f.msType];
-    if (!ms) return 0;
-    if (!ms[1]) return null;
-    const sess = (room.sessions || []).filter(s => s.date || s.start);
-    const totalH = sess.reduce((a, s) => a + (hoursOf(s) ? 1 + extraH(hoursOf(s)) : 0), 0);
-    return Math.floor(ms[1] * totalH);
+    const f = room.fee || {}, sess = (room.sessions || []).filter(s => s.date || s.start);
+    const MS = (sess.length ? sess : [{}]).map(s => stdOf(std || room.feeStd, s.date).ms[f.msType]);
+    if (!MS.every(Boolean)) return 0;
+    if (MS.some(m => !m[1])) return null;
+    return Math.floor(sess.reduce((a, s, i) => a + (hoursOf(s) ? MS[i][1] * (1 + extraH(hoursOf(s))) : 0), 0) + 1e-9);
   }
-  return { STD, stdOf, calc, sheets, hoursOf, multOf, extraH, tax, won, mmdd, msMax, peopleOf };
+  return { STD, STDS, stdOf, stdRoom, yearOf, calc, sheets, hoursOf, multOf, extraH, tax, won, mmdd, msMax, peopleOf };
 })();
 /* FEECALC-END */
 /* PUMUI-START */
@@ -1674,6 +1691,7 @@ const PumuiXlsx = (() => {
     });
   }
   const setV = (xml, ref, v) => xml.replace(new RegExp('<c r="' + ref + '"([^>]*?)(?:/>|>(?:(<f[^>]*/>|<f[^>]*>[^<]*</f>))?(?:<v>[^<]*</v>)?</c>)'), (m, a, f) => '<c r="' + ref + '"' + a.replace(/ t="[^"]*"/, '') + '>' + (f || '') + '<v>' + v + '</v></c>');
+  const setT = (xml, ref, v) => xml.replace(new RegExp('<c r="' + ref + '"([^>]*?)(?:/>|>.*?</c>)'), (m, a) => '<c r="' + ref + '"' + a.replace(/ t="[^"]*"/, '') + ' t="inlineStr"><is><t>' + x(v) + '</t></is></c>');
   // 기준표 시트에 화면의 강사료 기준(단가)을 적는다. 엑셀에서 다시 계산해도 화면과 같은 기준이 되게.
   function std2(xml, S) {
     ['특별Ⅰ', '특별Ⅱ', '일반Ⅰ', '일반Ⅱ', '보조', '진행'].forEach((g, i) => { const v = S.grade[g]; if (v) { xml = setV(xml, 'B' + (i + 2), v[0]); xml = setV(xml, 'C' + (i + 2), v[1]); } });
@@ -1682,6 +1700,11 @@ const PumuiXlsx = (() => {
     if (p.length === 5) p.forEach((v, i) => { xml = setV(xml, 'A' + (12 + i), Math.max(1, v[0])); xml = setV(xml, 'B' + (12 + i), v[1]); });
     ['한글', '외국어', 'PPT', '사이버강의'].forEach((k, i) => { const v = S.ms[k]; if (v) { xml = setV(xml, 'B' + (20 + i), v[0]); if (i < 3) xml = setV(xml, 'C' + (20 + i), v[1]); } });
     [['기타소득', 7], ['사업소득', 8]].forEach(([k, r]) => { const v = S.tax[k]; if (v) { xml = setV(xml, 'G' + r, v.exp); xml = setV(xml, 'H' + r, v.rate); xml = setV(xml, 'J' + r, v.free); } });
+    // 서식의 비고(시간당 N매 이내)와 출처 줄은 2026 지침 글이라, 다른 해 기준이면 그해에 맞게 적는다
+    if (String(S.year) !== '2026') {
+      [['한글', 20, 'A4 1매당(12pt, 행간160, 상하20mm, 좌우25mm). ', '매'], ['외국어', 21, 'A4 1매당(12pt, 행간160, 상하20mm, 좌우25mm). ', '매'], ['PPT', 22, '파워포인트 1면당. ', '면']].forEach(([k, r, t, u]) => { const v = S.ms[k]; if (v) xml = setT(xml, 'D' + r, t + (v[1] ? '시간당 ' + v[1] + u + ' 이내' : '매수 제한 없음')); });
+      xml = setT(xml, 'A25', '기준: ' + S.year + '년도 경기도교육비특별회계 예산편성 기본지침(강사수당·원고료)');
+    }
     return xml;
   }
   // lines: [{ org, pos, name, grade, graft, G, course, people, mult, date, msType, msPages, msUnit, ms, msRate, P, Q, R, S, T, U, income, W, X, Z, rec }]
@@ -1694,6 +1717,13 @@ const PumuiXlsx = (() => {
       const r = 7 + i, over = {}, fx = {};
       if (l.ms && l.msRate !== 100) over.O = l.ms;        // 원고 지급비율 50% 등: 서식 수식에 비율이 없어 값으로 넣는다
       if (l.rec) fx.T = '+' + l.rec;                       // 강의 녹화 가산(지침 주7): 서식에 칸이 없어 강사료계 수식 뒤에 더한다
+      if (S && l.std && l.std !== S) {                     // 기준표 시트와 다른 해의 강의: 기준표에서 찾으면 값이 달라지는 칸만 그해 값으로 적는다
+        const a = l.std.ms[l.msType], b = S.ms[l.msType] || [], g = l.std.grade[l.grade] || [], h = S.grade[l.grade] || [];
+        if (a && a[0] !== b[0]) over.M = a[0];
+        if (a && a[1] !== b[1]) over.AE = a[1] ? a[1] * l.G : 999999;
+        if (g[0] !== h[0]) over.P = l.P;
+        if (g[1] !== h[1]) over.Q = l.Q;
+      }
       return fillRow(i ? r8 : r7, i ? 8 : 7, r, { A: i + 1, B: l.org, C: l.pos, D: l.name, E: l.grade, F: l.graft, G: l.G, H: l.course, I: l.people || '', J: l.mult, K: serial(l.date),
         L: l.msType, M: l.msType ? l.msUnit : '', N: l.msType ? l.msPages : '', O: l.ms || 0, P: l.P, Q: l.Q, R: l.R, S: l.S, T: l.T, U: l.U, V: l.income, W: l.W, X: l.X, Y: l.W + l.X, Z: l.Z,
         AA: l.rrn || '', AB: l.phone || '', AC: l.bank || '', AD: l.acct || '',
@@ -1738,7 +1768,7 @@ const PumuiXlsx = (() => {
     rooms.forEach(r => {
       const c = FeeCalc.calc(r, std), f = r.fee || {};
       c.rows.forEach(v => out.push({ rid: r.id, org: r.lecOrg || '', pos: f.pos || '', name: r.lecName || '', grade: f.grade, graft: c.graftLabel, G: 1 + v.extraH, course: r.courseName || '', people: FeeCalc.peopleOf(r), mult: v.mult, date: v.date,
-        msType: v.msType, msUnit: v.msUnit, msPages: v.msPages, ms: v.ms, msRate: v.msRate, P: v.base, Q: v.extra, R: v.sum, S: v.lec, T: v.before, U: v.pay, income: f.income || '기타소득', W: v.it, X: v.lt, Z: v.net, rec: v.rec }));
+        msType: v.msType, msUnit: v.msUnit, msPages: v.msPages, ms: v.ms, msRate: v.msRate, P: v.base, Q: v.extra, R: v.sum, S: v.lec, T: v.before, U: v.pay, income: f.income || '기타소득', W: v.it, X: v.lt, Z: v.net, rec: v.rec, std: v.std }));
     });
     return out;
   }
@@ -1756,7 +1786,7 @@ const libP = {};
 const lib = k => libP[k] || (libP[k] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = LIBS[k]; s.onload = ok; s.onerror = () => { delete libP[k]; no(new Error('파일 만들기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(s); }));
 const CARD_GEN1 = ['대학 전임강사 이상', '대(중소)기업·국영기업·공사의 임원(이사급 이상)', '판·검사, 변호사, 변리사, 의사, 공인회계사, 기술사 등 자격(면허)증 소지자', '정부 출연 연구기관 연구원 / 문화·예술 등 특별 분야의 전문 강사', '전·현직 4급(상당) 이상의 공무원(장학관·교육연구관 포함)', '전·현직 유·초·중등학교장(교(원)장 경력자 포함), 교육경력 30년 이상 교육공무원', '기타 경기교특회계 예산편성 기본지침 상 일반강사1 해당자(해당분야 전문가)'];
 const CARD_GRADES = [['특별Ⅰ', '특별강사Ⅰ'], ['특별Ⅱ', '특별강사Ⅱ'], ['일반Ⅰ', '일반강사Ⅰ'], ['일반Ⅱ', '일반강사Ⅱ'], ['보조', '보조강사']];
-// 출처: 2026년도 경기도교육비특별회계 예산편성 기본지침 Ⅲ-자. 강사수당
+// 출처: 경기도교육비특별회계 예산편성 기본지침 Ⅲ. 강사수당(2026·2027년도 지급 대상·단가 같음)
 const CARD_GRADE_WHO = {
   '특별Ⅰ': ['전·현직 장관(급)·교육감·광역자치단체장·국회의원·대학총장(급)', '해당분야의 권위자로 해당기관의 장이 인정하는 자'],
   '특별Ⅱ': ['전·현직 차관(급) 및 이에 준하는 자', '공직유관단체장(국영기업체장, 정부출연 연구기관장 포함)', '인간문화재, 유명 예술인', '이에 준하는 자로 해당기관의 장이 인정하는 자'],
@@ -2165,8 +2195,8 @@ A.consentAll = on => { CARD_CONSENT.forEach(x => { const e = $('#cardModal input
 A.gradeHelp = () => {
   const box = $('#gradeHelp'); if (!box) return;
   if (box.style.display !== 'none') { box.style.display = 'none'; return; }
-  const S = FeeCalc.stdOf(L.room && L.room.feeStd), W = FeeCalc.won;
-  box.innerHTML = '<div class="ro" style="margin:6px 0"><b>강사 구분 기준</b> <span class="sub">(' + esc(S.year || '2026') + '년도 경기도교육비특별회계 예산편성 기본지침, 강사수당)</span>' +
+  const S = FeeCalc.stdRoom(L.room || {}), W = FeeCalc.won;
+  box.innerHTML = '<div class="ro" style="margin:6px 0"><b>강사 구분 기준</b> <span class="sub">(' + esc(S.year) + '년도 경기도교육비특별회계 예산편성 기본지침, 강사수당)</span>' +
     '<table class="ft" style="margin-top:6px"><tr><th style="width:80px">구분</th><th>지급 대상</th><th style="width:110px">기준 단가</th></tr>' +
     CARD_GRADES.map(g => { const u = S.grade[g[0]] || [0, 0]; return '<tr><td><b>' + g[1] + '</b></td><td style="text-align:left">' + (CARD_GRADE_WHO[g[0]] || []).map(t => '◦ ' + esc(t)).join('<br>') + '</td><td>기본 ' + W(u[0]) + '원<br>초과 ' + W(u[1]) + '원</td></tr>'; }).join('') +
     '</table><div class="sub" style="margin-top:4px">* 교육경력 30년 이상 교육공무원 및 사립학교 교원(연금법상 재직기간). 기본은 1시간, 초과는 1시간 넘은 뒤 시간당 단가입니다.<br>본인의 선택과 별개로, 강사료 등급은 연수원에서 이력 등을 판단해 정합니다.</div></div>';
@@ -2812,18 +2842,18 @@ async function feeXlsx(rooms, range) {
   L.forEach(l => { const p = pay[l.rid] || {}; l.rrn = p.rrn || ''; l.phone = p.phone || ''; l.bank = p.bank || ''; l.acct = p.account || ''; l.holder = p.holder || ''; });
   const lacks = [...new Set(L.filter(l => !l.rrn || !l.acct).map(l => l.name))];
   const per = range ? (range.a.slice(5).replace('-', '.') + '~' + range.b.slice(5).replace('-', '.') + ' ') : '';
-  const blob = await PumuiXlsx.build(window.JSZip, ((range && range.t) || tr || '연수') + ' ' + per + '강사비 산출내역', L, FeeCalc.stdOf(std));
-  const nm = new Set(L.map(l => l.name)).size;
+  const blob = await PumuiXlsx.build(window.JSZip, ((range && range.t) || tr || '연수') + ' ' + per + '강사비 산출내역', L, FeeCalc.stdOf(std, L.map(l => l.date).sort().pop()));
+  const nm = new Set(L.map(l => l.name)).size, yrs = [...new Set(L.map(l => l.std.year))].sort();
   const name = ('강사비 산출내역_' + (range ? range.a + '_' + range.b + '_' : '') + (nm === 1 ? L[0].name : nm + '명') + '_' + new Date().toISOString().slice(0, 10) + '.xlsx').replace(/[\\/:*?"<>|]/g, '');
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  toast(nm + '명 · ' + L.length + '줄 · 합계 ' + FeeCalc.won(L.reduce((x, l) => x + l.U, 0)) + '원' + (lacks.length ? ' · 주민번호·계좌 없음: ' + lacks.join(', ') : ''));
+  toast(nm + '명 · ' + L.length + '줄 · 합계 ' + FeeCalc.won(L.reduce((x, l) => x + l.U, 0)) + '원' + (lacks.length ? ' · 주민번호·계좌 없음: ' + lacks.join(', ') : '') + (yrs.length > 1 ? ' · ' + yrs.join('·') + '년 강의가 섞여 있어요(기준 단가가 해마다 달라요)' : ''));
 }
 function admFee() {
-  const r = Adm.cur, f = r.fee || {}, S = FeeCalc.stdOf(r.feeStd), p = r.pumui || {};
+  const r = Adm.cur, f = r.fee || {}, S = FeeCalc.stdRoom(r), p = r.pumui || {}, yrs = FeeCalc.calc(r, r.feeStd).years || [];
   const opt = (k, list, cur) => '<select data-chg="feeF" data-k="' + k + '">' + list.map(o => '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
   $('#d-fee').innerHTML = '<div class="row"><h2 class="grow">강사료 산출</h2><span class="saved" id="f-saved"></span><button class="pri" data-act="feeSave">저장</button></div>' +
     '<div class="sub">고친 뒤 아래 [강사료 저장]을 눌러야 반영돼요(강사 화면·품의 엑셀 포함). 아래 계산은 미리보기입니다.</div>' +
-    '<div class="sub">기준: ' + esc(S.year || '') + ' 예산편성지침 강사수당·원고료(목록 화면 "강사료 기준"에서 단가를 고칠 수 있어요). 일정의 시간으로 계산하고, 초과 시간은 30분 미만 버림·30분 이상 1시간입니다.</div>' +
+    '<div class="sub">기준: ' + esc(yrs.join('·') || S.year) + '년도 예산편성 기본지침 강사수당·원고료(강의하는 해의 기준으로 계산해요. 단가는 목록 화면 "강사료 기준"에서 고칠 수 있어요). 일정의 시간으로 계산하고, 초과 시간은 30분 미만 버림·30분 이상 1시간입니다.</div>' +
     '<div class="grid2">' +
     '<label class="f">강사 구분' + opt('grade', [['', '선택']].concat(Object.keys(S.grade).map(k => [k, k + ' (기본 ' + FeeCalc.won(S.grade[k][0]) + ' / 초과 ' + FeeCalc.won(S.grade[k][1]) + ')'])), f.grade || '') + '</label>' +
     '<label class="f">청탁금지법 적용' + opt('graft', Object.keys(S.graft).map(k => [k, S.graft[k][0]]), f.graft || 'N') + '</label>' +
@@ -2843,7 +2873,7 @@ function admFee() {
 function admFeeDays(c, force) {
   const el = $('#f-days'); if (!el) return;
   const ae = document.activeElement; if (!force && ae && ae.tagName === 'INPUT' && el.contains(ae)) return;   // 칸에 입력 중일 때만 다시 그리지 않는다(단추를 누른 뒤에는 반드시 다시 그림)
-  const r = Adm.cur, f = r.fee || {}, S = FeeCalc.stdOf(r.feeStd), ms = S.ms[f.msType], ro = matchMedia('(max-width:560px)').matches;
+  const r = Adm.cur, f = r.fee || {}, ms = FeeCalc.stdRoom(r).ms[f.msType], ro = matchMedia('(max-width:560px)').matches;
   const ss = (r.sessions || []).map((x, i) => ({ x, i })).filter(o => o.x.date || o.x.start);
   if (!ss.length) { el.innerHTML = ''; return; }
   // (12.29) 원고 지급비율: 비워 두면 강사가 고른 원고 구분(없으면 위 '원고 지급비율')대로, 고르면 그 날만 그 비율
@@ -2853,7 +2883,7 @@ function admFeeDays(c, force) {
   el.innerHTML = '<div class="row" style="margin-top:10px"><h3 class="grow" style="margin:0">강의일별 시간·원고</h3>' + (ms && !ro ? '<button type="button" data-act="msMax">원고 매수 날마다 최대로</button><button type="button" data-act="msZero">원고 매수 비우기</button>' : '') + '</div>' +
     '<table class="ft fd"><tr><th>강의일</th><th>시작~끝</th><th>강의 시간(h)</th>' + (ms ? '<th>원고 매수(' + esc(ms[2]) + ')</th><th>기준</th><th>원고 지급비율</th>' : '') + '</tr>' +
     ss.map((o, n) => '<tr><td style="white-space:nowrap">' + esc(FeeCalc.mmdd(o.x.date) || '날짜 미정') + (o.x.note ? ' <span class="sub">' + esc(o.x.note) + '</span>' : '') + '</td><td>' + esc((o.x.start || '') + '~' + (o.x.end || '')) + '</td><td>' + cell('feeHrs', o.i, o.x.hrs || '', String(lecAuto(o.x) || '-')) + '</td>' +
-      (ms ? '<td>' + cell('msDay', n, c.msDay[n] || '', '0') + '</td><td class="sub">' + (c.msCap[n] == null ? '상한 없음' : '시간당 ' + ms[1] + esc(ms[2]) + '(최대 ' + c.msCap[n] + esc(ms[2]) + ')') + '</td><td>' + rateSel(o.x.date, n) + '</td>' : '') + '</tr>').join('') + '</table>' +
+      (ms ? '<td>' + cell('msDay', n, c.msDay[n] || '', '0') + '</td><td class="sub">' + (!c.ok ? '' : c.msCap[n] == null ? '상한 없음' : '시간당 ' + c.msStd[n][1] + esc(ms[2]) + '(최대 ' + c.msCap[n] + esc(ms[2]) + ')') + '</td><td>' + rateSel(o.x.date, n) + '</td>' : '') + '</tr>').join('') + '</table>' +
     '<div class="sub">강의 시간의 회색 숫자는 자동 계산(점심 12~13시 제외)이에요. 직접 쓰면 그 값으로 계산합니다.' + (ms ? ' 원고료는 날짜마다 따로 계산돼요.' : ' 원고 구분을 고르면 날짜별 원고 매수 칸이 생겨요.') + (ro ? ' 날짜별 값은 PC 화면에서 고칠 수 있어요.' : '') + '</div>';
 }
 // 날짜별 원고 매수: 표의 칸을 일정 순서 배열(fee.msDay)로 모으고 총 매수(msPages)도 맞춘다
@@ -2919,12 +2949,12 @@ A.pumuiOne = () => {
   markDirty('pumui', true, '#pm-saved');
 };
 A.feeXlsxOne = () => feeXlsx([Adm.cur]);
-// 강사료 기준 단가 설정(관리자). 기준이 바뀌면 여기서 고치면 모든 계산에 바로 반영된다.
+// 강사료 기준 단가 설정(관리자). 저장한 기준은 '기준 연도'의 강의부터 쓰고, 그전 해 강의는 그해 기준으로 계산한다.
 A.stdOpen = () => {
   const S = FeeCalc.stdOf(Adm.feeStd);
   const g = Object.keys(S.grade).map(k => [k, S.grade[k][0], S.grade[k][1]]);
   const rowG = x => '<tr><td><input class="sg-n" value="' + esc(x[0]) + '"></td><td><input class="sg-b" type="number" value="' + esc(x[1]) + '"></td><td><input class="sg-e" type="number" value="' + esc(x[2]) + '"></td></tr>';
-  $('#newBox').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">강사료 기준 단가</h2><button data-act="newClose">닫기 ✕</button></div><div class="sub">예산편성 기본지침이 바뀌면 여기서 고치세요. 저장하면 강사료 계산·품의 엑셀·강사 화면 예상 강사료에 바로 반영됩니다.' + (Adm.feeStd ? '' : ' (지금은 2026 지침 기본값)') + '</div>' +
+  $('#newBox').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">강사료 기준 단가</h2><button data-act="newClose">닫기 ✕</button></div><div class="sub">예산편성 기본지침이 바뀌면 기준 연도와 단가를 고치고 저장하세요. 그해 강의부터 강사료 계산·품의 엑셀·강사 화면 예상 강사료에 바로 반영되고, 그전 해 강의는 그해 기준 그대로 계산합니다.' + (S === FeeCalc.STD ? ' (지금은 ' + S.year + ' 지침 기본값)' : '') + '</div>' +
     '<label class="f">기준 연도<input id="sd_year" value="' + esc(S.year || '') + '" style="width:120px"></label>' +
     '<h3>강사수당 (원)</h3><table class="ft std"><tr><th>구분</th><th>기본(1시간)</th><th>초과 1시간당</th></tr>' + g.map(rowG).join('') + rowG(['', '', '']) + '</table><div class="sub">구분 이름을 지우면 빠집니다. 맨 아래 빈 줄에 쓰면 새 구분이 생깁니다.</div>' +
     '<h3>인원 가산</h3><table class="ft std"><tr><th>연수 인원 이상</th><th>가산비율</th></tr>' + S.people.map(x => '<tr><td><input class="sp-n" type="number" value="' + x[0] + '"></td><td><input class="sp-r" type="number" step="0.1" value="' + x[1] + '"></td></tr>').join('') + '</table>' +
@@ -2932,21 +2962,22 @@ A.stdOpen = () => {
     '<h3>청탁금지법 상한 (원, 0=없음)</h3><table class="ft std"><tr><th>구분</th><th>1시간</th><th>1시간 넘을 때</th></tr>' + ['Y1', 'Y2'].map(k => '<tr data-k="' + k + '"><td>' + esc(S.graft[k][0]) + '</td><td><input class="sg1" type="number" value="' + S.graft[k][1] + '"></td><td><input class="sg2" type="number" value="' + S.graft[k][2] + '"></td></tr>').join('') + '</table>' +
     '<h3>원천징수</h3><table class="ft std"><tr><th>소득</th><th>필요경비율</th><th>세율</th><th>과세최저(이하 비과세)</th></tr>' + ['기타소득', '사업소득'].map(k => '<tr data-k="' + k + '"><td>' + k + '</td><td><input class="st-e" type="number" step="0.01" value="' + S.tax[k].exp + '"></td><td><input class="st-r" type="number" step="0.001" value="' + S.tax[k].rate + '"></td><td><input class="st-f" type="number" value="' + S.tax[k].free + '"></td></tr>').join('') + '</table>' +
     '<label class="f">강의 녹화 가산(시간당, 원)<input id="sd_rec" type="number" value="' + (S.rec || 0) + '" style="width:160px"></label>' +
-    '<div class="row" style="margin-top:12px">' + (isSuper() ? '<button class="pri" data-act="stdSave">저장</button><button data-act="stdReset">2026 지침 기본값으로</button>' : '<span class="sub grow">기준 단가는 총괄 관리자만 고칠 수 있어요.</span>') + '<button data-act="newClose">닫기</button></div></div>';
+    '<div class="row" style="margin-top:12px">' + (isSuper() ? '<button class="pri" data-act="stdSave">저장</button><button data-act="stdReset">' + FeeCalc.STD.year + ' 지침 기본값으로</button>' : '<span class="sub grow">기준 단가는 총괄 관리자만 고칠 수 있어요.</span>') + '<button data-act="newClose">닫기</button></div></div>';
   if (!isSuper()) $$('#newBox input').forEach(e => { e.readOnly = true; });
 };
 A.stdSave = () => {
   const v = c => $$(c).map(e => e.value), S = FeeCalc.stdOf(Adm.feeStd);
-  const o = { year: $('#sd_year').value, rec: $('#sd_rec').value, grade: {}, people: [], ms: {}, graft: { N: S.graft.N }, tax: {} };
+  const y = $('#sd_year').value.trim(); if (!/^20\d\d$/.test(y)) return toast('기준 연도를 네 자리 숫자로 적어 주세요(예: ' + FeeCalc.STD.year + ').');
+  const o = { year: y, rec: $('#sd_rec').value, grade: {}, people: [], ms: {}, graft: { N: S.graft.N }, tax: {} };
   const gb = v('.sg-b'), ge = v('.sg-e'), pr = v('.sp-r'), mu = v('.sm-u'), mc = v('.sm-c'), mw = v('.sm-w');
   v('.sg-n').forEach((n, i) => { if (n.trim()) o.grade[n.trim()] = [gb[i], ge[i]]; });
   v('.sp-n').forEach((n, i) => { if (n !== '') o.people.push([n, pr[i]]); });
   v('.sm-n').forEach((n, i) => { if (n.trim()) o.ms[n.trim()] = [mu[i], mc[i], mw[i]]; });
   ['Y1', 'Y2'].forEach(k => { const tr = $('.std tr[data-k="' + k + '"]'); o.graft[k] = [S.graft[k][0], $('.sg1', tr).value, $('.sg2', tr).value]; });
   ['기타소득', '사업소득'].forEach(k => { const tr = $('.std tr[data-k="' + k + '"]'); o.tax[k] = { exp: $('.st-e', tr).value, rate: $('.st-r', tr).value, free: $('.st-f', tr).value }; });
-  call('adm_saveFeeStd', Adm.tok, o).then(s => { Adm.feeStd = s; toast('강사료 기준을 저장했어요'); A.stdOpen(); }).catch(admErr);
+  call('adm_saveFeeStd', Adm.tok, o).then(s => { Adm.feeStd = s; toast(+y < +FeeCalc.STD.year ? y + '년 강의에 쓰는 기준으로 저장했어요' : '저장했어요. ' + y + '년 강의부터 이 기준으로 계산해요'); A.stdOpen(); }).catch(admErr);
 };
-A.stdReset = b => arm(b, '한 번 더 누르면 기본값으로', () => call('adm_saveFeeStd', Adm.tok, null).then(() => { Adm.feeStd = null; toast('2026 지침 기본값으로 되돌렸어요'); A.stdOpen(); }).catch(admErr));
+A.stdReset = b => arm(b, '한 번 더 누르면 기본값으로', () => call('adm_saveFeeStd', Adm.tok, null).then(() => { Adm.feeStd = null; toast(FeeCalc.STD.year + ' 지침 기본값으로 되돌렸어요'); A.stdOpen(); }).catch(admErr));
 A.newOpen = () => {
   $('#newBox').innerHTML = '<div class="card"><h2>새 초빙</h2><div class="sub">나머지 항목(일정·강사료·교수요목 등)은 만든 뒤 상세 화면에서 바로 입력합니다.</div>' +
     '<label class="f">연수명<input id="n_t" placeholder="예: 2026 승진자 과정" value="' + esc(ss.get('lastTraining') || '') + '"></label>' +
