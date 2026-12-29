@@ -615,7 +615,7 @@ function prep0(id,g){const m=mkOf(id,g),L=lecById(id,g),ck=mkCk(m),rows=invRowsO
     :A.on?[left?'수락 · '+left:'서류 완료 · 결재 전','s2']
     :part?[part,S.on||A.a?'s1':'s0']
     :A.a?['수락'+n(A),'s1']:S.on?['수락 대기','s1']:S.a?['요청'+n(S),'s1']
-    :[m&&m.st==='섭외 중'?'섭외 중':live.length?'요청 전':'초빙 전','s0'];
+    :[live.length?'요청 전':m&&m.st==='섭외 중'?'섭외 중':'초빙 전','s0'];
   return o}
 const mkDone=s=>!PUB&&!!s.id&&prep(s.id).done,thin=s=>mins(s.en)-mins(s.st)<=70; // thin: 한 시간짜리 좁은 막대
 const ckN=z=>!z.on&&z.N>1&&z.a?`${z.a}/${z.N}`:'',ckShow=o=>o.non||!o.k.ms?[]:CKS.filter(([k])=>!(k==='ms'&&o.k.ms.na)),ckD=v=>{const m=/^\d{4}-(\d\d)-(\d\d)/.exec(v&&v[0]||'');return m?`${+m[1]}.${+m[2]}.`:''};
