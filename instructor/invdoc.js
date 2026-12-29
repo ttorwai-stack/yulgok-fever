@@ -157,13 +157,17 @@
     });
     return xml;
   }
+  // 열지 않고 보는 글(탐색기 미리 보기 창)도 파일 내용 그대로 적는다. 서식을 만들 때의 글이 남아 다른 문서처럼 보이던 것을 막는다(12.30)
+  const prvText = x => x.replace(/<hp:tc /g, '\x01$&').replace(/(<\/hp:p>)?\s*<\/hp:subList>/g, '').replace(/<\/hp:tc>/g, '\x02').replace(/<\/hp:(p|tr)>/g, '\r\n').replace(/<[^>]*>/g, '')
+    .replace(/\x01/g, '<').replace(/\x02/g, '>').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/(\s*\r\n)+/g, '\r\n').trim().slice(0, 1000);
   async function fillZip(JSZip, tpl, vals) {
-    const z = await JSZip.loadAsync(tpl), out = new JSZip();
+    const z = await JSZip.loadAsync(tpl), out = new JSZip(); let prv = '';
     for (const name of Object.keys(z.files)) {
       const f = z.files[name]; if (f.dir) continue;
-      if (/^Contents\/section\d+\.xml$/.test(name)) out.file(name, fillSection(await f.async('string'), vals));
+      if (/^Contents\/section\d+\.xml$/.test(name)) { const x = fillSection(await f.async('string'), vals); out.file(name, x); if (/section0/.test(name)) prv = prvText(x); }
       else out.file(name, await f.async('uint8array'), name === 'mimetype' ? { compression: 'STORE' } : {});
     }
+    if (prv) out.file('Preview/PrvText.txt', prv);
     // mimetype 은 맨 앞·압축 없이(한글 규칙)
     const order = new JSZip(); order.file('mimetype', await out.file('mimetype').async('uint8array'), { compression: 'STORE' });
     for (const name of Object.keys(out.files)) if (name !== 'mimetype' && !out.files[name].dir) order.file(name, await out.files[name].async('uint8array'));
@@ -222,8 +226,8 @@
     out.file('mimetype', await z.file('mimetype').async('uint8array'), { compression: 'STORE' });
     for (const name of Object.keys(z.files)) {
       const f = z.files[name]; if (f.dir || name === 'mimetype') continue;
-      if (name === 'Contents/section0.xml') out.file(name, fillSection(scheduleSection(await f.async('string'), g, o), { TITLE: o.train + ' 강의 일정표' + (o.month ? '(' + o.month + ')' : '') }));
-      else out.file(name, await f.async('uint8array'));
+      if (name === 'Contents/section0.xml') { const x = fillSection(scheduleSection(await f.async('string'), g, o), { TITLE: o.train + ' 강의 일정표' + (o.month ? '(' + o.month + ')' : '') }); out.file(name, x); out.file('Preview/PrvText.txt', prvText(x)); }
+      else if (name !== 'Preview/PrvText.txt') out.file(name, await f.async('uint8array'));
     }
     return out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/hwp+zip' });
   }
@@ -246,5 +250,5 @@
     return { folder: clean(titleOf(g, o) + (g.kind === '내부' || g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, cardFormName };
+  root.InvDoc = { KINDS, KIND_LABEL, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);

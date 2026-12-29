@@ -2,7 +2,7 @@
 <html lang="ko" data-hd="ins">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=12"></script><script src="../common/nav.js?v=3"></script><script src="../common/brand.js?v=5"></script>
+<script src="../common/busy.js?v=12"></script><script src="../common/nav.js?v=3"></script><script src="../common/save.js?v=2"></script><script src="../common/brand.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[율곡연수원] 강사 초빙</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎤%3C/text%3E%3C/svg%3E">
@@ -63,7 +63,7 @@ dl.info dt{color:var(--sub);font-size:13px} dl.info dd{margin:0;white-space:pre-
 .due{font-size:13px;color:var(--sub);margin-top:4px} .due b{color:var(--ink)} .due.late,.due.late b{color:var(--bad)} .due a{margin-left:6px;white-space:nowrap;color:var(--pri)}
 .slot.done{border-color:var(--ok)}
 @media(max-width:560px){.wrap{padding:12px}dl.info{grid-template-columns:86px 1fr}}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;z-index:9}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;z-index:9500}
 #toast.on{opacity:1}
 .saved{font-size:12px;color:var(--ok);min-height:18px}
 .ncur{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--okbg);color:var(--ink);font-size:13px;word-break:break-all}
@@ -78,7 +78,8 @@ button.done{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-w
 .pev{position:fixed;inset:0;z-index:65;background:var(--bg);display:flex;flex-direction:column}.pevh{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}.pevb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#888}.pevb img{display:block;width:100%;max-width:820px;margin:0 auto 6px;background:#fff;aspect-ratio:1100/1492}.pevf{display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}.pevf .pri{margin-left:auto;min-width:140px;padding:11px 18px;font-weight:700}
 /* 강사 화면 미리 보기: 진짜 강사 화면을 PC 폭·폰 폭으로 */
 #pv{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
-#pv .pv-bar{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card)} #pv .pv-bar b{white-space:nowrap} #pv .pv-bar .sub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pv .pv-bar{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card)} #pv .pv-t{flex:1;min-width:0;display:flex;gap:8px;align-items:baseline} #pv .pv-bar b{white-space:nowrap} #pv .pv-bar .sub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:759px){#pv .pv-t{display:block} #pv .pv-bar .sub{display:block;white-space:normal;font-size:13px;line-height:1.45} #pv .pv-bar .sub span{display:none}}
 #pv .pv-bar button{flex:none} html #pv .pv-bar button[aria-pressed=true]{background-color:rgba(255,255,255,.17);border-color:rgba(255,255,255,.55)}
 #pv .pv-body{flex:1;min-height:0;position:relative;overflow:hidden;background:color-mix(in srgb,var(--line) 60%,var(--bg))} #pv iframe{position:absolute;top:0;border:0;max-width:none;transform-origin:0 0;background:var(--bg)}
 body.pvon{overflow:hidden}
@@ -431,14 +432,21 @@ function call0(fn, a) {
 }
 function toast(m, keep) { const t = $('#toast'); clearTimeout(toastT); if (!m) return t.classList.remove('on'); t.textContent = m; t.classList.add('on'); if (keep !== true) toastT = setTimeout(() => t.classList.remove('on'), keep || 3200); }   // keep: true = 다음 알림이 올 때까지 그대로(큰 파일 올리는 중), 숫자 = 그만큼(ms)
 const fail = e => toast((e && e.message) || String(e));
+// (12.30) 파일 저장은 모두 여기로: 아이폰은 공유 창(파일에 저장), 카카오톡 같은 앱 안 화면은 '다른 브라우저로 열기' 안내, 그 밖에는 바로 내려받기(common/save.js)
+const saveBlob = (b, name) => {
+  if (window.YSave) return YSave.file(b, name);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3e5);
+};
 function download(f, getter) {
-  getter(f.id).then(r => {
-    const bin = atob(r.b64), u = new Uint8Array(bin.length);
+  getter(f.id).then(async r => {
+    const bin = atob(r.b64); let u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: r.mime })); a.download = r.name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    if (/\.hwpx$/i.test(r.name) && (isMob() || (window.YSave && YSave.ios))) u = await phoneHwpx(u);
+    return saveBlob(new Blob([u], { type: r.mime }), r.name);
   }).catch(fail);
 }
+// 12.30 전에 낸 강사카드나 공문 붙임 서식에 적어 보낸 강사카드는 휴대폰의 한글 보기 앱에서 카드가 빠져 보인다(CardGen.uncap 설명). 휴대폰으로 받을 때만 보이게 고쳐서 준다. 보관된 파일은 그대로 둔다
+async function phoneHwpx(u) { try { await lib('jszip'); return await CardGen.reopen(window.JSZip, u) || u; } catch (e) { return u; } }
 function readFiles(input, cb) {
   const list = Array.from(input.files || []);
   input.value = '';
@@ -1070,7 +1078,7 @@ function cardDone(r) {
   if (!fs.length) return '<section class="ls"><h2>강사카드</h2><p>' + (r.cardPurged && !o ? '담당자가 처리를 마쳐, 개인정보 보호를 위해 강사카드 파일을 ' + fat(r.cardPurged).split(' ')[0] + '에 서버에서 지웠어요.' : (o && o.course ? '「' + esc(o.course) + '」 강의 때 ' : '전에 ') + '내신 강사카드를 함께 쓰고 있어요.') + '</p><div class="lb">' + (r.cardPurged && !o ? '' : again) + see + '</div></section>';
   const row = (f, t, del) => '<div class="lr"><span class="t">' + t + '</span><button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>' + (del ? '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button>' : '') + '</div>';
   return '<section class="ls"><h2>내신 강사카드<span class="sub">' + fat(fs[0].at) + (me.length ? '에 제출' : '에 담당자가 받아 등록') + '</span></h2>' +
-    me.sort((a, b) => extOf(a.name) < extOf(b.name) ? -1 : 1).map(f => row(f, nm[extOf(f.name)] || esc(f.name))).join('') + adm.map(f => '<div class="lr"><span class="t">' + esc(f.name) + '</span><span class="sub">담당자가 받아 등록함</span></div>').join('') +
+    me.sort((a, b) => (extOf(a.name) < extOf(b.name) ? -1 : 1) * (isMob() ? -1 : 1)).map(f => row(f, nm[extOf(f.name)] || esc(f.name))).join('') + adm.map(f => '<div class="lr"><span class="t">' + esc(f.name) + '</span><span class="sub">담당자가 받아 등록함</span></div>').join('') +
     (r.purgeDue ? '<p class="sub">개인정보 보호를 위해 이 파일은 늦어도 ' + dueText(ymd(new Date(r.purgeDue))) + '에 저절로 지워져요.</p>' : '') +
     '<div class="lb">' + again + see + '</div>' +
     (old.length ? '<details style="margin-top:12px"><summary class="sub">고치기 전에 내신 파일 ' + old.length + '개</summary>' + old.map(f => row(f, esc(f.name) + ' <span class="sub">' + fat(f.at) + '</span>', f.by === 'lecturer')).join('') + '</details>' : '') + '</section>';
@@ -1108,7 +1116,7 @@ async function lecFinish() { const r = L.room; if (ACC.indexOf(r.status) >= 0 &&
 A.submitDocs = () => { const go = async () => { if (!L.room.preAck) L.room = await call('pub_ackPreEdu', BOOT.r); L.room = await call('pub_submitDocs', BOOT.r); };
   if (!L.room.preAck && !L.ack) return A.ntPrev();
   go().then(() => { lecRender(); scrollTo(0, 0); toast('잘 받았습니다. 고맙습니다.'); }).catch(fail); };
-A.preDl = () => download({ id: 0 }, () => (BOOT.admin ? call('adm_preEdu', Adm.tok) : call('pub_preEdu', BOOT.r)));
+A.preDl = () => download({ id: 0 }, () => (BOOT.pv ? parent.__pvFile('pre') : BOOT.admin ? call('adm_preEdu', Adm.tok) : call('pub_preEdu', BOOT.r)));
 // 강사 유의사항·사전 교육자료: 한 화면씩 내려 읽고 끝에서 [확인했어요]. done 이 없으면 다시 보기
 const PE_PAGES = 9;
 function notesView(done) {
@@ -1283,7 +1291,7 @@ async function lecUpRun(slot, key, items, opt) {
     } catch (e) { upDone(key, u); lecRender(); fail(e); }
   }
 }
-A.dl = b => download({ id: b.dataset.id }, id => (BOOT.admin ? call('adm_getFile', Adm.tok, Adm.cur.id, id) : call('pub_getFile', BOOT.r, id)));
+A.dl = b => download({ id: b.dataset.id }, id => (BOOT.pv ? parent.__pvFile('file', id) : BOOT.admin ? call('adm_getFile', Adm.tok, Adm.cur.id, id) : call('pub_getFile', BOOT.r, id)));
 A.delf = b => arm(b, '한 번 더 누르면 지워요', () => (BOOT.admin ? call('adm_deleteFile', Adm.tok, Adm.cur.id, b.dataset.id).then(r => { admKeep(r); admRenderLive(true); }).catch(admErr) : call('pub_deleteFile', BOOT.r, b.dataset.id).then(r => lecGot(r, '지웠어요')).catch(fail)));
 /* CARDGEN-START — 강사카드 hwpx 채우기(화면·시험 공용, DOM 안 씀) */
 const CardGen = (() => {
@@ -1391,9 +1399,23 @@ const CardGen = (() => {
   }
   const LAYOUT = { four: '4인 1조(    )', round: '원형(    )', six: '6인 1조(    )', etc: '기타(    )' };
   const LAYOUT_ON = { four: '4인 1조( ' + CHK + ' )', round: '원형( ' + CHK + ' )', six: '6인 1조( ' + CHK + ' )' };
+  // (12.30) 원 양식은 강사카드 표 전체가 '한 칸짜리 빈 표의 제목(캡션)' 안에 들어 있다. PC 한글은 그대로 보여 주지만 휴대폰의 한글 보기 앱은 표 제목 안에 든 표를 그리지 않아,
+  // 강사카드가 통째로 빠지고 뒤쪽 「강사 유의사항 확인서」만 나온다(사용자 제보). 그래서 빈 표를 걷어 내고 강사카드 표를 그 자리에 바로 놓는다. 칸·글·크기·자리는 그대로.
+  // 꺼낸 표가 두 쪽으로 갈라지지 않게 글이 없는 아래 여백을 줄여 한 쪽에 넉넉히 들어가게 하고, 확인서는 새 쪽에서 시작하게 한다.
+  function uncap(xml) {
+    const a = xml.indexOf('<hp:tbl '), b = xml.indexOf('<hp:tbl ', a + 8), c = xml.indexOf('<hp:caption', a);
+    if (a < 0 || c < 0 || b < 0 || c > b || !/^<hp:tbl [^>]*rowCnt="1" colCnt="1"/.test(xml.slice(a, b))) return xml;   // 이미 꺼낸 양식
+    const e = xml.indexOf('</hp:tbl>', b) + 9, z = xml.indexOf('</hp:tbl>', e) + 9, tb = xml.slice(b, e);
+    const h = +/<hp:sz [^>]*?height="(\d+)"/.exec(tb)[1] + 2050;   // 표 + 위에 붙은 「<서식 1> 강사카드」 줄
+    const rest = xml.slice(z), pe = rest.indexOf('</hp:p>'), k = rest.indexOf('&lt;서식 2&gt;'), q = k > 0 ? rest.lastIndexOf('<hp:p ', k) : -1;
+    const tail = rest.slice(0, pe).replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/, '<hp:linesegarray><hp:lineseg textpos="0" vertpos="0" vertsize="' + h + '" textheight="' + h + '" baseline="' + Math.round(h * 0.85) + '" spacing="600" horzpos="0" horzsize="48188" flags="393216"/></hp:linesegarray>');
+    return (xml.slice(0, a) + tb + tail + (q > pe ? rest.slice(pe, q) + rest.slice(q).replace('pageBreak="0"', 'pageBreak="1"') : rest.slice(pe)))
+      .replace(/(<hp:pagePr [\s\S]*?<hp:margin [^>]*?footer=")2834("[^>]*?bottom=")2834"/, (m, x, y) => x + '0' + y + '1417"');
+  }
   // d: 입력값. sign: {w,h} (HWPUNIT) 또는 null
   function fillSection(xml, d, sign) {
     condensed = [];
+    xml = uncap(xml);
     // 강사에게 준 안내문(붙임 줄, 사전 교육 자료 그림, 내부강사 실적 안내)은 빼고 카드·확인서 2쪽만 남긴다
     // (서명을 넣으면 '※붙임' 한 줄이 3쪽으로 넘어가서 그 줄부터 뺀다)
     const ai = xml.indexOf('※붙임'), cut = ai > 0 ? xml.lastIndexOf('<hp:p ', ai) : -1;
@@ -1449,6 +1471,15 @@ const CardGen = (() => {
     // 줄 배치 정보는 한글이 다시 계산하도록 지운다
     return xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
   }
+  const STORED = /^(mimetype|version\.xml|BinData\/|Preview\/PrvImage)/;
+  // 이미 만들어진 카드 파일을 휴대폰에서도 보이게 손질한다. 손댈 것이 없으면 null
+  async function reopen(JSZip, u) {
+    const z = await JSZip.loadAsync(u), s = z.file('Contents/section0.xml'); if (!s) return null;
+    const x = await s.async('string'), y = uncap(x); if (x === y) return null;
+    const out = new JSZip(), names = []; z.forEach((p, f) => { if (!f.dir) names.push(p); });
+    for (const p of names) out.file(p, p === 'Contents/section0.xml' ? y : p === 'Preview/PrvText.txt' ? '<서식 1> 강사카드\r\n' + await z.file(p).async('string') : await z.file(p).async('uint8array'), { compression: STORED.test(p) ? 'STORE' : 'DEFLATE', createFolders: false });
+    return out.generateAsync({ type: 'uint8array', mimeType: 'application/hwp+zip' });
+  }
   // JSZip 으로 hwpx 만들기. tpl: ArrayBuffer/Uint8Array, signPng: Uint8Array|null, signSize {w,h}
   async function build(JSZip, tpl, d, signPng, signSize) {
     const src = await JSZip.loadAsync(tpl);
@@ -1457,17 +1488,17 @@ const CardGen = (() => {
     const pr = patchHeader(await src.file('Contents/header.xml').async('string'), fillSection(await src.file('Contents/section0.xml').async('string'), d, signPng ? signSize : null));
     for (const p of names) {
       let data = await src.file(p).async('uint8array');
-      const stored = /^(mimetype|version\.xml|BinData\/|Preview\/PrvImage)/.test(p);
+      const stored = STORED.test(p);
       if (p === 'Contents/section0.xml') data = pr.sec;
       if (p === 'Contents/header.xml') data = pr.head;
       if (p === 'Contents/content.hpf' && signPng) data = (await src.file(p).async('string')).replace('<opf:item id="section0"', '<opf:item id="sign1" href="BinData/sign1.png" media-type="image/png" isEmbeded="1"/><opf:item id="section0"');
-      if (p === 'Preview/PrvText.txt') data = '';
+      if (p === 'Preview/PrvText.txt') data = ['<서식 1> 강사카드', '과정명: ' + (d.training || ''), '강좌명: ' + (d.course || ''), '성명: ' + (d.name || ''), '소속기관: ' + (d.org || '')].join('\r\n');   // 파일을 열지 않고 보는 미리보기 글(주민등록번호·계좌·연락처는 넣지 않음)
       out.file(p, data, { compression: stored ? 'STORE' : 'DEFLATE', createFolders: false });
       if (p === 'BinData/image1.png' && signPng) out.file('BinData/sign1.png', signPng, { compression: 'STORE', createFolders: false });
     }
     return out.generateAsync({ type: 'uint8array', mimeType: 'application/hwp+zip' });
   }
-  return { fillSection, build, sessionLines, dotDate, hours, wt, CAP };
+  return { fillSection, build, reopen, uncap, sessionLines, dotDate, hours, wt, CAP };
 })();
 /* CARDGEN-END */
 // ════════════════ 강사카드 온라인 작성 ════════════════
@@ -2293,10 +2324,7 @@ async function cardMakePdf() {
   doc.setTitle('강사카드'); doc.setAuthor(''); doc.setCreator('율곡연수원 강사 초빙'); doc.setProducer('율곡연수원 강사 초빙');
   return new Uint8Array(await doc.save());
 }
-function saveBytes(u, name, mime) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: mime })); a.download = name;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-}
+const saveBytes = (u, name, mime) => saveBlob(new Blob([u], { type: mime }), name);
 const b64of = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 // ── 제출: 빠진 칸 확인 → 계좌·연락처를 한 번 더 보여 줌 → 수락·강사카드·교육자료 확인을 한 번에 보낸다 ──
 A.cardSubmit = () => {
@@ -2315,7 +2343,11 @@ function cardAsk() {   // 자릿수가 맞아도 숫자 하나 틀린 것은 여
 }
 // 강의 이름·일정은 늘 지금 초빙 내용대로(적는 동안 담당자가 고쳤을 수 있음)
 function cardNow() { const d = CF.d, r = L.room; Object.assign(d, { sessions: r.sessions, date: today() }); ['course', 'training'].forEach(k => { if (!cfEl(k)) d[k] = fitK(k, r[k + 'Name'] || ''); }); }
-const cardFile = (make, ext, mime) => { cardNow(); YBusy.track(make().then(u => saveBytes(u, cardBase() + ext, mime)), '강사카드를 만드는 중…').catch(fail); };
+const cardFile = (make, ext, mime) => {
+  // 아직 제출 전이라 다른 브라우저로 옮기면 적은 내용이 따라가지 않는다. 앱 안 화면(카카오톡 등)에서는 옮기라고 하지 않고 제출한 뒤에 받도록 알려 준다
+  if (window.YSave && YSave.inapp && !(YSave.ios && navigator.canShare)) return toast('카카오톡 같은 앱 안에서 연 화면은 파일 저장이 막혀 있어요. 제출하신 뒤 다른 브라우저로 이 주소를 여시면 받으실 수 있어요.', 7000);
+  cardNow(); YBusy.track(make(), '강사카드를 만드는 중…').then(u => saveBytes(u, cardBase() + ext, mime)).catch(fail);
+};
 A.cardHwpx = () => cardFile(cardMakeHwpx, '.hwpx', 'application/hwp+zip');
 A.cardPdf = () => cardFile(cardMakePdf, '.pdf', 'application/pdf');
 A.cardSend = () => {
@@ -2578,7 +2610,7 @@ A.docLoad = async () => {
   if (!rooms.length) { $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=3');
+    await lib2('invdoc.js?v=4');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     const by = {}; (full || []).forEach(x => by[x.id] = x);
     const made = docMade();
@@ -2653,7 +2685,7 @@ A.docCopy = b => {
 const docTpl = {};
 async function docTpls() {
   if (docTpl.invite) return docTpl;
-  const get = n => fetch('forms/' + n + '?v=1').then(r => { if (!r.ok) throw new Error('서식 파일(' + n + ')을 못 불러왔어요.'); return r.arrayBuffer(); });
+  const get = n => fetch('forms/' + n + '?v=2').then(r => { if (!r.ok) throw new Error('서식 파일(' + n + ')을 못 불러왔어요.'); return r.arrayBuffer(); });
   const [invite, assist, cardE, cardI, cardA] = await Promise.all(['invite_tpl.hwpx', 'assist_tpl.hwpx', 'card_ext.hwpx', 'card_int.hwpx', 'card_assist.hwpx'].map(get));
   Object.assign(docTpl, { invite, assist, cardE, cardI, cardA });
   return docTpl;
@@ -2675,7 +2707,7 @@ A.docZip = async b => {
     }
     const blob = await z.generateAsync({ type: 'blob' }), today = ymdOf(new Date());
     const nm = (gs.length > 1 ? '강사 초빙 공문 ' + gs.length + '건' + (o.month ? '(' + o.month + ')' : '') : InvDoc.titleOf(gs[0], o) + (gs[0].recv !== '수신자 참조' ? '_' + gs[0].recv : '')).replace(/[\\/:*?"<>|]/g, '_') + '_' + today + '.zip';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    saveBlob(blob, nm);
     const m = docMade(); gs.forEach(g => g.items.forEach(it => { m[it.r.id] = today; it.made = today; })); lsS('invDocMade', JSON.stringify(m));
     toast('공문 ' + gs.length + '건 파일을 받았어요');
   } catch (e) { admErr(e); } finally { load(-1); }
@@ -2685,7 +2717,7 @@ A.docZip = async b => {
 function purgeBanner() {
   const m = new Map(); Adm.list.filter(r => r.purgeSoon).forEach(r => { const k = r.lecT || r.id; if (!m.has(k)) m.set(k, r); });
   if (!m.size) return '';
-  return '<div class="slot" style="margin:8px 0"><b>곧 지워질 강사카드·지급 정보</b> <span class="sub">남은 품의가 있으면 그 전에 하거나, 강사 상세 → 서류 탭에서 [60일 보관 연장]을 누르세요.</span><div style="margin-top:4px">' +
+  return '<div class="slot" style="margin:8px 0"><b>곧 지워질 강사카드·지급 정보</b> <span class="sub">남은 품의가 있으면 그 전에 하거나, 초빙을 열어 강사카드의 [파일 관리]에서 [보관 60일 늘리기]를 누르세요.</span><div style="margin-top:4px">' +
     [...m.values()].map(r => '<button class="link" data-act="open" data-id="' + r.id + '">' + esc(r.lecName) + ' (' + Number(r.purgeSoon.slice(5, 7)) + '/' + Number(r.purgeSoon.slice(8, 10)) + ')</button>').join(' ') + '</div></div>';
 }
 // (12.18) 기간별 품의: 강의일이 기간 안에 든 모든 초빙(여러 강좌·여러 연수 포함)을 강사별로 묶어 한 파일로
@@ -2708,6 +2740,8 @@ async function docsZip(rooms, kind, title) {
     const lst = await call('adm_fileList', Adm.tok, rooms.map(r => r.id));
     await lib('jszip');
     const z = new window.JSZip(), links = [], clean = s => String(s || '').replace(/[\\/:*?"<>|]/g, '_').trim();
+    // 같은 폴더에 같은 이름이 또 있으면 뒤 파일이 앞 파일을 덮지 않게 _2, _3을 붙인다
+    const put = (p, b) => { let q = p, k = 1; while (z.file(q)) { k++; q = p.replace(/(\.[^./]*)?$/, m => '_' + k + m); } z.file(q, b, { base64: true }); };
     let n = 0;
     for (const r of rooms) {
       const fs = (lst[r.id] || []).filter(f => !kind || f.slot === kind); if (!fs.length) continue;
@@ -2716,13 +2750,13 @@ async function docsZip(rooms, kind, title) {
         if ((f.url && !Number(f.size)) || f.big) { links.push(r.lecName + '\t' + f.label + '\t' + f.name + '\t' + f.url); continue; }
         toast('내려받는 중… ' + (++n) + ' ' + f.name);
         const g = await call('adm_getFile', Adm.tok, r.id, f.id);
-        z.file(dir + '/' + clean(f.label) + '_' + clean(g.name), g.b64, { base64: true });
+        const nm = clean(g.name), lb = clean(f.label); put(dir + '/' + (nm.startsWith(lb) ? '' : lb + '_') + nm, g.b64);
       }
     }
     if (links.length) z.file('링크목록.txt', '강사\t서류\t이름\t주소\r\n' + links.join('\r\n'));
     if (!n && !links.length) return toast('받을 서류가 없어요.');
     const blob = await z.generateAsync({ type: 'blob' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = clean((title || '강사') + ' 서류_' + new Date().toISOString().slice(0, 10)) + '.zip'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    saveBlob(blob, clean((title || '강사') + ' 서류_' + today()) + '.zip');
     toast('파일 ' + n + '개' + (links.length ? ' · 링크 ' + links.length + '개' : '') + '를 묶었어요');
   } catch (e) { admErr(e); } finally { load(-1); }
 }
@@ -2744,7 +2778,7 @@ async function feeXlsx(rooms, range) {
   const std = Adm.feeStd || (rooms[0] && rooms[0].feeStd);
   const inR = d => !range || (d >= range.a && d <= range.b);
   const miss = rooms.filter(r => !FeeCalc.calc(r, std).rows.some(x => inR(x.date)));
-  if (miss.length) return toast('강사료 조건이나 일정이 없는 건: ' + miss.map(r => r.lecName).join(', ') + ' — 상세 → 강사료 탭에서 먼저 넣어 주세요.');
+  if (miss.length) return toast('강사료 조건이나 일정이 없는 건: ' + miss.map(r => r.lecName).join(', ') + '. 초빙을 열어 강의 일정과 강사료를 먼저 넣어 주세요.');
   await lib('jszip');
   const tr = [...new Set(rooms.map(r => r.trainingName).filter(Boolean))].join(', ');
   const L = PumuiXlsx.lines(rooms, std).filter(l => inR(l.date));
@@ -2755,8 +2789,8 @@ async function feeXlsx(rooms, range) {
   const per = range ? (range.a.slice(5).replace('-', '.') + '~' + range.b.slice(5).replace('-', '.') + ' ') : '';
   const blob = await PumuiXlsx.build(window.JSZip, ((range && range.t) || tr || '연수') + ' ' + per + '강사비 산출내역', L, FeeCalc.stdOf(std, L.map(l => l.date).sort().pop()));
   const nm = new Set(L.map(l => l.name)).size, yrs = [...new Set(L.map(l => l.std.year))].sort();
-  const name = ('강사비 산출내역_' + (range ? range.a + '_' + range.b + '_' : '') + (nm === 1 ? L[0].name : nm + '명') + '_' + new Date().toISOString().slice(0, 10) + '.xlsx').replace(/[\\/:*?"<>|]/g, '');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  const name = ('강사비 산출내역_' + (range ? range.a + '_' + range.b + '_' : '') + (nm === 1 ? L[0].name : nm + '명') + '_' + today() + '.xlsx').replace(/[\\/:*?"<>|]/g, '');
+  saveBlob(blob, name);
   toast(nm + '명 · ' + L.length + '줄 · 합계 ' + FeeCalc.won(L.reduce((x, l) => x + l.U, 0)) + '원' + (lacks.length ? ' · 주민번호·계좌 없음: ' + lacks.join(', ') : '') + (yrs.length > 1 ? ' · ' + yrs.join('·') + '년 강의가 섞여 있어요(기준 단가가 해마다 달라요)' : ''));
 }
 // 강사료 기준 단가 설정(관리자). 저장한 기준은 '기준 연도'의 강의부터 쓰고, 그전 해 강의는 그해 기준으로 계산한다.
@@ -2803,8 +2837,9 @@ A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('inpu
 // (12.29 사용자 "강사용은 폰 기준 화면만 나가나봐?") 강사 화면 미리 보기: 진짜 강사 화면을 창 안에 띄워 PC 폭·폰 폭으로 바꿔 본다
 A.pvOpen = () => {
   if (!Adm.cur || $('#pv')) return; if (Adm.more) A.moreTog(); const r = admView(); window.__pv = Object.assign({}, r, { selfUrl: r.link, unread: 0 }); window.__pvClose = A.pvClose;
+  window.__pvFile = (k, id) => k === 'pre' ? call('adm_preEdu', Adm.tok) : call('adm_getFile', Adm.tok, r.id, id);
   const w = document.createElement('div'); w.id = 'pv'; const s = (v, t) => '<button data-act="pvSize" data-w="' + v + '" aria-pressed="false">' + t + '</button>';
-  w.innerHTML = '<div class="pv-bar"><b>강사 화면 미리 보기</b><span class="sub">' + (edOn() || !r.id ? '저장하면 ' : '') + (r.lecName ? esc(r.lecName) + ' ' : '') + '강사에게 이렇게 보여요. 누르거나 적을 수는 없어요.</span><span class="grow"></span>' + (innerWidth < 760 ? '' : s(1280, 'PC 화면') + s(390, '폰 화면')) + '<button data-act="pvClose">닫기</button></div><div class="pv-body"><iframe title="강사 화면" src="?pv=1"></iframe></div>';
+  w.innerHTML = '<div class="pv-bar"><div class="pv-t"><b>강사 화면 미리 보기</b><span class="sub"><span>' + (edOn() || !r.id ? '저장하면 ' : '') + (r.lecName ? esc(r.lecName) + ' ' : '') + '강사에게 이렇게 보여요. </span>내려받기는 눌러 볼 수 있고, 적기와 제출은 막아 두었어요.</span></div>' + (innerWidth < 760 ? '' : s(1280, 'PC 화면') + s(390, '폰 화면')) + '<button data-act="pvClose">닫기</button></div><div class="pv-body"><iframe title="강사 화면" src="?pv=1"></iframe></div>';
   document.body.appendChild(w); document.body.classList.add('pvon'); Adm.pvW = innerWidth < 760 ? 390 : 1280; pvFit();
 };
 A.pvSize = b => { Adm.pvW = +b.dataset.w; pvFit(); };
@@ -2816,17 +2851,17 @@ function pvFit() {   // PC 화면은 1280 폭을 창에 맞게 줄여서, 폰 �
 addEventListener('resize', pvFit);
 A.pvClose = () => { const w = $('#pv'); if (w) w.remove(); document.body.classList.remove('pvon'); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pv') && !$$('.modal').length) { e.preventDefault(); e.stopImmediatePropagation(); A.pvClose(); } }, true);
-// 창 안쪽(?pv=1): 담당자 창이 넘겨 준 자료로 강사 화면을 그대로 그리고, 안내를 펴 보는 것 말고는 누르거나 적지 못하게 한다(서버에도 아무것도 보내지 않음)
+// 창 안쪽(?pv=1): 담당자 창이 넘겨 준 자료로 강사 화면을 그대로 그린다. 안내 펴 보기와 내려받기는 강사와 똑같이 되고(12.30 사용자: 안 되는 줄 알고 걱정함), 적거나 보내는 것은 막는다(서버에 아무것도 쓰지 않음)
 function pvStart() {
   let r = null; try { r = parent.__pv; } catch (e) { }
   if (!r) return lecNote('미리 볼 초빙이 없어요', '초빙 화면에서 다시 열어 주세요.');
   L.room = r; lecShell(); lecRender();
-  const free = t => t && t.closest && (t.closest('.ipop,.pev') || t.closest('[data-act=info],[data-act=innerHelp],[data-act=gradeHelp],[data-act=cfOpen],[data-act=ntView],[data-act=ntOpen],summary'));
+  const free = t => t && t.closest && (t.closest('.ipop,.pev') || t.closest('[data-act=info],[data-act=innerHelp],[data-act=gradeHelp],[data-act=cfOpen],[data-act=ntView],[data-act=ntOpen],[data-act=dl],[data-act=preDl],a[target=_blank],a[download],.ysv,summary'));
   ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown', 'dragover', 'drop'].forEach(n => addEventListener(n, e => {
     if (e.type === 'keydown') { if (e.key === 'Escape' && !$$('.ipop,.pev').length) { try { parent.__pvClose(); } catch (x) { } } if (e.key === 'Tab' || /^(Arrow|Page|Home|End| )/.test(e.key) || free(e.target)) return; }
     if (free(e.target)) return;
     if (!e.target.closest || !e.target.closest('button,a,input,select,textarea,label,canvas')) return;
-    e.preventDefault(); e.stopImmediatePropagation(); if (n === 'click') toast('미리 보기라 누를 수 없어요');
+    e.preventDefault(); e.stopImmediatePropagation(); if (n === 'click') toast('미리 보기에서는 막아 두었어요. 강사 화면에서는 눌러져요.');
   }, { capture: true, passive: false }));
 }
 // ── (12.29) 담당자: 강의 날짜별 원고(받은 것). 기한은 강의일 7일 전이 기본, [기한 고치기]로 한 번에 고침 ──
