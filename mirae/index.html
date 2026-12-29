@@ -493,11 +493,11 @@ const md=d=>{const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'.'+x.getDa
 const clone=o=>JSON.parse(JSON.stringify(o));
 // ---------- 댓글 (12.11) ----------
 // 링크로 들어온 사람도 교시마다 댓글을 쓸 수 있습니다. 댓글은 날짜·시작 시각·강의코드로 교시에 붙습니다(서버 '댓글' 탭).
-let CM=[],CMO=null;
+let CM=[],CMO=null,CMBAD=false,CMOK=false;
 const cmMatch=(c,date,s)=>c.d===date&&c.st===s.st&&(c.id&&s.id?c.id===s.id:c.t===s.t);
 const cmOf=(date,s)=>CM.filter(c=>cmMatch(c,date,s));
 function cmH(date,s){const n=cmOf(date,s).length;return n?`<b class="cmb" title="댓글 보기·쓰기">댓글 ${n}</b> · `:''}
-async function cmLoad(){try{const r=await api('apiCmList');const a=JSON.parse(r)||[];const ch=JSON.stringify(a)!==JSON.stringify(CM);CM=a;if(ch){if(!drag)render();if(CMO)cmDraw()}}catch(e){}}
+async function cmLoad(){try{const r=await api('apiCmList');const a=JSON.parse(r)||[];const ch=JSON.stringify(a)!==JSON.stringify(CM)||CMBAD;CM=a;CMOK=true;CMBAD=false;if(ch){if(!drag)render();if(CMO)cmDraw()}}catch(e){if(!CMBAD){CMBAD=true;if(CMO&&!CMOK)cmDraw()}}}
 function openCm(date,i,so){const d=getDay(date),s=so||(d&&(d.s||[])[i]);if(!s)return;CMO={date,s:clone(s)};
   let m=$('#cmM');if(!m){m=document.createElement('div');m.id='cmM';m.innerHTML='<div class="cmw" role="dialog" aria-modal="true"></div>';document.body.appendChild(m);
     m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-cmx]')){m.style.display='none';CMO=null;return}
@@ -509,7 +509,7 @@ function cmDraw(){const m=$('#cmM');if(!m||!CMO)return;const {date,s}=CMO,a=cmOf
   const tx=$('#cm_tx')?$('#cm_tx').value:'';let nm='';try{nm=localStorage.getItem('mirae_cmnm')||''}catch(e){}if(!nm&&ME&&ME.name)nm=ME.name;if($('#cm_nm'))nm=$('#cm_nm').value;
   const canHide=!PUB&&!RO;
   w.innerHTML=`<h3>${esc(md(date))} ${esc(s.st)}~${esc(s.en)}</h3><div class="sub">${esc(srT(s))}</div>
-  <div class="cmL">${a.length?a.map(c=>`<div class="cmI"><b>${esc(c.nm)}</b> <span class="sub">${esc(c.at)}</span>${canHide?` <button class="btn sm" data-cmh="${c.n}" title="이 댓글을 숨깁니다(시트 '댓글' 탭에 남음)">숨기기</button>`:''}<p>${esc(c.tx)}</p></div>`).join(''):'<div class="sub" style="padding:8px 0">아직 댓글이 없습니다.</div>'}</div>
+  <div class="cmL">${a.length?a.map(c=>`<div class="cmI"><b>${esc(c.nm)}</b> <span class="sub">${esc(c.at)}</span>${canHide?` <button class="btn sm" data-cmh="${c.n}" title="이 댓글을 숨깁니다(시트 '댓글' 탭에 남음)">숨기기</button>`:''}<p>${esc(c.tx)}</p></div>`).join(''):`<div class="sub" style="padding:8px 0">${CMOK?'아직 댓글이 없습니다.':CMBAD?'댓글을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.':'댓글을 불러오는 중…'}</div>`}</div>
   <input type="text" id="cm_nm" maxlength="20" placeholder="이름 (예: 홍길동, 15기 1분임)" value="${esc(nm)}">
   <textarea id="cm_tx" maxlength="500" placeholder="이 교시에 대한 의견을 적어 주세요 (500자 이내)">${esc(tx)}</textarea>
   <div class="row" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="sub" id="cm_st" style="flex:1">링크를 받은 사람 누구나 볼 수 있습니다 · Ctrl+Enter = 등록</span><button class="btn" data-cmx>닫기</button><button class="btn pri" data-cms>등록</button></div>`}
@@ -518,7 +518,7 @@ async function cmSend(){if(CMBUSY||!CMO)return;const nm=$('#cm_nm').value.trim()
   if(!nm){st.textContent='이름을 적어 주세요.';$('#cm_nm').focus();return}if(!tx){st.textContent='내용을 적어 주세요.';$('#cm_tx').focus();return}
   CMBUSY=true;st.textContent='등록 중…';const {date,s}=CMO;
   try{const r=await api('apiCmAdd',JSON.stringify({d:date,st:s.st,id:s.id||'',t:s.t||'',sr:s.sr||'',nm,tx}));try{localStorage.setItem('mirae_cmnm',nm)}catch(e){}
-    CM=JSON.parse(r)||[];$('#cm_tx').value='';cmDraw();render();$('#cm_st').textContent='등록했습니다.'}
+    CM=JSON.parse(r)||[];CMOK=true;CMBAD=false;$('#cm_tx').value='';cmDraw();render();$('#cm_st').textContent='등록했습니다.'}
   catch(e){st.textContent='등록 실패: '+(e&&e.message||e)}finally{CMBUSY=false}}
 async function cmHide(n){try{const r=await api('apiCmHide',n);CM=JSON.parse(r)||[];cmDraw();render()}catch(e){const st=$('#cm_st');if(st)st.textContent='숨기기 실패: '+(e&&e.message||e)}}
 function setSt(t,err){const e=$('#st');e.textContent=t;e.className='status'+(err?' err':'');stSay(err?String(t):'')}
@@ -713,22 +713,23 @@ function invName(s,g){const L=lecById(s.id,g||G),rows=invLive(g||G,s.id);if(!row
   const ins=m&&m.ins?insParse(m.ins).map(x=>x.name):[];const mine=ins.length?rows.filter(x=>ins.some(n=>n===x.name||n.endsWith(x.name))):rows;
   const use=mine.length?mine:rows,nm=use.map(x=>t1&&t1.endsWith(x.name)?t1:x.name).filter((v,i,a)=>a.indexOf(v)===i);
   return nm.length>1&&use.every(x=>x.role==='분반')?`${nm[0]} 외 ${nm.length-1}명`:nm.join(', ')}
-let INVAT=0;
-let INVJ=null;function invLoad(){if(PUB||SNAPV||!SESS)return Promise.resolve();if(INVJ)return INVJ;INVJ=(async()=>{try{const r=await pcall('led_overview');INVAT=Date.now();INVFRESH=true;if(r&&(!INVOK||JSON.stringify(r)!==JSON.stringify(INV))){INV=r;INVOK=true;try{localStorage.setItem('mirae_inv',JSON.stringify({at:Date.now(),d:r}))}catch(e){}render();tgPaint();if(edit&&!CKP.length&&!mkOpen)document.querySelectorAll('#drB .mkbx').forEach(b=>{if(!b.contains(document.activeElement))b.innerHTML=mkPanel(b.dataset.id,edit.g)})}if($('#invDlg').open)invDraw()}catch(e){}finally{INVJ=null}})();return INVJ}
+let INVAT=0,INVBAD=''; // INVBAD: 마지막으로 받지 못한 까닭(받으면 비움)
+let INVJ=null;function invLoad(){if(PUB||SNAPV||!SESS)return Promise.resolve();if(INVJ)return INVJ;INVJ=(async()=>{try{const r=await pcall('led_overview');INVAT=Date.now();INVFRESH=true;INVBAD='';if(r&&(!INVOK||JSON.stringify(r)!==JSON.stringify(INV))){INV=r;INVOK=true;try{localStorage.setItem('mirae_inv',JSON.stringify({at:Date.now(),d:r}))}catch(e){}render();tgPaint();if(edit&&!CKP.length&&!mkOpen)document.querySelectorAll('#drB .mkbx').forEach(b=>{if(!b.contains(document.activeElement))b.innerHTML=mkPanel(b.dataset.id,edit.g)})}if($('#invDlg').open)invDraw()}catch(e){INVBAD=e&&e.message||'까닭 모름'}finally{INVJ=null}})();return INVJ}
 setInterval(()=>{if(!document.hidden)invLoad()},60000);
 // (12.21) 초빙 현황 창: 강사를 부르는 강좌(편성된 것)만, 첫 강의일 순. 남은 일로 거르고(12.29), 체크는 표에서 바로 누르며, 줄을 누르면 그 교시 창이 열립니다
 let INVF='open',INVI=-1,INVK=new Set(); // INVK: 이번 목록에서 체크를 누른 강좌(조건에서 벗어나도 다시 거를 때까지 그 자리에 둠)
 const INVFS=[['open','안 끝난 것',o=>!o.done],['all','전체',()=>true],['none','초빙 전',o=>!o.done&&(o.live?o.miss.length>0&&!o.k.acc.on:!o.k.snd.on)],['snd','요청 전',o=>!o.done&&!o.k.snd.on&&o.live>0],['acc','수락 대기',o=>!o.done&&o.k.snd.on&&!o.k.acc.on&&!o.bad.length],['card','강사카드 대기',o=>!o.done&&o.k.acc.on&&!o.k.card.on],['ms','원고 대기',o=>!o.done&&o.k.acc.on&&!o.k.ms.on],['fix','결재 전',o=>!o.done&&o.k.acc.on&&!o.k.fix.on],['bad','다시 섭외',o=>!o.done&&o.bad.length>0&&!o.k.acc.on],['done','완료',o=>o.done]];
 function invList(){const out=[];for(const a of Object.values(crsSeq(G))){const id=a[0].x.id,L=lecById(id,G);if(!L||noInv(L))continue;
   out.push({id,L,o:prepN(id,G),first:a[0],n:a.length,last:a[a.length-1]})}return out.sort((x,y)=>x.first.date<y.first.date?-1:x.first.date>y.first.date?1:0)}
-function invDraw(){const all=invList(),cnt={};INVFS.forEach(f=>cnt[f[0]]=all.filter(r=>f[2](r.o)).length);
+function invDraw(){if(!INVOK&&INVBAD){$('#invF').innerHTML='';$('#invT').innerHTML='<tr><td class="sub">초빙 포털에서 진행 상태를 불러오지 못했습니다. 잠시 뒤 [새로고침]을 눌러 주세요.</td></tr>';$('#invMsg').textContent='';return}
+  const all=invList(),cnt={};INVFS.forEach(f=>cnt[f[0]]=all.filter(r=>f[2](r.o)).length);
   $('#invF').innerHTML=INVFS.filter(f=>f[0]==='open'||f[0]==='all'||f[0]===INVF||cnt[f[0]]).map(f=>`<button data-f="${f[0]}" class="${INVF===f[0]?'on':''}">${f[1]} ${cnt[f[0]]}</button>`).join('');
   const fn=INVFS.find(f=>f[0]===INVF)[2],rows=all.filter(r=>fn(r.o)||INVK.has(r.id)),today=new Date().toISOString().slice(0,10);
   const dd=d=>{const n=Math.round((new Date(d)-new Date(today))/864e5);return n<0?'지남':n===0?'오늘':'D-'+n};
   $('#invT').innerHTML=`<thead><tr><th style="width:128px">강의일</th><th>강좌</th><th style="width:190px">초빙 강사</th>${CKS.map(([k,l])=>`<th class="ck">${l.replace(' ','<br>')}</th>`).join('')}<th style="width:138px">상태</th></tr></thead><tbody>`+(rows.length?rows.map((r,k)=>{const o=r.o,soon=!o.done&&!o.k.fix.on&&(new Date(r.first.date)-new Date(today))/864e5<=45,pn=(n,x,t,c)=>`<span class="pp">${esc(n)}${x&&x.role==='보조'?'(보조)':''}${t?` <b class="iv ${c}">${esc(t)}</b>`:''}</span>`;
     const ppl=!o.rows.length&&o.P.length<2?`<span class="sub">추천 1순위: ${esc(insShow(tcTop(r.L))||'없음')}</span>`:o.P.map(p=>p.x?pn(p.s,p.x,o.P.length>1?pLb(p.x):'',pCl(p.x)):o.bad.includes(p.s)?pn(p.s,null,'불가','sx'):pn(p.s,null,'초빙 전','s0')).join('')+o.rows.filter(x=>x.roomSt==='declined'&&!o.bad.includes(x.name)).map(x=>pn(x.name,x,'불가','sx')).join('');
     return `<tr class="go${k===INVI?' cur':''}" data-k="${k}" data-d="${r.first.date}" data-i="${r.first.i}"><td><span class="dd${soon?' soon':''}" title="${soon?'45일 안에 시작하는데 아직 확정 전입니다':''}">${md(r.first.date)} ${dd(r.first.date)}</span>${r.n>1?`<br><span class="sub">${r.n}차시 ~${md(r.last.date)}</span>`:''}</td><td><b>${esc(r.L.t)}</b> <span class="sub">${esc(r.id)}</span></td><td>${ppl}</td>${CKS.map(([c,l])=>`<td class="ck">${c==='ms'&&o.k.ms.na?'<span class="sub" title="원고를 받지 않는 강좌입니다">없음</span>':ckB(r.id,G,o,c,l,true)}</td>`).join('')}<td><b class="iv ${o.c}">${o.done?'✓ ':''}${esc(o.t||'')}</b>${lkOf(r.id)?' 🔒':''}</td></tr>`}).join(''):'<tr><td colspan="9" class="sub">해당하는 강좌가 없습니다</td></tr>')+'</tbody>';
-  $('#invMsg').textContent=`${G}기 · 강사 초빙 강좌 ${all.length}개 중 완료 ${cnt.done} · 안 끝난 것 ${cnt.open}`+(INVAT?` · ${new Date(INVAT).toTimeString().slice(0,5)} 기준`:'')}
+  $('#invMsg').textContent=`${G}기 · 강사 초빙 강좌 ${all.length}개 중 완료 ${cnt.done} · 안 끝난 것 ${cnt.open}`+(INVAT?` · ${new Date(INVAT).toTimeString().slice(0,5)} 기준`:INVBAD?' · 지난번에 본 자료':'')+(INVBAD?' · 새로 불러오지 못했습니다':'')}
 async function invOpen(){const d=$('#invDlg');INVI=-1;INVK.clear();if(!d.open)d.showModal();if(!INVOK){$('#invT').innerHTML='<tr><td class="sub">초빙 포털에서 불러오는 중…</td></tr>';await invLoad()}invDraw()}
 // (12.25) 강사 섭외표: 강사를 부르는 강좌를 달마다 한 탭으로 정리해 구글 시트로 뽑음(내보내기만, 시트에서 앱으로 되가져오지 않음)
 let XS={g:'',ms:[],all:true,out:null};
@@ -1067,7 +1068,7 @@ async function bulkDefault(){
     const m=months[G+'-'+ym];if(!m)continue;
     for(const [k,d] of Object.entries(m.days||{})){if(d.hol||(d.s||[]).length!==2)continue;const dt=defTimes(k);const s=d.s.map((x,i)=>({...x,st:dt[i][0],en:dt[i][1]}));if(s.some((x,i)=>x.st!==d.s[i].st||x.en!==d.s[i].en)){patch[k]={...d,s};n++}}
   }
-  if(n)await commitDays(patch,'기본 시간 일괄 적용 ('+n+'일)',MONTHS[G][0]+'-01');
+  if(n&&!await commitDays(patch,'기본 시간 일괄 적용 ('+n+'일)',MONTHS[G][0]+'-01'))return; // 저장이 안 된 까닭은 commitDays가 띄움
   setSt(n?`${n}일에 기본 시간 적용`:'바꿀 날이 없습니다');
 }
 
@@ -1320,7 +1321,7 @@ async function selToBask(){
   const all=selList(),L=all.filter(o=>!sessLocked(o.s,o.date)),nl=all.length-L.length;if(!L.length){setSt('옮길 수 있는 교시가 없습니다'+lockMsg(nl),true);return}
   const work={},items=[];for(const {date,s} of L){const day=work[date]||(work[date]=clone(getDay(date)));const i=day.s.findIndex(z=>sKey(date,z)===sKey(date,s));if(i<0)continue;const x=day.s.splice(i,1)[0];if(x.t)items.push(poolItem(x,date))}
   const first=Object.keys(work).sort()[0];selClear(true);
-  await commitDays(work,`묶음 ${L.length}개 → 바구니`+lockMsg(nl),first,items.length?{g:G,items:(pools[G]||[]).concat(items)}:undefined);setSt(`${L.length}개를 바구니로 뺐습니다`+lockMsg(nl));render()}
+  if(await commitDays(work,`묶음 ${L.length}개 → 바구니`+lockMsg(nl),first,items.length?{g:G,items:(pools[G]||[]).concat(items)}:undefined))setSt(`${L.length}개를 바구니로 뺐습니다`+lockMsg(nl));render()}
 // 묶음 옮기기: 잡은 교시가 간 만큼(교육일 수·시간) 나머지도 같이 갑니다. 하나라도 갈 자리가 없으면 아무것도 옮기지 않습니다.
 async function selMove(fromDate,fromSt,t){
   const all=selList(),L=all.filter(o=>!sessLocked(o.s,o.date)),nl=all.length-L.length;if(!L.length){setSt('옮길 수 있는 교시가 없습니다'+lockMsg(nl),true);return}
@@ -1334,7 +1335,7 @@ async function selMove(fromDate,fromSt,t){
   let out=[];plan.forEach((p,k)=>{const x=moved[k];if(!x)return;const day=get(p.to);const only=new Set(day.s.filter(z=>!keep.has(z)));out=out.concat(bumpOv(day,x,p.to,only))});
   for(const d of Object.keys(work))sortS(work[d]);
   selClear(true);
-  await commitDays(work,`묶음 ${plan.length}개 옮김: ${md(fromDate)} → ${md(t.date)}`+(dt?` ${dt>0?'+':''}${dt}분`:'')+bumpMsg(out)+lockMsg(nl),t.date,bumpPool(out));setSt(`${plan.length}개를 함께 옮겼습니다`+bumpMsg(out)+lockMsg(nl));render()}
+  if(await commitDays(work,`묶음 ${plan.length}개 옮김: ${md(fromDate)} → ${md(t.date)}`+(dt?` ${dt>0?'+':''}${dt}분`:'')+bumpMsg(out)+lockMsg(nl),t.date,bumpPool(out)))setSt(`${plan.length}개를 함께 옮겼습니다`+bumpMsg(out)+lockMsg(nl));render()}
 // 바구니 묶음 넣기: 놓은 자리부터 차례로 붙여 넣고, 그날이 차면 다음 교육일 아침으로 넘어갑니다.
 async function selPlace(t){
   const P=pools[G]||[],idx=[...SELP].filter(i=>P[i]&&inBask(P[i])).sort((a,b)=>a-b);if(!idx.length)return;
@@ -1349,7 +1350,7 @@ async function selPlace(t){
   let out=[];for(const {s,d} of put){const day=get(d);out=out.concat(bumpOv(day,s,d,new Set(day.s.filter(z=>!keep.has(z)))))}
   for(const d of Object.keys(work))sortS(work[d]);
   const items=P.filter((_,i)=>!done.has(i)).concat(out),rest=idx.length-put.length;selClear(true);
-  await commitDays(work,`바구니 묶음 ${put.length}개 배치: ${md(put[0].d)} ${put[0].s.st}부터`+bumpMsg(out),put[0].d,{g:G,items});setSt(`${put.length}개를 넣었습니다`+(rest?` · ${rest}개는 자리가 없어 바구니에 남김`:'')+bumpMsg(out),!!rest);render()}
+  if(await commitDays(work,`바구니 묶음 ${put.length}개 배치: ${md(put[0].d)} ${put[0].s.st}부터`+bumpMsg(out),put[0].d,{g:G,items}))setSt(`${put.length}개를 넣었습니다`+(rest?` · ${rest}개는 자리가 없어 바구니에 남김`:'')+bumpMsg(out),!!rest);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!edit&&!drag&&(SELK.size||SELP.size)){selClear()}});
 // ---------- drag & drop ----------
 const SNAP=10;
@@ -1609,7 +1610,7 @@ function rkPlan(){const g=edit.g,out=[];for(const [id,was] of Object.entries(edi
   out.push({g,id,t:L.t,y:L.y||'',f:L.f||'',now,nm,old:old&&old!==nm&&!a.some(r=>r.ppl.some(q=>tcName(q.name)===old))?old:'',dates})}return out}
 async function rkLink(plan){if(!SESS)return;for(const x of plan){const head=`'${short(x.t)}' 1순위를 ${x.nm}(으)로 바꿨습니다. `;try{
   const rows=await ledCourse(x.g,x.id,true);if(rows.some(r=>r.room&&INV_LIVE.includes(r.roomSt))){setSt(head+'진행 중인 초빙이 있어 대장 배정은 그대로 두었습니다.',true);continue}
-  delete LEDF[x.nm];const hit=(await tcFind(x.nm)||[]).filter(p=>p.name===x.nm),by=hit.filter(p=>p.org&&x.now.includes(p.org)),p=hit.length===1?hit[0]:by.length===1?by[0]:null;
+  delete LEDF[x.nm];const fl=await tcFind(x.nm);if(!fl)throw new Error('강사 대장을 불러오지 못했습니다');const hit=fl.filter(p=>p.name===x.nm),by=hit.filter(p=>p.org&&x.now.includes(p.org)),p=hit.length===1?hit[0]:by.length===1?by[0]:null;
   if(!p){setSt(head+(hit.length?'이름이 같은 강사가 여럿이라':'강사 대장에 없는 이름이라')+' 대장 배정은 그대로입니다. 교시 창에서 1순위의 👤를 눌러 골라 주세요.',true);continue}
   const o=x.old&&ledRowOf(rows,x.old),nr=await pcall('led_link',{g:x.g,L:x.id,t:p.t,title:x.t,y:x.y,f:x.f,dates:x.dates,prevT:o&&o.t!==p.t?o.t:'',role:'강사'});
   LEDC[ledKey(x.g,x.id)]={at:Date.now(),rows:nr};ledPaint();setSt(head+'대장 배정도 바꿨습니다.');invLoad();
@@ -2623,7 +2624,7 @@ function tgPaint(){if(!edit||RO)return;const g=edit.g;document.querySelectorAll(
     if(!v){set('','');return}n++;
     const x=inv.find(q=>q.name===nm);if(x){if(x.roomSt==='declined')no.push(nm);const lb=x.roomSt==='declined'?'어려움':esc(pLb(x,true));set(x.r?`<a href="#" data-room="${esc(x.r)}">${lb}</a>`:lb,x.roomSt==='declined'?'no':'',(x.roomSt==='declined'?'어렵다고 답함':pLb(x))+' (누르면 초빙 포털에서 열림)');return}
     todo++;if(!SESS||(i===cur&&!TGP.classList.contains('hidden'))){set('','');return}if(t._v!==v)set('확인 중…','');t._v=v; // 적는 중(추천이 떠 있을 때)에는 대장 표시를 미룸
-    tcFind(nm).then(a=>{if(i.value.trim()!==v||t._v!==v)return;const hit=(a||[]).filter(p=>p.name===nm),by=hit.filter(p=>orgHas(v,p));
+    tcFind(nm).then(a=>{if(i.value.trim()!==v||t._v!==v)return;if(!a){set('확인 못 함','no','강사 대장을 불러오지 못했습니다. 잠시 뒤 👤를 눌러 확인해 주세요');t._v='';return}const hit=a.filter(p=>p.name===nm),by=hit.filter(p=>orgHas(v,p));
       if(PICKT.has(ledKey(g,id)+'|'+nm)&&hit.length)PICKT.get(ledKey(g,id)+'|'+nm).then(T=>{if(i.value.trim()===v)set('대장 '+esc(T),'ok','강사 대장에서 고른 분입니다')}).catch(()=>{});
       else if(!hit.length)set('대장에 없음','no','초빙 요청을 만들 때 대장에 새로 등록됩니다. 먼저 찾아 넣으려면 👤를 누르세요');
       else if(by.length===1)set('대장 '+esc(by[0].t),'ok',[by[0].name,by[0].org,by[0].pos].filter(Boolean).join(' '));
@@ -2680,7 +2681,7 @@ function grpPlan(noAdd){const g=edit.g,out=[];if(!SESS||RO)return out;
     if(add.length||del.length)out.push({g,id,L,add,del})}
   return out}
 async function grpT(g,id,o,rows){const pk=PICKT.get(ledKey(g,id)+'|'+o.nm);if(pk){const t=await pk.catch(()=>'');if(t)return t}
-  const r=ledRowOf(rows,o.nm);if(r&&r.t)return r.t;const hit=(await tcFind(o.nm)||[]).filter(p=>p.name===o.nm),by=hit.filter(p=>orgHas(o.txt,p));return by.length===1?by[0].t:hit.length?'?':''}
+  const r=ledRowOf(rows,o.nm);if(r&&r.t)return r.t;const fl=await tcFind(o.nm);if(!fl)throw new Error('강사 대장을 불러오지 못했습니다');const hit=fl.filter(p=>p.name===o.nm),by=hit.filter(p=>orgHas(o.txt,p));return by.length===1?by[0].t:hit.length?'?':''}
 async function grpLink(plan){for(const x of plan){const {g,id,L}=x,stay=[],ask=[],nm=short(L.t);let n=0;try{
   let rows=await ledCourse(g,id,true);
   for(const d of x.del){const o=ledRowOf(rows,d);if(!o||!o.t)continue;if(o.room&&INV_LIVE.includes(o.roomSt)){stay.push(d);continue}rows=await pcall('led_link',{g,L:id,t:'',prevT:o.t})}
@@ -2710,7 +2711,7 @@ function tcFind(nm){if(!nm||!SESS)return Promise.resolve(null);if(!LEDF[nm])LEDF
 function ledFlush(){for(const k in LEDF)delete LEDF[k];for(const k in LEDC)delete LEDC[k];tcPaint()}
 function tcPaint(){document.querySelectorAll('#drB .tcr').forEach(r=>{const i=r.querySelector('.ctcl'),b=r.querySelector('.tcs');if(!i||!b)return;const v=i.value.trim(),nm=tcName(v);
   if(!v){b.textContent='';b.className='tcs';b.title='';return}if(!SESS){b.textContent='';return}
-  b.textContent='확인 중…';b.className='tcs';tcFind(nm).then(L=>{if(i.value.trim()!==v)return;const hit=(L||[]).filter(p=>p.name===nm),one=hit.find(p=>p.org&&v.includes(p.org))||hit[0];
+  b.textContent='확인 중…';b.className='tcs';tcFind(nm).then(L=>{if(i.value.trim()!==v)return;if(!L){b.textContent='확인 못 함';b.className='tcs no';b.title='강사 대장을 불러오지 못했습니다. 잠시 뒤 👤를 눌러 확인해 주세요';return}const hit=L.filter(p=>p.name===nm),one=hit.find(p=>p.org&&v.includes(p.org))||hit[0];
     if(one){b.textContent='대장 '+one.t+(hit.length>1?' 외':'');b.className='tcs ok';b.title=`대장: ${one.t} ${one.name} ${[one.org,one.pos].filter(Boolean).join(' ')}`+(hit.length>1?`\n같은 이름 ${hit.length}명 — 👤로 정확한 분을 고르세요`:'')}
     else{b.textContent='대장에 없음';b.className='tcs no';b.title='강사 대장에 없는 이름입니다. 👤를 눌러 대장에서 고르거나 새로 등록하세요'}})})}
 function tcPick(id,r){if(!edit)return;if(RO){setSt('열람 권한이라 강사를 정할 수 없습니다',true);return}
@@ -2728,7 +2729,7 @@ async function lkShow(id){if(!edit)return;const g=edit.g,L=lecById(id,g),ss=edit
   draw(null);try{const rows=await ledCourse(g,id);const mine=invLive(g,id,edit.date,sl).map(x=>x.r).filter(Boolean);draw((rows||[]).filter(x=>x.room&&INV_LIVE.includes(x.roomSt)&&(!mine.length||mine.includes(x.room))))}catch(e){}}
 $('#drB').addEventListener('click',async e=>{const b=e.target.closest('.lkb');if(b){e.preventDefault();e.stopPropagation();lkShow(b.dataset.id);return}
   const r=e.target.closest('[data-room]');if(r){e.preventDefault();e.stopPropagation();try{await ptok()}catch(_){}window.open(ledPortalLink(r.dataset.room),'_blank','noopener');return}
-  const re=e.target.closest('[data-lkre]');if(re){e.preventDefault();e.stopPropagation();const id=re.dataset.lkre;await invLoad();if(edit&&edit.g)await ledCourse(edit.g,id,true).catch(()=>{});const box=re.closest('.lkn');if(box){box.hidden=true;box.dataset.on=''}lkShow(id)}},true);
+  const re=e.target.closest('[data-lkre]');if(re){e.preventDefault();e.stopPropagation();const id=re.dataset.lkre;await invLoad();if(INVBAD){const w=re.parentNode;let n=w.querySelector('.lkno');if(!n){n=document.createElement('span');n.className='lkno';n.style.color='var(--bad)';w.appendChild(n)}n.textContent='초빙 포털에서 지금 상태를 받지 못했습니다. 잠시 뒤 다시 눌러 주세요';return}if(edit&&edit.g)await ledCourse(edit.g,id,true).catch(()=>{});const box=re.closest('.lkn');if(box){box.hidden=true;box.dataset.on=''}lkShow(id)}},true);
 $('#drB').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('lkb')){e.preventDefault();lkShow(e.target.dataset.id)}});
 $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)return;e.preventDefault();e.stopPropagation();tcPick(b.dataset.id,+b.dataset.r)},true);
 {let tq=0;$('#drB').addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('ctcl'))return;clearTimeout(tq);tq=setTimeout(tcPaint,600)})}
