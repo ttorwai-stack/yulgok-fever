@@ -586,7 +586,8 @@ function mkPanel(id,g){const m=mkOf(id,g),mine=mkMine(m),ok=!!m&&m.st==='완료'
   return `<div class="mkp${ok?' ok':''}"><span class="mks">${ok?'✓ 완료':'작업 중'}</span><b>${esc(m.names.join(', '))}</b>${m.at?`<span class="sub">${esc(m.at)}</span>`:''}<div class="mkr">${mkAdm()?b('pick','담당 바꾸기'):ok?'':mine?b('leave','내 이름 빼기'):b('join','나도 같이 맡기')}${ok?b('reopen','다시 작업 중으로'):b('done','완료로 표시','pri')}</div></div>`}
 async function mkPeople(){try{let r=await api('apiMarkPeople');if(typeof r==='string')r=JSON.parse(r);MKP=r}catch(e){mkOpen='';setSt(e.message||'사람 목록을 불러오지 못했습니다',true)}if(edit){pullEditor();drawEditor()}}
 /* (12.17) 강사 초빙 진행 표시: 강사 초빙 포털의 초빙 방 상태를 일정 막대에 보여 줍니다(편집 이상). 강좌(기수+L코드) 단위. */
-let INV={},INVOK=false;
+let INV={},INVOK=false,INVFRESH=false; // (12.29 속도) INVOK=표시할 자료 있음(지난번 것 포함), INVFRESH=이번에 포털에서 새로 받음
+try{const c=JSON.parse(localStorage.getItem('mirae_inv')||'null');if(c&&c.d&&Date.now()-c.at<3*864e5){INV=c.d;INVOK=true}}catch(e){}
 const INV_DONE=['confirmed','docs_requested','docs_submitted'],INV_LB={proposed:'제안함',accepted:'수락',declined:'불가',cancelled:'취소',confirmed:'확정',docs_requested:'서류 요청',docs_submitted:'서류 제출'};
 // (12.21) 초빙 단계: 포털 초빙 방 상태를 그대로 단계 배지로. 서류 제출까지 끝나면 '종료'. 강사가 여럿이면 가장 늦은 사람 기준 + 몇 명 끝났는지
 const INV_STG={proposed:1,accepted:2,confirmed:3,docs_requested:4,docs_submitted:5},INV_SN=['초빙 전','제안','수락','확정','서류 요청','종료'];
@@ -615,7 +616,7 @@ function invName(s,g){const L=lecById(s.id,g||G),rows=invLive(g||G,s.id);if(!row
   const use=mine.length?mine:rows,t1=L?(linesOf(L.tc)[0]||''):'';
   return use.map(x=>t1&&t1.endsWith(x.name)?t1:x.name).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}
 let INVAT=0;
-async function invLoad(){if(PUB||SNAPV||!SESS)return;try{const r=await pcall('led_overview');INVAT=Date.now();if(r&&(!INVOK||JSON.stringify(r)!==JSON.stringify(INV))){INV=r;INVOK=true;render()}if($('#invDlg').open)invDraw()}catch(e){}}
+let INVJ=null;function invLoad(){if(PUB||SNAPV||!SESS)return Promise.resolve();if(INVJ)return INVJ;INVJ=(async()=>{try{const r=await pcall('led_overview');INVAT=Date.now();INVFRESH=true;if(r&&(!INVOK||JSON.stringify(r)!==JSON.stringify(INV))){INV=r;INVOK=true;try{localStorage.setItem('mirae_inv',JSON.stringify({at:Date.now(),d:r}))}catch(e){}render()}if($('#invDlg').open)invDraw()}catch(e){}finally{INVJ=null}})();return INVJ}
 setInterval(()=>{if(!document.hidden)invLoad()},60000);
 // (12.21) 초빙 현황 창: 강사를 부르는 강좌(편성된 것)만, 첫 강의일 순. 단계 칩으로 거르고, 줄을 누르면 그 교시 창이 열립니다
 let INVF='open',INVI=-1;
@@ -1166,7 +1167,7 @@ function syncCourse(changes,pool,gg){
       if(!out[o.date])out[o.date]=clone(getDay(o.date));const tgt=out[o.date].s[o.i];if(!tgt)return;tgt.t=c.t;if(sr)tgt.sr=sr;else delete tgt.sr})}
   return out}
 async function commitDays(changes,sum,logDate,pool,isUndo,onLocal){
-  if(SESS&&!INVOK&&!PUB)await invLoad();
+  if(SESS&&!INVFRESH&&!PUB)await invLoad(); // 지난번 자료로는 잠금 검사를 하지 않음
   {const v=lockViol(changes||{});if(v.length){
     const tx=v.map(o=>`· ${md(o.date)} ${o.s.st}~${o.s.en} '${short(o.s.t)}' — ${lkWho(o.s.id,o.g,o.date,o.s)}`).join('\n');
     setSt(`🔒 강사 초빙 진행 중인 교시라 옮길 수 없습니다: '${short(v[0].s.t)}'(${lkWho(v[0].s.id,v[0].g,v[0].date,v[0].s)})`+(v.length>1?` 외 ${v.length-1}개`:'')+' · 바꾸려면 교시 창의 🔒를 누르세요',true);render();return false}}
@@ -2505,8 +2506,8 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
   if(cached&&(GAS||SESS||ypQ)){try{load.noCache=true;load(cached);load.noCache=false;RO=true;document.body.classList.add('ro');$('#app').style.visibility='visible';render();setSt('불러오는 중… (지난번 내용 표시 중)')}catch(e){load.noCache=false}}
   try{
     if(GAS){const yp=await new Promise(r=>{try{google.script.url.getLocation(l=>r((l.parameter||{}).yp||''))}catch(e){r('')}});if(yp){try{ME=await api('hubPass',yp)}catch(e){ME=await api('whoami');if(ME.status!=='승인'){showGate(e.message||String(e));return}}}else ME=await api('whoami')}
-    else if(ypQ){/* (12.21 속도) 지난 접속 열쇠가 살아 있으면 통행증 확인과 전체 자료 받기를 동시에(같은 사람일 때만 그 자료를 씀) */let em0='';try{em0=localStorage.getItem('mirae_sess_em')||''}catch(e){}if(SESS&&em0)PRE=api('apiGetAll').catch(()=>null);const o=await post_({yp:ypQ});SESS=o.sess;ME=o.me;try{localStorage.setItem('mirae_sess',JSON.stringify({s:o.sess,exp:Date.now()+5.5*3600e3}));localStorage.setItem('mirae_sess_em',String(ME&&ME.email||''))}catch(e){}if(PRE&&em0!==String(ME&&ME.email||''))PRE=null}
-    else if(SESS){PRE=api('apiGetAll').catch(()=>null);ME=await api('whoami')}
+    else if(ypQ){/* (12.21 속도) 지난 접속 열쇠가 살아 있으면 통행증 확인과 전체 자료 받기를 동시에(같은 사람일 때만 그 자료를 씀) */let em0='';try{em0=localStorage.getItem('mirae_sess_em')||''}catch(e){}if(SESS&&em0){PRE=api('apiGetAll').catch(()=>null);if(PTOK)invLoad()}const o=await post_({yp:ypQ});SESS=o.sess;ME=o.me;try{localStorage.setItem('mirae_sess',JSON.stringify({s:o.sess,exp:Date.now()+5.5*3600e3}));localStorage.setItem('mirae_sess_em',String(ME&&ME.email||''))}catch(e){}if(PRE&&em0!==String(ME&&ME.email||''))PRE=null}
+    else if(SESS){PRE=api('apiGetAll').catch(()=>null);invLoad();ME=await api('whoami')} // (12.29) 초빙 상태도 처음부터 함께
     else{await goPub();return}
   }catch(e){if(!GAS&&(e.relogin||!ypQ)){try{localStorage.removeItem('mirae_sess')}catch(_){}SESS=null;PRE=null;await goPub(e.message);return}gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
   async function goPub(msg){ // 링크만 받은 사람(또는 접속 시간이 지난 사람): 보기 전용(일정·강의만)
@@ -2520,7 +2521,7 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
   if(!cached)render();
   await reload();layPull();
   DAM=ME.role==='담당';RO=!(ME.role==='편집'||ME.role==='관리자'||DAM);
-  if(SESS&&!RO)setTimeout(()=>ledAll().catch(()=>{}),1500); // 강사 대장을 미리 받아 둠(담당 이상)
+  if(SESS&&!RO)invLoad().then(()=>setTimeout(()=>ledAll().catch(()=>{}),200)); // 강사 대장을 미리 받아 둠(담당 이상). (12.29) 초빙 상태를 다 받은 뒤에(동시에 부르면 둘 다 3배 느려짐)
   document.body.classList.toggle('ro',RO);document.body.classList.toggle('dam',DAM);document.body.classList.toggle('adm',ME.role==='관리자');render();
   $('#invBtn').style.display=SESS&&!PUB?'':'none';$('#rvBtn').style.display=RO?'none':'';
   if(gotData)setSt('최신 상태');
