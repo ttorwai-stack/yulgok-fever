@@ -142,7 +142,7 @@ body.admm .stamp{padding:16px;text-align:center}
 .adm{padding:18px 26px 10px;max-width:1600px;margin:0 auto;font-size:15px;line-height:1.55}
 .adm h1{font-size:1.75rem;margin:2px 0 0}
 .ahead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
-.ahead .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ahead .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ahead .r .in{width:auto}
 .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
 .tabs button{border:0;background:none;padding:8px 2px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
 .tabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
@@ -739,6 +739,17 @@ const hwDescTxt=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').split('\n').map(
 /* 줄마다 단계만큼 들여서(폰에서 줄이 바뀌어도 기호 아래로 글이 안 들어가게) */
 const hwDescHTML=t=>hwDescTxt(t).split('\n').map(l=>{if(!l.trim())return '<span class="hd-g"></span>';const m=/^\s*(□|-|○|※|\d+\.)\s+(.*)$/.exec(l);
   return m?`<span class="hd ${m[1]==='□'?'hd-1':m[1]==='○'?'hd-3':'hd-2'}"><i>${m[1]}</i><span>${esc(m[2])}</span></span>`:`<span class="hd-p">${esc(l.trim())}</span>`}).join('');
+/* 안내 글 기호 단추(□ → - → ○): [과제] 안내와 [공지] 글쓰기가 같이 씀 */
+const SYMS=[['□ ','□ 큰 항목'],['- ','- 세부 항목'],['○ ','○ 그 아래'],['1. ','1. 번호'],['※ ','※ 참고']].map(m=>`<button type="button" class="b2 mini" data-dins="${m[0]}">${m[1]}</button>`).join('');
+function symBar(root,t){
+  root.querySelectorAll('[data-dins]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{ /* 고른 줄마다 앞 기호를 바꿔 끼움(같은 기호면 뺌). 되돌리기(Ctrl+Z) 되게 insertText 로 */
+    const v=t.value,LM=/^\s*(?:□|-|○|※|\d+\.)\s+/,mk=b.dataset.dins,ls=v.lastIndexOf('\n',t.selectionStart-1)+1;let le=v.indexOf('\n',Math.max(ls,t.selectionEnd-(t.selectionEnd>t.selectionStart?1:0)));if(le<0)le=v.length;
+    const A=v.slice(ls,le).split('\n'),tail=le-t.selectionEnd,num=mk==='1. ',C=A.filter(l=>l.trim()),off=!!C.length&&C.every(l=>{const k=(LM.exec(l)||[''])[0].trim();return num?/^\d/.test(k):k===mk.trim()});
+    const q=num&&ls?/^\s*(\d+)\.\s/.exec(v.slice(0,ls-1).split('\n').pop()):null;let n=q?+q[1]:0; /* 번호는 윗줄 다음 번호부터 */
+    const N=A.map(l=>A.length>1&&!l.trim()?l:(off?'':num?++n+'. ':mk)+l.replace(LM,'')).join('\n');
+    t.focus();t.setSelectionRange(ls,le);if(!(N?document.execCommand('insertText',false,N):document.execCommand('delete'))&&t.value===v&&N!==v.slice(ls,le)){t.value=v.slice(0,ls)+N+v.slice(le);t.dispatchEvent(new Event('input',{bubbles:true}))}
+    const np=Math.max(ls,ls+N.length-Math.max(0,tail));t.setSelectionRange(np,np)}});
+}
 const hwSort=L=>L.slice().sort((a,b)=>(b.cls||'').localeCompare(a.cls||'')||String(b.at||'').localeCompare(String(a.at||'')));
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
@@ -1037,6 +1048,7 @@ YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('
   if(!ME)return;NAVB=1;try{
     if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
     else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
+    else if(window.wrNav)wrNav(k); /* PC 담당자 화면 [공지]: 글 보기 → 목록 */
   }finally{NAVB=0}});
 function showAdminM(){
   if(ALBQ){location.replace('./?stu=1&t=album');return}
@@ -1099,10 +1111,10 @@ function showAdmin(){
 function admTab(t){
   if(document.body.classList.contains('admm')){mTab(MTAB);return}
   if(typeof FAQ_DIRTY!=='undefined'&&FAQ_DIRTY){if(!confirm('저장하지 않은 FAQ 변경이 있어요. 그냥 나갈까요?')){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}FAQ_DIRTY=false}
-  ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
+  ADM_TAB=t;clearInterval(ADM_POLL);hidePop();if(window.wrShut)wrShut();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),guide:aGuide,faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1226,26 +1238,7 @@ async function aRoster(){
       ROSTER=r.roster;PAY=r.pay;L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
   };draw();
 }
-async function aNotice(){
-  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
-  try{NOTICES=await api('apiNotices')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
-  let ed=null;
-  const draw=()=>{const n=ed||{gen:ADM_GEN};B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>제목</th><th>내용</th><th>게시</th><th>읽음</th><th></th></tr></thead><tbody>
-    ${NOTICES.length?NOTICES.map(x=>`<tr><td>${esc(x.gen)}</td><td><b>${x.pin?'📌 ':''}${esc(x.title)}</b></td><td class="small" style="white-space:pre-wrap">${esc(x.body)}</td><td class="small">${esc(x.at)}<br>${esc(x.by)}</td><td style="white-space:nowrap"><button class="b2 mini" data-rd="${esc(x.id)}" title="안 읽은 사람 보기">${x.reads}/${x.total}</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">공지가 없습니다.</td></tr>'}
-    </tbody></table></div><div class="side"><div class="card"><b>${ed?'공지 고치기':'새 공지'}</b>
-    <div class="tools" style="margin:8px 0"><select class="in" id="nGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===n.gen?'selected':''}>${esc(g)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="nPin" ${n.pin?'checked':''}> 위에 고정</label></div>
-    <input class="in" id="nTitle" placeholder="제목" style="width:100%;margin-bottom:8px" value="${esc(n.title||'')}"><textarea class="in" id="nBody" placeholder="내용">${esc(n.body||'')}</textarea>
-    <div class="tools" style="margin-top:8px">${ed?'<button class="b2" id="nCancel">취소</button>':'<label class="small"><input type="checkbox" id="nPush" checked> 폰 알림 보내기</label>'}<span style="flex:1"></span><button class="b2 pri" id="nSave">게시</button></div></div></div></div>`;
-    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=NOTICES.find(x=>x.id===b.dataset.ed);draw()});
-    B.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{let L;try{L=await api('apiNoticeReads',b.dataset.rd)}catch(e){toast(e.message);return}
-      const no=L.filter(x=>!x.at),p=$('#pop'),r=b.getBoundingClientRect();
-      p.innerHTML=`<b>안 읽은 사람 ${no.length}명</b> <span class="small muted">/ ${L.length}명</span><p class="small" style="margin:8px 0;max-height:300px;overflow:auto">${no.length?no.map(x=>`${esc(x.no)} ${esc(x.name)}${ME.gens.length>1?' <span class="muted">'+esc(x.gen)+'</span>':''}`).join('<br>'):'모두 읽었어요'}</p><div class="row" style="justify-content:flex-end"><button class="b2 mini" id="pX">닫기</button></div>`;
-      p.hidden=false;p.style.left=Math.max(8,Math.min(innerWidth-300,r.right-280))+'px';p.style.top=Math.min(innerHeight-380,r.bottom+4)+'px';$('#pX').onclick=hidePop});
-    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{NOTICES=await api('apiDelNotice',b.dataset.del);ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
-    if($('#nCancel'))$('#nCancel').onclick=()=>{ed=null;draw()};
-    $('#nSave').onclick=async()=>{try{NOTICES=await api('apiSaveNotice',{id:ed&&ed.id,gen:$('#nGen').value,title:$('#nTitle').value,body:$('#nBody').value,pin:$('#nPin').checked,push:!!($('#nPush')&&$('#nPush').checked)});ed=null;draw();toast('게시했습니다')}catch(e){toast(e.message)}};
-  };draw();
-}
+/* (12.29) [공지] = write.js: 목록 → 글 보기 → 글쓰기(화면 전체) */
 async function aGuide(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
   try{L=await api('apiGuidesAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
@@ -1340,7 +1333,7 @@ async function aHw(only){
       <div class="fl3"><label class="fl"><span>관련 수업일</span><input type="date" class="in" id="eCls" value="${esc(h.cls||'')}"></label><label class="fl"><span>마감 날짜</span><input type="date" class="in" id="eDate" value="${esc(dd)}"></label><label class="fl"><span>마감 시각</span><input type="time" class="in" id="eTime" value="${esc(dt)}"></label></div>
       <div class="fl"><span>내는 방식</span><div class="seg" id="eHow">${WAYS.map(w=>`<button type="button" data-v="${w[0]}" aria-pressed="${w[0]===cur}" title="${w[2]}">${w[1]}</button>`).join('')}</div><p class="small muted" id="eHowN"></p></div>
       <div class="fl"><span>과제 안내 <small class="muted">연수생이 과제를 펼치면 보이는 설명</small></span>
-        <div class="dtb"><button type="button" class="b2 mini" data-dins="□ ">□ 큰 항목</button><button type="button" class="b2 mini" data-dins="- ">- 세부 항목</button><button type="button" class="b2 mini" data-dins="○ ">○ 그 아래</button><button type="button" class="b2 mini" data-dins="1. ">1. 번호</button><button type="button" class="b2 mini" data-dins="※ ">※ 참고</button></div>
+        <div class="dtb">${SYMS}</div>
         <textarea class="in" id="eDesc" rows="12" placeholder="무엇을, 어떻게, 언제까지 내는지 적어 주세요.\n예)\n□ 작성 요령\n- 분량은 A4 2쪽 안팎이면 됩니다.\n□ 평가: 제출 여부로 평가합니다.">${esc(h.desc||'')}</textarea></div>
       <div class="fl"><span>공개</span>${ed?'<div id="ePub"></div>':'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
      </div><div class="hwe-r"><p class="hwe-cap" id="eRc"></p><div id="eR"></div></div></div>
@@ -1353,13 +1346,7 @@ async function aHw(only){
       else{Rc.innerHTML='연수생 [과제] 목록에서 이렇게 보여요 <small>(펼친 모습)</small>';se=null;prevCard()}};
     $('#eHow').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#eHow').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));dirty=true;side()};
     s.addEventListener('input',e=>{dirty=true;if(!se&&/^(eTitle|eDesc|eCls|eDate|eTime)$/.test(e.target.id))prevCard()});
-    s.querySelectorAll('[data-dins]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{ /* 고른 줄마다 앞 기호를 바꿔 끼움(같은 기호면 뺌). 되돌리기(Ctrl+Z) 되게 insertText 로 */
-      const t=$('#eDesc'),v=t.value,LM=/^\s*(?:□|-|○|※|\d+\.)\s+/,mk=b.dataset.dins,ls=v.lastIndexOf('\n',t.selectionStart-1)+1;let le=v.indexOf('\n',Math.max(ls,t.selectionEnd-(t.selectionEnd>t.selectionStart?1:0)));if(le<0)le=v.length;
-      const A=v.slice(ls,le).split('\n'),tail=le-t.selectionEnd,num=mk==='1. ',C=A.filter(l=>l.trim()),off=!!C.length&&C.every(l=>{const k=(LM.exec(l)||[''])[0].trim();return num?/^\d/.test(k):k===mk.trim()});
-      const q=num&&ls?/^\s*(\d+)\.\s/.exec(v.slice(0,ls-1).split('\n').pop()):null;let n=q?+q[1]:0; /* 번호는 윗줄 다음 번호부터 */
-      const N=A.map(l=>A.length>1&&!l.trim()?l:(off?'':num?++n+'. ':mk)+l.replace(LM,'')).join('\n');
-      t.focus();t.setSelectionRange(ls,le);if(!(N?document.execCommand('insertText',false,N):document.execCommand('delete'))&&t.value===v&&N!==v.slice(ls,le)){t.value=v.slice(0,ls)+N+v.slice(le);t.dispatchEvent(new Event('input',{bubbles:true}))}
-      const np=Math.max(ls,ls+N.length-Math.max(0,tail));t.setSelectionRange(np,np)}});
+    symBar(s,$('#eDesc'));
     if($('#eHid'))$('#eHid').onchange=e=>{const p=$('#ePush');p.disabled=e.target.checked;if(e.target.checked)p.checked=false};
     const pubBox=()=>{const w=$('#ePub');if(!w)return;const y=L.find(z=>z.id===h.id)||h;const past=!y.hidden&&y.due<now();
       w.innerHTML=y.hidden?`<div class="tools">${hidTag(y)}${y.pubAt?`<span class="small">${esc(pubTxt(y))}</span>`:''}<button type="button" class="b2 mini pri">${y.pubAt?'예약 바꾸기':'공개하기'}</button></div><div></div>`
@@ -1536,5 +1523,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="menu.js?v=2"></script>
 <script src="hwform.js?v=9"></script>
 <script src="album.js?v=1"></script>
+<script src="write.js?v=1"></script>
 </body>
 </html>
