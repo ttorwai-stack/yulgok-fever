@@ -69,6 +69,10 @@ function use(json){const o=typeof json==='string'?JSON.parse(json):json;if(!o||!
 function pick(){ // 처음 보여 줄 기수·달: 오늘이 든 달, 아니면 가장 가까운 다음 달
   const ym=TODAY.slice(0,7),all=MONTHS['15'].concat(MONTHS['16']);
   YM=all.includes(ym)?ym:(all.find(x=>x>ym)||all[all.length-1]);G=MONTHS['15'].includes(YM)?'15':'16'}
+/* (12.29) 분임 묶음은 '누구 외 n명'으로(저장 글에는 전원). 예전처럼 모든 차시 칸에 적어 둔 묶음도 같게 */
+function insShort(L){if(!L)return '';const B=/\(분반(\s*강사)?\)/,c=String(L.a||'').split('\n').map(x=>{const k=x.indexOf('|');return k<0?'':x.slice(k+1).trim()}).filter(Boolean),t=String(L.tc||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  if(c.length&&B.test(c[0])&&c.every(x=>x===c[0])&&!B.test(t[0]||''))t[0]=c[0];
+  return t.map(v=>{if(!B.test(v))return v;const a=v.split(/[,，]/).map(x=>x.trim()).filter(Boolean),b=a.filter(x=>!/\(보조(강사)?\)$/.test(x)).map(x=>x.replace(/\s*\([^)]*\)$/,''));return b[0]+(b.length>1?' 외 '+(b.length-1)+'명':'')}).join('\n')}
 function lecOf(s){if(!s.id||!D.lec)return null;return (D.lec[G]||[]).find(x=>x.id===s.id)||null}
 function bars(){
   $('#gs').innerHTML=['15','16'].map(g=>'<button data-g="'+g+'" class="'+(g===G?'on':'')+'">'+g+'기</button>').join('');
@@ -81,7 +85,7 @@ function render(){
     const wd=W[new Date(d+'T00:00:00').getDay()],off=!ss.length;
     h+='<section class="day'+(off?' off':'')+(d===TODAY?' now':'')+'" id="d'+d+'"><div class="dh"><b>'+Number(d.slice(5,7))+'.'+Number(d.slice(8))+'.</b><span class="w">'+wd+'요일</span><span class="md">'+esc(day.hol||day.mode||'')+'</span></div>';
     if(STAFF&&day.nt)h+='<div class="nt">메모 · '+esc(day.nt)+'</div>';
-    if(ss.length){h+='<ul class="ss">';for(const s of ss){const L=lecOf(s),tc=L&&L.tc||'',sub=[s.sr,tc,STAFF&&s.rm?s.rm:'',s.m&&s.m!==day.mode?s.m:''].filter(Boolean).map(esc).join(' · ');
+    if(ss.length){h+='<ul class="ss">';for(const s of ss){const L=lecOf(s),tc=insShort(L),sub=[s.sr,tc,STAFF&&s.rm?s.rm:'',s.m&&s.m!==day.mode?s.m:''].filter(Boolean).map(esc).join(' · ');
       const y=s.y||(L&&L.y)||'',more=(y?'<div><span>교수요목</span>'+esc(y)+'</div>':'')+(STAFF&&s.memo?'<div><span>메모</span>'+esc(s.memo)+'</div>':'');
       h+='<li><details><summary><div class="tm">'+esc(s.st||'')+'<br>'+esc(s.en||'')+'</div><div><div class="tt">'+esc(s.t||'')+'</div>'+(sub?'<div class="sb">'+sub+'</div>':'')+'</div></summary>'+(more?'<div class="more">'+more+'</div>':'')+'</details></li>'}
       h+='</ul>'}
