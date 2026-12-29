@@ -468,12 +468,15 @@ const saveBlob = (b, name) => {
   if (window.YSave) return YSave.file(b, name);
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3e5);
 };
+// (12.30 사용자 "pptx 가 구글 슬라이드로 바로 가더라, 다운로드 되게") 8MB 넘는 파일과 공개용 사본은 담당자 구글 드라이브에 있다. 드라이브 주소를 그대로 열면 구글 슬라이드·문서로 넘어가므로 내려받기 주소로 바꾼다
+const gDown = u => { const m = /^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([-\w]{20,})/.exec(u || ''); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : u; };
+const bigA = (u, t) => '<a class="btn" href="' + esc(safeUrl(gDown(u))) + '" target="_blank" rel="noopener noreferrer">' + (t || '내려받기') + '</a>', linkA = u => '<a class="btn" href="' + esc(safeUrl(u)) + '" target="_blank" rel="noopener noreferrer">열기</a>';
 function download(f, getter) {
   getter(f.id).then(async r => {
     const bin = atob(r.b64); let u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     if (/\.hwpx$/i.test(r.name) && (isMob() || (window.YSave && YSave.ios))) u = await phoneHwpx(u);
-    return saveBlob(new Blob([u], { type: r.mime }), r.name);
+    return saveBlob(new Blob([u], { type: r.mime }), f.nm || r.name);
   }).catch(fail);
 }
 // 12.30 전에 낸 강사카드나 공문 붙임 서식에 적어 보낸 강사카드는 휴대폰의 한글 보기 앱에서 카드가 빠져 보인다(CardGen.uncap 설명). 휴대폰으로 받을 때만 보이게 고쳐서 준다. 보관된 파일은 그대로 둔다
@@ -961,15 +964,17 @@ function lecFeeInfo(r) {
 }
 // (12.29 사용자) 원고가 있을지는 담당자도 미리 모른다 → 누구에게나 같은 말: 있으면 언제까지, 제출 여부는 따로 협의
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return ymd(x); };
-function msBy(r) {   // 언제까지: '1월 6일(수)까지' / '강의 날짜마다 7일 전까지(첫 강의는 1월 6일(수)까지)'. 남은 강의가 없으면 ''
-  const t = today(), all = msAll(r), ls = all.filter(l => l.d >= t), u = l => l.due < t ? '강의 전까지' : dueText(l.due) + '까지';
+function msBy(r, left) {   // 언제까지: '1월 6일(수)까지' / '강의 날짜마다 7일 전까지(첫 강의는 1월 6일(수)까지)'. 남은 강의가 없으면 ''. left = 아직 안 낸 날만
+  const t = today(), all = msAll(r), ls = all.filter(l => l.d >= t && !(left && l.ok)), u = l => l.due < t ? '강의 전까지' : dueText(l.due) + '까지';
   if (!all.length) return (r.ms || []).length ? '' : (r.docs || []).some(d => d.key === 'manuscript') ? '강의 7일 전까지' : '';
   if (!ls.length) return '';
   if (new Set(ls.map(u)).size === 1) return u(ls[0]);
-  if (ls.every(l => l.due === dayAdd(l.d, -7))) return '강의 날짜마다 7일 전까지(첫 강의는 ' + dueText(ls[0].due) + '까지)';
+  if (ls.every(l => l.due === dayAdd(l.d, -7))) return '강의 날짜마다 7일 전까지(' + (left ? '다음' : '첫') + ' 강의는 ' + dueText(ls[0].due) + '까지)';
   return ls.map(l => dueText(l.d) + ' 강의는 ' + u(l)).join(', ');
 }
-const msGuide = r => { const by = msBy(r); return by ? '있으시면 ' + by + ' 올려 주세요. 제출 여부는 담당자와 따로 협의하시면 돼요.' : ''; };
+// (12.30 사용자 "원고를 냈으면 냈다고 떠야지") 낸 만큼 제목과 안내가 바뀐다. st 0 아직, 1 일부, 2 다 냄(앞으로 남은 날이 없음)
+const msHad = r => { const all = msAll(r), n = all.filter(l => l.ok).length, fs = (r.files || []).filter(f => f.slot === 'manuscript'); return { n, all: all.length, fs, st: all.length ? (!n ? 0 : msLeft(r).length ? 1 : 2) : fs.length ? 2 : 0 }; };
+const msGuide = r => { const h = msHad(r), by = msBy(r, h.st === 1); return h.st === 2 ? '잘 받았습니다.' : h.st ? h.all + '일 가운데 ' + h.n + '일 치를 받았어요. 남은 날 원고도 있으시면 ' + by + ' 올려 주세요.' : by ? '있으시면 ' + by + ' 올려 주세요. 제출 여부는 담당자와 따로 협의하시면 돼요.' : ''; };
 // 강좌명·교수요목 고치기(맡기 전): 창을 실수로 닫아도 적던 글은 남는다
 A.peOpen = () => {
   const r = L.room, p = L.pe || { c: r.courseName, s: r.syllabus };
@@ -1041,21 +1046,21 @@ const LIVE = ['accepted', 'docs_requested', 'docs_submitted', 'confirmed'], ACC 
 const cardDue = r => { const d = (r.docs || []).find(x => x.key === 'card'); return d && isYmd(d.due) && d.due >= today() ? dueText(d.due) + '까지 ' : ''; };
 const docNeed = r => (r.docs || []).filter(d => d.required && d.key !== 'manuscript' && !docDone(r, d.key) && !(d.key === 'card' && r.cardPurged));   // 꼭 내야 하는데 아직 없는 서류
 function lecAsk(r, m) {
-  const st = r.status, prev = m === 'prev';
+  const st = r.status, prev = m === 'prev', got = '강사카드' + (msHad(r).st === 2 ? '와 강의 원고' : '') + '를 잘 받았습니다';
   const no = '<button data-act="declineOpen"><span class="pc1">이번에는 </span>어렵습니다</button>';
   const box = (t, s, b, ok) => '<div class="la' + (ok ? ' ok' : '') + '"><div class="t"><h2>' + t + '</h2>' + (s ? '<p class="sub">' + s + '</p>' : '') + '</div>' + (b || '') + '</div>';
   if (st === 'cancelled') return box('취소된 초빙이에요', '문의는 연수 담당자에게 해 주세요.');
   if (st === 'declined' && m !== 'form') return box('이번에는 어렵다고 알려 주셨어요', '회신해 주셔서 고맙습니다. 다시 맡아 주실 수 있으면 강사카드를 적어 내 주세요.', '<button data-act="cardNew">강사카드 적기</button>');
   if (canEdit(r)) return box('강의를 부탁드립니다', prev ? '아래에서 확인하고 제출하시면 맡아 주시는 것으로 알고 준비할게요.' : '강사카드를 적어 제출하시면 맡아 주시는 것으로 알고 준비할게요.', st === 'proposed' ? no : '');
   if (st === 'docs_submitted') return m === 'form' ? box('강사카드 고쳐서 다시 내기', '고칠 곳만 바꿔 다시 제출해 주세요. 주민등록번호와 계좌번호, 서명은 남겨 두지 않아 다시 적으셔야 해요.', '<button data-act="cardStop">그만두기</button>')
-    : box('강사카드를 잘 받았습니다', '꼭 하실 일은 모두 끝났어요. 강의 당일 뵙겠습니다.', '', 1);
+    : box(got, '꼭 하실 일은 모두 끝났어요. 강의 당일 뵙겠습니다.', '', 1);
   if (st === 'docs_requested') {
     const left = docNeed(r).filter(d => d.key !== 'card').map(d => esc(d.label));
     if (m === 'form' || prev) return box('맡아 주셔서 고맙습니다', prev ? '아래에서 확인하고 제출해 주세요.' : '강사카드를 ' + cardDue(r) + '적어 제출해 주세요.' + (left.length ? ' ' + left.join(', ') + '도 아래에 올려 주세요.' : ''));
     return box('맡아 주셔서 고맙습니다', left.length ? left.join(', ') + '을(를) 아래에 올려 주세요.' : '[제출 마치기]를 누르시면 끝나요.', left.length ? '' : '<button class="pri" data-act="submitDocs">제출 마치기</button>');
   }
   if (m === 'form') return box(st === 'confirmed' ? '강의가 확정됐어요' : '맡아 주셔서 고맙습니다', '강사카드를 ' + cardDue(r) + '적어 제출해 주세요.', st === 'accepted' ? no : '');
-  return box(st === 'confirmed' ? '강의가 확정됐어요' : '맡아 주셔서 고맙습니다', m === 'done' ? '강사카드를 잘 받았습니다. 강의 당일 뵙겠습니다.' : '지금은 하실 일이 없어요. 강의 당일 뵙겠습니다.', st === 'accepted' ? no : '', m === 'done');
+  return box(st === 'confirmed' ? '강의가 확정됐어요' : '맡아 주셔서 고맙습니다', m === 'done' ? got + '. 강의 당일 뵙겠습니다.' : '지금은 하실 일이 없어요. 강의 당일 뵙겠습니다.', st === 'accepted' ? no : '', m === 'done');
 }
 A.declineOpen = () => {
   pop('이번에는 어려우신가요?', '<label class="f">까닭을 적어 주시면 다음에 참고할게요(선택)<textarea id="declineReason" rows="3" placeholder="예: 그날 다른 강의가 있어요"></textarea></label>' +
@@ -1137,7 +1142,7 @@ function lecEtc(r) {
     return '<section class="ls"><h2>' + esc(d.label) + '<span class="sub">' + (mine.length ? '냈어요' : d.required ? '꼭 내 주세요' : '있으시면 내 주세요') + '</span></h2>' + (mine.length ? '' : dueHtml(r, d, false, false)) + mine.map(lecFileRow).join('') + upProg(d.key) +
       '<p style="margin-top:10px">' + up(d.key, mine.length ? '더 올리기' : '파일 올리기') + ' <button class="link" data-act="docLink" data-slot="' + esc(d.key) + '">링크로 내기</button></p></section>'; }).join('');
   const etc = fs.filter(f => f.slot === 'etc');
-  return ask + '<section class="ls"><h2>다른 파일<span class="sub">증빙서류처럼 따로 보내실 것이 있을 때만</span></h2>' + etc.map(lecFileRow).join('') + upProg('etc') + '<p style="margin-top:10px">' + up('etc', '파일 올리기') + '</p></section>';
+  return ask + '<section class="ls"><h2>다른 파일<span class="sub">' + (etc.length ? etc.length + '개 냈어요' : '증빙서류처럼 따로 보내실 것이 있을 때만') + '</span></h2>' + etc.map(lecFileRow).join('') + upProg('etc') + '<p style="margin-top:10px">' + up('etc', etc.length ? '더 올리기' : '파일 올리기') + '</p></section>';
 }
 A.docLink = b => {
   const k = b.dataset.slot, d = (L.room.docs || []).find(x => x.key === k) || {};
@@ -1201,9 +1206,9 @@ const msKey = d => 'manuscript:' + d;
 // 이 원고가 연수생에게 언제 보이나: 이미 공개한 주면 '', 아니면 '1월 8일(금)에'(여러 주에 걸치면 '1월 8일(금)부터 차례로')
 const msWhen = (r, ds) => { const w = [...new Set((r.ms || []).filter(l => !l.op && l.at && (!(ds || []).length || ds.indexOf(l.d) >= 0)).map(l => l.at.slice(0, 10)))].sort(); return w[0] ? dueText(w[0]) + (w[1] ? '부터 차례로' : '에') : ''; };
 const msUpBtn = (d, label, cls, x) => '<label class="' + cls + '">' + label + '<input type="file"' + (x && x.rep ? ' data-rep="' + x.rep + '"' : ' multiple') + ' hidden data-chg="up" data-slot="manuscript" data-d="' + d + '"></label>';
-function msFileHtml(r, f, d) {
+function msFileHtml(r, f, d, i) {   // i = 연수생 공개 설명(ⓘ)을 이 줄에 붙일 때
   const isLink = !!f.url && !f.size, st = (f.mat || {}).st, nm = d && msName(f, d), wh = d && msWhen(r, [d]), mine = f.by === 'lecturer', many = (r.ms || []).length > 1;
-  const say = !d ? ((r.ms || []).length ? '일정에서 빠진 날의 원고예요.' : '') : st === 'hold' ? '담당자가 확인한 뒤 연수생에게 공개돼요.' : st === 'off' ? '연수생 공개를 멈춘 원고예요. 궁금한 점은 담당자에게 문의해 주세요.' : wh ? wh + ' 연수생에게 공개돼요' + (nm ? '. ' + esc(nm) : '') : nm ? '연수생에게 공개됨. ' + esc(nm) : '연수생 강의자료로 정리하고 있어요.';
+  const say = !d ? ((r.ms || []).length ? '일정에서 빠진 날의 원고예요.' : '') : st === 'hold' ? '담당자가 확인한 뒤 연수생에게 공개돼요.' : st === 'off' ? '연수생 공개를 멈춘 원고예요. 궁금한 점은 담당자에게 문의해 주세요.' : wh ? wh + ' 연수생에게 공개돼요' + (i ? ib('msShare') : '') + (nm ? '<br>' + esc(nm) : '') : nm ? '연수생에게 공개됨' + (i ? ib('msShare') : '') + '<br>' + esc(nm) : '연수생 강의자료로 정리하고 있어요.';
   return '<div class="mf"><div class="fn">' + esc(f.name) + ' <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + (mine ? '' : ', 담당자가 받아 등록함') + '</span></div>' + (say ? '<div class="sub">' + say + '</div>' : '') + '<div class="ma">' +
     (isLink ? '<a class="link" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : f.big ? '' : '<button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>') +
     (mine ? (isLink || !d ? '' : msUpBtn(d, '새 파일로 바꾸기', 'link', { rep: f.id })) + (many ? '<button class="link" data-act="msEdit" data-id="' + f.id + '">날짜 고치기</button>' : '') + '<button class="link bad" data-act="msDel" data-id="' + f.id + '" data-d="' + (d || '') + '">삭제</button>' : '') + '</div></div>';
@@ -1211,17 +1216,19 @@ function msFileHtml(r, f, d) {
 function lecMs(r) {
   if (LIVE.indexOf(r.status) < 0) return '';   // 맡기 전에는 왼쪽 강의 안내의 '강의 원고' 줄로만 안내
   const all = msAll(r), t = today(), days = (r.ms || []).map(l => l.d), fs = (r.files || []).filter(f => f.slot === 'manuscript');
-  const head = '<section class="ls" id="msCard"><h2>강의 원고<span class="sub">있으시면 올려 주세요</span></h2><p class="sub">제출 여부는 담당자와 따로 협의하시면 돼요. 올리신 원고는 강의 전 주 금요일에 연수생에게 공개돼요.' + ib('msShare') + '</p>';
-  const foot = '<p class="sub">파일이 크거나 이미 올려 둔 곳이 있으면 <button class="link" data-act="msLink">링크로 내기</button>' + ib('ms') + '</p></section>';
+  const h = msHad(r), fin2 = h.st === 2, at = fs.map(f => f.at).sort().pop(), my = fs.some(f => f.by === 'lecturer');
+  const head = '<section class="ls" id="msCard"><h2>' + (fin2 ? '내신 강의 원고' : '강의 원고') + '<span class="sub">' + (fin2 ? fat(at) + (my ? '에 제출' : '에 담당자가 받아 등록') : h.st ? h.all + '일 가운데 ' + h.n + '일 치 냈어요' : '있으시면 올려 주세요') + '</span></h2><p class="sub">' +
+    (fin2 ? '잘 받았습니다.' + (my ? ' 고치신 원고가 있으면 새 파일로 바꿔 주세요.' : '') : (h.st ? '남은 날 원고도 있으시면 올려 주세요.' : '제출 여부는 담당자와 따로 협의하시면 돼요.') + ' 올리신 원고는 강의 전 주 금요일에 연수생에게 공개돼요.' + ib('msShare')) + '</p>';
+  const lk2 = '<button class="link" data-act="msLink">링크로 더 내기</button>', foot = (fin2 ? '' : '<p class="sub">파일이 크거나 이미 올려 둔 곳이 있으면 <button class="link" data-act="msLink">링크로 내기</button>' + ib('ms') + '</p>') + '</section>';
   if (!all.length) {   // 날짜가 아직 없는 강의
-    if (days.length || !(r.docs || []).some(d => d.key === 'manuscript')) return fs.length ? head + '<div class="mrs">' + fs.map(f => '<div class="mr ok">' + msFileHtml(r, f, '') + '</div>').join('') + '</div></section>' : '';
-    return head + '<div class="mrs">' + fs.map(f => '<div class="mr ok">' + msFileHtml(r, f, '') + '</div>').join('') + '<div class="mr"><div class="grow">강의 7일 전까지' + upProg('manuscript') + '</div><label class="btn">원고 올리기<input type="file" multiple hidden data-chg="up" data-slot="manuscript"></label></div></div>' + foot;
+    if (days.length || !(r.docs || []).some(d => d.key === 'manuscript')) return fs.length ? head + '<div class="mrs">' + fs.map((f, i) => '<div class="mr ok">' + msFileHtml(r, f, '', !i) + '</div>').join('') + '</div></section>' : '';
+    return head + '<div class="mrs">' + fs.map((f, i) => '<div class="mr ok">' + msFileHtml(r, f, '', !i) + '</div>').join('') + '<div class="mr"><div class="grow">' + (fin2 ? lk2 : '강의 7일 전까지') + upProg('manuscript') + '</div><label class="btn">' + (fin2 ? '원고 더 올리기' : '원고 올리기') + '<input type="file" multiple hidden data-chg="up" data-slot="manuscript"></label></div></div>' + foot;
   }
   const row = l => { const d = { due: l.due, label: dueText(l.d) + ' 강의 원고' };
     return '<div class="mr"><div class="grow"><span class="d">' + dueText(l.d) + '</span> <span class="sub">' + msTime(l) + ' 강의</span><div class="sub">' + (l.d < t ? '지난 강의' : l.due < t ? '강의 전까지' : dueText(l.due) + '까지 <a class="link" href="' + esc(gcalUrl(r, d, false)) + '" target="_blank" rel="noopener noreferrer">캘린더에 넣기</a>') + '</div>' + upProg(msKey(l.d)) + '</div>' + msUpBtn(l.d, '원고 올리기', 'btn') + '</div>'; };
-  const fin = l => '<div class="mr ok"><div class="row"><span class="d">' + dueText(l.d) + '</span><span class="sub grow">' + msTime(l) + ' 강의</span><span class="okt">✓ 받았어요</span></div>' + msOn(r, l.d).map(f => msFileHtml(r, f, l.d)).join('') + upProg(msKey(l.d)) + '<div class="ma">' + msUpBtn(l.d, '원고 더 올리기', 'link') + '</div></div>';
+  const fin = l => '<div class="mr ok"><div class="row"><span class="d">' + dueText(l.d) + '</span><span class="sub grow">' + msTime(l) + ' 강의</span><span class="okt">✓ 받았어요</span></div>' + msOn(r, l.d).map((f, i) => msFileHtml(r, f, l.d, fin2 && !i && l === got1)).join('') + upProg(msKey(l.d)) + '<div class="ma">' + msUpBtn(l.d, '원고 더 올리기', 'link') + (fin2 && l === got1 ? lk2 : '') + '</div></div>', got1 = all.find(l => l.ok);
   const late = all.filter(l => !l.ok && l.d < t), gone = fs.filter(f => (f.days || []).length && !f.days.some(d => days.indexOf(d) >= 0));
-  return head + '<div class="mrs">' + msLeft(r).map(row).join('') + all.filter(l => l.ok).map(fin).join('') + gone.map(f => '<div class="mr ok">' + msFileHtml(r, f, '') + '</div>').join('') + '</div>' +
+  return head + '<div class="mrs">' + all.filter(l => l.ok || l.d >= t).map(l => l.ok ? fin(l) : row(l)).join('') + gone.map(f => '<div class="mr ok">' + msFileHtml(r, f, '') + '</div>').join('') + '</div>' +
     (late.length ? '<details><summary class="sub">지난 강의 ' + late.length + '일 원고도 올릴 수 있어요</summary><div class="mrs">' + late.map(row).join('') + '</div></details>' : '') + foot;
 }
 // 원고를 쓰는 날짜와 날짜별 원고 구분을 고르는 창(강사·담당자 함께 씀). o = { r, title, sub, days:[미리 고를 날], btn, note, link, go(고른 것, 링크), keep: go 가 true 를 돌려줄 때만 닫음 }
@@ -2824,7 +2831,7 @@ async function docsZip(rooms, kind, title) {
       const fs = (lst[r.id] || []).filter(f => !kind || f.slot === kind); if (!fs.length) continue;
       const dir = clean(r.lecName + '_' + (r.courseName || '')).slice(0, 60);
       for (const f of fs) {
-        if ((f.url && !Number(f.size)) || f.big) { links.push(r.lecName + '\t' + f.label + '\t' + f.name + '\t' + f.url); continue; }
+        if ((f.url && !Number(f.size)) || f.big) { links.push(r.lecName + '\t' + f.label + '\t' + f.name + '\t' + (f.big ? gDown(f.url) : f.url)); continue; }
         toast('내려받는 중… ' + (++n) + ' ' + f.name);
         const g = await call('adm_getFile', Adm.tok, r.id, f.id);
         const nm = clean(g.name), lb = clean(f.label); put(dir + '/' + (nm.startsWith(lb) ? '' : lb + '_') + nm, g.b64);
@@ -2952,8 +2959,8 @@ const matBtns = (rid, f, st, op) => st === 'on' ? '<button data-act="matOff" dat
 function admMsFile(r, f, d) {
   const isLink = !!f.url && !f.size, m = f.mat || {}, c = (m.n || {})[d], wh = d && msWhen(r, [d]), many = (r.ms || []).length > 1;
   return '<div class="file"><span class="grow" style="flex:1 1 260px"><span style="word-break:break-all">' + esc(f.name) + '</span> <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + ', ' + fatK(f.at) + (f.by === 'admin' ? ', 담당자가 올림' : '') + '</span><br><span class="sub">' +
-    (!d ? '일정에서 빠진 날의 원고라 연수생에게 보이지 않아요.' : m.st === 'on' ? (wh ? wh + ' 연수생에게 공개돼요' + (c ? ' · <span style="word-break:break-all">' + esc(c.n) + '</span>' : '') : c ? '연수생에게 공개됨 · <a href="' + esc(safeUrl(c.u)) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(c.n) + '</a>' : '강의자료로 정리하는 중이에요.') : m.st === 'hold' ? '<span class="chip warn">확인 필요</span> ' + (MS_HOLD[m.hold] || MS_HOLD.text) : '<span class="chip">내림</span> 연수생에게 보이지 않아요.') + '</span></span>' +
-    '<span class="fa">' + (isLink || f.big ? '<a class="btn" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : '<button data-act="dl" data-id="' + f.id + '">내려받기</button>') + (d ? matBtns(r.id, f.id, m.st, !wh) : '') + (many || !d ? '<button class="link" data-act="admMsDay" data-id="' + f.id + '">날짜</button>' : '') + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
+    (!d ? '일정에서 빠진 날의 원고라 연수생에게 보이지 않아요.' : m.st === 'on' ? (wh ? wh + ' 연수생에게 공개돼요' + (c ? ' · <span style="word-break:break-all">' + esc(c.n) + '</span>' : '') : c ? '연수생에게 공개됨 · <a href="' + esc(safeUrl(isLink ? c.u : gDown(c.u))) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(c.n) + '</a>' : '강의자료로 정리하는 중이에요.') : m.st === 'hold' ? '<span class="chip warn">확인 필요</span> ' + (MS_HOLD[m.hold] || MS_HOLD.text) : '<span class="chip">내림</span> 연수생에게 보이지 않아요.') + '</span></span>' +
+    '<span class="fa">' + (isLink ? linkA(f.url) : f.big ? bigA(f.url) : '<button data-act="dl" data-id="' + f.id + '">내려받기</button>') + (d ? matBtns(r.id, f.id, m.st, !wh) : '') + (many || !d ? '<button class="link" data-act="admMsDay" data-id="' + f.id + '">날짜</button>' : '') + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
 }
 A.msDueEd = () => { Adm.msEd = Adm.cur.id; admRenderLive(); const i = $('#d-got .am input'); if (i) i.focus(); };
 A.msDueX = () => { Adm.msEd = ''; admRenderLive(true); };
@@ -3063,7 +3070,7 @@ function matDraw() {
   const T = X.trains.find(t => t.t === D.t) || X.trains[0], its = X.items.filter(i => i.t === T.t), hold = [...new Map(its.filter(i => i.st === 'hold').map(i => [i.f, i])).values()], t0 = today(); D.t = T.t;
   const on = i => (T.wk[i.w] || {}).on, wkT = m => +m.slice(5, 7) + '월 ' + +m.slice(8) + '일 주', atT = w => dueText(w.at.slice(0, 10)) + ' ' + w.at.slice(11);
   const show = its.filter(i => i.st !== 'hold'), wait = [...new Set(show.filter(i => !on(i)).map(i => i.w))], live = show.filter(on), dsOf = a => [...new Set(a.map(i => i.d))], now = dsOf(live.filter(i => i.d >= t0)), past = dsOf(live.filter(i => i.d < t0)).reverse(), early = [...new Set(live.map(i => i.w))].filter(m => T.wk[m].on === 2 && !T.wk[m].due);
-  const src = i => { const u = i.link ? i.url : on(i) && i.copy ? i.copy : i.url; return u ? '<a class="btn" href="' + esc(safeUrl(u)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : '<button data-act="matDl" data-rid="' + i.rid + '" data-id="' + i.f + '">내려받기</button>'; };
+  const src = i => i.link ? linkA(i.url) : i.url ? bigA(i.copy || i.url) : '<button data-act="matDl" data-rid="' + i.rid + '" data-id="' + i.f + '" data-nm="' + esc(i.made) + '">내려받기</button>';
   const line = i => '<div class="mi"' + (i.st === 'on' && !i.gone ? '' : ' style="color:var(--sub)"') + '><span class="tm sub">' + esc(i.s) + '</span><span class="c">' + esc(i.course) + '</span><span class="l">' + esc(i.lec) + '</span><span class="fn">' + (i.st === 'off' ? '<span class="chip">' + (on(i) ? '내림' : '공개 안 함') + '</span> ' + esc(i.name) : i.gone ? esc(i.name) : esc(i.made || i.name) + (i.made ? '' : ' <span class="chip">정리 중</span>')) + '</span><span class="fa">' + src(i) + (i.gone ? '' : matBtns(i.rid, i.f, i.st, on(i))) + '<button class="link" data-act="open" data-id="' + i.rid + '">초빙 보기</button></span></div>';
   const list = (ds, a) => ds.map((d, n) => '<h3 class="mday"' + (n ? '' : ' style="margin-top:0"') + '>' + dueText(d) + (a.some(i => i.d === d && i.gone) ? ' <span class="chip">일정에서 빠짐</span>' : '') + '</h3>' + a.filter(i => i.d === d).map(line).join('')).join('');
   $('#sp-r').innerHTML = X.trains.length > 1 ? '<select data-chg="matT" aria-label="연수" style="width:auto;max-width:46vw">' + X.trains.map(t => '<option' + (t.t === T.t ? ' selected' : '') + '>' + esc(t.t) + '</option>').join('') + '</select>' : '';
@@ -3078,7 +3085,7 @@ A.matPast = () => { Adm.doc.past = !Adm.doc.past; matDraw(); };
 A.matWk = b => { const D = Adm.doc, m = b.dataset.w, v = !!b.dataset.v, nm = +m.slice(5, 7) + '월 ' + +m.slice(8) + '일 주';
   arm(b, v ? '한 번 더 누르면 바로 공개돼요' : '한 번 더 누르면 되돌려요', () => call('adm_matOpen', Adm.tok, D.t, m, v).then(x => { D.x = x; if (Adm.doc === D) matDraw(); toast(v ? nm + ' 강의자료를 공개했어요' : nm + '를 공개 전으로 되돌렸어요'); }).catch(admErr)); };
 A.matT = el => { Adm.doc.t = el.value; matDraw(); };
-A.matDl = b => download({ id: b.dataset.id }, id => call('adm_getFile', Adm.tok, b.dataset.rid, id));
+A.matDl = b => download({ id: b.dataset.id, nm: b.dataset.nm }, id => call('adm_getFile', Adm.tok, b.dataset.rid, id));
 A.matDel = b => arm(b, '한 번 더 누르면 지워요', () => fileDel(b.dataset.id, b.dataset.rid).then(() => { toast('지웠어요'); return matLoad(); }).catch(admErr));
 const matIds = () => [...new Set(Adm.doc.x.items.filter(i => i.t === Adm.doc.t).map(i => i.rid))];
 async function matSyncRun(ids) { let n = 0; for (let i = 0; i < ids.length; i += 10) n += (await call('adm_matSync', Adm.tok, ids.slice(i, i + 10))).n; await matLoad(); return n; }
@@ -3469,7 +3476,7 @@ function ivLine(r) {   // 지난 일과 남은 일. 채운 동그라미 = 끝남
 }
 // ── 받은 것 ──
 const upBtn = (t, attr, tip) => '<label class="btn"' + (tip ? ' title="' + tip + '"' : '') + '>' + t + '<input type="file" multiple hidden ' + attr + '></label>';
-const fOpen = (f, t) => f.url && (!f.size || f.big) ? '<a class="btn" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">' + (t || '열기') + '</a>' : '<button data-act="dl" data-id="' + f.id + '">' + (t || '내려받기') + '</button>';
+const fOpen = (f, t) => f.url && !f.size ? linkA(f.url) : f.big ? bigA(f.url, t) : '<button data-act="dl" data-id="' + f.id + '">' + (t || '내려받기') + '</button>';
 const fRow = f => '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">' + (f.size ? fsize(f.size) : '링크') + ', ' + fatK(f.at) + (f.by === 'admin' ? ', 담당자가 올림' : '') + '</span></span><span class="fa">' + fOpen(f) + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
 function ivGot(r) {
   const fs = (r.files || []).filter(f => f.slot !== 'share').sort((a, b) => a.at < b.at ? 1 : -1);
