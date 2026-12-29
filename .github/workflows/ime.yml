@@ -1,0 +1,30 @@
+name: ime-test
+on:
+  push:
+    branches: [tmp-ime-rich]
+permissions:
+  contents: read
+jobs:
+  t:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+        part: [rich]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: run
+        shell: powershell
+        continue-on-error: true
+        run: |
+          New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Force | Out-Null; Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' DisablePrivacyExperience 1 -Type DWord
+          Get-Process WWAHost,UserOOBEBroker,CloudExperienceHostBroker -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Set-WinUserLanguageList -LanguageList ko-KR -Force
+          Set-WinDefaultInputMethodOverride -InputTip '0412:{A028AE76-01B1-46C2-99C4-ACD9858AE02F}{B5FE1F02-D5F2-4445-9C03-C568F23C99A1}'
+          Start-Process ctfmon.exe -ErrorAction SilentlyContinue
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          python -m pip install -q pillow 2>&1 | Select -Last 1
+          python -X utf8 -u imetest/ime_rich.py
