@@ -222,6 +222,19 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .toc a{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);cursor:pointer}
 .toc a i{font-style:normal;font-size:1.5rem;line-height:1.2}
 .toc a b{font-size:1.02rem;line-height:1.4}.toc a span{font-size:.8rem;color:var(--muted);line-height:1.4}
+.gacc{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}
+.gi{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.gi>summary{display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;list-style:none;color:var(--ink)}
+.gi>summary::-webkit-details-marker{display:none}
+.gi>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 4px auto;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.gi[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.gi>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:12px}
+.gi>summary i{font-style:normal;font-size:1.45rem;line-height:1;flex:none;width:1.7rem;text-align:center}
+.gi>summary span{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.gi>summary b{font-size:1.02rem;line-height:1.4}.gi>summary em{font-style:normal;font-size:.8rem;color:var(--muted);line-height:1.4}
+.gi[open]>summary{border-bottom:1px solid var(--line)}.gi[open]>summary b{color:var(--acc)}
+.gbody{padding:4px 16px 14px}.gbody .gb h3:first-child{margin-top:12px}.gbody .gb>:last-child{margin-bottom:0}
+.gbody .faqs .fq:last-child{border-bottom:0}
 .gback{display:inline-block;font-weight:700;text-decoration:none;margin-bottom:6px;cursor:pointer}
 .gb h3{font-family:var(--serif);font-size:1.2rem;margin:20px 0 8px}
 .gb ul{margin:0 0 12px 1.2em}.gb li{margin-bottom:4px}
@@ -662,20 +675,24 @@ let GUIDES=null,GFILES=null,GSEC='';
 async function renderGuide(){
   const u=HOME&&HOME.guide,org=`${prevBar()}`;
   if(!GUIDES)$('#pg').innerHTML=org+'<h1>📖 안내·자료</h1><p class="empty">불러오는 중…</p>';
-  if(GSEC==='faq'&&window.faqView)return faqView(org);
-  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||''),window.faqView?api('apiFaq',ADM_GEN||'').then(L=>FAQ=L).catch(()=>{}):0])}catch(e){if(!GUIDES)return}
+  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||''),window.faqFill?api('apiFaq',ADM_GEN||'').then(L=>FAQ=L).catch(()=>{}):0])}catch(e){if(!GUIDES)return}
   if(TAB!=='guide')return;
-  if(GSEC==='faq'&&window.faqView)return faqView(org);
-  const i=GUIDES.findIndex(g=>g.id===GSEC);
-  if(i>=0){const g=GUIDES[i],p=GUIDES[i-1],n=GUIDES[i+1];
-    $('#pg').innerHTML=`${org}<a class="gback" data-gsec="">‹ 안내 목차</a><h1>${esc(g.icon||'')} ${esc(g.title)}</h1>${gmark(g.body)}
-    <div class="bx">${p?`<a data-gsec="${esc(p.id)}"><small>‹ 이전</small>${esc(p.title)}</a>`:''}${n?`<a class="r" data-gsec="${esc(n.id)}"><small>다음 ›</small>${esc(n.title)}</a>`:''}</div><p class="stamp">${STAMP}</p>`;
-    loadImgs($('#pg'));return}
-  GSEC='';
+  /* (12.29 사용자) 안내 항목은 폭을 꽉 채운 줄로 늘어놓고, 누르면 그 자리에서 아래로 펼침(페이지 이동 X) */
+  const row=(id,icon,title,sum,body)=>`<details class="gi" data-gid="${esc(id)}"${GSEC===id?' open':''}><summary><i>${esc(icon)}</i><span><b>${esc(title)}</b>${sum?`<em>${esc(sum)}</em>`:''}</span></summary><div class="gbody">${body}</div></details>`;
+  const faqRow=window.faqFill&&FAQ&&FAQ.length?row('faq','❓','자주 묻는 질문',FAQ.length+'개 · 찾아보기','<div id="fqBox"></div>'):'';
   $('#pg').innerHTML=`${org}<h1>📖 안내·자료</h1>
-  ${GUIDES.length||(window.faqTocCard&&faqTocCard())?`<div class="toc">${window.faqTocCard?faqTocCard():''}${GUIDES.map(g=>`<a data-gsec="${esc(g.id)}"><i>${esc(g.icon||'📄')}</i><b>${esc(g.title)}</b>${g.sum?`<span>${esc(g.sum)}</span>`:''}</a>`).join('')}</div>`:'<p class="empty">안내 항목이 아직 없습니다.</p>'}
+  ${GUIDES.length||faqRow?`<div class="gacc">${faqRow}${GUIDES.map(g=>row(g.id,g.icon||'📄',g.title,g.sum,gmark(g.body))).join('')}</div>`:'<p class="empty">안내 항목이 아직 없습니다.</p>'}
   ${u?`<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener" style="margin-top:10px">연수 안내 페이지 열기</a>`:''}
   <h2>📎 자료</h2>${GFILES.length?GFILES.map(fileCard).join(''):'<p class="empty">올라온 자료가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
+  const acc=$('#pg .gacc');if(!acc)return;const t0=Date.now();
+  const opened=d=>{if(d.dataset.gid==='faq'){const bx=d.querySelector('#fqBox');if(bx&&!bx.childElementCount)faqFill(bx)}else loadImgs(d)};
+  acc.querySelectorAll('details.gi').forEach(d=>{if(d.open)opened(d);d.addEventListener('toggle',()=>{
+    if(d.open){GSEC=d.dataset.gid;acc.querySelectorAll('details.gi[open]').forEach(x=>{if(x!==d)x.open=false});opened(d);
+      if(Date.now()-t0>400)requestAnimationFrame(()=>{const t=d.getBoundingClientRect().top;if(t<60||t>innerHeight*.6)scrollTo({top:scrollY+t-70,behavior:'smooth'})})}
+    else if(GSEC===d.dataset.gid)GSEC=''})});
+  acc.addEventListener('keydown',e=>{const sm=e.target.closest('details.gi>summary');if(!sm)return;const all=[...acc.querySelectorAll('details.gi>summary')],i=all.indexOf(sm);
+    if(e.key==='ArrowDown'&&all[i+1]){e.preventDefault();all[i+1].focus()}else if(e.key==='ArrowUp'&&all[i-1]){e.preventDefault();all[i-1].focus()}
+    else if(e.key==='Escape'&&sm.parentNode.open){e.preventDefault();e.stopPropagation();sm.parentNode.open=false}});
 }
 let HW=[];
 function hwCard(h){
@@ -840,7 +857,6 @@ $('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault
 $('#pg').addEventListener('click',async e=>{
   if(e.target.id==='out'){e.preventDefault();logout();return}
   const go=e.target.closest('[data-go]');if(go){showTab(go.dataset.go);return}
-  const gs=e.target.closest('[data-gsec]');if(gs){GSEC=gs.dataset.gsec;scrollTo(0,0);renderGuide();return}
   const fb=e.target.closest('[data-file]');if(fb){getFile(fb.dataset.file,fb);return}
   const hb=e.target.closest('[data-hw]');if(hb){openSubmit(hb.dataset.hw);return}
   if(e.target.id==='toAdm'){location.href='./';return}
@@ -1490,7 +1506,7 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 </script>
 <script src="room.js?v=1"></script>
 <script src="lec.js?v=1"></script>
-<script src="faq.js?v=1"></script>
+<script src="faq.js?v=2"></script>
 <script src="../common/inbox.js?v=1"></script>
 <script src="push.js?v=7"></script>
 <script src="survey.js?v=10"></script>

@@ -1,16 +1,15 @@
 /* (12.22) 자주 묻는 질문: 연수생 [안내·자료] → '자주 묻는 질문'(찾기·펼치기), 관리자 [FAQ] 탭(한 번에 저장) */
 let FAQ=null,FAQ_DIRTY=false;
 const faqNorm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
-function faqTocCard(){return FAQ&&FAQ.length?`<a data-gsec="faq" class="faqtoc"><i>❓</i><b>자주 묻는 질문</b><span>${FAQ.length}개 · 찾아보기</span></a>`:''}
-async function faqView(org){
-  const top=`${org}<a class="gback" data-gsec="">‹ 안내 목차</a><h1>❓ 자주 묻는 질문</h1>`;
-  if(!FAQ)$('#pg').innerHTML=top+'<p class="empty">불러오는 중…</p>';
-  try{FAQ=await api('apiFaq',ADM_GEN||'')}catch(e){if(!FAQ){$('#pg').innerHTML=top+`<p class="empty c-no">${esc(e.message)}</p>`;return}}
-  if(TAB!=='guide'||GSEC!=='faq')return;
+/* (12.29) 안내 목차 안에서 펼쳐 보는 방식 — 받은 칸(box) 안에 찾기·목록을 그림 */
+async function faqFill(box){
+  if(!FAQ)box.innerHTML='<p class="empty">불러오는 중…</p>';
+  try{FAQ=await api('apiFaq',ADM_GEN||'')}catch(e){if(!FAQ){box.innerHTML=`<p class="empty c-no">${esc(e.message)}</p>`;return}}
+  if(!box.isConnected)return;
   const cats=[...new Set(FAQ.map(x=>x.cat).filter(Boolean))];
-  $('#pg').innerHTML=top+`<div class="faqs"><input class="in" id="fqQ" type="search" placeholder="찾을 말(예: 복무, 여비, 녹화)" autocomplete="off" aria-label="질문 찾기">
+  box.innerHTML=`<div class="faqs"><input class="in" id="fqQ" type="search" placeholder="찾을 말(예: 복무, 여비, 녹화)" autocomplete="off" aria-label="질문 찾기">
    ${cats.length>1?`<div class="fqc" id="fqC"><button class="on" data-c="">전체</button>${cats.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
-   <div id="fqL"></div></div><p class="stamp">${STAMP}</p>`;
+   <div id="fqL"></div></div>`;
   let cat='';
   const draw=()=>{const q=faqNorm($('#fqQ').value),L=FAQ.filter(x=>(!cat||x.cat===cat)&&(!q||faqNorm(x.q+' '+x.a+' '+x.cat).includes(q)));
     $('#fqL').innerHTML=L.length?L.map(x=>`<details class="fq"><summary><b>Q</b><span>${esc(x.q)}</span>${x.cat&&cats.length>1&&!cat?`<em>${esc(x.cat)}</em>`:''}</summary>${gmark(x.a)}</details>`).join(''):`<p class="empty">찾는 질문이 없어요. 게시판 [질문]에 남겨 주세요.</p>`;
