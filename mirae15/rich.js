@@ -10,13 +10,13 @@ const one=t=>t.replace(/\u200b/g,'').replace(/\s+/g,' ').trim(),BLOCK=/^(P|DIV|B
 /* 화면 → 표기 */
 function toMark(root){
   const out=[]; /* {t: p 문단 | h 소제목 | l 목록 줄 | x 사진·버튼 | z 빈 줄, s: 표기, g: 같은 목록인지} */
-  const inl=L=>[...L].map(c=>{
+  const inl=(L,w)=>[...L].map(c=>{ /* w=이미 굵게 안(겹친 굵게는 한 번만 표기) */
     if(c.nodeType===3)return c.data.replace(/\u200b/g,'').replace(/[\u00a0\s]+/g,' ');
     if(c.nodeType!==1)return '';
     if(c.tagName==='BR')return '\n';
-    const s=inl(c.childNodes);
-    if(/^(B|STRONG)$/.test(c.tagName))return s.split('\n').map(x=>x.trim()?'**'+x+'**':x).join('\n');
-    if(c.tagName==='A'&&s.trim()&&/^https:\/\/[^\s)]+$/.test(c.getAttribute('href')||''))return `[${nm(s)}](${c.getAttribute('href')})`;
+    const b=/^(B|STRONG)$/.test(c.tagName),s=inl(c.childNodes,w||b);
+    if(b&&!w)return s.split('\n').map(x=>x.trim()?'**'+x+'**':x).join('\n');
+    if(c.tagName==='A'&&s.trim()&&/^https:\/\/[^\s)]+$/.test(c.getAttribute('href')||''))return s.match(/^\s*/)[0]+`[${nm(s)}](${c.getAttribute('href')})`+s.match(/\s*$/)[0]; /* 이름 앞뒤 빈칸은 링크 밖에 남김 */
     return s}).join('');
   const each=(L,t,m,g)=>inl(L).split('\n').map(one).filter(Boolean).forEach(s=>out.push({t,s:m+s,g}));
   const li=(c,g)=>{each([...c.childNodes].filter(k=>!LIST.test(k.tagName||'')),'l','- ',g);[...c.children].filter(k=>LIST.test(k.tagName)).forEach(k=>ul(k,g))};
@@ -72,7 +72,7 @@ function rich(E,T,gen){
   const messy=()=>[...E.childNodes].some(n=>n.nodeType===3?n.data.trim():!isX(n)&&!/^(P|H3|UL)$/.test(n.tagName))||!!E.querySelector(`:scope>p :is(${IN}),:scope>h3 :is(${IN}),li :is(${IN}),ul>:not(li)`);
   /* 브라우저가 문단 속에 목록·문단을 겹쳐 넣거나, 줄을 합칠 때 글꼴·크기를 덧붙인 것을 풀어 나란히 놓음 */
   const tidy=()=>{const S=[...E.querySelectorAll('span,font,[style]')].filter(n=>!n.closest('.we-x'));if(S.length)keep(()=>S.forEach(n=>/^(SPAN|FONT)$/.test(n.tagName)?n.replaceWith(...n.childNodes):n.removeAttribute('style')));
-    const A=E.querySelectorAll('a a');if(A.length)keep(()=>A.forEach(n=>n.replaceWith(...n.childNodes)));
+    const A=E.querySelectorAll('a a,:is(b,strong) :is(b,strong)');if(A.length)keep(()=>A.forEach(n=>n.replaceWith(...n.childNodes)));
     if(!messy())return;
     keep(()=>{const out=[];let buf=[];const flush=t=>{if(buf.some(n=>n.nodeType!==3||n.data.trim()))out.push(el(t,...buf));buf=[]};
       const lis=(n,u)=>[...n.childNodes].forEach(c=>{if(LIST.test(c.tagName||''))lis(c,u);else if(c.tagName==='LI'){const m=el('li'),w=x=>[...x.childNodes].forEach(k=>{if(LIST.test(k.tagName||'')){if(!m.parentNode)u.append(m);lis(k,u)}else if(BLOCK.test(k.tagName||'')||HD.test(k.tagName||''))w(k);else m.append(k)});u.append(m);w(c)}else if(c.nodeType===1||c.data.trim())u.append(el('li',c))});
@@ -94,7 +94,8 @@ function rich(E,T,gen){
   let H=[],hi=0,ht='',hm=0,BC=null,mute=false;
   const path=(n,o)=>{const P=[o];while(n!==E){P.unshift(idx(n));n=n.parentNode}return P},pos=()=>{const r=sel();return r&&[path(r.startContainer,r.startOffset),path(r.endContainer,r.endOffset)]};
   const go=p=>{const f=P=>{let n=E;P.slice(0,-1).forEach(i=>{n=n.childNodes[i]||n});return[n,Math.min(P[P.length-1],n.nodeType===3?n.length:n.childNodes.length)]};if(p)put(rg(...f(p[0]),...f(p[1])));else caret(E.lastElementChild,true)};
-  const rec=t=>{const s={h:E.cloneNode(true),a:pos(),b:BC},now=Date.now();BC=null;if(t&&t===ht&&now-hm<1500&&hi&&hi===H.length-1){s.b=H[hi].b;H[hi]=s}else{H.length=hi+1;H.push(s);if(H.length>200)H.shift();hi=H.length-1}ht=t;hm=now};
+  const snap=()=>{const h=E.cloneNode(true);h.querySelectorAll('.ybusy').forEach(n=>{n.classList.remove('ybusy');n.removeAttribute('aria-busy')});return h}; /* 처리 중 표시(busy.js)는 빼고 찍음 */
+  const rec=t=>{const s={h:snap(),a:pos(),b:BC},now=Date.now();BC=null;if(t&&t===ht&&now-hm<1500&&hi&&hi===H.length-1){s.b=H[hi].b;H[hi]=s}else{H.length=hi+1;H.push(s);if(H.length>200)H.shift();hi=H.length-1}ht=t;hm=now};
   const say=()=>{mute=true;E.dispatchEvent(new Event('input',{bubbles:true}));mute=false}; /* 글자 수·임시 보관(write.js)에 알림 */
   /* 한글 조합이 끝나면 한 박자 뒤에 기록. 그 사이 되돌리기·단추를 누르면 먼저 기록함(나중에 기록하면 [다시 하기]할 것이 지워짐) */
   let ct=0;const done=()=>{ct=0;if(!comp&&document.contains(E)){after('t');say()}},settle=()=>{if(ct){clearTimeout(ct);done()}};
@@ -164,7 +165,8 @@ function rich(E,T,gen){
     else if(k==='deleteContentBackward'&&g==='LI'&&!s()){e.preventDefault();op(()=>turn('l'))} /* 목록 줄 맨 앞에서 지우개 = 목록 풀기 */
     else if(k==='insertText'&&e.data===' '&&g==='P'&&/^([-·•]|##+)$/.test(s())){e.preventDefault();const w=s()[0]==='#'?'h':'l';op(()=>{rg(...ends(l,r)[0],r.startContainer,r.startOffset).deleteContents();turn(w)})}}); /* '- ' → 목록, '## ' → 소제목 */
   E.addEventListener('input',e=>{if(hold||mute||comp||e.isComposing)return;const k=e.inputType;if(/^delete/.test(k)){const u=up('ul');if(u)glue(u)}after(k==='insertText'?'t':/^deleteContent/.test(k)?'d':'');if(e.data===' ')ht=''});
-  E.addEventListener('compositionstart',()=>{comp=true;mark()}); /* 한글을 조합하는 동안에는 손대지 않음 */
+  /* 한글을 조합하는 동안에는 손대지 않음. 여러 줄을 고른 채 치기 시작하면 크롬이 두 번 찍으므로 고른 것을 먼저 지우고 시작 */
+  E.addEventListener('compositionstart',()=>{comp=true;mark();const r=sel();if(!r||r.startContainer===r.endContainer)return;hold=true;try{wipe();tidy();norm();if(sel())put(sel())}finally{hold=false}});
   E.addEventListener('compositionend',()=>{comp=false;clearTimeout(ct);ct=setTimeout(done,0)});
   E.addEventListener('keydown',e=>{if(e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
     if(k==='z'||k==='y'){e.preventDefault();step(k==='y'||e.shiftKey?1:-1)}

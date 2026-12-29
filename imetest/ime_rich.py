@@ -92,6 +92,11 @@ def chord(m,k):
     kev(m,False,ext=False); time.sleep(.02); tap(k,ext=k in (0x23,0x24,0x25,0x26,0x27,0x28,0x2E)); kev(m,True); time.sleep(.06)
 def key(k): tap(k,ext=k in (0x23,0x24,0x25,0x26,0x27,0x28,0x2E))
 CTRL,SHIFT=0x11,0x10
+def sh_end():
+    kev(CTRL,False); kev(SHIFT,False); time.sleep(.02); tap(0x23,ext=True); kev(SHIFT,True); kev(CTRL,True); time.sleep(.06)
+def sel2(n,back=0):
+    """맨 앞에서 한 글자 뒤부터 아래로 n줄 고르기(back=끝에서 덜 고를 글자 수)"""
+    chord(CTRL,0x24); key(0x27); [chord(SHIFT,0x28) for _ in range(n)]; [chord(SHIFT,0x25) for _ in range(back)]
 def end(): chord(CTRL,0x23)
 def minus(): tap(0xBD)
 def hsh(): chord(SHIFT,ord('3'))
@@ -153,6 +158,16 @@ SC=[('두 문단','',lambda:typ('rksk ek\nfk'),['가나 다\n\n라']),
  ('가운데 끼워 쓰기','가다',lambda:(chord(CTRL,0x24),key(0x27),typ('sk')),['가나다']),
  ('한 글자 골라 바꿔 쓰기','가나다',lambda:(chord(CTRL,0x24),key(0x27),chord(SHIFT,0x27),typ('fk')),['가라다']),
  ('여러 줄 골라 바꿔 쓰기','가\n\n- 나\n- 다',lambda:(chord(CTRL,ord('A')),typ('fk')),['라','- 라']),
+ ('세 문단 걸쳐 골라 바꿔 쓰기','가나\n\n다라\n\n마바',lambda:(sel2(2),typ('gksrmf')),['가한글바']),
+ ('목록 세 줄 걸쳐 골라 바꿔 쓰기','- 가나\n- 다라\n- 마바',lambda:(sel2(2),typ('gksrmf')),['- 가한글바']),
+ ('끝까지 골라 바꿔 쓰기','가나\n\n- 다라\n- 마바',lambda:(chord(CTRL,0x24),key(0x27),sh_end(),typ('gksrmf\nek')),['가한글\n\n다']),
+ ('버튼을 사이에 두고 골라 바꿔 쓰기','가나\n\n[버튼: 지도]('+L+')\n\n마바',lambda:(chord(CTRL,0x24),key(0x27),sh_end(),typ('gksrmf')),['가한글']),
+ ('목록에서 아래 글까지 골라 바꿔 쓰기','- 가나\n- 다라\n\n마바',lambda:(chord(CTRL,0x24),key(0x27),sh_end(),typ('gksrmf')),['- 가한글']),
+ ('소제목부터 골라 바꿔 쓰기','## 가나\n다라',lambda:(chord(CTRL,0x24),key(0x27),sh_end(),typ('gksrmf')),['## 가한글']),
+ ('여러 줄 바꿔 쓰고 되돌리기','가나\n\n다라\n\n마바',lambda:(sel2(2),typ('gks '),[chord(CTRL,ord('Z')) for _ in range(4)]),['가나\n\n다라\n\n마바']),
+ ('여러 줄 바꿔 쓰고 되돌렸다 다시 하기','가나\n\n다라\n\n마바',lambda:(sel2(2),typ('gks'),[chord(CTRL,ord('Z')) for _ in range(4)],[chord(CTRL,ord('Y')) for _ in range(4)]),['가한바']),
+ ('여러 줄 골라 치다가 지우개','가나\n\n다라',lambda:(chord(CTRL,0x24),key(0x27),sh_end(),typ('g'),key(8),typ('sk')),['가나']),
+ ('굵은 글 걸쳐 골라 바꿔 쓰기','가나\n\n**다라**',lambda:(chord(CTRL,0x24),key(0x27),sh_end(),typ('gksrmf')),['가한글','가**한글**']),
  ('모두 지우고 쓰기','- 가\n- 나',lambda:(chord(CTRL,ord('A')),key(0x2E),typ('ek')),['다']),
  ('목록 풀고 이어 쓰기','- 가',lambda:(chord(CTRL,0x24),key(8),typ('sk')),['나가']),
  ('굵은 글 뒤에 이어 쓰기','**가**',lambda:(end(),typ('sk')),['**가나**','**가**나']),
