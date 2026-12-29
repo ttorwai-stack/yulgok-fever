@@ -2487,17 +2487,29 @@ if (window.YNav && !BOOT.pv) YNav.on(k => {
 // 여는 자료를 못 받았을 때: '불러오는 중…'에 멈춘 것처럼 보이지 않게 까닭과 [다시 불러오기]
 const admNone = (el, e, act) => { if (!el || /만료/.test((e && e.message) || '')) return admErr(e); el.innerHTML = '<div class="card center"><p class="sub" style="margin:0">' + esc((e && e.message) || e) + '</p><p style="margin:14px 0 0"><button class="pri" data-act="' + act + '">다시 불러오기</button></p></div>'; };
 A.listGo = () => { $('#app').innerHTML = '<div class="center sub">불러오는 중…</div>'; admList(); };
+// 목록을 떠날 때 보던 자리를 적어 두고, 돌아오면 받아 둔 목록을 그 자리에 바로 보인다(답을 기다리는 동안 단추가 안 먹는 앞 화면이 남지 않게). 새 답이 오면 바뀐 것만 다시 그린다
+const admOut = () => { Adm.opn++; if ($('#newBox')) Adm.ly = scrollY; };
+function admRow(r) {   // 방금 보던 초빙은 목록의 그 줄도 지금 내용으로(새 소식은 본 것으로)
+  if (!Adm.got || !r || !r.id || r.id === Adm.del) return;
+  const o = { id: r.id, firstDate: ((r.sessions || [])[0] || {}).date || '', opened: r.privAck || '', sent: (sentOf(r).pop() || {}).at || '', unread: 0 }, i = Adm.list.findIndex(x => x.id === r.id), me = Adm.me || {};
+  ['status', 'statusLabel', 'trainingName', 'courseName', 'lecName', 'lecOrg', 'lecT', 'place', 'expected', 'sessions', 'fee', 'msKind', 'createdAt'].forEach(k => { o[k] = r[k]; });
+  if (i >= 0) Adm.list[i] = Object.assign({}, Adm.list[i], o); else Adm.list.unshift(Object.assign(o, { ms: [], ownerEmail: isSuper() ? '' : me.email || '', ownerName: isSuper() ? '총괄' : me.name || me.email || '' }));
+  Adm.alerts = (Adm.alerts || []).filter(a => a.roomId !== r.id); badgeTitle(Adm.list.reduce((a, x) => a + (x.unread || 0), 0), '강사 초빙 포털');
+}
 function admList() {
+  const was = Adm.cur, here = $('#newBox'), get = Adm.got ? bg : call;   // 받아 둔 목록이 보이면 새로 받는 것은 조용히(12.21 사용자)
   Adm.opn++; clearInterval(Adm.timer); Adm.cur = null; Adm.doc = null; dock(''); if (window.YNav) YNav.done('r');
+  admRow(was); if (Adm.got) { admListRender(); if (!here) scrollTo(0, Adm.ly || 0); } else if (!here) $('#app').innerHTML = '<div class="center sub">불러오는 중…</div>';
   if (!IN_GAS && !Adm.siteSent) { Adm.siteSent = 1; call('adm_setSite', Adm.tok, location.origin + location.pathname).catch(() => { }); }
   document.onkeydown = null;
-  call('adm_settings', Adm.tok).then(s => { Adm.settings = s; Adm.feeStd = s.feeStd || null; const was = isSuper(), had = !!Adm.me; Adm.me = s.me || null; if ((was !== isSuper() || !had) && Adm.list.length) admListRender(); }).catch(() => { });
-  const draw = () => { const ok = turn('list'); return Promise.all([call('adm_rooms', Adm.tok), call('adm_alerts', Adm.tok).catch(() => Adm.alerts || [])]).then(([rs, al]) => {
-    if (!ok(1)) return; Adm.list = rs; Adm.alerts = al || [];   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
+  get('adm_settings', Adm.tok).then(s => { Adm.settings = s; Adm.feeStd = s.feeStd || null; const was = isSuper(), had = !!Adm.me; Adm.me = s.me || null; if ((was !== isSuper() || !had) && Adm.list.length) admListRender(); }).catch(() => { });
+  const draw = () => { const ok = turn('list'), get = Adm.got ? bg : call, w = wrote; return Promise.all([get('adm_rooms', Adm.tok), get('adm_alerts', Adm.tok).catch(() => Adm.alerts || [])]).then(([rs, al]) => {
+    if (!ok(1)) return; if (Adm.got && w !== wrote) return Adm.cur || Adm.doc ? 0 : draw();   // 기다리는 사이 저장·삭제가 끝났으면 옛 목록이라 다시 받는다
+    Adm.list = rs; Adm.got = 1; Adm.alerts = al || [];   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
     const n = rs.reduce((a, r) => a + r.unread, 0);
     badgeTitle(n, '강사 초빙 포털'); browserNotify(n, '강사의 새 소식이 있어요');
     admListRender();
-  }).catch(e => Adm.cur || Adm.doc || Adm.list.length ? admErr(e) : admNone($('#app'), e, 'listGo')); };
+  }).catch(e => Adm.cur || Adm.doc || Adm.got ? admErr(e) : admNone($('#app'), e, 'listGo')); };
   draw(); Adm.timer = setInterval(() => { if (!document.hidden && !Adm.cur) draw(); }, 20000);
 }
 const isSuper = () => !!(Adm.me && Adm.me.super);
@@ -2542,7 +2554,7 @@ function admListRender() {
   });
   const perSel = '<select data-chg="perSet" aria-label="한 쪽에 보일 개수">' + [[10, '10개씩'], [20, '20개씩'], [30, '30개씩'], [50, '50개씩'], [100, '100개씩'], [0, '모두 보기']].map(o => '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
   const pager = pages > 1 ? '<button data-act="pageGo" data-v="-1"' + (Adm.page ? '' : ' disabled') + ' aria-label="앞쪽">‹</button><span>' + (Adm.page + 1) + ' / ' + pages + '</span><button data-act="pageGo" data-v="1"' + (Adm.page < pages - 1 ? '' : ' disabled') + ' aria-label="다음 쪽">›</button>' : '';
-  $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
+  const h = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
     '<button class="iconbtn bell" data-act="alerts" title="알림함: 강사카드 제출, 어렵다는 회신, 강좌명·교수요목 고침" aria-label="알림함">🔔' + ((Adm.alerts || []).length ? '<b>' + Math.min(99, Adm.alerts.length) + '</b>' : '') + '</button>' +
     '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' + alertPanel() +
     '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
@@ -2552,7 +2564,7 @@ function admListRender() {
     '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="msOpen">원고 안내</button><button data-act="matOpen">강의자료</button><button data-act="docOpen">초빙 공문</button><button data-act="periodOpen">기간별 품의</button><button data-act="zipOpen">서류 일괄 받기</button><button data-act="stdOpen">강사료 기준</button></div>' +
     msBar() + purgeBanner() +
     (rs.length ? '<ul class="rl">' + body + '</ul>' + (pages > 1 ? '<div class="ltools" style="justify-content:center">' + pager + '</div>' : '') : '<div class="rl empty">' + (Adm.list.length ? '이 조건에 맞는 초빙이 없어요.' : '아직 초빙이 없어요. 오른쪽 위 "+ 새 초빙"으로 시작하세요.') + '</div>');
-  if (hasKeep) { $('#newBox').replaceWith(keep); window.scrollTo(0, keepY); }
+  if (!keep || Adm.lh !== h) { $('#app').innerHTML = Adm.lh = h; if (hasKeep) { $('#newBox').replaceWith(keep); window.scrollTo(0, keepY); } }   // 그대로면 다시 그리지 않는다(누르는 중에 줄이 바뀌면 누른 것이 사라짐)
   dockList();
 }
 // 강의 날짜 칸: 첫 강의일(지난 날은 흐리게, 7일 안은 강조)
@@ -2596,8 +2608,8 @@ A.pageGo = b => { Adm.page += +b.dataset.v; admListRender(); window.scrollTo(0, 
 A.pickDay = (b, e) => { e && e.stopPropagation(); visibleRooms().filter(r => (r.firstDate || '') === b.dataset.d).forEach(r => b.checked ? Adm.picked.add(r.id) : Adm.picked.delete(r.id)); admListRender(); };
 A.ownerSet = el => { Adm.owner = el.value; Adm.page = 0; admListRender(); };
 // 초빙 삭제(총괄 관리자만): 대화·파일 기록까지 지워지고 되돌릴 수 없다
-A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 더 누르면 ' + n + '건 영구 삭제', () => call('adm_deleteRooms', Adm.tok, [...Adm.picked]).then(x => { Adm.picked.clear(); toast(x.deleted + '건을 지웠어요'); admList(); }).catch(admErr)); };
-A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => { const id = Adm.del = Adm.cur.id; call('adm_deleteRooms', Adm.tok, [id]).then(() => { Adm.picked.delete(id); toast('초빙을 지웠어요'); admList(); }).catch(e => { Adm.del = ''; admErr(e); }); });
+A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 더 누르면 ' + n + '건 영구 삭제', () => call('adm_deleteRooms', Adm.tok, [...Adm.picked]).then(x => { Adm.list = Adm.list.filter(r => !Adm.picked.has(r.id)); Adm.picked.clear(); toast(x.deleted + '건을 지웠어요'); admList(); }).catch(admErr)); };
+A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => { const id = Adm.del = Adm.cur.id; call('adm_deleteRooms', Adm.tok, [id]).then(() => { Adm.picked.delete(id); Adm.list = Adm.list.filter(r => r.id !== id); toast('초빙을 지웠어요'); admList(); }).catch(e => { Adm.del = ''; admErr(e); }); });
 A.filter = b => { Adm.filter = b.dataset.k; Adm.page = 0; admListRender(); };
 // 알림함(12.18): 누르면 그 방이 열리고(읽음), 다음 갱신 때 목록에서 빠진다
 A.alerts = () => { Adm.alOpen = !Adm.alOpen; admListRender(); };
@@ -2607,7 +2619,7 @@ function alertPanel() {
   return '<div class="alp">' + (a.length ? a.map(x => '<button class="al" data-act="open" data-id="' + esc(x.roomId) + '"><b>' + esc(x.lecName || '강사') + '</b><span class="t">' + esc(x.text) + (x.courseName ? ' · ' + esc(x.courseName) : '') + '</span><small>' + esc(String(x.at || '').slice(5, 16).replace('-', '.').replace(' ', ' ')) + '</small></button>').join('') : '<div class="none">새로 챙길 일이 없어요.</div>') + '</div>';
 }
 // ── 강사료 산출·품의 ──
-A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const li = b.closest('li'); if (li) li.classList.toggle('sel', b.checked); const pa = $('[data-act=pickAll]'), rs = visibleRooms(); if (pa) pa.textContent = rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '모두 선택'; dockList(); };
+A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const li = b.closest('li'); if (li) li.classList.toggle('sel', b.checked); const pa = $('[data-act=pickAll]'), rs = visibleRooms(); if (pa) pa.textContent = rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '모두 선택(' + rs.length + ')'; dockList(); };
 A.pickAll = () => { const rs = visibleRooms(); const all = rs.length && rs.every(r => Adm.picked.has(r.id)); rs.forEach(r => all ? Adm.picked.delete(r.id) : Adm.picked.add(r.id)); admListRender(); };
 const pickedRooms = () => Adm.list.filter(r => Adm.picked.has(r.id));
 A.pumuiXlsx = () => feeXlsx(pickedRooms());
@@ -2631,7 +2643,7 @@ const docMade = () => { try { return JSON.parse(localStorage.getItem('invDocMade
 A.docOpen = () => docPage(Adm.picked.size ? 'pick' : 'month');
 A.docPicked = () => docPage('pick');
 function docPage(mode) {
-  Adm.opn++; clearInterval(Adm.timer); dock('');
+  admOut(); clearInterval(Adm.timer); dock('');
   const now = new Date(), nm = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   Adm.doc = { mode, month: ymdOf(nm).slice(0, 7), wk: ymdOf(now), a: ymdOf(now), b: ymdOf(new Date(now.getFullYear(), now.getMonth() + 1, 0)), t: '', items: [], set: null };
   document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) A.docBack(); };
@@ -3003,7 +3015,7 @@ function msBar() {
   return '<button class="msbar" data-act="msOpen"><span class="grow"><b>오늘 원고 안내할 강사 ' + nm.length + '명</b> <span class="sub">' + esc(nm.slice(0, 3).join(', ')) + (nm.length > 3 ? ' 외 ' + (nm.length - 3) + '명' : '') + '</span></span><span class="go">명단 보기 ›</span></button>';
 }
 function subPage(page, title, body) {   // 목록에서 여는 화면(원고 안내·강의자료): ←·Esc·뒤로 가기로 목록
-  Adm.opn++; clearInterval(Adm.timer); dock(''); Adm.cur = null; Adm.doc = { page };
+  admOut(); clearInterval(Adm.timer); dock(''); Adm.cur = null; Adm.doc = { page };
   if (window.YNav && !IN_GAS) YNav.go('r');
   document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) A.docBack(); };
   $('#app').innerHTML = '<div class="a-head"><div class="dhead"><button class="iconbtn" data-act="docBack" title="목록으로 (Esc)" aria-label="목록으로">←</button><div class="tt"><div class="c">' + title + '</div></div><span id="sp-r"></span></div></div><div id="sp-b"><div class="center sub">불러오는 중…</div></div>';
@@ -3014,7 +3026,7 @@ async function msPage() {
   subPage('ms', '원고 안내'); const D = Adm.doc; D.info = {}; D.sent = {};
   try {
     const [rs, s] = await Promise.all([call('adm_rooms', Adm.tok), Adm.me ? null : call('adm_settings', Adm.tok)]); if (Adm.doc !== D) return;
-    Adm.list = rs; if (s) { Adm.me = s.me || null; Adm.feeStd = s.feeStd || null; }
+    Adm.list = rs; Adm.got = 1; if (s) { Adm.me = s.me || null; Adm.feeStd = s.feeStd || null; }
     msDraw();
     const ids = rs.filter(r => msPend(r).length).map(r => ({ id: r.id, days: msDaysOf(r) }));
     for (let i = 0; i < ids.length; i += 60) Object.assign(D.info, await call('adm_msInfo', Adm.tok, ids.slice(i, i + 60)));
@@ -3178,7 +3190,7 @@ const ivBlank = o => Object.assign({ id: '', isNew: 1, status: 'proposed', train
 const ivWide = () => matchMedia('(min-width:1000px)').matches;
 const IV_DR = 'admNewIv';   // 적다 만 새 초빙(이 기기에만, 만들면 지움)
 function admShow(r, d) {
-  Adm.opn++; Object.assign(Adm, { cur: r, ed: (d && d.ed) || {}, lk: (d && d.lk) || lkOf(r.lecT, r.lecName), tx: null, msEd: '', doc: null, mi: {}, more: 0, gotOn: 0, cardOn: 0, logOn: 0, fx: 0, form: r.isNew ? 1 : 0, hit: null, im: null, mk: null, dr: !!d });
+  admOut(); Object.assign(Adm, { cur: r, ed: (d && d.ed) || {}, lk: (d && d.lk) || lkOf(r.lecT, r.lecName), tx: null, msEd: '', doc: null, mi: {}, more: 0, gotOn: 0, cardOn: 0, logOn: 0, fx: 0, form: r.isNew ? 1 : 0, hit: null, im: null, mk: null, dr: !!d });
   admDetail();
 }
 A.open = b => admGo(b.dataset.id);
