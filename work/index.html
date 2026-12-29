@@ -103,7 +103,7 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 .chk{display:flex;gap:10px;flex-wrap:wrap}.chk label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--ink);font-weight:500}
 .gate{max-width:440px;margin:12vh auto 0;padding:0 22px}.gate h1{font-size:26px;margin:6px 0}.gate #gbtn{margin:22px 0 10px}
 .stamp{color:var(--muted);font-size:11.5px;text-align:center;padding:14px 0 10px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;transition:.2s;pointer-events:none;z-index:9}.toast.show{opacity:1;transform:translateX(-50%)}.toast[popover]{top:auto;right:auto;margin:0;border:0;overflow:visible}
+.toast{position:fixed;left:50%;bottom:22px;width:max-content;max-width:min(calc(100vw - 32px),640px);box-sizing:border-box;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;transition:.2s;pointer-events:none;z-index:9}.toast.show{opacity:1;transform:translateX(-50%)}.toast[popover]{top:auto;right:auto;margin:0;border:0;overflow:visible}
 @media(max-width:1000px){main.home,main.one{grid-template-columns:1fr;overflow:auto}section{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}body{height:auto}header nav button{padding:0 8px}}
 @media(max-width:700px){html,body{overflow-x:hidden;max-width:100%}main{overflow-x:hidden}header .app,header #th,header .me{display:none}header .hb{margin-left:auto}header{height:auto;flex-wrap:wrap;padding:8px 12px 0;gap:8px 10px}header .sp{display:none}header .me{white-space:nowrap;margin-left:auto}header nav{order:9;flex:0 0 100%;margin:0 -12px;padding:0 4px;height:42px;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}header nav button{padding:0 12px}
 table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
@@ -184,15 +184,34 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 let SESS=LS.get('wk_sess'),ME=null,D=null,G='__pref',TAB='home',BID=null,FILES=null,SHOWCLOSED=false;
 let QB=new URLSearchParams(location.search).get('b'); // 일정 앱에서 넘어온 일 묶음
 function toast(m,ms){const t=$('#toast');t.textContent=m;if(t.showPopover)try{t.popover='manual';if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}catch(e){} /* 열린 창 위에도 보이게 맨 위 층에 */t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
-async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
-async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}}
+async function post(body,opt){const r=await fetch(API_URL,Object.assign({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},opt));const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
+const api=(fn,...args)=>apiO(null,fn,...args);
+async function apiO(opt,fn,...args){try{return await post({sess:SESS,fn,args},opt)}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}}
 /* 저장 + 새 자료를 한 번에(12.21): 서버가 저장 뒤 apiAll 결과를 같이 보내 줌 → 두 번 묻지 않음 */
 /* (12.30) DSEQ: 새로 받기는 그 뒤에 시작된 저장·새로 받기가 없을 때만 화면에 반영(늦게 온 옛 답이 방금 끝낸 할 일을 되돌려 보이거나 방금 고른 분류를 덮던 것) */
 let DSEQ=0;
 async function apiW(fn,...args){let r;DSEQ++;try{r=await post({sess:SESS,fn,args,all:G})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}finally{DSEQ++}if(r&&r._all){gotD(r.all);return r.r}await load(true);return r}
+/* (12.30) 두 사람이 같이 쓸 때: 할 일 저장은 제목·메모·담당·기한·상태를 통째로 보내므로, 내 화면이 오래됐으면 그사이 다른 사람이 고친 칸이 말없이 옛 값으로 돌아갔음
+   → 저장 직전에 지금 서버 값을 보고(nowO) 내가 바꾼 칸만 얹음(mix). 담당은 내가 더하고 뺀 사람만. 같은 칸을 둘 다 바꿨으면 방금 적은 것으로 저장하고, 다른 사람이 적어 둔 값을 알려 줌(hitMsg)
+   DAT = 지금 자료를 서버에서 받은 때(지난번 자료는 0). 25초 안에 받은 것이면 다시 묻지 않음. LD = 받거나 저장하는 중인 수 */
+let DAT=0,LD=0;const fresh=()=>Date.now()-DAT<25e3;
+const TF=['text','memo','who','start','due','st'],wsort=x=>String(x||'').split(',').filter(Boolean).sort().join(','),tdv=(t,k)=>k==='who'?wsort(t.who):String(t[k]||'').trim(),pick=t=>{const o={};TF.forEach(k=>{o[k]=tdv(t,k)});return o};
+const setMix=(b,m,n)=>[...new Set(n.filter(w=>m.includes(w)||!b.includes(w)).concat(m.filter(w=>!b.includes(w))))]; /* 지금 목록 n에서 내가 뺀 사람만 빼고 내가 더한 사람만 더함 */
+/* b = 내가 보고 시작한 값, m = 지금 내 값, n = 지금 서버 값 */
+function mix(b,m,n){const v={},hit=[];TF.forEach(k=>{const B=tdv(b,k),M=tdv(m,k),N=tdv(n,k);if(M===B)v[k]=N;else if(N===B||N===M)v[k]=M;else if(k==='who')v[k]=setMix(B.split(','),M.split(',').filter(Boolean),N.split(',').filter(Boolean)).join(',');else{v[k]=M;hit.push(k)}});return {v,hit}}
+const TK={text:'제목',memo:'메모',start:'시작일',due:'기한',st:'상태'};
+function hitMsg(n,hit){if(!hit.length)return '';const val=k=>k==='start'||k==='due'?(n[k]?mdw(n[k]):'없음'):'「'+tdv(n,k)+'」',L=hit.map(k=>TK[k]),last=L[L.length-1];return '그사이 다른 사람이 '+(L.length>1?L.join(', '):last)+(last==='메모'||last==='상태'?'를':'을')+' 바꿔 두었습니다('+hit.map(k=>(hit.length>1?TK[k]+' ':'')+val(k)).join(', ')+'). 방금 고친 것으로 저장했습니다.'}
+/* 할 일·묶음·팀 하나의 지금 서버 값. 확인만 안 되는 때는(서버가 잠깐 못 답함) 가진 값으로 저장은 되게 */
+async function nowO(k,id){const find=d=>(d[k]||[]).find(z=>(k==='cats'?z.team:z.id)===id);let n=fresh()&&find(D),d;if(n)return n;
+  try{d=await post({sess:SESS,fn:'apiAll',args:['']},{ybg:true})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message);throw e}n=find(D);if(n)return n;throw e}
+  n=find(d);if(!n)throw Object.assign(new Error('그사이 지워졌거나 볼 수 없게 되어 저장하지 못했습니다'),{gone:1});return n}
+/* 확인하고 저장하는 동안 한 덩어리로 잠그고, 그사이 뒤에서 받던 옛 자료가 화면을 되돌리지 않게 */
+async function job(f){DSEQ++;LD++;try{return await YBusy.track(f())}catch(e){if(e.gone){DAT=0;setTimeout(()=>load(true),0)}throw e}finally{LD--}}
+/* 한두 칸만 바꾸는 저장(끝냄, 달력에서 끌기): 나머지 칸은 지금 서버 값 그대로 */
+function tdOne(o,c){const b=pick(o),o0=Object.assign({},o),id=o.id;tdOne.hit='';return job(async()=>{const n=fresh()?o0:await nowO('todos',id),x=mix(b,Object.assign({},b,c),n);tdOne.hit=hitMsg(n,x.hit);return apiW('apiSaveTodo',Object.assign({},n,x.v))})}
 /* 체크: 바로 표시 → (한눈에서 끝낸 것은) 줄이 밀려나며 접힘 → 서버 저장 뒤 새로 읽기 */
 async function check(o,x){
-  const was={st:o.st,done:o.done},st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr,.gr'),p=apiW('apiSaveTodo',Object.assign({},o,{st}));x.dataset.busy='1';
+  const was={st:o.st,done:o.done},st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr,.gr'),p=tdOne(o,{st});x.dataset.busy='1';
   x.setAttribute('aria-checked',st==='끝');if(row){row.classList.toggle('done',st==='끝');const c=row.querySelector('td:nth-child(2)');if(c)c.classList.toggle('done',st==='끝')}
   const hide=row&&row.classList.contains('todo')&&TAB==='home'&&!(SHOWDONE&&st!=='끝');
   if(hide){await new Promise(r=>setTimeout(r,450));row.style.maxHeight=row.offsetHeight+'px';row.offsetHeight;row.classList.add('bye');await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?0:420))}
@@ -201,7 +220,8 @@ async function check(o,x){
 /* 저장 중(12.20 사용자): 끝날 때까지 다른 조작 막음 */
 let LOCK=0;const lockOn=()=>{LOCK++;document.documentElement.classList.add('wlock')},lockOff=()=>{LOCK=Math.max(0,LOCK-1);if(!LOCK)document.documentElement.classList.remove('wlock')};
 document.addEventListener('keydown',e=>{if(LOCK){e.preventDefault();e.stopImmediatePropagation()}},true);
-async function act(fn,...args){lockOn();try{return await apiW(fn,...args)}catch(e){act.err=e.relogin?'':e.message;if(!e.relogin)toast(e.message,4000);return null}finally{lockOff()}}
+const act=(fn,...args)=>doing(()=>apiW(fn,...args));
+async function doing(f){lockOn();act.err=null;try{return await f()}catch(e){act.err=e.relogin?'':e.message;if(!e.relogin)toast(e.message,4000);return null}finally{lockOff()}}
 function theme(t){if(t)LS.set('wk_theme',t);t=LS.get('wk_theme')||'system';if(t==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;return t}
 theme();
 const CAN=()=>ME.role!=='보기',BOSS=()=>ME.role==='총괄';
@@ -260,15 +280,31 @@ async function login(msg){
   if(!msg)google.accounts.id.prompt();
 }
 function logout(){LS.del('wk_sess');LS.del('wk_last');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
-async function load(quiet){
-  /* 지난번 자료를 먼저 그리고(12.21) 새 자료가 오면 바꿈 */
-  if(!D&&!quiet&&!QB){try{const c=JSON.parse(LS.get('wk_last')||'null');if(c&&c.me&&(G==='__pref'?c.g===c.pref:c.g===G)){D=c;ME=c.me;G=c.g||'';CHN=c.chn||{};frame()}}catch(e){}}
+/* bg: 1 = 창에 돌아왔을 때(바뀐 것이 없으면 다시 그리지 않음), 2 = 쓰는 동안 뒤에서(표시 없이, 실패해도 말없이) */
+async function load(quiet,bg){
+  /* 지난번 자료를 먼저 그리고(12.21) 새 자료가 오면 바꿈. 그동안 흑백·잠금 없이 바로 쓸 수 있음(12.30, 그사이 저장해도 지금 서버 값과 합침) */
+  let old=false;
+  if(!D&&!quiet&&!QB){try{const c=JSON.parse(LS.get('wk_last')||'null');if(c&&c.me&&(G==='__pref'?c.g===c.pref:c.g===G)){D=c;ME=c.me;G=c.g||'';CHN=c.chn||{};old=true;frame()}}catch(e){}}
   if(!D&&!quiet){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  const my=++DSEQ;
-  try{const d=await api('apiAll',G);if(my===DSEQ||!D)gotD(d)}catch(e){if(!e.relogin&&(my===DSEQ||!D)){if(D){/* (12.30) 분류를 바꿨는데 못 받으면 고른 분류만 바뀌고 목록은 앞 분류 것이 남던 것: 고른 값을 되돌림 */if(G!==(D.g||'')||$('#app').hidden){G=D.g||'';frame()}toast(e.message,4000)}else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}
+  const my=++DSEQ;LD++;
+  try{const d=bg===2?await post({sess:SESS,fn:'apiAll',args:[G]},{ybg:true}):await apiO(old?{ylight:true}:null,'apiAll',G);if(my===DSEQ||!D)gotD(d,bg)}catch(e){if(bg!==2&&!e.relogin&&(my===DSEQ||!D)){if(D){/* (12.30) 분류를 바꿨는데 못 받으면 고른 분류만 바뀌고 목록은 앞 분류 것이 남던 것: 고른 값을 되돌림 */if(G!==(D.g||'')||$('#app').hidden){G=D.g||'';frame()}toast(e.message,4000)}else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}finally{LD--}
   if(TDKEEP&&SESS&&D&&!quiet){const k=TDKEEP;TDKEEP=null;tdBack(k)}
 }
-function gotD(d){D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN()}
+function gotD(d,bg){
+  if(bg&&D){const a=document.activeElement;if(frame.day===today()&&JSON.stringify(d)===JSON.stringify(D)){DAT=Date.now();return} /* 바뀐 것이 없음 */
+    if(bg===2&&(PDN||GDRAG||RDRAG||dlg.open||a&&a.tagName==='SELECT'&&!tdr.contains(a))||TAB==='cfg')return} /* 누르거나 끄는 중, 설정을 고치는 중에는 화면을 바꾸지 않음(다음에 다시 받음) */
+  DAT=Date.now();D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN()}
+
+/* 쓰는 동안(마우스·손가락·키보드가 움직일 때만) 25초에 한 번쯤 조용히 새로 받아 둠: 다른 사람이 바꾼 것이 보이고, 저장할 때 다시 확인하느라 느려지지 않음 */
+let PDN=0,PKT=0;
+['pointerdown','pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{PDN=k==='pointerdown'?1:0},true));addEventListener('blur',e=>{if(e.target===window)PDN=0});
+['pointermove','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,()=>{if(!D||!SESS||document.hidden||LD||LOCK||fresh()||Date.now()-PKT<25e3)return;PKT=Date.now();load(true,2)},{passive:true,capture:true}));
+/* 같은 화면을 새로 그릴 때(12.30): 보던 자리(목록·달력 스크롤), 적던 글(진행 기록 등), 키보드로 고른 줄을 그대로. 전에는 끝냄을 누를 때마다 달력이 맨 위·오늘로 돌아가고, 적던 기록이 지워졌음 */
+function keepV(m){const S=[...m.querySelectorAll('section,.gtw')].map(x=>[x.scrollTop,x.scrollLeft]),c=$('#gtw'),c0=c&&{s:c.dataset.s,w:+c.dataset.cw,x:c.scrollLeft},V=[...m.querySelectorAll('input.f[id],textarea.f[id]')].filter(x=>x.value).map(x=>[x.id,x.value]),a=document.activeElement,
+    f=!a||!m.contains(a)?'':a.id?'#'+a.id:a.dataset.todo?`[data-todo="${a.dataset.todo}"]`:a.dataset.gt&&a.classList.contains('gl')?`.gl[data-gt="${a.dataset.gt}"]`:a.dataset.chk?`[data-chk="${a.dataset.chk}"]`:'',sel=f&&a.id&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null;
+  return ()=>{V.forEach(([id,v])=>{const x=document.getElementById(id);if(x&&m.contains(x)&&!x.value)x.value=v});m.querySelectorAll('section,.gtw').forEach((x,i)=>{if(S[i]){x.scrollTop=S[i][0];x.scrollLeft=S[i][1]}});
+    const n=$('#gtw');if(n&&c0)n.scrollLeft=(c0.x/c0.w+Math.round((Date.parse(c0.s)-Date.parse(n.dataset.s))/864e5))*n.dataset.cw;
+    const y=f&&m.querySelector(f);if(y){y.focus({preventScroll:true});if(sel)try{y.setSelectionRange(sel[0],sel[1])}catch(e){}}}}
 
 /* ---------- 틀 ---------- */
 let CHN={};async function loadChN(){try{const r=await api('apiChatN');const a=JSON.stringify(r||{});if(a!==JSON.stringify(CHN)){CHN=r||{};if(TAB==='home'||TAB==='one'||TAB==='cal')frame()}}catch(e){}}
@@ -282,14 +318,14 @@ function frame(){
    <select id="th" aria-label="화면 색"><option value="system">시스템</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
    <div class="me">${esc(ME.name)} 님 · ${esc(ME.role)}</div><button class="hb" id="out">나가기</button>`;
   $('#th').value=LS.get('wk_theme')||'system';$('#cat').value=G;$('#cat').onchange=async e=>{if(e.target.value==='__team'){e.target.value=G;return teamDlg()}G=e.target.value;BID=null;if(TAB==='one')TAB='home';DOCS=null;await load(true)};$('#pref').onclick=async()=>{try{const r=await api('apiPref',G);D.pref=r.pref;frame();toast('처음 화면을 「'+catLabel(G)+'」로 정했습니다')}catch(e){toast(e.message,4000)}};$('#th').onchange=e=>theme(e.target.value);$('#out').onclick=logout;
-  const m=$('#app');m.className=TAB==='home'?'home':TAB==='one'?'one':TAB==='cal'?'wide cal':'wide';
+  const m=$('#app'),at=[TAB,TAB==='one'?BID:TAB==='doc'?DOCDIR:'',G].join('|'),kv=frame.at===at?keepV(m):null;frame.at=at;frame.day=today();m.className=TAB==='home'?'home':TAB==='one'?'one':TAB==='cal'?'wide cal':'wide';
   m.innerHTML=TAB==='cal'?vCal():TAB==='home'?vHome():TAB==='one'?vOne():TAB==='list'?vList():TAB==='log'?`<section>${logsH(D.logs,'기록',true)}</section>`:TAB==='doc'?vDocs():'<section><h2>설정</h2><div class="note">불러오는 중…</div></section>';
-  if(TAB==='cal'){const c=$('#gtw'),i=+(c&&c.dataset.ti)||0;if(c)c.scrollLeft=Math.max(0,(i-3)*parseFloat(c.dataset.cw))}
+  if(TAB==='cal'){const c=$('#gtw'),i=+(c&&c.dataset.ti)||0;if(c)c.scrollLeft=Math.max(0,(i-3)*parseFloat(c.dataset.cw))}if(kv)kv();
   if(TAB==='one'&&!FILES)loadFiles();if(TAB==='cfg')loadCfg();if(TAB==='doc'&&!DOCS)loadDocs();
   if(!BOSS()&&CAN()&&!(D.cats||[]).length&&!frame.tp){frame.tp=1;setTimeout(()=>{if(!dlg.open)teamDlg('')},300)}  // 다람쥐가 든 팀이 없으면 팀 만들기부터
   tdrSync();
 }
-function go(tab,bid){if(TDR!==null&&(tab!==TAB||bid!==undefined))closeTodo();if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='one'?BID||'':'');if(k!=='g:'+TAB+':'+(TAB==='one'?BID||'':''))YNav.go(k)}TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame();$('#app').scrollTop=0}
+function go(tab,bid){if(TDR!==null&&(tab!==TAB||bid!==undefined))closeTodo();if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='one'?BID||'':'');if(k!=='g:'+TAB+':'+(TAB==='one'?BID||'':''))YNav.go(k)}TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame.at='';frame();$('#app').scrollTop=0}
 
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
@@ -397,11 +433,11 @@ function lockDlg(id){const d=(DOCS.dirs||[]).find(x=>x.id===id);if(!d)return;con
    <div class="whos">${D.members.map(m=>`<label class="chk"><input type="checkbox" name="w" value="${esc(m.email)}"${on.has(m.email)?' checked':''}>${esc(m.name)}${m.role==='총괄'?' <small class="muted">(총괄)</small>':''}</label>`).join('')}</div>
    <div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">저장</button></div></form>`;
   dlg.showModal();$('#cx').onclick=()=>dlg.close();
-  $('#fm').onsubmit=async e=>{e.preventDefault();const w=new FormData(e.target).getAll('w');const b=e.target.querySelector('.pri');b.classList.add('ybusy');if(await docDo('apiDocLock',id,w)){dlg.close();toast(w.length?'보안 폴더로 바꿨습니다':'보안을 풀었습니다')}else b.classList.remove('ybusy')}}
+  $('#fm').onsubmit=async e=>{e.preventDefault();let w=new FormData(e.target).getAll('w');const b=e.target.querySelector('.pri');b.classList.add('ybusy');if(await docDo(async()=>{const at=DOCDIR,r=await post({sess:SESS,fn:'apiDocs',args:[at]},{yheavy:true}).catch(()=>null),n=r&&(r.dirs||[]).find(x=>x.id===id);if(n)w=setMix(d.lock||[],w,n.lock||[]);return api('apiDocLock',id,w)})){dlg.close();toast(w.length?'보안 폴더로 바꿨습니다':'보안을 풀었습니다')}else b.classList.remove('ybusy')}}
 async function getDoc(id,btn){if(btn.dataset.busy)return;btn.dataset.busy=1;const t=btn.textContent;btn.textContent=t+' (받는 중…)';
   try{const r=await api('apiDocGet',id);btn.textContent=t;await YSave.b64(r.data,r.name,r.mime)} /* 아이폰 홈 화면 앱은 보통 내려받기가 안 돼 common/save.js로 */
   catch(e){toast(e.message,4000)}btn.textContent=t;delete btn.dataset.busy}
-async function docDo(fn,...a){try{await api(fn,...a);await loadDocs();return true}catch(e){toast(e.message,4000);return false}}
+async function docDo(fn,...a){try{await (typeof fn==='function'?YBusy.track(fn()):api(fn,...a));await loadDocs();return true}catch(e){toast(e.message,4000);return false}}
 document.addEventListener('change',e=>{if(e.target.id==='dfile'||e.target.id==='dfold'){upDocs(e.target.files);e.target.value=''}});
 let DRAG=null;
 document.addEventListener('dragstart',e=>{const x=e.target.closest&&e.target.closest('[data-drag]');if(TAB==='doc'&&x){DRAG=x.dataset.drag;e.dataTransfer.effectAllowed='copyMove';e.dataTransfer.setData('text/plain',DRAG)}});
@@ -472,7 +508,7 @@ function teamDlg(id){if(!CAN())return;const T=(D.cats||[]).filter(c=>c.team),t=i
     if(cats.some(c=>c.del)&&!confirm('고른 분류를 지울까요? 할 일이 남은 분류는 지워지지 않고, 기록은 팀의 첫 분류로 옮겨집니다.'))return;
     const add=String(f.get('add')||'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
     const was=t&&G&&G.split(',').some(k=>t.codes.includes(k));
-    const r=await act('apiSaveTeam',{id:t?t.team:'',name:f.get('name'),mem:w,cats:cats.map(({ch,...c})=>c),add});if(r){dlg.close();if(!t||was)G=r.g;DOCS=null;await load(true);toast(t?'팀을 고쳤습니다':'「'+r.name+'」 팀을 만들었습니다')}}}
+    let ht='';const nw=String(f.get('name')).trim(),r=await doing(()=>job(async()=>{let name=nw,mem=w;if(t){const n=await nowO('cats',t.team);if(nw===t.name)name=n.name;else if(n.name!==t.name&&n.name!==nw)ht='그사이 다른 사람이 팀 이름을 바꿔 두었습니다(「'+n.name+'」). 방금 고친 이름으로 저장했습니다.';mem=setMix(t.mem,w,n.mem)}/* 그사이 다른 사람이 바꾼 팀 이름·팀원은 남김 */return apiW('apiSaveTeam',{id:t?t.team:'',name,mem,cats:cats.map(({ch,...c})=>c),add})}));if(r){dlg.close();if(!t||was)G=r.g;DOCS=null;await load(true);toast(ht||(t?'팀을 고쳤습니다':'「'+r.name+'」 팀을 만들었습니다'),ht?8000:0)}}}
 document.addEventListener('change',e=>{if(e.target.name==='g'&&e.target.closest('#tdr')){const x=$('#twhos');if(x)x.innerHTML=whoOpts([...x.querySelectorAll('input:checked')].map(i=>i.value).join(','),e.target.value)}});
 const nmP=e=>{const m=(D.pick||[]).find(x=>x.email===e)||(D.members||[]).find(x=>x.email===e);return m?m.name:(e||'').split('@')[0]};
 /* ---------- 창(추가·고치기) ---------- */
@@ -481,7 +517,7 @@ function whoOpts(sel,g){sel=String(sel||'').split(',');const tc=g&&(D.cats||[]).
 let TDR=null; /* 오른쪽 카드에 열려 있는 할 일 id('' = 새 할 일) */
 const tdr=$('#tdr');
 function curMark(){document.querySelectorAll('#app .cur').forEach(x=>x.classList.remove('cur'));if(TDR)document.querySelectorAll(`#app [data-todo="${TDR}"],#app .gl[data-gt="${TDR}"]`).forEach(x=>x.classList.add('cur'))}
-function closeTodo(noSave){if(noSave!==true&&tdFlush()===false)return false;/* [닫기] 단추로 부르면 첫 값이 누른 일(event)이라 true와 견줌(12.30) */const id=TDR;TDR=null;TDT=null;TDSNAP=null;tdr.classList.remove('on');YNav.done('d');curMark();const el=id&&document.querySelector(`#app [data-todo="${id}"],#app .gl[data-gt="${id}"]`);if(el&&tdr.contains(document.activeElement))el.focus({preventScroll:true})}
+function closeTodo(noSave){if(noSave!==true&&tdFlush()===false)return false;/* [닫기] 단추로 부르면 첫 값이 누른 일(event)이라 true와 견줌(12.30) */const id=TDR;TDR=null;TDT=null;TDSNAP=null;TDB=null;tdr.classList.remove('on');YNav.done('d');curMark();const el=id&&document.querySelector(`#app [data-todo="${id}"],#app .gl[data-gt="${id}"]`);if(el&&tdr.contains(document.activeElement))el.focus({preventScroll:true})}
 /* 키보드(12.20): ↑↓ 위·아래 업무, ← 상위 업무, → 하위 업무, Enter 열기, Esc 닫기. 카드가 열려 있으면 옮긴 업무 카드로 바로 바뀜 */
 const navEls=()=>[...document.querySelectorAll('#app [data-todo],#app .gl[data-gt]')],navId=x=>x.dataset.todo||x.dataset.gt;
 document.addEventListener('keydown',e=>{
@@ -514,34 +550,41 @@ function tdInfo(t){const b=t.bid&&bOf(t.bid),o=t.oid&&D.orders.find(x=>x.id===t.
 /* 자동 저장(12.21 사용자): 저장 단추 없음. 카드를 닫거나(Esc·바깥·닫기) 다른 업무·화면으로 옮기거나 창을 떠날 때 바뀐 것만 저장 */
 /* 저장이 안 되면(12.30): 적은 그대로 카드를 다시 엶(tdBack). 그 카드를 닫으면 다시 저장해 보고, 또 안 되면 버릴지 물어봄
    창을 떠날 때 먼저 만들어진 새 할 일은 돌아와 이어 쓰면 그 할 일을 고침(같은 할 일이 두 건 생기지 않게) */
-let TDT=null,TDSNAP=null,TDBG=null,TDBAD=0,TDKEEP=null;
+/* TDB = 카드가 보고 시작한 값 {v: 지금 기준, sent: 창을 떠나며 저장한 값}. 새로 받으면 내가 안 건드린 칸만 새 값으로 바뀌고(tdFill), 적던 칸은 그대로 */
+let TDT=null,TDSNAP=null,TDBG=null,TDBAD=0,TDKEEP=null,TDB=null;
 function tdCollect(){const fm=$('#tfm');if(!fm||!TDT||!CAN()||TDR===null)return null;const t=TDT,par=t.pid&&D.todos.find(x=>x.id===t.pid),f=new FormData(fm),o={id:t.id,g:t.g||(par&&par.g)||gDef(),oid:t.oid||'',pid:t.pid||''};
   for(const [k,v] of f)if(k!=='who')o[k]=String(v);o.who=f.getAll('who').join(',');if(t.id){o.bid=t.bid;if(o.first!==undefined)o.memo=o.first.trim()}o.text=(o.text||'').trim();return o}
 const tdSig=o=>o?JSON.stringify([o.text,o.start||'',o.due||'',o.st,o.who.split(',').sort().join(','),o.g,o.bid||'',(o.first||'').trim()]):'';
-function tdFlush(bg){const o=tdCollect();if(!o)return;const sg=tdSig(o),T=TDT,first=(o.first||'').trim();if(sg===TDSNAP)return;
+function tdFlush(bg){const o=tdCollect();if(!o)return;const sg=tdSig(o),T=TDT,BX=TDB||{},b0=BX.v,s0=BX.sent,first=(o.first||'').trim();if(sg===TDSNAP)return;
   if(!o.text){if(bg)return;if(o.id)toast('제목이 비어 있어 저장하지 않았습니다',3000);else if(first&&!confirm('제목이 없어 저장할 수 없습니다.\n적은 내용을 버리고 닫을까요?'))return false;TDSNAP=sg;return}
   const keep=Object.assign({},o),late=()=>{if(!o.id&&T.id){o.id=keep.id=T.id;o.memo=first}};delete o.first;TDSNAP=sg;
   if(bg){
-    const send=()=>{late();const mk=!o.id;if(mk&&first)o.memo=first;return fetch(API_URL,{method:'POST',keepalive:true,ybg:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sess:SESS,fn:'apiSaveTodo',args:[o]})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.err);if(mk){T.id=r.data.id;T.g=o.g;T.mk=1;if(TDT===T)TDR=T.id;if(!document.hidden)load(true)}})};
+    const send=()=>{late();const mk=!o.id;if(mk&&first)o.memo=first;DSEQ++;return fetch(API_URL,{method:'POST',keepalive:true,ybg:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sess:SESS,fn:'apiSaveTodo',args:[o]})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.err);DSEQ++;DAT=0;BX.sent=BX.v=pick(o);if(mk){T.id=r.data.id;T.g=o.g;T.mk=1;if(TDT===T)TDR=T.id}if(!document.hidden)load(true,mk?0:1)})};
     const p=(TDBG?TDBG.then(send):send()).catch(()=>{if(TDT===T){if(TDSNAP===sg)TDSNAP=''}else if(TDT===null&&!document.hidden)tdBack(keep)}).then(()=>{if(TDBG===p)TDBG=null});TDBG=p;return}
   (async()=>{
-    if(TDBG){lockOn();try{await TDBG}finally{lockOff()}}late();const mk=!o.id;
-    if(!mk&&T.g&&o.g!==T.g&&!await act('apiMoveTodos',{ids:[o.id],g:o.g}))return tdBack(keep,T);
-    const r=await act('apiSaveTodo',o);if(!r)return tdBack(keep,T);TDBAD=0;
+    if(TDBG){lockOn();try{await TDBG}finally{lockOff()}}late();const mk=!o.id,b=BX.sent!==s0?BX.sent:b0||pick(o);let hit='';
+    if(!mk&&T.g&&o.g!==T.g&&!await act('apiMoveTodos',{ids:[o.id],g:o.g}))return tdBack(keep,T,b);
+    const r=await doing(()=>job(async()=>{if(!mk){const n=await nowO('todos',o.id),x=mix(b,o,n);Object.assign(o,x.v);hit=hitMsg(n,x.hit)}return apiW('apiSaveTodo',o)}));if(!r)return tdBack(keep,T,b);TDBAD=0;
     if(mk&&first){try{CHAT[r.id]=await api('apiChatAdd',{tid:r.id,text:first});CHN[r.id]=CHAT[r.id].length;frame()}catch(e){const n=D.todos.find(z=>z.id===r.id);if(n&&(TDR===null||TDT===T)){TDT=null;TDR=null;openTodo(n);const x=$('#cmsg');if(x){x.value=first;x.oninput()}toast('할 일은 저장했습니다. 첫 대화는 보내지 못해 아래 대화 칸에 다시 넣어 두었습니다',6000)}else toast(e.message,4000);return}}
-    toast(mk?'새 할 일을 저장했습니다':'저장했습니다');
+    toast(hit||(mk?'새 할 일을 저장했습니다':'저장했습니다'),hit?8000:0);
     if(mk&&TDT===T){const n=D.todos.find(z=>z.id===r.id);if(n)openTodo(n)}})()}
-async function tdBack(k,T){
+async function tdBack(k,T,b){
   if(!SESS){TDKEEP=k;return} /* 로그인이 풀린 때: 다시 로그인하면 엶 */
   const why=act.err?' ('+act.err+')':'';
-  if(T&&TDT===T){TDSNAP='';return} /* 카드가 아직 열려 있으면 그대로 두고 다음에 닫을 때 다시 저장 */
+  if(T&&TDT&&(TDT===T||T.id&&TDR===T.id)){TDSNAP='';return} /* 카드가 아직 열려 있으면 그대로 두고 다음에 닫을 때 다시 저장 */
   if(TDBAD&&confirm('이번에도 저장하지 못했습니다.\n적은 내용을 버리고 닫을까요?')){TDBAD=0;return}
   await new Promise(r=>setTimeout(r,300));if(!SESS){TDKEEP=k;return}
   const t=k.id?D.todos.find(z=>z.id===k.id):{bid:k.bid||'',g:k.g,who:k.who,st:k.st,text:k.text,memo:'',due:k.due||'',start:k.start||'',pid:k.pid,oid:k.oid};
   if(!t){toast('그사이 지워진 할 일이라 저장하지 못했습니다',5000);return}
+  if(t.id&&b){const x=mix(b,k,t);if(openTodo(t)===false)return;TDB.v=b;tdFill(t,x.v);TDSNAP='';TDBAD=1;toast('저장하지 못해 적은 내용을 그대로 다시 열었습니다'+why,6000);return}
   if(openTodo(t)===false)return;const f=$('#tfm'),E=f.elements;['text','start','due','st','bid','first'].forEach(n=>{if(E[n]&&k[n]!==undefined)E[n].value=k[n]});
   if(E.g){E.g.value=k.g;$('#twhos').innerHTML=whoOpts(k.who,k.g)}f.querySelectorAll('[name=who]').forEach(c=>{c.checked=(','+k.who+',').includes(','+c.value+',')});
   TDSNAP='';TDBAD=1;toast('저장하지 못해 적은 내용을 그대로 다시 열었습니다'+why,6000)}
+/* 새로 받은 값 t를 열린 카드에: 내가 안 건드린 칸만 새 값으로. w = 다시 채울 값(저장 실패 뒤) */
+function tdFill(t,w){const f=$('#tfm'),c=tdCollect();if(!f||!c||!TDB||!TDB.v)return;const B=TDB.v,clean=!w&&tdSig(c)===TDSNAP,x=mix(B,w||c,t),E=f.elements,nv=pick(t);
+  TF.forEach(k=>{if(k!=='who'&&E[k]&&tdv(c,k)!==x.v[k])E[k].value=x.v[k]});if(wsort(c.who)!==wsort(x.v.who))$('#twhos').innerHTML=whoOpts(x.v.who,c.g);
+  x.hit.forEach(k=>{nv[k]=B[k]});TDB.v=nv; /* 둘 다 바꾼 칸은 기준을 그대로 두어 저장할 때 알려 줌 */
+  const c2=tdCollect();if(clean||!w&&TF.every(k=>tdv(c2,k)===nv[k]))TDSNAP=tdSig(c2);const h=tdr.querySelector('.th .tag');if(h)h.outerHTML=stTag(t.st)}
 addEventListener('pagehide',()=>tdFlush(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)tdFlush(true)});
 function openTodo(t,pre){
   if(dlg.open)dlg.close();if(TDR!==null&&tdFlush()===false)return false;TDBAD=0;
@@ -563,7 +606,8 @@ function openTodo(t,pre){
   const addK=()=>tdAddK(t);
   if($('#skb')){$('#skb').onclick=addK;$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addK()}}}
   if($('#tmv'))$('#tmv').onchange=async e=>{const v=e.target.value,n=kidsOf(t.id).length;if(v===t.g)return;if(!confirm('「'+catOf(v)+'」(으)로 옮길까요?'+(n?'\n세부 업무 '+n+'건도 함께 옮겨집니다.':''))){e.target.value=t.g;return}closeTodo();if(await act('apiMoveTodos',{ids:[t.id],g:v}))toast('옮겼습니다')};
-  $('#tfm').onsubmit=e=>{e.preventDefault();tdFlush()};TDSNAP=tdSig(tdCollect());
+  $('#tfm').onsubmit=e=>{e.preventDefault();tdFlush()};const c0=tdCollect();TDSNAP=tdSig(c0);TDB={v:c0&&pick(c0)};
+  if(t.id&&!fresh()&&!LD&&!LOCK)load(true,2); /* 받은 지 오래됐으면 지금 값으로(내가 적는 칸은 그대로) */
   if(t.id)chatBind(t);
 }
 /* 대화: 「대화」 탭에서 따로 불러옴. 예전 메모는 만든 사람의 첫 말풍선으로 */
@@ -590,14 +634,14 @@ function chatBind(t){
   if(x){x.oninput=grow;let wait=0;x.onkeydown=e=>{if(!(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')||e.shiftKey||TOUCH())return;e.preventDefault();if(e.isComposing||e.keyCode===229){wait=1;return}send()};x.addEventListener('compositionend',()=>{if(wait){wait=0;setTimeout(send,0)}});b.onclick=send}
   $('#tdchat').onclick=async e=>{if(e.target.closest('[data-crt]')){e.stopPropagation();e.target.closest('#tdchat').innerHTML='<div class="note" style="padding:0">대화 불러오는 중…</div>';chatLoad(t,true);return}const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;CSEQ++;try{const r=await api('apiChatDel',d.dataset.cdel);CSEQ++;CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
 }
-setInterval(()=>{if(TDR&&!document.hidden&&D){const t=D.todos.find(z=>z.id===TDR);if(t&&$('#tdchat'))chatLoad(t)}},20000);
+setInterval(()=>{if(TDR&&!document.hidden&&D){const t=D.todos.find(z=>z.id===TDR);if(t&&$('#tdchat'))chatLoad(t);if(Date.now()-DAT>6e4&&!LD&&!LOCK)load(true,2)}},20000); /* 카드를 오래 열어 두면 1분에 한 번쯤 할 일도 새로 받아 둠(창을 떠나며 바로 저장할 때 옛 값이 섞이지 않게) */
 /* 다시 불러온 뒤: 열려 있는 카드의 세부 업무·연결 정보만 새로 그림(적던 내용은 그대로) */
-function tdrSync(){if(TDR===null||!TDR)return;const t=D.todos.find(z=>z.id===TDR);if(!t){if(TDT&&TDT.mk)return;/* 방금 만들어 아직 목록에 안 온 것 */closeTodo(true);return}TDT=t;const keep=$('#skt')&&$('#skt').value,a=$('#tdsub'),b=$('#tdinfo');if(a){a.innerHTML=tdSubs(t);if(keep)$('#skt').value=keep;const again=tdr.querySelector('#skb');if(again){const x=D.todos.find(z=>z.id===TDR);again.onclick=()=>tdAddK(x);$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();tdAddK(x)}}}}if(b)b.innerHTML=tdInfo(t);if($('#tdchat'))chatLoad(t)}
+function tdrSync(){if(TDR===null||!TDR)return;const t=D.todos.find(z=>z.id===TDR);if(!t){if(TDT&&TDT.mk)return;/* 방금 만들어 아직 목록에 안 온 것 */const c=tdCollect();if(c&&tdSig(c)!==TDSNAP)return;/* 적던 것이 있으면 두고, 닫을 때 저장해 봄 */closeTodo(true);toast('그사이 지워졌거나 다른 분류로 옮겨진 할 일이라 카드를 닫았습니다',5000);return}TDT=t;tdFill(t);const keep=$('#skt')&&$('#skt').value,a=$('#tdsub'),b=$('#tdinfo');if(a){a.innerHTML=tdSubs(t);if(keep)$('#skt').value=keep;const again=tdr.querySelector('#skb');if(again){const x=D.todos.find(z=>z.id===TDR);again.onclick=()=>tdAddK(x);$('#skt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();tdAddK(x)}}}}if(b)b.innerHTML=tdInfo(t);if($('#tdchat'))chatLoad(t)}
 async function tdAddK(t){const x=$('#skt'),v=x&&x.value.trim();if(!v)return;x.value='';const r=await act('apiSaveTodo',{g:t.g||gDef(),pid:t.id,bid:t.bid||'',who:t.who||'',text:v,memo:'',due:'',st:'할 일',oid:''});const y=$('#skt');if(y){if(!r&&!y.value)y.value=v;y.focus()}}
 /* 달력: 막대 끌어 옮기기·양 끝 끌어 기간 바꾸기, 빈 칸 끌어 새 할 일(또는 기한 없는 할 일에 기간 주기) — 마우스만 */
 let GDRAG=null,GSKIP=0;
 const gDate=(i)=>{const c=$('#gtw'),m=/^(\d{4})-(\d\d)-(\d\d)/.exec(c.dataset.s),d=new Date(+m[1],+m[2]-1,+m[3]+i);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const gSave=(t,start,due)=>act('apiSaveTodo',{id:t.id,g:t.g||gDef(),text:t.text,memo:t.memo,who:t.who,st:t.st,bid:t.bid,oid:t.oid||'',pid:t.pid||'',start,due});
+const gSave=(t,start,due)=>doing(()=>tdOne(t,{start,due}));
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse'||e.button!==0||!D||!CAN()||TAB!=='cal')return;const c=$('#gtw');if(!c||!c.contains(e.target))return;const cw=parseFloat(c.dataset.cw);
   const bar=e.target.closest('.bar[data-gt]');
@@ -610,9 +654,9 @@ document.addEventListener('pointermove',e=>{const g=GDRAG;if(!g)return;
   else{g.i1=Math.floor((e.clientX-g.left)/g.cw);const a=Math.max(0,Math.min(g.i0,g.i1)),u=Math.max(g.i0,g.i1);g.g.style.left=a*g.cw+2+'px';g.g.style.width=(u-a+1)*g.cw-4+'px'}
 });
 document.addEventListener('pointerup',async e=>{const g=GDRAG;if(!g)return;GDRAG=null;const c=$('#gtw');c&&c.classList.remove('drg');
-  if(g.kind==='bar'){if(!g.dd||g.na===undefined){g.bar.classList.remove('mv');return}GSKIP=Date.now();const t=D.todos.find(z=>z.id===g.id);if(!t)return;const s1=gDate(g.na),d1=gDate(g.nu),r=await gSave(t,s1,d1);if(r)toast(s1===d1?`${md(d1)}로 옮겼습니다`:`${md(s1)}~${md(d1)}로 옮겼습니다`);else frame();return}
+  if(g.kind==='bar'){if(!g.dd||g.na===undefined){g.bar.classList.remove('mv');return}GSKIP=Date.now();const t=D.todos.find(z=>z.id===g.id);if(!t)return;const s1=gDate(g.na),d1=gDate(g.nu),r=await gSave(t,s1,d1);if(r)toast(tdOne.hit||(s1===d1?`${md(d1)}로 옮겼습니다`:`${md(s1)}~${md(d1)}로 옮겼습니다`),tdOne.hit?8000:0);else frame();return}
   const a=Math.max(0,Math.min(g.i0,g.i1)),u=Math.max(g.i0,g.i1),start=gDate(a),due=gDate(u);g.g.remove();GSKIP=Date.now();
-  if(g.id){const t=D.todos.find(z=>z.id===g.id);if(t&&await gSave(t,start,due))toast('기간을 넣었습니다')}else openTodo(null,{start,due});
+  if(g.id){const t=D.todos.find(z=>z.id===g.id);if(t&&await gSave(t,start,due))toast(tdOne.hit||'기간을 넣었습니다',tdOne.hit?8000:0)}else openTodo(null,{start,due});
 });
 /* 목록 줄 끌어 놓기(12.21 사용자, PC 마우스): 다른 업무 가운데에 놓으면 그 업무의 세부 업무로, 줄과 줄 사이에 놓으면 맨 위(상위) 업무로 */
 let RDRAG=null;
@@ -637,7 +681,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RDRAG){const R=RDRA
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TDR!==null&&!dlg.open&&!GDRAG)closeTodo()});
 async function openBundle(b){
   if(b){dlg.innerHTML=`<form method="dialog" id="fm"><h3>일 묶음 이름·메모</h3><label>이름<input class="f" name="name" maxlength="60" required value="${esc(b.name)}"></label><label>메모<input class="f" name="memo" maxlength="500" value="${esc(b.memo)}"></label><div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">저장</button></div></form>`;
-    dlg.showModal();$('#cx').onclick=()=>dlg.close();$('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await act('apiSaveBundle',{id:b.id,g:b.g||gDef(),name:f.get('name'),memo:f.get('memo')}))dlg.close()};return}
+    dlg.showModal();$('#cx').onclick=()=>dlg.close();$('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),V={name:String(f.get('name')).trim(),memo:String(f.get('memo')).trim()},hit=[];let n=b;
+      const r=await doing(()=>job(async()=>{n=await nowO('bundles',b.id);const v={};['name','memo'].forEach(k=>{const B=String(b[k]||'').trim(),N=String(n[k]||'').trim();v[k]=V[k]===B?N:V[k];if(V[k]!==B&&N!==B&&N!==V[k])hit.push(k)});return apiW('apiSaveBundle',{id:b.id,g:n.g||gDef(),name:v.name,memo:v.memo})}));
+      if(r){dlg.close();if(hit.length)toast('그사이 다른 사람이 '+hit.map(k=>k==='name'?'이름':'메모').join(', ')+(hit[hit.length-1]==='name'?'을':'를')+' 바꿔 두었습니다('+hit.map(k=>'「'+(n[k]||'비움')+'」').join(', ')+'). 방금 고친 것으로 저장했습니다.',8000)}};return}
   dlg.innerHTML=`<form method="dialog" id="fm"><h3>일 묶음 만들기</h3><label>일정과 상관없는 일<span style="display:flex;gap:6px"><input class="f" name="name" maxlength="60" placeholder="예: 물품·교재, 본예산"><button class="btn pri">만들기</button></span></label>
    <label>일정에 붙이기 <input class="f" id="cq" placeholder="강좌 찾기"></label><div class="pick" id="cl"><div class="note">일정을 불러오는 중…</div></div><div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button></div></form>`;
   dlg.showModal();$('#cx').onclick=()=>dlg.close();
@@ -682,7 +728,7 @@ document.addEventListener('click',async e=>{
   if(x=q('[data-bdel]')){if(confirm('이 일 묶음을 지울까요? 할 일이나 지시가 남아 있으면 지워지지 않습니다.')){const r=await act('apiDelBundle',x.dataset.bdel);if(r)go('list',null)}return}
   if(x=q('[data-fold]')){FILES=null;await act('apiFolder',BID,x.dataset.fold);return}
   if(t.id==='fset'){const v=$('#furl').value.trim();if(v){FILES=null;await act('apiFolder',BID,v)}return}
-  if(t.id==='lgb'){const v=$('#lgt').value.trim();if(v)await act('apiLog',(bOf(BID)||{}).g||gDef(),BID,v);return}
+  if(t.id==='lgb'){const x=$('#lgt'),v=x.value.trim();if(!v)return;x.value='';await act('apiLog',(bOf(BID)||{}).g||gDef(),BID,v);if(act.err!==null){const y=$('#lgt');if(y&&!y.value)y.value=v}return}
   if(t.id==='draft'){await copy(draftText(bOf(BID)));toast('기안 재료를 복사했습니다. Claude 채팅에 붙여 넣으세요',4000);return}
   if(t.id==='shc'){SHOWCLOSED=!SHOWCLOSED;frame();return}
   if(t.id==='shd'||t.closest('.gr.sep>.gl')){setDone(!SHOWDONE);frame();return} /* (12.30) 손 모양이 나오는 줄 왼쪽 칸 아무 데나 눌러도 펼쳐지게 */
@@ -696,7 +742,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lgt'&&!e.isComposing){e.preventDefault();$('#lgb').click()}if(e.key==='Enter'&&e.target.id==='furl'){e.preventDefault();$('#fset').click()}});
 document.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.cfg;if(k){try{await api('apiSaveCfg',k,e.target.value);toast('저장했습니다')}catch(err){toast(err.message,4000)}}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&D&&!dlg.open&&!GDRAG)load(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&D&&!dlg.open&&!GDRAG&&!LD)load(true,1)});
 
 if(SESS)load();else login();
 </script>
