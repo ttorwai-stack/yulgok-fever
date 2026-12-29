@@ -119,11 +119,18 @@
     for (var i = 0; i < w.length; i++) if (w[i] && WRITE_W.indexOf(' ' + w[i] + ' ') >= 0) return true;
     return false;
   }
+  /* (12.30) 인터넷이 끊기면 브라우저는 'Failed to fetch'·'Load failed'처럼 영어로만, 구글 서버가 잠깐 막히면 답 대신 HTML 쪽을 줘 'Unexpected token <'로만 알려 줌
+     → 어느 앱에서나 우리말로 보이게 여기서 한 번에 바꿈 */
+  function netErr(e) { if (!e || e.name !== 'TypeError') return e; var x = new TypeError('인터넷 연결이 끊긴 것 같아요. 연결을 확인하고 다시 해 주세요.'); x.net = true; return x; }
+  function koJson(r) {
+    try { if (/^https:\/\/script\.google(usercontent)?\.com\//.test(r.url || '') || !r.url) { var j = r.json; r.json = function () { return j.call(r).catch(function (e) { if (e && e.name === 'SyntaxError') e = new Error('서버가 잠깐 답하지 못했어요. 잠시 뒤 다시 해 주세요.'); throw e; }); }; } } catch (x) { }
+    return r;
+  }
   var of = window.fetch;
   if (of) window.fetch = function () {
     var o = arguments[1], end = (o && o.ybg) || !wanted() ? function () { } : (heavyOf(o) ? start() : startLight()), p; /* ybg:true = 배경 갱신(표시·잠금 안 함) */
     try { p = of.apply(this, arguments); } catch (e) { end(); throw e; }
-    return p.then(function (r) { end(); return r; }, function (e) { end(); throw e; });
+    return p.then(function (r) { end(); return koJson(r); }, function (e) { end(); throw netErr(e); });
   };
   window.YBusy = {
     track: function (p, lbl) { var end = start(lbl); return Promise.resolve(p).then(function (v) { end(); return v; }, function (e) { end(); throw e; }); },

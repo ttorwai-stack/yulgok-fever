@@ -86,7 +86,7 @@
       : `<div class="card al-pub"><span><b>${esc(d.gen)} 연수생에게는 아직 안 보여요.</b> 사진을 올려 보고 괜찮으면 열어 주세요.</span><button class="b3" data-m="pub1">연수생에게 보이기</button></div>`) : ro && !d.open ? '<p class="small muted al-pub">연수생에게는 아직 안 보여요.</p>' : '';
     const R = page(`<div class="al-hd al-top"><div>${H}<p class="muted">앨범을 만들고 각자 찍은 사진을 올리면 한 앨범에 모여요.</p></div>
       <div class="al-bt">${d && d.dir ? `<a class="small" href="https://drive.google.com/drive/folders/${esc(d.dir)}" target="_blank" rel="noopener">드라이브에서 보기</a>` : ''}${ro ? '' : '<button class="b3" data-m="new">앨범 만들기</button>'}</div></div>${pub}
-      ${err ? `<p class="empty">${esc(err)}</p>` : !d ? '<p class="empty">불러오는 중…</p>' : !d.list.length ? `<p class="empty">아직 앨범이 없어요.${ro ? '' : ' 첫 앨범을 만들어 보세요.'}</p>` : `<div class="al-grid">${d.list.map(card).join('')}</div>`}`);
+      ${err ? `<p class="empty">${esc(err)}</p><p><button class="b2" data-re>다시 불러오기</button></p>` : !d ? '<p class="empty">불러오는 중…</p>' : !d.list.length ? `<p class="empty">아직 앨범이 없어요.${ro ? '' : ' 첫 앨범을 만들어 보세요.'}</p>` : `<div class="al-grid">${d.list.map(card).join('')}</div>`}`);
     R.onclick = e => {
       const c = e.target.closest('[data-al]'); if (c) { LY = scrollY; open(c.dataset.al); return; }
       const m = e.target.closest('[data-m]'); if (!m) return;

@@ -2,7 +2,7 @@
 <html lang="ko" data-hd="bud">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=12"></script><script src="../common/brand.js?v=5" data-app="미래인재 예산"></script>
+<script src="../common/busy.js?v=14"></script><script src="../common/brand.js?v=5" data-app="미래인재 예산"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>미래인재 예산</title>
@@ -156,7 +156,7 @@ async function load(force){
   /* (12.21 속도) 지난번 자료가 이 기기에 있으면 먼저 그리고, 서버 자료가 오면 바꿈(로그아웃하면 지움) */
   if(!D&&SESS){const c=LS.get('bud_last');if(c){try{D=JSON.parse(c);ME=D.me;build();EDIT=null;frame()}catch(e){D=null}}}
   if(!D){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  try{const nd=await api('apiAll',!!force);LS.set('bud_last',JSON.stringify(nd));D=nd;ME=D.me;build();EDIT=null;frame()}catch(e){if(!e.relogin){$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'</p>'}}
+  try{const nd=await api('apiAll',!!force);LS.set('bud_last',JSON.stringify(nd));D=nd;ME=D.me;build();EDIT=null;frame()}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="b2" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load(force)}}}
 }
 const CAN=()=>ME.role!=='보기',BOSS=()=>ME.role==='총괄';
 

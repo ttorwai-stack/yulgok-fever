@@ -2,8 +2,9 @@
 <html lang="ko" data-hd="work">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=12"></script>
+<script src="../common/busy.js?v=14"></script>
 <script src="../common/nav.js?v=3"></script>
+<script src="../common/save.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -99,7 +100,7 @@ dialog .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .whos{disp
 .chk{display:flex;gap:10px;flex-wrap:wrap}.chk label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--ink);font-weight:500}
 .gate{max-width:440px;margin:12vh auto 0;padding:0 22px}.gate h1{font-size:26px;margin:6px 0}.gate #gbtn{margin:22px 0 10px}
 .stamp{color:var(--muted);font-size:11.5px;text-align:center;padding:14px 0 10px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;transition:.2s;pointer-events:none;z-index:9}.toast.show{opacity:1;transform:translateX(-50%)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;transition:.2s;pointer-events:none;z-index:9}.toast.show{opacity:1;transform:translateX(-50%)}.toast[popover]{top:auto;right:auto;margin:0;border:0;overflow:visible}
 @media(max-width:1000px){main.home,main.one{grid-template-columns:1fr;overflow:auto}section{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}body{height:auto}header nav button{padding:0 8px}}
 @media(max-width:700px){html,body{overflow-x:hidden;max-width:100%}main{overflow-x:hidden}header .app,header #th,header .me{display:none}header .hb{margin-left:auto}header{height:auto;flex-wrap:wrap;padding:8px 12px 0;gap:8px 10px}header .sp{display:none}header .me{white-space:nowrap;margin-left:auto}header nav{order:9;flex:0 0 100%;margin:0 -12px;padding:0 4px;height:42px;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}header nav button{padding:0 12px}
 table.cfgt,table.cfgt tbody,table.cfgt tr,table.cfgt td{display:block;width:auto!important}table.cfgt tr{padding:10px 14px;border-bottom:1px solid var(--line2)}table.cfgt td{border:0;padding:2px 0}table.cfgt td.small{margin-top:4px}}
@@ -179,19 +180,19 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let SESS=LS.get('wk_sess'),ME=null,D=null,G='__pref',TAB='home',BID=null,FILES=null,SHOWCLOSED=false;
 let QB=new URLSearchParams(location.search).get('b'); // 일정 앱에서 넘어온 일 묶음
-function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;if(t.showPopover)try{t.popover='manual';if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}catch(e){} /* 열린 창 위에도 보이게 맨 위 층에 */t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
 async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}}
 /* 저장 + 새 자료를 한 번에(12.21): 서버가 저장 뒤 apiAll 결과를 같이 보내 줌 → 두 번 묻지 않음 */
 async function apiW(fn,...args){let r;try{r=await post({sess:SESS,fn,args,all:G})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}if(r&&r._all){gotD(r.all);return r.r}await load(true);return r}
 /* 체크: 바로 표시 → (한눈에서 끝낸 것은) 줄이 밀려나며 접힘 → 서버 저장 뒤 새로 읽기 */
 async function check(o,x){
-  const st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr,.gr'),p=apiW('apiSaveTodo',Object.assign({},o,{st}));x.dataset.busy='1';
+  const was={st:o.st,done:o.done},st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr,.gr'),p=apiW('apiSaveTodo',Object.assign({},o,{st}));x.dataset.busy='1';
   x.setAttribute('aria-checked',st==='끝');if(row){row.classList.toggle('done',st==='끝');const c=row.querySelector('td:nth-child(2)');if(c)c.classList.toggle('done',st==='끝')}
   const hide=row&&row.classList.contains('todo')&&TAB==='home'&&!(SHOWDONE&&st!=='끝');
   if(hide){await new Promise(r=>setTimeout(r,450));row.style.maxHeight=row.offsetHeight+'px';row.offsetHeight;row.classList.add('bye');await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?0:420))}
   o.st=st;o.done=st==='끝'?new Date().toISOString():'';if(hide)frame();
-  try{await p}catch(e){if(!e.relogin)toast(e.message,4000);await load(true)}}
+  try{await p}catch(e){Object.assign(o,was);frame()/* 저장이 안 됐으면 끝낸 것처럼 두지 않음 */;if(!e.relogin)toast(e.message,4000);await load(true)}}
 /* 저장 중(12.20 사용자): 끝날 때까지 다른 조작 막음 */
 let LOCK=0;const lockOn=()=>{LOCK++;document.documentElement.classList.add('wlock')},lockOff=()=>{LOCK=Math.max(0,LOCK-1);if(!LOCK)document.documentElement.classList.remove('wlock')};
 document.addEventListener('keydown',e=>{if(LOCK){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -257,7 +258,7 @@ async function load(quiet){
   /* 지난번 자료를 먼저 그리고(12.21) 새 자료가 오면 바꿈 */
   if(!D&&!quiet&&!QB){try{const c=JSON.parse(LS.get('wk_last')||'null');if(c&&c.me&&(G==='__pref'?c.g===c.pref:c.g===G)){D=c;ME=c.me;G=c.g||'';CHN=c.chn||{};frame()}}catch(e){}}
   if(!D&&!quiet){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  try{const d=await api('apiAll',G);gotD(d)}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else $('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'</p>'}}
+  try{const d=await api('apiAll',G);gotD(d)}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}
 }
 function gotD(d){D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN()}
 
@@ -390,8 +391,7 @@ function lockDlg(id){const d=(DOCS.dirs||[]).find(x=>x.id===id);if(!d)return;con
   dlg.showModal();$('#cx').onclick=()=>dlg.close();
   $('#fm').onsubmit=async e=>{e.preventDefault();const w=new FormData(e.target).getAll('w');const b=e.target.querySelector('.pri');b.classList.add('ybusy');if(await docDo('apiDocLock',id,w)){dlg.close();toast(w.length?'보안 폴더로 바꿨습니다':'보안을 풀었습니다')}else b.classList.remove('ybusy')}}
 async function getDoc(id,btn){if(btn.dataset.busy)return;btn.dataset.busy=1;const t=btn.textContent;btn.textContent=t+' (받는 중…)';
-  try{const r=await api('apiDocGet',id),bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    const url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  try{const r=await api('apiDocGet',id);btn.textContent=t;await YSave.b64(r.data,r.name,r.mime)} /* 아이폰 홈 화면 앱은 보통 내려받기가 안 돼 common/save.js로 */
   catch(e){toast(e.message,4000)}btn.textContent=t;delete btn.dataset.busy}
 async function docDo(fn,...a){try{await api(fn,...a);await loadDocs();return true}catch(e){toast(e.message,4000);return false}}
 document.addEventListener('change',e=>{if(e.target.id==='dfile'||e.target.id==='dfold'){upDocs(e.target.files);e.target.value=''}});
@@ -551,13 +551,13 @@ function chatH(t){
     h+=`<div class="msg${me?' me':''}${first?'':' cont'}"${me?'':` style="--bb:${pcol(m.by)}"`}>${!me&&first?`<div class="who">${esc(m.who||nm(m.by))}</div>`:''}<div class="row"><div class="bub">${esc(m.text)}</div>${last?`<time>${esc((m.at||'').slice(11,16))}${m.old?' · 메모':''}</time>`:''}${m.id&&(me||BOSS())&&CAN()?`<button type="button" class="x" data-cdel="${m.id}" aria-label="지우기">지우기</button>`:''}</div></div>`;
     return h}).join('')}
 function chatPaint(t,stick){const c=$('#tdchat');if(!c||TDR!==t.id)return;const body=tdr.querySelector('.tb'),end=body&&body.scrollHeight-body.scrollTop-body.clientHeight<60;c.innerHTML=chatH(t);if(body&&(stick||end))body.scrollTop=body.scrollHeight}
-async function chatLoad(t,stick){try{const r=await api('apiChat',t.id);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]){CHAT[t.id]=[];chatPaint(t)}}}
+async function chatLoad(t,stick){try{const r=await api('apiChat',t.id);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]){const c=$('#tdchat');if(c&&!e.relogin)c.innerHTML=(t.memo?chatH(t):'')+`<div class="note" style="padding:0;text-align:center">${esc(e.message)}<br><button type="button" class="btn" data-crt style="margin-top:8px">대화 다시 불러오기</button></div>`}}}
 function chatBind(t){
   chatLoad(t,true);const x=$('#cmsg'),b=$('#csend');
   const grow=()=>{x.style.height='auto';x.style.height=Math.min(160,x.scrollHeight+2)+'px'};
   const send=async()=>{const v=x.value.trim();if(!v||b.disabled)return;b.disabled=true;try{const r=await api('apiChatAdd',{tid:t.id,text:v});x.value='';grow();CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,true)}catch(e){toast(e.message,4000)}finally{b.disabled=false;x.focus()}};
   if(x){x.oninput=grow;let wait=0;x.onkeydown=e=>{if(!(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')||e.shiftKey||TOUCH())return;e.preventDefault();if(e.isComposing||e.keyCode===229){wait=1;return}send()};x.addEventListener('compositionend',()=>{if(wait){wait=0;setTimeout(send,0)}});b.onclick=send}
-  $('#tdchat').onclick=async e=>{const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;try{const r=await api('apiChatDel',d.dataset.cdel);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
+  $('#tdchat').onclick=async e=>{if(e.target.closest('[data-crt]')){e.stopPropagation();e.target.closest('#tdchat').innerHTML='<div class="note" style="padding:0">대화 불러오는 중…</div>';chatLoad(t,true);return}const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;try{const r=await api('apiChatDel',d.dataset.cdel);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
 }
 setInterval(()=>{if(TDR&&!document.hidden&&D){const t=D.todos.find(z=>z.id===TDR);if(t&&$('#tdchat'))chatLoad(t)}},20000);
 /* 다시 불러온 뒤: 열려 있는 카드의 세부 업무·연결 정보만 새로 그림(적던 내용은 그대로) */

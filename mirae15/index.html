@@ -2,7 +2,7 @@
 <html lang="ko" data-hd="m15">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=12"></script>
+<script src="../common/busy.js?v=14"></script>
 <script src="../common/nav.js?v=3"></script>
 <script src="../common/save.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -113,7 +113,7 @@ p{margin-bottom:10px}
 .cnt b{display:block;font-family:var(--serif);font-size:2rem;font-weight:800;color:var(--acc);line-height:1.2}
 .cnt span{font-size:.88rem;color:var(--muted)}
 .center{text-align:center}
-.toast{position:fixed;left:50%;bottom:calc(var(--bot) + env(safe-area-inset-bottom) + 16px);transform:translate(-50%,12px);background:rgba(30,36,40,.94);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--bot) + env(safe-area-inset-bottom) + 16px);transform:translate(-50%,12px);background:rgba(30,36,40,.94);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #gate{max-width:30rem;margin:0 auto;padding:12vh 24px 40px}
 #gbtn{margin:22px 0 10px;min-height:44px}
@@ -509,7 +509,7 @@ function logout(){LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accou
 let REG=null;
 async function showReg(){
   $('#stu').hidden=true;admOff();closeSheet();const g=$('#gate');g.hidden=false;
-  if(!REG){g.innerHTML='<p class="muted">불러오는 중…</p>';try{REG=await post({sess:SESS,fn:'apiRegMine'})}catch(e){if(e.relogin||/로그인/.test(e.message)){LS.del('stu_sess');LS.del('stu_me');SESS=null;login(e.message);return}if(await regDone())return;g.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}}
+  if(!REG){g.innerHTML='<p class="muted">불러오는 중…</p>';try{REG=await post({sess:SESS,fn:'apiRegMine'})}catch(e){if(e.relogin||/로그인/.test(e.message)){LS.del('stu_sess');LS.del('stu_me');SESS=null;login(e.message);return}if(await regDone())return;g.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}}
   const R=REG,m=R.mine;if(m&&m.st==='승인'&&await regDone())return;const edit=!m||m.st==='거절'||showReg.edit;
   const head=`<p class="org">경기도교육청율곡연수원</p><h1>연수생<br>등록 신청</h1><p class="small muted" style="margin-top:6px">로그인한 계정 <b>${esc(R.email)}</b></p>`;
   const foot=`<p class="small" style="margin-top:22px"><a href="#" id="rgOut">다른 구글 계정으로 로그인</a></p><p class="stamp">${STAMP}</p>`;
@@ -541,7 +541,10 @@ async function regDone(){
 
 /* ---------- 연수생: 출석(첫 화면) ---------- */
 async function loadHome(quiet){
-  try{HOME=await api('apiHome',DEV,ADM_GEN||'');ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){if(!quiet)toast(e.message);return}
+  try{HOME=await api('apiHome',DEV,ADM_GEN||'');ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){
+    /* 처음 여는 화면이면 '불러오는 중'에 멈춰 두지 않고 까닭과 [다시 불러오기]를 보여 줌(홈 화면 앱에는 새로 고침이 없음) */
+    if(!e.relogin){const g=$('#gate');if(!g.hidden&&!ME)g.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;else if(TAB==='home'&&!$('#stu').hidden&&!HOME)pgFail('',e);else if(!quiet)toast(e.message)}
+    return}
   if(ME.admin&&!FORCE_STU){if($('#adm').hidden)showAdmin();return}
   if(TAB==='home')renderHome();
 }
@@ -637,11 +640,15 @@ $('#pg').addEventListener('click',e=>{const b=e.target.closest('[data-nt]');if(!
   const n=((HOME&&HOME.notices)||[]).find(x=>String(x.id)===id);if(op&&n&&ME&&(ME.st||PVGEN)&&n.read===false)api('apiReadNotices',[n.id]).then(()=>{n.read=true;const t=b.querySelector('.tag.new');if(t)t.remove();LS.set('stu_home',JSON.stringify(HOME));if(window.stuBadges)stuBadges()}).catch(()=>{})});
 /* (12.15) 일정 = 월 달력. 일요일·공휴일 빨강, 토요일 파랑, 연수 기간 밖은 흐리게. 폰은 날짜 목록 */
 let CALYM='';
+/* (12.30) 불러오지 못했을 때는 까닭과 [다시 불러오기]를 보임. 홈 화면 앱에는 새로고침 단추가 없고, 과제·안내는 '불러오는 중…'에서 멈춘 채로 있었음 */
+const RE_BTN='<br><button class="b2" data-re style="margin-top:10px">다시 불러오기</button>';
+function pgFail(title,e){$('#pg').innerHTML=`${prevBar()}${title?`<h1>${title}</h1>`:''}<p class="empty">${esc(e&&e.message||e)}${RE_BTN}</p>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-re]');if(!b)return;if(b.closest('#pg'))showTab(TAB);else if(b.closest('#aBody'))document.body.classList.contains('admm')?mTab(MTAB):admTab(ADM_TAB);else if(b.closest('#gate')){if(ME&&ME.reg){REG=null;showReg()}else firstLoad()}});
 async function renderSched(){
   tbUser();
   const head=`${prevBar()}`;
   if(!$('#cal'))$('#pg').innerHTML=head+'<h1>📅 연수 일정</h1><p class="empty">불러오는 중…</p>';
-  let R;try{R=await api('apiSchedMonth',CALYM,ADM_GEN||'')}catch(e){$('#pg').innerHTML=head+`<h1>📅 연수 일정</h1><p class="empty c-no">${esc(e.message)}</p>`;return}
+  let R;try{R=await api('apiSchedMonth',CALYM,ADM_GEN||'')}catch(e){if(TAB==='sched')pgFail('📅 연수 일정',e);return}
   if(TAB!=='sched')return;
   CALYM=R.ym;const[y,m]=R.ym.split('-').map(Number),today=todayStr(),by={};R.days.forEach(d=>by[d.date]=d);
   const ym=(yy,mm)=>yy+'-'+String(mm).padStart(2,'0'),prev=m===1?ym(y-1,12):ym(y,m-1),next=m===12?ym(y+1,1):ym(y,m+1);
@@ -692,7 +699,7 @@ let GUIDES=null,GFILES=null,GSEC='';
 async function renderGuide(){
   const u=HOME&&HOME.guide,org=`${prevBar()}`;
   if(!GUIDES)$('#pg').innerHTML=org+'<h1>📖 안내·자료</h1><p class="empty">불러오는 중…</p>';
-  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||''),window.faqFill?api('apiFaq',ADM_GEN||'').then(L=>FAQ=L).catch(()=>{}):0])}catch(e){if(!GUIDES)return}
+  try{[GUIDES,GFILES]=await Promise.all([api('apiGuides',ADM_GEN||''),api('apiFiles',ADM_GEN||''),window.faqFill?api('apiFaq',ADM_GEN||'').then(L=>FAQ=L).catch(()=>{}):0])}catch(e){if(!GUIDES){if(TAB==='guide')pgFail('📖 안내·자료',e);return}}
   if(TAB!=='guide')return;
   /* (12.29 사용자) 안내 항목은 폭을 꽉 채운 줄로 늘어놓고, 누르면 그 자리에서 아래로 펼침(페이지 이동 X) */
   const row=(id,icon,title,sum,body)=>`<details class="gi" data-gid="${esc(id)}"${GSEC===id?' open':''}><summary><i>${esc(icon)}</i><span><b>${esc(title)}</b>${sum?`<em>${esc(sum)}</em>`:''}</span></summary><div class="gbody">${body}</div></details>`;
@@ -752,7 +759,7 @@ const hwSort=L=>L.slice().sort((a,b)=>(b.cls||'').localeCompare(a.cls||'')||Stri
 async function renderHw(){
   const head=`${prevBar()}<h1>📝 과제</h1>`;
   $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
-  try{HW=await api('apiHw',ADM_GEN||'')}catch(e){return}
+  try{HW=await api('apiHw',ADM_GEN||'')}catch(e){if(TAB==='hw')pgFail('📝 과제',e);return}
   if(TAB!=='hw')return;
   const now=todayStr()+' '+nowHM(),open=hwSort(HW.filter(h=>h.due>=now)),past=hwSort(HW.filter(h=>h.due<now));
   $('#pg').innerHTML=head+(HW.length?`${open.length?open.map(hwCard).join(''):'<p class="empty">마감 전인 과제가 없습니다.</p>'}${past.length?`<h2>지난 과제</h2>${past.map(hwCard).join('')}`:''}`:'<p class="empty">아직 나온 과제가 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`;
@@ -787,7 +794,7 @@ const wkLabel=mon=>{const[y,m,d]=mon.split('-').map(Number),f=new Date(y,m-1,d+4
 async function renderMeal(quiet){
   const head=`${prevBar()}<h1>🍚 식사</h1>`;
   if(!quiet||!MEAL)$('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
-  try{MEAL=await api('apiMealMine',ADM_GEN||'');MEAL_CH={}}catch(e){if(TAB==='meal')$('#pg').innerHTML=head+`<p class="empty c-no">${esc(e.message)}</p>`;return}
+  try{MEAL=await api('apiMealMine',ADM_GEN||'');MEAL_CH={}}catch(e){if(TAB==='meal')pgFail('🍚 식사',e);return}
   if(TAB!=='meal')return;drawMeal();
 }
 function mealPending(){return Object.keys(MEAL_CH).length}
@@ -859,7 +866,7 @@ function openBulk(date){
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
 function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const ob=document.querySelector('#tbm button.on'),nv=$('#tbm');if(ob&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:ob.offsetLeft-(nv.clientWidth-ob.offsetWidth)/2,behavior:'smooth'})}$('#pg').dataset.t=t;scrollTo(0,0);
-  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='album')renderAlbum();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
+  if(t==='home'){if(HOME)renderHome();else{$('#pg').innerHTML='<p class="empty">불러오는 중…</p>';loadHome()}}else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='album')renderAlbum();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 /* (12.25) 폰 '더보기': 한 줄에 안 들어가는 메뉴(설문·출결·게시판 등)를 아래로 펼쳐 고름. 고른 메뉴 이름이 더보기 자리에 보임 */
@@ -903,7 +910,7 @@ function devLabel(){const u=navigator.userAgent;const m=/\(([^)]+)\)/.exec(u);le
 let BD=null,BDCAT='전체',BDEDIT=null;
 async function renderBoard(fresh){
   tbUser();
-  if(!BD||fresh){$('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="empty">불러오는 중…</p>`;try{BD=await api('apiBoard',ADM_GEN||'')}catch(e){$('#pg').innerHTML=`<h1>💬 게시판</h1><p class="empty">${esc(e.message)}</p>`;return}}
+  if(!BD||fresh){$('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="empty">불러오는 중…</p>`;try{BD=await api('apiBoard',ADM_GEN||'')}catch(e){if(TAB==='board')pgFail('💬 게시판',e);return}}
   const P=BD.posts.filter(p=>BDCAT==='전체'||p.cat===BDCAT),E=BDEDIT;
   const form=E?`<div class="card"><div style="display:flex;gap:8px;margin-bottom:8px"><select class="in" id="bdCat" style="width:auto">${BD.cats.map(c=>`<option ${E.cat===c?'selected':''}>${c}</option>`).join('')}</select><input class="in" id="bdTitle" maxlength="80" placeholder="제목" value="${esc(E.title||'')}"></div><textarea class="in" id="bdBody" maxlength="3000" placeholder="내용">${esc(E.body||'')}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="b3 gh" id="bdCancel">취소</button><button class="b3" id="bdSave">${E.id?'고치기':'올리기'}</button></div></div>`:'';
   $('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="muted">우리 기수끼리 묻고 나누는 곳이에요. 이름이 함께 보여요.</p>
@@ -1069,7 +1076,7 @@ async function mChk(quiet){
   const B=$('#aBody');
   if(!quiet){B.innerHTML=`<div class="mdate"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted mpad">불러오는 중…</p></div>`;
     $('#aDate').onchange=e=>{ADM_DATE=e.target.value;mChk()};$('#aToday').onclick=()=>{ADM_DATE=todayStr();mChk()}}
-  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){if($('#aDayIn'))$('#aDayIn').innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
+  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){if($('#aDayIn'))$('#aDayIn').innerHTML=`<p class="c-no mpad">${esc(e.message)}${RE_BTN}</p>`;return}
   if(MTAB!=='chk'||!$('#aDayIn'))return;
   const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',HS=['오전','오후'].filter(k=>S[k]);
   const cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return `<div><span>${k}</span> 출석 <b>${o}</b> · 지각 <b>${l}</b> · 미출석 <b class="${n?'c-no':''}">${n}</b></div>`};
@@ -1081,7 +1088,7 @@ async function mChk(quiet){
 }
 async function mTot(){
   const B=$('#aBody');B.innerHTML='<p class="muted mpad">불러오는 중…</p>';let T;
-  try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no mpad">${esc(e.message)}</p>`;return}
+  try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no mpad">${esc(e.message)}${RE_BTN}</p>`;return}
   if(MTAB!=='tot')return;
   const pct=(a,b)=>b?Math.round(a/b*1000)/10:0,P=T.people.slice().sort((a,b)=>(b.miss||0)-(a.miss||0));
   B.innerHTML=`<div class="msum"><div><span>지금까지</span> <b>${hTxt(T.sofar)}</b> / 총 ${hTxt(T.total)}</div>${T.need?`<div><span>이수 기준</span> <b>${T.need}%</b> · 빠질 수 있는 시간 <b>${hTxt(T.allow)}</b></div>`:'<div class="muted">이수 기준이 아직 없어요.</div>'}</div>`+
@@ -1122,7 +1129,7 @@ async function aDay(quiet){
   const B=$('#aBody');
   if(!quiet)B.innerHTML=`<div class="tools"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted">불러오는 중…</p></div>`;
   if(!quiet){$('#aDate').onchange=e=>{ADM_DATE=e.target.value;aDay()};$('#aToday').onclick=()=>{ADM_DATE=todayStr();aDay()}}
-  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){$('#aDayIn').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{DAY=await api('apiAdminDay',ADM_GEN,ADM_DATE)}catch(e){$('#aDayIn').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(ADM_TAB!=='day')return;
   const S=DAY.sess,isT=DAY.date===todayStr(),pre=k=>DAY.date>todayStr()||(isT&&DAY.hm<S[k].from)?'열리기 전':isT&&DAY.hm<=S[k].to?'출석 전':'',cnt=k=>{let o=0,l=0,n=0;DAY.list.forEach(p=>{const x=p[k];if(!x||x.status==='결석')n++;else if(x.status==='지각')l++;else o++});return{o,l,n}};
   const side=['오전','오후'].map(k=>S[k]?(c=>`<div class="card"><b>${k} 출석</b> <span class="small muted">${S[k].from}~${S[k].to} · ${S[k].lateAt}부터 지각${S[k].subj?'<br>'+esc(S[k].subj):''}</span><div class="cnt"><div><b>${c.o}</b><span>출석</span></div><div><b>${c.l}</b><span>지각</span></div><div><b>${c.n}</b><span>미출석</span></div></div></div>`)(cnt(k)):`<div class="card"><b>${k}</b> <span class="small muted">대면 출석 없음</span></div>`).join('');
@@ -1151,7 +1158,7 @@ const MK={'출석':'○','지각':'△','조퇴':'조','공결':'공','결석':'
 async function aMonth(){
   const B=$('#aBody');B.innerHTML=`<div class="tools"><input type="month" class="in" id="aYm" value="${ADM_YM}"><button class="b2 pri" id="aXls">엑셀 내려받기</button><span class="legend">○ 출석 · △ 지각 · 조 조퇴 · 공 공결 · × 결석 · 빈칸 미출석</span></div><div id="aMonIn"><p class="muted">불러오는 중…</p></div>`;
   $('#aYm').onchange=e=>{ADM_YM=e.target.value;aMonth()};$('#aXls').onclick=xls;
-  try{MON=await api('apiAdminMonth',ADM_GEN,ADM_YM)}catch(e){$('#aMonIn').innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{MON=await api('apiAdminMonth',ADM_GEN,ADM_YM)}catch(e){$('#aMonIn').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   const D=MON.days,cols=[];D.forEach(d=>{if(d.am)cols.push([d.date,'오전']);if(d.pm)cols.push([d.date,'오후'])});
   if(!D.length){$('#aMonIn').innerHTML='<p class="muted">이 달에는 대면 출석일이 없습니다.</p>';return}
   const tot=p=>{let n=0;cols.forEach(c=>{const x=p.cells[c[0]+'|'+c[1]];if(x&&x.s!=='결석')n++});return n};
@@ -1185,7 +1192,7 @@ async function xls(){
 async function xlsxLib(){if(!window.XLSX){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)}).catch(()=>toast('엑셀 도구를 불러오지 못했어요'))}return window.XLSX||null}
 async function aRoster(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
-  let RG=[],PAY={};try{[ROSTER,RG,PAY]=await Promise.all([api('apiRoster'),api('apiRegList').catch(()=>[]),api('apiPayList',ADM_GEN).catch(()=>({}))])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let RG=[],PAY={};try{[ROSTER,RG,PAY]=await Promise.all([api('apiRoster'),api('apiRegList').catch(()=>[]),api('apiPayList',ADM_GEN).catch(()=>({}))])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   regBadge(RG.length);
   const mix=list=>list.map(p=>{const q=PAY[p.email]||{};return Object.assign({},p,{home:p.home!==undefined?p.home:(q.home||'')})});
   let L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));
@@ -1243,7 +1250,7 @@ async function aRoster(){
 /* 주소 끝 ?hwed=과제ID = 그 과제 고치기 화면을 바로 엶. 폰은 과제 목록 탭이 없으니 only(과제ID)로 고치기 화면만 */
 async function aHw(only){
   const B=only?document.createElement('div'):$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
-  try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   const now=()=>todayStr()+' '+nowHM();
   const cls=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. '+m[2]+'.':''};
   /* (12.25 사용자 "고치기 창이 옆에 조그맣게 뜨면 어떻게 쓰냐 · 고치기 누르면 상세 화면으로") 목록은 한 줄씩, 만들기·고치기는 큰 화면 */
@@ -1323,7 +1330,7 @@ async function aHw(only){
     side();setTimeout(()=>{if(!ed)$('#eTitle').focus()},50);
   }
   const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;
-    try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+    try{R=await api('apiHwSubs',x.id)}catch(e){W.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
     const n=R.list.filter(p=>p.at).length,miss=R.list.filter(p=>!p.at),FM=window.HWF&&HWF.isForm(x.how);
     W.innerHTML=`<div class="tools"><button class="b2" id="hBack">← 과제 목록</button><b>${esc(x.title)}</b><span class="small muted">마감 ${dueTxt(x.due)} · 제출 ${n}/${R.list.length} · 늦음 ${R.list.filter(p=>p.late).length}</span>${R.folder?`<a class="b2" href="${esc(R.folder)}" target="_blank" rel="noopener" style="text-decoration:none">드라이브 폴더 열기</a>`:''}${FM?'<button class="b2 pri" id="hwfAll">낸 서식 모두 A4 인쇄·PDF</button>':''}</div>
      ${miss.length?`<p class="small"><b class="x">미제출 ${miss.length}명</b>${miss.some(p=>p.draftAt)?` (그중 임시 저장만 한 사람 ${miss.filter(p=>p.draftAt).length}명)`:''} · ${miss.map(p=>esc(p.no+' '+p.name)+(p.draftAt?'(임시)':'')).join(', ')}</p>`:'<p class="small o">모두 냈어요</p>'}
@@ -1337,7 +1344,7 @@ async function aHw(only){
 }
 async function aDev(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';
-  try{DEVS=await api('apiDevices')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{DEVS=await api('apiDevices')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   const draw=()=>{B.innerHTML=`<div class="scroll"><table><thead><tr><th>상태</th><th>이름</th><th>계정</th><th>기기</th><th>요청</th><th>처리</th><th></th></tr></thead><tbody>
     ${DEVS.length?DEVS.slice().reverse().map(d=>`<tr><td class="${d.status==='승인'?'o':d.status==='차단'?'x':'l'}">${esc(d.status)}</td><td><b>${esc(d.name)}</b></td><td>${esc(d.email)}</td><td>${esc(d.label)}</td><td class="small">${esc(d.at)}</td><td class="small">${esc(d.done)} ${esc(d.by)}</td>
     <td style="white-space:nowrap">${d.status!=='승인'?`<button class="b2 mini pri" data-s="승인" data-id="${esc(d.id)}" data-e="${esc(d.email)}">승인</button> `:''}${d.status!=='차단'?`<button class="b2 mini" data-s="차단" data-id="${esc(d.id)}" data-e="${esc(d.email)}">차단</button> `:''}<button class="b2 mini dang" data-s="삭제" data-id="${esc(d.id)}" data-e="${esc(d.email)}">삭제</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">요청이 없습니다. 대표·부대표가 앱에서 [출석 QR 띄우기 신청]을 누르면 여기 뜹니다.</td></tr>'}
@@ -1347,7 +1354,7 @@ async function aDev(){
 }
 async function aCfg(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let C;
-  try{C=await api('apiCfg')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{C=await api('apiCfg')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   B.innerHTML=`<div class="scroll" style="max-width:1000px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>
    ${C.rows.map(r=>`<tr><td>${esc(r.k)}</td><td><input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}"></td><td class="small muted">${esc(r.d)}</td><td><button class="b2 mini" data-save="${esc(r.k)}">저장</button></td></tr>`).join('')}
    </tbody></table></div>${ME.owner!==false?`<p class="small muted" style="margin-top:10px"><a href="${esc(C.sheet)}" target="_blank" rel="noopener">출석 시트 열기</a> · 출석 시간은 「2027 미래인재 일정」의 대면 교시(방식이 비대면이 아니고 교시방식도 비대면이 아닌 교시)를 따릅니다.</p>`:''}`;
@@ -1370,7 +1377,7 @@ let DUTY=null;
 async function renderDuty(){
   const head=`${prevBar()}<h1>🗂️ 출결·복무</h1>`;
   $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
-  try{DUTY=await api('apiDutyMine',ADM_GEN||'')}catch(e){if(TAB==='duty')$('#pg').innerHTML=head+`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{DUTY=await api('apiDutyMine',ADM_GEN||'')}catch(e){if(TAB==='duty')pgFail('🗂️ 출결·복무',e);return}
   if(TAB!=='duty')return;const D=DUTY,S=D.sum;
   if(!S){$('#pg').innerHTML=head+`<p class="empty">명단에 있는 연수생 계정으로 들어오면 내 출결과 복무 신청이 보입니다. 총 교육시간은 ${hTxt(D.total)}입니다.</p><p class="stamp">${STAMP}</p>`;return}
   const c=S.cnt,left=D.need?D.allow-S.miss:null;
@@ -1421,14 +1428,14 @@ async function aDuty(){
   const B=$('#aBody');B.innerHTML=`<div class="tools"><button class="b2 ${ADUTY==='list'?'pri':''}" data-dv="list">복무 결재</button><button class="b2 ${ADUTY==='tot'?'pri':''}" data-dv="tot">총 출결·미이수 시간</button><span class="small muted" id="dInfo"></span></div><div id="dIn"><p class="muted">불러오는 중…</p></div>`;
   B.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{ADUTY=b.dataset.dv;aDuty()});
   const In=$('#dIn');
-  if(ADUTY==='tot'){let T;try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  if(ADUTY==='tot'){let T;try{T=await api('apiDutyTotals',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
     if(ADM_TAB!=='duty'||ADUTY!=='tot')return;
     $('#dInfo').textContent=`총 교육시간 ${hTxt(T.total)} · 지금까지 ${hTxt(T.sofar)}${T.need?` · 이수 기준 ${T.need}%(빠질 수 있는 시간 ${hTxt(T.allow)})`:''}`;
     In.innerHTML=T.people.length?`<div class="scroll" style="max-height:calc(100vh - 230px)"><table class="mon dtot"><thead><tr><th class="nm">번호 이름</th><th>소속</th><th>출석</th><th>지각</th><th>조퇴</th><th>공결</th><th>결석</th><th>기록 없음</th><th>미이수 시간</th>${T.need?'<th>남은 여유</th>':''}<th>내역</th></tr></thead><tbody>
      ${T.people.map(p=>{const l=T.allow-p.miss;return `<tr><td class="nm">${esc(p.no)} <b>${esc(p.name)}</b></td><td class="tl">${esc(p.org||'')}</td><td>${p.cnt['출석']}</td><td>${p.cnt['지각']||''}</td><td>${p.cnt['조퇴']||''}</td><td>${p.cnt['공결']||''}</td><td class="${p.cnt['결석']?'c-no':''}">${p.cnt['결석']||''}</td><td class="${p.none?'c-late':''}">${p.none||''}</td><td><b>${p.miss?hTxt(p.miss):''}</b></td>${T.need?`<td class="${l<0?'c-no':''}">${l<0?hTxt(-l)+' 넘음':hTxt(l)}</td>`:''}<td class="tl small">${byTxt(p.by)}${p.excl?` (제외 ${hTxt(p.excl)})`:''}</td></tr>`}).join('')}
      </tbody></table></div><p class="small muted" style="margin-top:8px">미이수 시간 = 결석한 대면 교시 + 승인된 복무 시간(점심 12~13시 제외). 횟수는 오전·오후 한 번씩 셉니다. 이수 기준·미이수에서 뺄 복무 종류는 [설정]에서 정합니다.</p>`:'<p class="muted">명단이 비어 있습니다.</p>';
     return}
-  let L;try{L=await api('apiDutyList',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  let L;try{L=await api('apiDutyList',ADM_GEN)}catch(e){In.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(ADM_TAB!=='duty'||ADUTY!=='list')return;
   dutyBadge(L.wait[L.gen]||0);
   $('#dInfo').textContent=L.two?`2단계 결재: 담당자 1차 → 최종 ${L.approvers.join(', ')}`:`결재자: 지정 안 됨(관리자만 결재)${ME.admin?' · 율곡FEVER! 🐨코알라 등급이나 [설정]의 복무결재자로 정합니다':''}`;
@@ -1450,21 +1457,22 @@ function start(){
   const c=LS.get('stu_home');if(c&&!HOME){try{HOME=JSON.parse(c);if(HOME.date===todayStr()&&(HOME.gen||'')===(PVGEN||HOME.gen)){ME=HOME.me;renderHome()}}catch(e){}}
   loadHome();
 }
+function firstLoad(){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}
 setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&document.visibilityState==='visible')loadHome(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
-if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
+if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else firstLoad()}else login();
 </script>
-<script src="room.js?v=2"></script>
-<script src="lec.js?v=1"></script>
+<script src="room.js?v=3"></script>
+<script src="lec.js?v=2"></script>
 <script src="lecmat.js?v=1"></script>
-<script src="faq.js?v=4"></script>
+<script src="faq.js?v=5"></script>
 <script src="../common/inbox.js?v=1"></script>
 <script src="push.js?v=8"></script>
-<script src="survey.js?v=10"></script>
+<script src="survey.js?v=11"></script>
 <script src="menu.js?v=2"></script>
 <script src="hwform.js?v=10"></script>
-<script src="album.js?v=2"></script>
+<script src="album.js?v=3"></script>
 <script src="rich.js?v=2"></script>
-<script src="write.js?v=3"></script>
+<script src="write.js?v=4"></script>
 </body>
 </html>

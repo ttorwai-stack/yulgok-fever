@@ -4,7 +4,7 @@ const faqNorm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
 /* (12.29) 안내 목차 안에서 펼쳐 보는 방식 — 받은 칸(box) 안에 찾기·목록을 그림 */
 async function faqFill(box){
   if(!FAQ)box.innerHTML='<p class="empty">불러오는 중…</p>';
-  try{FAQ=await api('apiFaq',ADM_GEN||'')}catch(e){if(!FAQ){box.innerHTML=`<p class="empty c-no">${esc(e.message)}</p>`;return}}
+  try{FAQ=await api('apiFaq',ADM_GEN||'')}catch(e){if(!FAQ){box.innerHTML=`<p class="empty c-no">${esc(e.message)}${RE_BTN}</p>`;return}}
   if(!box.isConnected)return;
   const cats=[...new Set(FAQ.map(x=>x.cat).filter(Boolean))];
   box.innerHTML=`<div class="faqs"><input class="in" id="fqQ" type="search" placeholder="찾을 말(예: 복무, 여비, 녹화)" autocomplete="off" aria-label="질문 찾기">
@@ -31,7 +31,7 @@ function faqParse(t){ // Q. 질문 / A. 답(여러 줄) — 'Q. [분류] 질문'
   if(cur)out.push(cur);return out.map(x=>({...x,a:x.a.replace(/\s+$/,'')})).filter(x=>x.q)}
 async function aFaq(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
-  try{L=await api('apiFaqAdmin',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{L=await api('apiFaqAdmin',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(ADM_TAB!=='faq')return;
   FAQ_DIRTY=false;
   const mark=()=>{FAQ_DIRTY=true;const m=$('#fqMsg');if(m)m.textContent='저장 안 됨'};

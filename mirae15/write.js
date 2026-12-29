@@ -14,7 +14,7 @@ const draftOf=id=>DR.find(d=>d.ref===id);
 async function board(bx){
   const B=$('#aBody');shut();BX=bx;LAST='';LY=0;B.innerHTML='<p class="muted">불러오는 중…</p>';
   try{const r=await Promise.all([bx.load(),bx.only?[]:api('apiDraftList',bx.kind).catch(()=>[])]);if(ADM_TAB!==bx.tab)return;DR=r[1];list()}
-  catch(e){if(ADM_TAB===bx.tab)B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`}
+  catch(e){if(ADM_TAB===bx.tab)B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`}
 }
 function shut(){if(CUR){CUR='';YNav.done('n')}}
 window.wrShut=shut; /* 글을 보다가 다른 탭으로 갈 때(admTab) */

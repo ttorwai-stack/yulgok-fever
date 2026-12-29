@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="../common/busy.js?v=12"></script>
+<script src="../common/busy.js?v=14"></script>
 <script src="../common/nav.js?v=3"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -166,11 +166,12 @@ function start(){
 }
 function fillGen(G){const s=$('#gen');if(!G.includes(GEN))GEN=G[0]||'';s.innerHTML=G.map(g=>`<option ${g===GEN?'selected':''}>${esc(g)}</option>`).join('');s.hidden=G.length<2}
 function go(t){if(t===TAB)return;YNav.go('t:'+t);show(t)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-re]');if(b)show(TAB)});
 function show(t){TAB=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);
   if(t==='tot')return T?drawTot():loadTot();return L?draw():load()}
 async function load(bg){
   if(!bg&&!L)$('#body').innerHTML='<p class="muted" style="padding:16px">불러오는 중…</p>';
-  try{L=await api('apiDutyList',[GEN],bg?{ybg:true}:{ylight:true})}catch(e){if(!bg)$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}</p>`;return}
+  try{L=await api('apiDutyList',[GEN],bg?{ybg:true}:{ylight:true})}catch(e){if(!bg)$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}<br><button class="b" data-re style="margin-top:10px">다시 불러오기</button></p>`;return}
   if(L.gens){const G=gens(L.gens);fillGen(G);if(L.gen!==GEN&&G.includes(L.gen))GEN=L.gen}
   if(L.me&&L.me.name)ME.name=L.me.name;
   const n=(L.wait||{})[L.gen]||0;$('#bd').textContent=n||'';document.title=(n?`(${n}) `:'')+'미래인재 복무 결재';
@@ -178,7 +179,7 @@ async function load(bg){
 }
 async function loadTot(){
   $('#body').innerHTML='<p class="muted" style="padding:16px">불러오는 중…</p>';
-  try{T=await api('apiDutyTotals',[GEN],{ylight:true})}catch(e){$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}</p>`;return}
+  try{T=await api('apiDutyTotals',[GEN],{ylight:true})}catch(e){$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}<br><button class="b" data-re style="margin-top:10px">다시 불러오기</button></p>`;return}
   if(TAB==='tot')drawTot();
 }
 const who=d=>`${esc(d.no||'')} <b>${esc(d.name)}</b>`;

@@ -26,7 +26,7 @@ async function renderLec(fresh) {
   if (!LG || fresh || LG_GEN !== gen || Date.now() - LG_AT > 120000) {
     P.innerHTML = `${prevBar()}<h1>🎤 강사 안내</h1><p class="empty">불러오는 중…</p>`;
     try { LG = await api('apiLecGuide', gen); LG_AT = Date.now(); LG_GEN = gen; }
-    catch (e) { P.innerHTML = `${prevBar()}<h1>🎤 강사 안내</h1><p class="empty">${esc(e.message)}</p>`; return; }
+    catch (e) { if (TAB === 'lec') pgFail('🎤 강사 안내', e); return; }
   }
   if (TAB !== 'lec') return;
   const t = LG.today || todayStr(), up = LG.list.filter(x => !x.past), past = LG.list.filter(x => x.past).reverse();

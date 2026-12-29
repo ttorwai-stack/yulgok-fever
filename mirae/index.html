@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html data-hd="mirae"><head><base target="_top"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><script>/* (12.19) 폰에서는 보기 전용 화면(m.html)으로. 이 화면은 PC용(고치기). 폰에서 굳이 열려면 ?pc=1 */
-if(!(window.google&&google.script)&&(matchMedia('(max-width:700px)').matches||Math.min(screen.width,screen.height)<=700)&&!/[?&]pc=1/.test(location.search))location.replace('m.html'+location.search);</script><script src="../common/busy.js?v=12"></script><script src="../common/brand.js?v=5"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../common/head.css?v=2">
+if(!(window.google&&google.script)&&(matchMedia('(max-width:700px)').matches||Math.min(screen.width,screen.height)<=700)&&!/[?&]pc=1/.test(location.search))location.replace('m.html'+location.search);</script><script src="../common/busy.js?v=14"></script><script src="../common/brand.js?v=5"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../common/head.css?v=2">
 </head><body>
 <title>일정 관리 · 미래인재</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🗓️%3C/text%3E%3C/svg%3E">
@@ -2728,7 +2728,7 @@ async function mpOpen(ym){setSt('세부운영계획을 여는 중…');await mpL
     else if(ypQ){/* (12.21 속도) 지난 접속 열쇠가 살아 있으면 통행증 확인과 전체 자료 받기를 동시에(같은 사람일 때만 그 자료를 씀) */let em0='';try{em0=localStorage.getItem('mirae_sess_em')||''}catch(e){}if(SESS&&em0){PRE=api('apiGetAll').catch(()=>null);if(PTOK)invLoad()}const o=await post_({yp:ypQ});SESS=o.sess;ME=o.me;try{localStorage.setItem('mirae_sess',JSON.stringify({s:o.sess,exp:Date.now()+5.5*3600e3}));localStorage.setItem('mirae_sess_em',String(ME&&ME.email||''))}catch(e){}if(PRE&&em0!==String(ME&&ME.email||''))PRE=null}
     else if(SESS){PRE=api('apiGetAll').catch(()=>null);invLoad();ME=await api('whoami')} // (12.29) 초빙 상태도 처음부터 함께
     else{await goPub();return}
-  }catch(e){if(!GAS&&(e.relogin||!ypQ)){try{localStorage.removeItem('mirae_sess')}catch(_){}SESS=null;PRE=null;await goPub(e.message);return}gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
+  }catch(e){if(!GAS&&e.relogin){try{localStorage.removeItem('mirae_sess')}catch(_){}SESS=null;PRE=null;await goPub(e.message);return}/* (12.30) 인터넷·서버가 잠깐 안 될 때는 로그인을 지우지 않고 다시 열게 함 */gate('<h2>접속 오류</h2><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">새로고침</button>');return}
   async function goPub(msg){ // 링크만 받은 사람(또는 접속 시간이 지난 사람): 보기 전용(일정·강의만)
       if(window.YBrand)YBrand.hide();
       PUB=true;document.body.classList.add('pub','ro');RO=true;let pc=null;try{pc=localStorage.getItem('mirae_pub')}catch(e){}

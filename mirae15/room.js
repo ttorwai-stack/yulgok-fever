@@ -175,7 +175,7 @@ async function aRoom(fresh) {
   if (RMA && RMA.gen !== ADM_GEN) { RMA = null; RM_EDIT = null; RM_PCH = {}; }
   if (!RMA || fresh) {
     if (!RMA) B.innerHTML = '<p class="muted">불러오는 중…</p>';
-    try { [RMA, RM_MGRS] = await Promise.all([api('apiRoomState', ADM_GEN), rmIsAdm() ? api('apiRoomMgrs', ADM_GEN).catch(() => []) : Promise.resolve([])]); } catch (e) { B.innerHTML = `<p class="c-no">${esc(e.message)}</p>`; return; }
+    try { [RMA, RM_MGRS] = await Promise.all([api('apiRoomState', ADM_GEN), rmIsAdm() ? api('apiRoomMgrs', ADM_GEN).catch(() => []) : Promise.resolve([])]); } catch (e) { B.innerHTML = `<p class="c-no">${esc(e.message)}${RE_BTN}</p>`; return; }
     if (ADM_TAB !== 'room' || !$('#aBody')) return;
   }
   rmADraw();
@@ -383,7 +383,7 @@ async function renderRoom(fresh) {
   tbUser();
   const P = $('#pg');
   if (!RMV || fresh) P.innerHTML = `${prevBar()}<h1>🛏️ 생활관</h1><p class="empty">불러오는 중…</p>`;
-  try { await rmLoad(fresh); } catch (e) { P.innerHTML = `${prevBar()}<h1>🛏️ 생활관</h1><p class="empty">${esc(e.message)}</p>`; return; }
+  try { await rmLoad(fresh); } catch (e) { if (TAB === 'room') pgFail('🛏️ 생활관', e); return; }
   if (TAB !== 'room') return;
   rmNavShow();
   const mgr = !!(ME && ME.rmMgr && ME.st), bar = mgr ? `<div class="rsub noprint">${[['mine', '내 신청'], ['adm', '방 배정']].map(([k, l]) => `<button data-um="${k}" class="${RM_UMODE === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';

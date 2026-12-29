@@ -5,7 +5,7 @@
 const SVY_API='https://script.google.com/macros/s/AKfycbyUUAH8jsoHkZlngyhJ6pab1aRJy3X7qi1H0665IOJNG7RxVgA21-v33suYtOqjMyGo3Q/exec';
 const SVY_PAGE='https://ttorwai-stack.github.io/yeonsu-survey/?s=';
 const COURSE='미래인재 성장과정',OPEN='진행 중';
-let SV=null,SVAT=0,SVGEN='',SDONE=[];
+let SV=null,SVAT=0,SVGEN='',SVERR='',SDONE=[];
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const seen=id=>!!ls('svy_seen_'+id);
 const markSeen=id=>{try{localStorage.setItem('svy_seen_'+id,'1')}catch(e){}};
@@ -22,7 +22,7 @@ async function loadSv(force){
     try{L=await svCall('listCohortSurveys',[COURSE,g])}
     catch(e){if(!/알 수 없는 요청/.test(e.message))throw e; /* 설문 서버가 아직 옛 버전이면 진행 중인 것만 */
       L=(await svCall('listOpenSurveys',[])).filter(s=>s.course===COURSE&&s.cohort===g).map(s=>({...s,status:OPEN}))}
-    SV=L||[];SVAT=Date.now();SVGEN=g}catch(e){SV=SV||[]}
+    SV=L||[];SVAT=Date.now();SVGEN=g;SVERR=''}catch(e){SV=SV||[];SVERR=e.message||'설문을 불러오지 못했어요'}
   await syncDone();
   return SV;
 }
@@ -47,7 +47,7 @@ const row=s=>{const d=done(s.id),op=s.status===OPEN;
   return `<div class="sv-row" tabindex="-1"><div class="sv-t"><b>${esc(short(s.title))}</b><span class="small muted">${st}${st&&when?' · ':''}${esc(when)}</span></div>${btn}</div>`};
 window.renderSvy=async function(){
   const head=`${typeof prevBar==='function'?prevBar():''}<h1>🗳️ 설문</h1>`;
-  const draw=()=>{if(TAB!=='svy')return;const o=openL(),p=pastL();
+  const draw=()=>{if(TAB!=='svy')return;if(SVERR&&!SV.length){pgFail('🗳️ 설문',SVERR);return}const o=openL(),p=pastL(); /* (12.30) 못 불러왔는데 '아직 나온 설문이 없습니다'라고 하지 않게 */
     $('#pg').innerHTML=head+(SV.length?`${o.length?`<div class="sv-list">${o.map(row).join('')}</div>`:'<p class="empty">진행 중인 설문이 없습니다.</p>'}${p.length?`<h2>지난 설문</h2><div class="sv-list">${p.map(row).join('')}</div>`:''}`:'<p class="empty">아직 나온 설문이 없습니다.</p>')+`<p class="stamp">${STAMP}</p>`};
   if(SV&&SVGEN===gen())draw();else $('#pg').innerHTML=head+'<p class="empty">불러오는 중…</p>';
   await loadSv(true);draw();if(PVGEN&&TAB==='svy')openL().forEach(s=>markSeen(s.id));stuBadges();
@@ -76,7 +76,7 @@ async function showMine(id,btn){
 const SVY_ADM='https://ttorwai-stack.github.io/yeonsu-survey/admin.html';
 window.aSvy=async function(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L,S;
-  try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
+  try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(ADM_TAB!=='svy')return;
   const n=S.roster.length;
   const bar=`<div class="svadm-bar"><button class="btn" data-svadm="new">＋ 설문 만들기</button><button class="btn ghost" data-svadm="list">설문 관리·주간 설문 공개 시각</button></div>`;
