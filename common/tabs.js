@@ -51,6 +51,8 @@
     '#ytf iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;visibility:hidden;color-scheme:normal}html.yt-app #ytf iframe.on{visibility:visible}#ytf iframe.ok{background:#fff}' +
     '#ytw{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font:500 15px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;color:#5d6678}#ytw[hidden]{display:none}' +
     '#ytw button{border:1px solid #e2e5ec;background:#fff;color:#1b2333;border-radius:10px;padding:8px 14px;font:600 14px/1.4 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;cursor:pointer}' +
+    /* 포털의 스크롤 막대: 남색 줄이 창 끝까지 이어지고 막대는 그 아래에서 시작 */
+    'html.yt::-webkit-scrollbar{width:14px;background:linear-gradient(#14213d calc(var(--yth) + 52px),#f3f4f7 0)}html.yt::-webkit-scrollbar-track{margin-top:calc(var(--yth) + 52px)}html.yt::-webkit-scrollbar-thumb{min-height:48px;border:4px solid transparent;border-radius:9px;background:#adb5c5 padding-box}html.yt::-webkit-scrollbar-thumb:hover{background-color:#8791a8}' +
     '@media print{html.yt{--yth:0px!important}#ytb,#ytf{display:none!important}html.yt body{padding-top:0}}';
   function build() {
     var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -61,7 +63,7 @@
     box = el('div'); box.id = 'ytf'; wait = el('div'); wait.id = 'ytw'; wait.hidden = true; box.appendChild(wait);
     /* body 밖에 둠: 처리 중 흑백(body 필터)이 탭 줄·앱까지 물들이거나 자리를 밀지 않게 */
     html.appendChild(bar); html.appendChild(box); html.classList.add('yt'); window.addEventListener('resize', fit);
-    try { navigator.windowControlsOverlay.addEventListener('geometrychange', fit); } catch (e) { } /* 제목줄 안에서는 창 단추 옆 빈자리가 바뀌어도 탭 폭을 다시 맞춤 */
+    try { navigator.windowControlsOverlay.addEventListener('geometrychange', function () { fit(); rebar(); }); if (matchMedia('(display-mode:window-controls-overlay)').matches) setTimeout(rebar, 500); } catch (e) { } /* 제목줄 안에서는 창 단추 옆 빈자리가 바뀌어도 탭 폭을 다시 맞춤 */
     T.home = { id: 'home', title: '포털', tab: tabEl('home', '포털', 'icons/fever-192.png') }; list.appendChild(T.home.tab);
     list.addEventListener('mousedown', function (e) { if (e.button < 2) e.preventDefault(); }); /* 누르는 동안 초점이 탭 줄로 옮겨 가지 않게 */
     list.addEventListener('click', function (e) { var b = e.target.closest('.yt'); if (!b) return; if (e.target.closest('.yx')) close(b.dataset.id); else show(b.dataset.id); });
@@ -101,6 +103,8 @@
   }
 
   function fit() { list.classList.remove('tight'); list.classList.toggle('tight', list.scrollWidth > list.clientWidth); }
+  /* 제목줄을 숨기거나 되돌리면 탭 줄 높이가 달라지는데, 크롬이 포털 스크롤 막대의 남색 칸 높이는 스스로 안 고침 → 막대를 새로 그리게 함 */
+  var barH = 0; function rebar() { var h = bar.offsetHeight, s = document.documentElement.style; if (h === barH) return; barH = h; s.overflow = 'hidden'; void bar.offsetWidth; s.overflow = ''; }
 
   /* ---------- 열기·옮기기·닫기 ---------- */
   function make(id, title) {
