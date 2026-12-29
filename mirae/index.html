@@ -579,7 +579,7 @@ const mkDone=s=>{if(PUB)return false;const m=mkOf(s.id);return !!m&&m.st==='완�
 const MK_ST=['작업 중','섭외 중','초빙 요청','강사 수락','서류 접수','완료'],mkLb=st=>st==='작업 중'?'준비 중':st;
 const INV2MK={proposed:2,accepted:3,confirmed:3,docs_requested:3,docs_submitted:4};
 function mkStage(id,g){const m=mkOf(id,g),man=m?Math.max(0,MK_ST.indexOf(m.st)):-1;if(man===5)return {i:5,auto:false,man};
-  const rows=invLive(g||G,id).filter(x=>INV2MK[x.roomSt]!=null),au=rows.length?Math.min(...rows.map(x=>INV2MK[x.roomSt])):-1;return {i:Math.max(man,au),auto:au>man,man}}
+  const L=lecById(id,g||G),rows=L&&noInv(L)?[]:invLive(g||G,id).filter(x=>INV2MK[x.roomSt]!=null),au=rows.length?Math.min(...rows.map(x=>INV2MK[x.roomSt])):-1;return {i:Math.max(man,au),auto:au>man,man}}
 const mkTip=s=>{const m=PUB?null:mkOf(s.id);if(!m)return '';const k=mkStage(s.id);return `\n준비 단계: ${mkLb(MK_ST[k.i])}${k.auto?'(초빙 포털 기준)':''} · ${m.names.join(', ')}${m.st==='완료'&&m.at?' ('+m.at+')':''}`};
 const mkH=(s,x,lane)=>{if(PUB)return '';const m=mkOf(s.id);if(!m)return '';const n=m.names.length,at=`<span class="mkw" style="left:${x}%${lane!=null?';top:'+(lane*29-6)+'px':''}">`;
   if(m.st==='완료')return at+'<span class="mkc ok">✓ 완료</span></span>';
