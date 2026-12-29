@@ -236,6 +236,7 @@
   function hook(w) {
     var d, t; try { d = w.document; if (!env || d.__yt === 1) return; t = tabOf(w); if (!t) return; d.__yt = 1; } catch (e) { return; }
     t.win = w; t.doc = d; t.ok = true; t.bad = false; t.fr.classList.add('ok');
+    d.documentElement.setAttribute('data-ytab', ''); /* 탭 안이라는 표시: 앱 머리가 그려지기 전에도 그 자리를 남색으로(head.css 7번) */
     var hid = Object.getOwnPropertyDescriptor(w.Document.prototype, 'hidden').get;
     Object.defineProperty(d, 'hidden', { configurable: true, get: function () { return !live(t, d) || cur !== t.id || hid.call(d); } });
     Object.defineProperty(d, 'visibilityState', { configurable: true, get: function () { return d.hidden ? 'hidden' : 'visible'; } });
