@@ -27,11 +27,14 @@
     if (/^경기도교육청$/.test(org.replace(/\s/g, ''))) return '경기도교육감';
     if (/교육지원청$/.test(org)) return org + '교육장';
     if (/학교$|유치원$/.test(org)) return org + '장';
+    if (/[^학]고$/.test(org)) return org + '등학교장';   // 일동고 → 일동고등학교장
+    if (/[^학]중$/.test(org)) return org + '학교장';
+    if (/[^학]초$/.test(org)) return org + '등학교장';
     return org.endsWith('장') ? org : org + '장';
   }
   // 강의장소 두 줄: 비었으면 기본(율곡 본원+주소), 율곡 안 강의실이면 앞에 '경기도교육청율곡연수원 본원'
   function placeLines(place, def) {
-    const p = String(place || '').trim(), d = (def || '').split('\n');
+    const p = String(place || '').trim().split('\n').map(l => [...new Set(l.split(/\s*,\s*/))].join(', ')).join('\n'), d = (def || '').split('\n');   // 여러 날 강의의 '바람방, 하늘방, 바람방' 겹침 없애기
     if (!p) return [d[0] || '', d[1] || ''];
     const ln = p.split(/\n/).map(x => x.trim()).filter(Boolean);
     if (ln.length > 1) return [ln[0], ln.slice(1).join(' ')];
@@ -202,7 +205,7 @@
     const rows = [];
     g.items.forEach(it => {
       const r = it.r, pl = placeLines(r.place, o.place);
-      sessOf(r).forEach(s => rows.push([s.date, s.start && s.end ? s.start + '~' + s.end : s.start || '', r.courseName || '', [r.lecOrg, r.lecName].filter(Boolean).join(' '), /율곡연수원 본원/.test(pl[0]) ? pl[0].replace(/^.*율곡연수원 본원\s*/, '') || '율곡연수원 본원' : pl[0]]));
+      sessOf(r).filter(s => !o.rg || (s.date >= o.rg[0] && s.date <= o.rg[1])).forEach(s => rows.push([s.date, s.start && s.end ? s.start + '~' + s.end : s.start || '', r.courseName || '', [r.lecOrg, r.lecName].filter(Boolean).join(' '), /율곡연수원 본원/.test(pl[0]) ? pl[0].replace(/^.*율곡연수원 본원\s*/, '') || '율곡연수원 본원' : pl[0]]));
     });
     rows.sort((x, y) => (x[0] + x[1]).localeCompare(y[0] + y[1]));
     const para = (t, pp, cp) => String(t).split('\n').map(l => '<hp:p id="2147483648" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + xesc(l) + '</hp:t></hp:run></hp:p>').join('');
@@ -229,9 +232,12 @@
   async function groupFiles(JSZip, T, g, o) {
     const files = [], b = body(g, o), att = attachList(g, o);
     files.push({ name: '00_공문 본문(복사해 기안에 붙여 넣기).txt', data: '제목: ' + titleOf(g, o) + '\r\n수신: ' + g.recv + (g.recv === '수신자 참조' ? '\r\n수신자: ' + g.recipients.join(',') : '') + '\r\n\r\n' + b.text.replace(/\n/g, '\r\n') });
+    const seen = {};
     for (const it of g.items) {
+      let nm = '붙임1_' + inviteName(it.r, it.kind);
+      if (seen[nm]) nm = nm.replace(/\)\.hwpx$/, ')_' + (++seen[nm]) + '.hwpx'); else seen[nm] = 1;   // 같은 날 같은 강사 두 강좌
       const tpl = it.kind === '보조' ? T.assist : T.invite, v = it.kind === '보조' ? assistVals(it.r, o) : inviteVals(it.r, o);
-      files.push({ name: '붙임1_' + inviteName(it.r, it.kind), data: await fillZip(JSZip, tpl, v) });
+      files.push({ name: nm, data: await fillZip(JSZip, tpl, v) });
     }
     let n = 1;
     if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : g.kind === '내부' ? T.cardI : T.cardE, { TRAIN: o.train }) });

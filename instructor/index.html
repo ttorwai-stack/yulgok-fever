@@ -2461,7 +2461,11 @@ function docSetLoad() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('invDocSet') || '{}'); } catch (e) { }
   const st = Adm.settings || {};
   const d = Object.assign({}, DOCSET_DEF, { c1n: st.adminName || '', sub2: '- 메일: ' + (st.adminEmail || '') });
-  return Object.assign(d, s);
+  Object.assign(d, s);
+  const me = Adm.me || {};   // 설정을 안 열었어도 로그인한 담당자 이름·메일로 채움
+  if (!d.c1n && me.name) d.c1n = me.name;
+  if (/^- 메일:\s*$/.test(d.sub2 || '') && (st.adminEmail || me.email)) d.sub2 = '- 메일: ' + (st.adminEmail || me.email);
+  return d;
 }
 const docSetSave = s => { const o = {}; DOCSET_KEEP.forEach(k => o[k] = s[k]); lsS('invDocSet', JSON.stringify(o)); };
 const docMade = () => { try { return JSON.parse(localStorage.getItem('invDocMade') || '{}'); } catch (e) { return {}; } };
@@ -2512,7 +2516,7 @@ A.docLoad = async () => {
   if (!rooms.length) { $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=2');
+    await lib2('invdoc.js?v=3');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     const by = {}; (full || []).forEach(x => by[x.id] = x);
     const made = docMade();
@@ -2551,11 +2555,13 @@ function docRestRender() {
   docGroupsRender();
 }
 function docGroups() { const d = Adm.doc; return InvDoc.groups(d.items.filter(it => it.on)); }
-function docOpt() { return Object.assign({}, Adm.doc.set); }
+function docOpt() { return Object.assign({}, Adm.doc.set, { rg: Adm.doc.mode === 'pick' ? null : docRange() }); }   // 일정표는 고른 기간 안 날짜만
 function docGroupsRender() {
   const gs = docGroups(), o = docOpt();
   Adm.doc.gs = gs;
+  const blank = [['과정담당 이름', o.c1n], ['과정담당 전화', o.c1p], ['서류담당 이름', o.c2n], ['서류담당 전화', o.c2p], ['기한', o.due], ['연수명', o.train]].filter(x => !String(x[1] || '').trim()).map(x => x[0]);
   $('#doc-g').innerHTML = '<div class="card"><div class="row" style="flex-wrap:wrap"><h2 class="grow" style="margin:0">4. 공문 ' + gs.length + '건</h2>' + (gs.length ? '<button class="pri" data-act="docZip" data-i="-1">공문 ' + gs.length + '건 파일 모두 받기(압축)</button>' : '') + '</div>' +
+    (blank.length ? '<div class="sub" style="color:var(--warn,#b45309);margin-top:4px">안내문에 빈칸으로 나가요: ' + esc(blank.join(', ')) + ' (3번에서 채우면 이 PC에 기억돼요)</div>' : '') +
     '<div class="sub">[본문 복사]를 눌러 업무관리시스템 기안 본문에 붙여 넣고, 압축 파일 안의 붙임 파일을 순서대로 올리세요. 강사에게 가는 포털 주소는 따로 문자·메일로 보내요.</div></div>' +
     gs.map((g, i) => {
       const b = InvDoc.body(g, o);
