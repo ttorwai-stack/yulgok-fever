@@ -419,7 +419,7 @@ const QUIET = /^(adm_room|adm_rooms|adm_settings|adm_hub|adm_getFile|adm_confirm
 const PIN_FN = /^pub_(gate|pinSet|pinCheck|pinMail|pinReset)$/;
 function call(fn, ...a) {
   if (!BOOT.admin && BOOT.r && /^pub_/.test(fn) && !PIN_FN.test(fn) && a[0] === BOOT.r) a[0] = BOOT.r + '~' + (L.sess || '');
-  return call0(fn, a).catch(e => {
+  return call0(fn, a).then(x => !BOOT.admin && /^pub_/.test(fn) ? lecView(x) : x).catch(e => {
     if (e && /^PIN_(REQUIRED|SETUP)$/.test(e.message)) { lecGateReset(); throw new Error('인증이 필요해요. 인증번호를 넣어 주세요.'); }
     throw e;
   });
@@ -435,7 +435,7 @@ function call0(fn, a) {
 function toast(m, keep) { const t = $('#toast'); clearTimeout(toastT); if (!m) return t.classList.remove('on'); t.textContent = m; t.classList.add('on'); if (!keep) toastT = setTimeout(() => t.classList.remove('on'), 3200); }   // keep: 다음 알림이 올 때까지 그대로(큰 파일 올리는 중)
 const fail = e => toast((e && e.message) || String(e));
 function steps(st, lec, r) {
-  const ms = !!r && msAll(r).length > 0, NM = ms ? SNAME.slice(0, 3).concat('원고') : SNAME;
+  const ms = !!r && msWant(r) === 1 && msAll(r).length > 0, NM = ms ? SNAME.slice(0, 3).concat('원고') : SNAME;
   // (12.25) 강사 화면: 제안은 이미 받은 것이라 지금 할 일은 '수락'. 수락하면 바로 강사카드, 제출하면 완료(4 = 모두 끝)
   const n = st === 'proposed' ? (lec ? 1 : 0) : { accepted: 2, confirmed: 2, docs_requested: 2, docs_submitted: ms && msLeft(r).length ? 3 : 4 }[st] ?? STEP[st];
   if (n < 0) return '<div class="steps x">' + NM.map((x, i) => '<div class="' + (i === 0 ? 'done' : '') + '">' + x + '</div>').join('') + '</div><div class="sub" style="margin-top:6px">' + ST[st] + ' 상태입니다.</div>';
@@ -818,10 +818,10 @@ function lecGateReset() {
 function lecSaveSess(sess) { L.sess = sess; lstore.set('ls:' + BOOT.r, sess); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); lecOpen(); }
 const privNotice = days => '<div class="slot priv-notice"><b>개인정보 처리 안내</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7">' +
   '<li>운영: 경기도교육청율곡연수원 연수 담당자. 강사 초빙, 강의 운영, 강사수당 지급을 위해 씁니다.</li>' +
-  '<li>이 사이트에 저장되는 것: 성함·소속·메일(담당자가 입력), 수락 여부, 대화, 올리신 파일(원고 등). 연수 담당자의 구글 계정(구글 시트·드라이브)에 저장되며 담당자만 볼 수 있습니다.</li>' +
+  '<li>이 사이트에 저장되는 것: 성함·소속·메일(담당자가 입력), 수락 여부, 대화, 올리신 파일. 연수 담당자의 구글 계정(구글 시트·드라이브)에 저장되며 담당자만 볼 수 있습니다.</li>' +
   '<li>강사카드 파일(한글·PDF)은 담당자 구글 드라이브에 보관되고, <b>주민등록번호는 강사료 지급(품의)에만 쓰도록 암호화해 따로 보관</b>합니다. 둘 다 <b>율곡연수원에서 맡으신 마지막 강의일로부터 ' + days + '일 뒤 자동으로 삭제</b>됩니다.</li>' +
   '<li>성함·휴대폰·메일·소속·계좌는 강사료 지급과 강사 관리를 위해 연수원 강사 대장에 등록되며, 강사카드의 개인정보 동의서에 적힌 기간(5년) 동안 보관됩니다.</li>' +
-  '<li>대화·원고 등은 연수 운영 기록으로 보관하며, 지우기를 원하시면 담당자에게 요청해 주세요.</li>' +
+  '<li>대화와 올리신 파일은 연수 운영 기록으로 보관하며, 지우기를 원하시면 담당자에게 요청해 주세요.</li>' +
   '<li>이 기기(브라우저)에는 인증 정보(30일)와, 작성 중인 강사카드 내용 중 주민번호·계좌를 뺀 항목이 저장됩니다. 공용 PC라면 다 쓴 뒤 맨 아래 "이 기기에서 인증 지우기"를 눌러 주세요.</li>' +
   '<li>동의하지 않으셔도 됩니다. 이 경우 온라인으로는 이용할 수 없으니, 담당자에게 연락하시면 메일·서면 등 다른 방법으로 진행합니다.</li></ul></div>';
 const pinInput = (id, ph) => '<input id="' + id + '" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" placeholder="' + (ph || '숫자 6자리') + '" class="pin" style="max-width:200px">';
@@ -1027,7 +1027,8 @@ const INFO = {
 };
 const ib = k => ' <button type="button" class="ib" data-act="info" data-k="' + k + '" aria-label="자세히">ⓘ</button>';
 A.info = b => {
-  const x = INFO[b.dataset.k]; if (!x) return;
+  let x = INFO[b.dataset.k]; if (!x) return;
+  if (b.dataset.k === 'fee' && L.room && !msAll(L.room).length) x = [x[0], x[1].replace('참여 인원과 원고 구분에 따라', '참여 인원에 따라')];   // 원고를 안 받는 강의
   const w = document.createElement('div');
   w.innerHTML = '<div class="modal ipop"><div class="sheet" style="max-width:480px"><div class="row"><h2 class="grow" style="margin:0;font-size:17px">' + x[0] + '</h2><button data-act="infoClose">닫기</button></div><div style="margin-top:10px;line-height:1.7">' + x[1] + '</div></div></div>';
   const m = w.firstChild; m.addEventListener('click', e => { if (e.target === m) m.remove(); });
@@ -1045,7 +1046,7 @@ function lecGuide(r) {
     proposed: ['제안 내용을 확인하고 수락해 주세요', '강좌명·교수요목은 직접 고치실 수 있어요.', msAll(r).length ? '수락하신 뒤 강사카드를 내시고, 원고는 ' + (many ? '강의 날짜마다 ' : '') + '기한까지 이 화면에서 올려 주시면 돼요.' : '수락하면 강사카드만 내시면 끝나요.'],
     declined: ['어렵다고 회신하셨어요', '생각이 바뀌시면 [다시 수락합니다]를 눌러 주세요.', ''],
     accepted: ['담당자의 확정을 기다리는 중이에요', '그동안 「강사 사전 교육자료」를 읽어 주세요.', ''],
-    confirmed: ['강의가 확정됐어요', '지금은 하실 일이 없어요.', '제출하실 서류(강사카드·원고)를 곧 문자나 메일로 안내드려요.'],
+    confirmed: ['강의가 확정됐어요', '지금은 하실 일이 없어요.', '제출하실 서류를 곧 문자나 메일로 안내드려요.'],
     docs_requested: ['강사카드를 작성해 주세요', left ? '[작성·서명하기]를 눌러 적고, 유의사항·사전 교육자료를 읽고 서명하면 끝나요.' : '[서류 제출 완료]를 눌러 주세요.', m0 ? (many ? '원고는 강의 날짜마다 따로 받아요. ' + (msAll(r).some(l => l.ok) ? '남은' : '첫') + ' 원고는 ' : '원고는 ') + dueText(m0.due) + '까지 올려 주세요.' : ''],
     docs_submitted: m0 ? [dueText(m0.d) + ' 강의 원고를 올려 주세요', m0.due < today() ? '기한이 지났어요. 준비되시는 대로 아래에서 올려 주세요.' : dueText(m0.due) + '까지 아래에서 올려 주시면 돼요.', ml[1] ? dueText(ml[1].d) + ' 강의 원고는 ' + dueText(ml[1].due) + '까지예요. 이 주소로 언제든 다시 들어오실 수 있어요.' : ''] : (() => { const m = !(r.ms || []).length && (r.docs || []).find(d => d.key === 'manuscript' && !docDone(r, d.key));
       return m ? ['강의자료(원고)를 올려 주세요', (m.due ? dueText(m.due) + '까지 ' : '기한 안에 ') + '아래 원고(강의자료) 칸에 올려 주세요.', ''] : ['모든 절차가 끝났어요', '강의 당일 뵙겠습니다.', '']; })()
@@ -1104,6 +1105,25 @@ function lecFileRow(f, st) {
 }
 // ── (12.29) 강의 원고: 강의 날짜마다 한 줄. 이번에 낼 것이 맨 위, 낸 것은 아래. 연수생에게는 강의 전 주 금요일에 한 주 치가 함께 공개 ──
 const msAll = r => (r.ms || []).filter(l => !l.no);
+// (12.29 사용자) 원고를 안 낼 강사에게도 처음부터 원고를 내라고 나와 "난 안 내는데 왜 내?" 한다 → 받기로 정한 강의에서만 말한다.
+// 1 받음(강사료의 원고 구분을 골랐거나, 기한을 정했거나, 안내했거나, 이미 받은 원고가 있음) · 0 안 받음 · null 아직 안 정함
+function msWant(r) {
+  if (r.msWant !== undefined) return r.msWant;
+  const ls = r.ms || [], f = r.fee || {};
+  if (r.docs && !r.docs.some(d => d.key === 'manuscript')) return 0;
+  if (ls.length && ls.every(l => l.no)) return 0;
+  if (f.msType || ls.some(l => !l.no && (l.set || l.ask || l.ok)) || (r.files || []).some(x => x.slot === 'manuscript')) return 1;
+  return f.grade ? 0 : null;
+}
+// 이 규칙이 생기기 전에 수락해 원고 칸을 이미 본 강의는 담당자가 정할 때까지 그대로 둔다
+const MS_CUT = Date.parse('2026-12-29T21:00:00+09:00');
+const msSeen = r => r.status !== 'proposed' && (r.msgs || []).some(m => m.kind === 'event' && /강사가 수락했습니다/.test(m.text) && Date.parse(m.at) < MS_CUT);
+// 강사 화면에 넘기는 자료: 원고를 받기로 한 강의가 아니면 원고 칸·기한·문구가 어디에도 나오지 않게 뺀다
+function lecView(r) {
+  if (!r || !r.docs || r.msWant !== undefined) return r;
+  const w = msWant(r), on = w === 1 || (w === null && msSeen(r));
+  return Object.assign(r, on ? { msWant: 1 } : { msWant: 0, ms: [], docs: r.docs.filter(d => d.key !== 'manuscript') });
+}
 const msLeft = r => msAll(r).filter(l => !l.ok && l.d >= today()).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.d < b.d ? -1 : 1);
 const msTime = l => l.s ? ' ' + l.s + (l.e ? '~' + l.e : '') : '';
 const msOn = (r, d) => (r.files || []).filter(f => f.slot === 'manuscript' && (!(f.days || []).length || f.days.indexOf(d) >= 0));
@@ -1853,7 +1873,7 @@ function cardFormHtml() {
     '<label class="f">' + (CF.gradeSet ? '담당자가 정한 구분이에요. 해당하지 않으면 바꿔 주세요.' : '본인에게 해당하는 강사 구분') + '<select data-k="grade"><option value="">선택해 주세요</option>' + CARD_GRADES.map(g => '<option value="' + g[0] + '"' + (d.grade === g[0] ? ' selected' : '') + '>' + g[1] + '</option>').join('') + '</select></label>' +
     '<div id="gradeHelp" style="display:none"></div>' +
     '<div class="sub">최종 등급은 연수원에서 정해요.' + ib('grade') + '</div>' +
-    '<h3>강의 원고 <b class="req">*</b></h3><div class="sub">처음 쓰는 원고면 \'새 원고\'예요.' + (L.room && msAll(L.room).length > 1 ? ' 강의가 여러 날이라 첫 강의(' + dueText(msAll(L.room)[0].d) + ') 원고 기준으로 골라 주세요. 나머지 날은 원고를 올릴 때 따로 골라요.' : '') + ib('msKind') + '</div>' + CARD_MS.map((t, i) => '<label class="ck blk"><input type="radio" name="ms" value="' + i + '"' + (d.manuscript === i ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') +
+    (L.room && msWant(L.room) === 0 ? '' : '<h3>강의 원고 <b class="req">*</b></h3><div class="sub">처음 쓰는 원고면 \'새 원고\'예요.' + (L.room && msAll(L.room).length > 1 ? ' 강의가 여러 날이라 첫 강의(' + dueText(msAll(L.room)[0].d) + ') 원고 기준으로 골라 주세요. 나머지 날은 원고를 올릴 때 따로 골라요.' : '') + ib('msKind') + '</div>' + CARD_MS.map((t, i) => '<label class="ck blk"><input type="radio" name="ms" value="' + i + '"' + (d.manuscript === i ? ' checked' : '') + '> ' + esc(t) + '</label>').join('')) +
     '<h3>개인정보 수집·이용 및 제공 동의 <b class="req">*</b></h3>' + consRowHtml(d) +
     '<h3>강사 유의사항·사전 교육자료 <b class="req">*</b></h3>' + notesRowHtml(d) +
     '<h3 style="-webkit-user-select:none;user-select:none">서명 <b class="req">*</b></h3><div class="sub" style="-webkit-user-select:none;user-select:none">아래 칸에 손가락이나 마우스로 서명해 주세요.</div>' +
@@ -2287,7 +2307,7 @@ function cardCheck(forSubmit) {
     if (!String(d.account || '').trim()) cardMiss(a, '강사료 받을 계좌번호를 숫자로 넣어 주세요.', miss, '계좌번호');
     else if (v && v.level === 'error') miss.push({ el: a, name: '계좌번호(' + v.message.replace(/\.$/, '') + ')' }); }
   if (!String(d.holder || '').trim()) cardMiss(q('holder'), '예금주를 써 주세요.', miss, '예금주');
-  if (d.manuscript < 0) { const l = $$('input[name=ms]', M).map(e => e.closest('label')).pop(); cardMiss(l, '강의 원고 구분을 하나 골라 주세요.', miss, '강의 원고'); }
+  if (d.manuscript < 0 && $('input[name=ms]', M)) { const l = $$('input[name=ms]', M).map(e => e.closest('label')).pop(); cardMiss(l, '강의 원고 구분을 하나 골라 주세요.', miss, '강의 원고'); }
   if (forSubmit && !CARD_CONSENT.every(x => d.consent[x[0]] === true)) cardMiss($('#consRow', M), '[보고 동의하기]를 눌러 4가지에 동의해 주세요.', miss, '개인정보 동의');
   if (!d.notesOk) cardMiss($('#notesRow', M), '[읽기]를 눌러 끝까지 보고 확인 완료를 눌러 주세요.', miss, '유의사항 확인');
   CF.sign = sigExport(); if (!CF.sign) cardMiss($('.sigbox', M), '서명해 주세요.', miss, '서명');
@@ -2566,8 +2586,9 @@ function dateTile(d) {
 function roomRow(r, multi, byDay) {
   const on = Adm.picked.has(r.id), tags = ['<span class="chip ' + CHIP[r.status] + '">' + r.statusLabel + '</span>'];
   if (r.docProgress) tags.push('<span class="chip' + (r.docProgress.done >= r.docProgress.total ? ' ok' : '') + '">서류 ' + r.docProgress.done + '/' + r.docProgress.total + '</span>');
-  const ma = msAll(r), mk = ma.filter(l => l.ok).length;   // (12.29) 강의 날짜별 원고
-  if (ma.length) tags.push('<span class="chip ms' + (mk === ma.length ? ' ok' : ma.some(l => !l.ok && l.d >= today() && l.due < today()) ? ' warn' : '') + '" title="' + esc(ma.map(l => InvDocLite.fmt(l.d) + ' ' + (l.ok ? '제출됨' : '기한 ' + InvDocLite.fmt(l.due))).join('\n')) + '">원고 ' + mk + '/' + ma.length + '</span>');
+  const mw = msWant(r), ma = msAll(r), mk = ma.filter(l => l.ok).length;   // (12.29) 강의 날짜별 원고
+  if (ma.length && mw === null) tags.push('<span class="chip ms warn" title="받을지 정할 때까지 강사 화면에는 원고 이야기가 나오지 않아요">원고 받을지 미정</span>');
+  else if (ma.length && mw) tags.push('<span class="chip ms' + (mk === ma.length ? ' ok' : ma.some(l => !l.ok && l.d >= today() && l.due < today()) ? ' warn' : '') + '" title="' + esc(ma.map(l => InvDocLite.fmt(l.d) + ' ' + (l.ok ? '제출됨' : '기한 ' + InvDocLite.fmt(l.due))).join('\n')) + '">원고 ' + mk + '/' + ma.length + '</span>');
   if (r.purgeSoon) tags.push('<span class="chip warn" title="강사카드·지급 정보 자동 삭제 예정">카드 삭제 ' + Number(r.purgeSoon.slice(5, 7)) + '/' + Number(r.purgeSoon.slice(8, 10)) + '</span>');
   if (multi) tags.push('<span class="chip">' + esc(r.ownerName || '총괄') + '</span>');
   if (r.unread) tags.push('<span class="badge" title="새 메시지">' + r.unread + '</span>');
@@ -3066,7 +3087,7 @@ function admRenderLive(force) {
 }
 function admActions(r) {
   const st = r.status, link = r.link;
-  const say = { proposed: '강사의 회신을 기다리는 중이에요.', accepted: '강사가 수락했어요. 확정한 뒤 서류를 요청하세요.', confirmed: '확정했어요. 서류(강사카드·원고)를 요청하세요.', docs_requested: '강사가 수락했어요. 강사카드 제출을 기다리는 중이에요(안 오면 문자로 연락).', docs_submitted: (() => { const m = msLeft(r); return m.length ? '강사카드는 냈어요. 남은 원고 ' + m.length + '건, 다음 기한은 ' + dueText(m[0].due) + '이에요(서류 탭).' : msAll(r).length && msAll(r).every(l => l.ok) ? '강사카드와 원고까지 다 냈어요. 끝났어요.' : '강사카드까지 다 냈어요. 끝났어요.'; })(), declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
+  const say = { proposed: '강사의 회신을 기다리는 중이에요.', accepted: '강사가 수락했어요. 확정한 뒤 서류를 요청하세요.', confirmed: '확정했어요. 서류를 요청하세요.', docs_requested: '강사가 수락했어요. 강사카드 제출을 기다리는 중이에요(안 오면 문자로 연락).', docs_submitted: (() => { const m = msWant(r) === 0 ? [] : msLeft(r); return m.length ? '강사카드는 냈어요. 남은 원고 ' + m.length + '건, 다음 기한은 ' + dueText(m[0].due) + '이에요(서류 탭).' : msAll(r).length && msAll(r).every(l => l.ok) ? '강사카드와 원고까지 다 냈어요. 끝났어요.' : '강사카드까지 다 냈어요. 끝났어요.'; })(), declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
   let h = '<div class="lk"><div class="st">' + esc(say) + (r.pinSet ? '' : ' <span class="chip warn" title="강사가 처음 열 때 정해요">인증번호 아직 없음</span>') + '</div>' +
     '<button data-act="copyLink">🔗 주소 복사</button><button data-act="smsOpen" title="폰에서 누르면 문자 앱이 강사 번호·지금 단계 안내 문구·주소가 채워진 채로 열려요(PC는 문구만 복사)">📱 문자로 보내기</button><button data-act="mailOpen" title="메일 앱이 강사 메일·지금 단계 안내 문구·주소가 채워진 채로 열려요">✉️ 메일로 보내기</button><button data-act="pvOpen" title="강사에게 보이는 화면을 그대로 봅니다(누르는 것은 안 됨)">👀 강사 화면 보기</button>' +
     '<button data-act="ledOpen" title="강사 정보의 기준인 「강좌·강사 대장」에서 이 강사를 보고 고칩니다">👤 강사 대장' + (r.lecT ? ' ' + esc(r.lecT) : ' (연결 안 됨)') + '</button>';
@@ -3109,14 +3130,14 @@ A.cloneOpen = () => {
 // (12.25) 문자·메일로 보내기: 화면에 문구 상자를 띄우지 않고, 지금 단계에 맞는 안내 문구+강사 주소를 채운 채 문자·메일 앱을 바로 연다.
 // 번호·메일은 강사 대장(없으면 초빙의 메일)에서. 고칠 곳이 있으면 문자·메일 앱에서 고쳐 보내면 된다(발송은 담당자 폰·메일, 비용 없음).
 const TELL_SUBJ = { proposed: '강의 초빙 안내', declined: '강의 초빙 안내', accepted: '수락 감사 인사', confirmed: '강의 확정 안내', docs_requested: '서류 제출 요청', docs_submitted: '서류 접수 안내' };
-const msTell = r => msLeft(r).slice(0, 8).map(l => '- ' + dueText(l.d) + ' 강의 원고 (' + (l.due < today() ? '준비되시는 대로' : dueText(l.due) + '까지') + ')');
+const msTell = r => (msWant(r) === 0 || (msWant(r) === null && !msSeen(r)) ? [] : msLeft(r)).slice(0, 8).map(l => '- ' + dueText(l.d) + ' 강의 원고 (' + (l.due < today() ? '준비되시는 대로' : dueText(l.due) + '까지') + ')');
 function tellText(r) {
   const st = r.status, ss = (r.sessions || []).filter(s => s && s.date);
   const when = ss.length ? '\n[일정]\n' + ss.slice(0, 4).map(s => '- ' + fsess(s)).join('\n') + (ss.length > 4 ? '\n- 외 ' + (ss.length - 4) + '회' : '') + '\n' : '';
   const cn = (r.trainingName ? r.trainingName + ' ' : '') + '「' + r.courseName + '」';
   let body, after = '';
   if (st === 'docs_requested') {
-    const byDay = !!(r.ms || []).length, left = (r.docs || []).filter(d => !docDone(r, d.key) && !(byDay && d.key === 'manuscript')), ml = msTell(r);
+    const ml = msTell(r), byDay = !!(r.ms || []).length || msWant(r) !== 1, left = (r.docs || []).filter(d => !docDone(r, d.key) && !(byDay && d.key === 'manuscript'));
     body = cn + ' 강의 서류 제출을 부탁드립니다.\n' + (left.length || ml.length ? '\n[제출할 서류]\n' + left.map(d => '- ' + d.label + (d.due ? ' (' + dueText(d.due) + '까지)' : '')).concat(ml).join('\n') + '\n' : '') +
       '\n아래 페이지에서 사전 교육자료를 확인하고 강사카드를 작성·서명해 주세요.' + (ml.length ? ' 원고도 같은 페이지에서 올려 주시면 됩니다.' : ' 제출하면 끝납니다.');
   } else if (st === 'confirmed') body = cn + ' 강의가 확정되었습니다. 감사합니다.\n' + when + '\n제출하실 서류는 곧 안내드리겠습니다.';
@@ -3159,7 +3180,7 @@ A.pvOpen = () => {
     '<div class="pv-body"><div class="pv-in"><div id="l-head"></div><div id="l-guide"></div><div class="card" id="l-info"></div><div id="l-act"></div>' +
     '</div></div>';
   document.body.appendChild(w); document.body.classList.add('pvon');
-  L.preview = 1; L.room = Object.assign({}, r, { selfUrl: r.link, unread: 0 });
+  L.preview = 1; L.room = lecView(Object.assign({}, r, { selfUrl: r.link, unread: 0 }));
   lecRender();
   $$('#pv .pv-in input,#pv .pv-in textarea,#pv .pv-in select').forEach(x => { x.disabled = true; });
 };
@@ -3203,6 +3224,7 @@ function admMs(r) {
   return '<div class="slot ' + (live.length && ok === live.length ? 'done' : '') + '"><div class="row"><b class="grow">강의 원고 <span class="chip' + (live.length && ok === live.length ? ' ok' : '') + '">' + ok + '/' + live.length + '</span></b>' +
     (ed ? '<button data-act="msDueX">취소</button><button class="pri" data-act="msDueSave">저장</button>' : '<button class="link" data-act="msDueEd">기한 고치기</button>') + '</div>' +
     '<div class="sub">올라온 원고는 날짜별 강의자료 폴더에 「' + esc(days[0] ? days[0].slice(5, 7) + days[0].slice(8) : '0114') + '_강좌명_강사명」으로 정리되고, 강의 전 주 금요일에 한 주 치가 함께 연수생에게 공개돼요. 그 뒤에 온 원고는 바로 공개돼요.</div>' +
+    (msWant(r) === 1 ? '' : '<div class="hint" style="margin-top:8px">' + (msWant(r) === null ? '원고를 받을지 아직 정하지 않았어요. ' + (msSeen(r) ? '이미 수락한 강의라 강사 화면에는 원고 칸이 그대로 보여요. ' : '정할 때까지 강사 화면과 안내 문구에는 원고 이야기가 나오지 않아요. ') : '원고를 받지 않는 강의예요. 강사 화면과 안내 문구에 원고 이야기가 나오지 않아요. ') + '받으려면 강사료 탭에서 원고 구분을 골라 저장해 주세요. <button class="link" data-act="tab" data-k="fee">강사료 탭으로 가기</button></div>') +
     all.map(l => {
       const st = l.no ? '<span class="chip">원고 받지 않음</span>' : l.ok ? '<span class="chip ok">제출됨</span>' : l.d < t ? '<span class="chip">강의 지남</span>' : l.due < t ? '<span class="chip warn">기한 지남</span>' : '<span class="chip">아직</span>';
       const due = ed ? '<label class="sub">기한 <input type="date" data-k="due" value="' + l.due + '" max="' + l.d + '"></label><label class="sub"><input type="checkbox" data-k="no"' + (l.no ? ' checked' : '') + '> 원고 받지 않음</label>' : l.no ? '' : '<span class="sub">기한 ' + mdw(l.due) + (l.ok || l.d < t ? '' : dLeft(l.due)) + '</span>';
@@ -3273,7 +3295,7 @@ async function admMsRun(rid, items, o) {
 }
 // ── 원고 안내할 강사 명단: 기한 7일 전·기한 다음 날·강의 이틀 전에 저절로 오른다. 폰은 [문자], PC는 [문구 복사] ──
 const msMine = r => { if (!isSuper()) return true; const o = String(r.ownerEmail || '').toLowerCase(); return !o || o === String((Adm.me && Adm.me.email) || '').toLowerCase(); };
-const msTodo = rs => rs.filter(r => (r.ms || []).some(l => l.todo));
+const msTodo = rs => rs.filter(r => msWant(r) !== 0 && (r.ms || []).some(l => l.todo));
 function msBar() {
   const nm = [...new Set(msTodo(Adm.list.filter(msMine)).map(r => r.lecName))]; if (!nm.length) return '';
   return '<button class="msbar" data-act="msOpen"><span class="grow"><b>오늘 원고 안내할 강사 ' + nm.length + '명</b> <span class="sub">' + esc(nm.slice(0, 3).join(', ')) + (nm.length > 3 ? ' 외 ' + (nm.length - 3) + '명' : '') + '</span></span><span class="go">명단 보기 ›</span></button>';
@@ -3297,7 +3319,7 @@ async function msPage() {
     if (Adm.doc === D) msDraw();
   } catch (e) { admErr(e); }
 }
-const msPend = r => (r.ms || []).filter(l => !l.no && !l.ok && l.d >= today());
+const msPend = r => msWant(r) === 0 ? [] : (r.ms || []).filter(l => !l.no && !l.ok && l.d >= today());
 const msDaysOf = r => { const t = msPend(r).filter(l => l.todo); return (t.length ? t : msPend(r)).map(l => l.d); };
 function msDraw() {
   const D = Adm.doc; if (!D || D.page !== 'ms') return;
@@ -3305,7 +3327,7 @@ function msDraw() {
   const by = f => (a, b) => { const x = f(a), y = f(b); return x < y ? -1 : x > y ? 1 : 0; }, a1 = msTodo(my).sort(by(r => msPend(r).filter(l => l.todo)[0].due)), a2 = my.filter(r => a1.indexOf(r) < 0).sort(by(r => msPend(r)[0].due));
   const row = now => r => {
     const days = msDaysOf(r), ls = msPend(r).filter(l => days.indexOf(l.d) >= 0), x = D.info[r.id], sent = D.sent[r.id], ask = ls.map(l => l.ask).filter(Boolean).sort().pop();
-    return '<li><div class="grow"><b>' + esc(r.lecName) + '</b> <span class="sub">' + esc(r.courseName) + '</span>' + ls.map(l => '<div class="cs"><b>' + mdw(l.d) + '</b> 강의 · 기한 ' + mdw(l.due) + '<span' + (l.due < today() ? ' class="late"' : '') + '>' + dLeft(l.due) + '</span></div>').join('') +
+    return '<li><div class="grow"><b>' + esc(r.lecName) + '</b> <span class="sub">' + esc(r.courseName) + '</span>' + (msWant(r) === null ? ' <span class="chip warn">받을지 미정</span>' : '') + ls.map(l => '<div class="cs"><b>' + mdw(l.d) + '</b> 강의 · 기한 ' + mdw(l.due) + '<span' + (l.due < today() ? ' class="late"' : '') + '>' + dLeft(l.due) + '</span></div>').join('') +
       '<div class="cs">' + (sent ? '✓ ' + { sms: '방금 문자 앱을 열었어요', copy: '방금 문구를 복사했어요', self: '따로 안내함으로 표시했어요' }[sent] : ask ? fat(ask) + '에 안내함' : '아직 안내 안 함') + (!mob && x && x.phone ? ' · ' + esc(x.phone) : '') + (x && !x.phone ? ' · <span class="late">대장에 휴대폰 번호 없음</span>' : '') + (other && D.all ? ' · ' + esc(r.ownerName || '총괄') + ' 담당' : '') + '</div></div>' +
       '<div class="bs"><button class="' + (sent || !now ? '' : 'pri') + '" data-act="msGoSend" data-id="' + r.id + '"' + (x && x.text ? '' : ' disabled') + '>' + (mob ? '문자' : '문구 복사') + '</button>' + (sent ? '' : '<button class="link" data-act="msSelf" data-id="' + r.id + '">따로 안내함</button>') + '</div></li>';
   };
