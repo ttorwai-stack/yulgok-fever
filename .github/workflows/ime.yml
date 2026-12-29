@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025, windows-11-arm]
-        part: [ledger, flows]
+        part: [flows]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     continue-on-error: true

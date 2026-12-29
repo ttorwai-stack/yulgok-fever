@@ -131,9 +131,14 @@ def chrome():
         return True
     u.EnumWindows(cb,0); return hw[0] if hw else None
 def front():
-    h=chrome()
-    if h: u.ShowWindow(h,3); u.SetForegroundWindow(h)
-    time.sleep(.5)
+    for n in range(8):
+        h=chrome()
+        if h and u.GetForegroundWindow()==h: break
+        log('   앞 창:',title(u.GetForegroundWindow()))
+        if n: tap(0x1B)
+        if h: kev(0x12,False); u.SetForegroundWindow(h); kev(0x12,True); u.ShowWindow(h,3)
+        time.sleep(.6)
+    time.sleep(.3)
 def calib():
     sw,sh=u.GetSystemMetrics(0),u.GetSystemMetrics(1); S['off']=None
     for d in (0,7,13):
@@ -180,10 +185,8 @@ def flows():
     H(); log('\n[한글로 쓰던 중] 옆 칸'); click('b'); say('옆 칸','b')
     H(); log('\n[한글로 쓰던 중] 단추 누르고 다시 칸'); click('al'); click('b'); say('칸','b')
     H(); log('\n[한글로 쓰던 중] 화면 새로고침(F5)'); S['geom']={}; S['v'].clear(); tap(0x74); time.sleep(1.6); click('a'); say('첫 칸','a')
-    H(); log('\n[한글로 쓰던 중] 주소창 눌렀다가 돌아오기'); kev(0x11,False); tap(ord('L')); kev(0x11,True); time.sleep(.4); log('   주소창 상태 ['+st()+']'); click('b'); say('칸','b')
-    H(); log('\n[한글로 쓰던 중] 단추로 새 탭 열기(초빙 포털 열기처럼)'); S['geom']={}; click('nw') if S['geom'] else None
-    if not S['geom']: time.sleep(.2)
-    front(); H(); S['ng']=S['geom']; click('nw'); time.sleep(1.6); log('   새 탭 ['+st()+']'); click('a'); say('새 탭 첫 칸','na'); kev(0x11,False); tap(ord('W')); kev(0x11,True); time.sleep(.6); click('b'); say('원래 탭으로 돌아온 칸','b')
+    H(); log('\n[한글로 쓰던 중] 주소창 눌렀다가 돌아오기'); kev(0x11,False); tap(ord('L')); kev(0x11,True); time.sleep(.5); log('   주소창 상태 ['+st()+']'); typ('rk'); time.sleep(.3); log('   주소창에 rk 친 뒤 ['+st()+']'); shot('omni'); tap(0x1B); tap(0x1B); time.sleep(.3); click('al'); click('b'); say('칸','b')
+    H(); log('\n[한글로 쓰던 중] 단추로 새 탭 열기(초빙 포털 열기처럼)'); click('nw'); time.sleep(1.8); log('   새 탭 ['+st()+']'); click('a'); say('새 탭 첫 칸','na'); kev(0x11,False); tap(ord('W')); kev(0x11,True); time.sleep(.7); click('b'); say('원래 탭으로 돌아온 칸','b')
     H(); log('\n[한글로 쓰던 중] 빈 새 탭(Ctrl+T) 열었다 닫기'); kev(0x11,False); tap(ord('T')); kev(0x11,True); time.sleep(1); log('   새 탭 주소창 ['+st()+']'); kev(0x11,False); tap(ord('W')); kev(0x11,True); time.sleep(.6); click('b'); say('돌아온 칸','b')
     H(); log('\n[한글로 쓰던 중] 다른 프로그램(메모장) 갔다 오기'); p=subprocess.Popen(['notepad.exe']); time.sleep(2.5); log('   메모장:',fg(),'['+st()+']'); typ('rk'); time.sleep(.3); front(); time.sleep(.5); click('b'); say('돌아온 칸','b'); subprocess.run(['taskkill','/IM','notepad.exe','/F'],capture_output=True)
     H(); log('\n[한글로 쓰던 중] 안쪽 틀(iframe) 칸'); click('fr'); g=S['geom']['r']['fr']; mouse(S['off'][0]+g[0]+20,S['off'][1]+g[1]); time.sleep(.4); say('안쪽 칸','i')
