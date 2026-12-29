@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="../common/busy.js?v=12"></script>
 <script src="../common/nav.js?v=3"></script>
-<script src="../common/save.js?v=1"></script>
+<script src="../common/save.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -875,13 +875,16 @@ $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
   new MutationObserver(()=>requestAnimationFrame(upd)).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});
   window.tbmUpd=upd;setTimeout(upd,0)})();
 $('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault();logout()}if(e.target.id==='toAdm2'){e.preventDefault();location.href='./'}});
-/* 옆으로 쓸어 넘기기: 하단 메뉴 순서대로 */
+/* 옆으로 쓸어 넘기기: 위 메뉴에 보이는 순서대로(12.30 앨범·생활관·강사 안내에서 홈으로 튀고 게시판에서 건너뛰던 것 고침) */
 (()=>{let x0=0,y0=0,t0=0,on=false;const pg=$('#pg');
-  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.scroll,[data-noswipe]')){on=false;return}on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
-  pg.addEventListener('touchend',e=>{if(!on||!$('#sheet').hidden)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+  /* 내용이 짧은 화면(공지 한두 개 등)에서는 아래 빈 자리를 밀어도 넘어가게: 본문 밖이라도 빈 바탕이면 받음 */
+  const S=$('#stu'),mine=x=>pg.contains(x)||x===S||x===document.body||x===document.documentElement,
+    wide=x=>{for(;x&&x!==S&&x.nodeType===1;x=x.parentElement)if(x.scrollWidth>x.clientWidth+6&&/auto|scroll/.test(getComputedStyle(x).overflowX))return true;return false}; /* 옆으로 넘겨 보는 칸(실제로 넘칠 때만) */
+  addEventListener('touchstart',e=>{if(S.hidden||e.touches.length!==1||!mine(e.target)||e.target.closest('input,textarea,select,[data-noswipe]')||wide(e.target)){on=false;return}on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  addEventListener('touchend',e=>{if(!on||!$('#sheet').hidden)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-t0>800)return;
-    const L=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.t),i=L.indexOf(TAB)+(dx<0?1:-1);
-    if(i>=0&&i<L.length)showTab(L[i])},{passive:true});
+    const L=[...document.querySelectorAll('#tbm button')],d=dx<0?1:-1;let i=L.findIndex(b=>b.dataset.t===TAB);if(i<0)return;
+    do i+=d;while(L[i]&&L[i].style.display==='none');if(L[i])showTab(L[i].dataset.t)},{passive:true});
 })();
 $('#pg').addEventListener('click',async e=>{
   if(e.target.id==='out'){e.preventDefault();logout();return}
@@ -1006,7 +1009,7 @@ async function openQr(gen){
    <div class="cnt" id="qrCnt"></div></div>
    <div id="qrMiss"></div>
    <button class="btn ghost" id="miss">미출석자 보기</button><button class="btn ghost" id="close">QR 끄기</button>
-   <p class="small muted" style="margin-top:14px">QR은 몇 초마다 바뀌어서 캡처해 보낸 QR로는 출석되지 않아요. 연수생은 율곡FEVER! 연수생 앱 안의 [출석하기]로 찍어야 합니다.</p>`);
+   <p class="small muted" style="margin-top:14px">QR은 몇 초마다 바뀌어서 캡처해 보낸 QR로는 출석되지 않아요. 연수생 앱 안의 [출석하기]로 찍어야 출석돼요.</p>`);
   s.querySelector('#close').onclick=()=>{closeSheet();if(ME.admin&&!FORCE_STU)admTab(ADM_TAB);else loadHome(true)};
   s.querySelector('#miss').onclick=async()=>{try{const L=await api('apiMissing',QR_GEN);$('#qrMiss').innerHTML=`<div class="card"><h3>미출석 ${L.length}명</h3><p class="small">${L.map(x=>esc((x.no?x.no+' ':'')+x.name)).join(', ')||'모두 출석했어요'}</p></div>`}catch(e){toast(e.message)}};
   try{if('wakeLock' in navigator)WAKE=await navigator.wakeLock.request('screen')}catch(e){}

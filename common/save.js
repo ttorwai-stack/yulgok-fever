@@ -14,6 +14,7 @@
   var UA = navigator.userAgent || '', IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), AND = /Android/.test(UA);
   /* 앱 안 화면(인앱 브라우저). 안드로이드의 이런 화면은 내려받기를 아예 못 함 */
   var KKO = /KAKAOTALK/i.test(UA), INAPP = KKO || /NAVER\(inapp|FBAN|FBAV|Instagram|Line\/|DaumApps|everytimeApp|BAND\/|; wv\)/i.test(UA);
+  var ALONE = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   function can(f) { try { return !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (e) { return false; } }
   function mk(blob, name) { try { return new File([blob], name, { type: blob.type || 'application/octet-stream' }); } catch (e) { return null; } }
   function clean(n) { return String(n || '파일').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || '파일'; }
@@ -46,12 +47,21 @@
   addEventListener('popstate', function () { shut('cancel'); });
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  /** 저장 창이 바로 안 열렸을 때 한 번 더 누르게 하는 창. 두 번째도 막히면 다른 길로 넘어감(같은 말만 되풀이하지 않게) */
   function shareAsk(f) {
+    var bad = 0;
     return ask('<h3>파일이 준비됐어요</h3><p class="n">' + esc(f.name) + '</p><p data-m>[저장하기]를 누르고, 열리는 창에서 [파일에 저장]을 골라 주세요.</p><div class="b"><button type="button" data-x>닫기</button><button type="button" class="g" data-go>저장하기</button></div>', function (d) {
       var go = d.querySelector('[data-go]'), m = d.querySelector('[data-m]');
-      go.onclick = function () { navigator.share({ files: [f] }).then(function () { shut('share'); }, function (e) { if (e && e.name === 'AbortError') return; m.textContent = '저장 창을 열지 못했어요. [저장하기]를 한 번 더 눌러 주세요.'; }); };
+      go.onclick = function () {
+        navigator.share({ files: [f] }).then(function () { shut('share'); }, function (e) {
+          if (e && e.name === 'AbortError') return;
+          if (++bad < 2) m.textContent = '저장 창을 열지 못했어요. [저장하기]를 한 번 더 눌러 주세요.';
+          else if (INAPP || !ALONE) shut('other'); /* 앱 안 화면은 다른 브라우저로, 사파리 같은 보통 브라우저는 예전 방식으로 */
+          else m.textContent = '저장 창이 열리지 않아요. 이 창을 닫고 앱을 껐다 켠 뒤 다시 해 주세요.'; /* 홈 화면 앱에서 예전 방식으로 받으면 화면이 갇힘 */
+        });
+      };
       try { go.focus(); } catch (e) { }
-    });
+    }).then(function (v) { return v !== 'other' ? v : INAPP ? inappAsk() : down(f, f.name); });
   }
   function inappAsk() {
     var url = location.href;
