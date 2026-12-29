@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=14"></script>
+<script src="../common/gate.js?v=1"></script>
 <script src="../common/nav.js?v=3"></script>
 <script src="../common/save.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -247,6 +248,7 @@ async function login(msg){
   g.innerHTML=`<p class="muted" style="font-weight:700">경기도교육청율곡연수원</p><h1>🌰 워크스페이스</h1><p class="muted">할 일 · 달력 · 기록 · 자료</p>
    <div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p>
    <p class="small muted">율곡FEVER!에서 '워크스페이스'(옛 이름 미래인재 워크스페이스) 권한을 받은 구글 계정으로 로그인해 주세요.</p><p class="stamp">${STAMP}</p>`;
+  if(window.YGate)await YGate($('#gbtn')); /* (12.30) 카카오톡 같은 앱 안 화면은 구글 로그인이 막혀 있어 다른 브라우저로 열게 함 */
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{$('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
     try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('wk_sess',SESS);ME=o.me;load()}catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});

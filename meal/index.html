@@ -2,7 +2,8 @@
 <html lang="ko" data-hd="meal">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=14"></script><script src="../common/save.js?v=2"></script><script src="../common/brand.js?v=5"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍚%3C/text%3E%3C/svg%3E">
+<script src="../common/busy.js?v=14"></script>
+<script src="../common/gate.js?v=1"></script><script src="../common/save.js?v=2"></script><script src="../common/brand.js?v=5"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍚%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>급식 식수 · 미래인재</title>
@@ -138,6 +139,7 @@ async function login(msg){
   g.innerHTML=`<p class="org">경기도교육청율곡연수원</p><h1>급식 식수</h1><p class="muted" style="margin-top:8px">미래인재 성장과정 식수 인원·급량비</p>
    <div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p>
    <p class="small muted">급식 권한을 받은 구글 계정으로 로그인해 주세요. 연수생은 연수생 앱의 '식사'에서 체크합니다.</p><p class="stamp">${STAMP}</p>`;
+  if(window.YGate)await YGate($('#gbtn')); /* (12.30) 카카오톡 같은 앱 안 화면은 구글 로그인이 막혀 있어 다른 브라우저로 열게 함 */
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{$('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
     try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('stu_sess',SESS);ME=o.me;LS.set('meal_me',JSON.stringify(ME));start()}catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});

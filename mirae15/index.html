@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=14"></script>
+<script src="../common/gate.js?v=1"></script>
 <script src="../common/nav.js?v=3"></script>
 <script src="../common/save.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -495,6 +496,7 @@ async function login(msg){
   <p><b>구글 계정</b>으로 로그인해 주세요. 처음이면 로그인한 뒤 이름·소속을 적어 등록 신청을 하면, 담당자가 확인하고 열어 드립니다.</p>
   <div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p>
   <p class="small muted">한 번 로그인하면 30일 동안 이 폰에서 바로 열립니다. 홈 화면에 추가해 두면 앱처럼 쓸 수 있어요.</p><p class="stamp">${STAMP}</p>`;
+  if(window.YGate)await YGate($('#gbtn')); /* (12.30) 카카오톡 같은 앱 안 화면은 구글 로그인이 막혀 있어 다른 브라우저로 열게 함 */
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,callback:async r=>{
     $('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';

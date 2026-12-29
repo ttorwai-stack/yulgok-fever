@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="../common/busy.js?v=14"></script>
+<script src="../common/gate.js?v=1"></script>
 <script src="../common/nav.js?v=3"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -140,6 +141,7 @@ async function login(msg){
   $('#app').hidden=true;const g=$('#gate');g.hidden=false;
   g.innerHTML=`<p class="org">경기도교육청율곡연수원</p><h2>미래인재 복무 결재</h2>
    <p class="muted">결재자로 지정된 구글 계정으로 로그인해 주세요.</p><div id="gbtn"></div><p id="gmsg" class="small ${msg?'c-no':'muted'}">${esc(msg||'')}</p><p class="stamp">${STAMP}</p>`;
+  if(window.YGate)await YGate($('#gbtn')); /* (12.30) 카카오톡 같은 앱 안 화면은 구글 로그인이 막혀 있어 다른 브라우저로 열게 함 */
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,callback:async r=>{
     $('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';

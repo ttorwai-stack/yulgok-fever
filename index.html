@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="common/busy.js?v=14"></script>
+<script src="common/gate.js?v=1"></script>
 <script src="common/nav.js?v=3"></script>
 <script src="common/save.js?v=3"></script>
 <script src="common/tabs.js?v=6"></script>
@@ -351,16 +352,18 @@ function needLogin(){
 function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.accounts&&google.accounts.id?r():setTimeout(t,100)})()})}
 async function loginScreen(done){
   YTabs.login();
-  await gsiReady();
-  google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,
-    callback:async r=>{TOK=r.credential;try{sessionStorage.setItem('yf_tok',TOK)}catch(e){}
-      try{const o=JSON.parse(await (await fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:TOK,fn:'mkSess'})})).text());if(o.ok&&o.data&&o.data.sess){SESS=o.data.sess;try{localStorage.setItem('yf_sess',JSON.stringify(o.data))}catch(e){}}}catch(e){}
-      closeM();const lg=$('#login');if(lg)lg.remove();done(TOK)}});
+  /* (12.30) 로그인 창을 먼저 띄움: 구글 단추가 늦거나 막혀도 빈 화면이 아니라 까닭이 보이게 */
   if(!$('#login')){
     const d=document.createElement('div');d.id='login';d.className='modal';
     d.innerHTML=`<div class="gate" style="margin:40px auto"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>율곡FEVER!</h2><p class="lead">율곡연수원 업무 도구함입니다.<br>구글 계정으로 로그인해 주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
     document.body.appendChild(d);
   }
+  if(window.YGate)await YGate($('#gbtn'));
+  await gsiReady();
+  google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,
+    callback:async r=>{TOK=r.credential;try{sessionStorage.setItem('yf_tok',TOK)}catch(e){}
+      try{const o=JSON.parse(await (await fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:TOK,fn:'mkSess'})})).text());if(o.ok&&o.data&&o.data.sess){SESS=o.data.sess;try{localStorage.setItem('yf_sess',JSON.stringify(o.data))}catch(e){}}}catch(e){}
+      closeM();const lg=$('#login');if(lg)lg.remove();done(TOK)}});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});
   google.accounts.id.prompt();
 }
