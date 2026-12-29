@@ -107,3 +107,15 @@
 @media screen and (min-width:701px) and (max-width:1000px) and (pointer:fine),screen and (min-width:1001px) and (max-height:559px) and (pointer:fine){[data-hd=mirae] .hd1{position:absolute}[data-hd=mirae] body.flat main{position:static}[data-hd=mirae] body.flat main::after{display:none}}
 /* 연수생 페이지(폭 761px부터 PC 메뉴): 높이만 맞춤 */
 @media screen and (min-width:761px) and (pointer:fine){[data-hd=m15] .tbw{height:52px}}
+/* ===== 7. '처리 중' 흑백 동안에도 머리 줄은 탭 줄과 같은 남색 =====
+   흑백(busy.js .ygray)이 되면 머리만 검은 띠로 바뀌어 위의 탭 줄과 끊겨 보임 → 어두운 바탕만 남색으로 되돌림(글자와 밝은 화면은 흑백 그대로, 금색 단추도 색이 빠져 잠긴 것이 보임) */
+@media screen and (min-width:701px) and (pointer:fine){
+html.ygray:is([data-hd=yesan],[data-hd=mirae],[data-hd=bud]:has(.ahead),[data-hd=meal]:has(.ahead),[data-hd=ins]:has(.adm .a-head),[data-hd=work]:has(#hd:not([hidden])),[data-hd=m15]:has(.admv .ahead):not(:has(#sheet:not([hidden]))),[data-hd=m15]:has(.admv #sheet:not([hidden]) :is(.wr-top,.hwe-page)),[data-hd=m15]:has(#stu:not([hidden])):not(:has(#sheet:not([hidden])))){--yg:""}
+html.ygray[data-hd]::before,html.ygray[data-hd]::after{content:var(--yg,none);position:fixed;top:0;left:0;right:0;height:var(--hh);z-index:9999;pointer-events:none;background:#f3ffff;mix-blend-mode:color-burn}
+html.ygray[data-hd]::after{background:var(--hb);mix-blend-mode:lighten}
+html.ygray[data-hd=ins] .adm .a-head{background:hsl(from var(--bg) h s calc(l * 1.03))} /* 목록 위 거르기 줄만 바탕보다 어둡게 뜨지 않게 */
+}
+/* 머리가 화면과 함께 굴러가는 좁은 창에서는 같이 굴러가게 */
+@media screen and (min-width:701px) and (max-width:1000px) and (pointer:fine){
+html.ygray:is([data-hd=bud],[data-hd=meal],[data-hd=m15]:has(.admv),[data-hd=work],[data-hd=mirae])::before,html.ygray:is([data-hd=bud],[data-hd=meal],[data-hd=m15]:has(.admv),[data-hd=work],[data-hd=mirae])::after{position:absolute}}
+@media screen and (min-width:1001px) and (max-height:559px) and (pointer:fine){html.ygray[data-hd=mirae]::before,html.ygray[data-hd=mirae]::after{position:absolute}}

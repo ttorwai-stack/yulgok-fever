@@ -51,6 +51,8 @@
     '#ytf iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;visibility:hidden;color-scheme:normal}html.yt-app #ytf iframe.on{visibility:visible}#ytf iframe.ok{background:#fff}' +
     '#ytw{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font:500 15px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;color:#5d6678}#ytw[hidden]{display:none}' +
     '#ytw button{border:1px solid #e2e5ec;background:#fff;color:#1b2333;border-radius:10px;padding:8px 14px;font:600 14px/1.4 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;cursor:pointer}' +
+    /* 포털이 '처리 중' 흑백일 때도 머리 줄은 탭 줄과 같은 남색으로(앱은 head.css 7번이 같은 일을 함) */
+    'html.yt.ygray::before,html.yt.ygray::after{content:"";position:fixed;top:var(--yth);left:0;right:0;height:52px;z-index:60;pointer-events:none;background:#f3ffff;mix-blend-mode:color-burn}html.yt.ygray::after{background:#14213d;mix-blend-mode:lighten}' +
     /* 포털의 스크롤 막대: 남색 줄이 창 끝까지 이어지고 막대는 그 아래에서 시작 */
     'html.yt::-webkit-scrollbar{width:14px;background:linear-gradient(#14213d calc(var(--yth) + 52px),#f3f4f7 0)}html.yt::-webkit-scrollbar-track{margin-top:calc(var(--yth) + 52px)}html.yt::-webkit-scrollbar-thumb{min-height:48px;border:4px solid transparent;border-radius:9px;background:#adb5c5 padding-box}html.yt::-webkit-scrollbar-thumb:hover{background-color:#8791a8}' +
     '@media print{html.yt{--yth:0px!important}#ytb,#ytf{display:none!important}html.yt body{padding-top:0}}';
