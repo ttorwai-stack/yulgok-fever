@@ -46,7 +46,7 @@
 .gbtn svg{width:18px;height:18px}
 .privacy{font-size:12.5px;line-height:1.6;margin-top:22px;text-align:left;border-top:1px solid var(--line);padding-top:14px}
 </style>
-<script src="view.js?v=201"></script>
+<script src="view.js?v=202"></script>
 <script src="../common/nav.js?v=3"></script>
 <script src="lib/qrcode.js"></script>
 <script>
@@ -149,7 +149,7 @@ function reload(){return (MODE==='ext'?fromExt():loadDrive()).then(function(d){r
 
 /* 이 PC 확장 자료 */
 function fromExt(){return ext('rows').then(function(o){return today({rows:o.rows||[],lastSync:o.lastSync||''});});}
-function extMode(){MODE='ext';fromExt().then(show).catch(function(e){plain('<p class="msg">'+esc(e.message)+'</p>');});}
+function extMode(){MODE='ext';fromExt().then(show).catch(function(e){retry(e.message,function(){location.reload();});});}
 /* 내 드라이브 자료(폰·다른 PC) */
 function driveMode(){MODE='drive';
   var c=cached();if(c&&okKey(lget(LS.key)))show(today(c));
@@ -159,7 +159,8 @@ function driveMode(){MODE='drive';
   loadDrive().then(show).catch(function(e){
     if(e.relogin)return SHOWN?showRelogin():gate('');
     if(e.nofile)return noFile();if(e.nokey)return keyScreen(e.bad);
-    if(SHOWN)note('연결 안 됨 · 저장된 자료');else gate(e.message);});}
+    if(SHOWN)note('연결 안 됨 · 저장된 자료');else retry(e.message,driveMode);});}
+function retry(m,f){plain('<h2>불러오지 못했어요</h2><p class="msg">'+esc(m)+'</p><button class="btn" id="rl">다시 불러오기</button>');document.getElementById('rl').onclick=function(){plain('<p>불러오는 중…</p>');f();};}
 function showRelogin(){var s=document.getElementById('sync');if(s){s.innerHTML='로그인이 끝났어요 · <a href="#" style="color:#f0c674">다시 로그인</a>';s.className='stale';s.querySelector('a').onclick=function(ev){ev.preventDefault();login(false);};}}
 
 
@@ -236,7 +237,7 @@ function scan(){
       if(det){return det.detect(v).then(function(c){if(c[0]&&got(c[0].rawValue))return;setTimeout(loop,200);}).catch(function(){setTimeout(loop,300);});}
       cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);var r=window.jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(r&&got(r.data))return;}
     setTimeout(loop,250);
-  }).catch(function(e){close();alert('카메라를 쓸 수 없어요: '+(e.message||e)+'\n열쇠 글자 붙여넣기를 써 주세요.');});}
+  }).catch(function(e){close();var why={NotAllowedError:'카메라 사용이 막혀 있어요. 브라우저 설정에서 허용해 주세요.',NotFoundError:'이 기기에서 카메라를 찾지 못했어요.',NotReadableError:'다른 앱이 카메라를 쓰고 있어요.'}[e.name]||(/[가-힣]/.test(e.message)?e.message:'');alert('카메라를 쓸 수 없어요. '+why+'\n열쇠 글자 붙여넣기를 써 주세요.');});}
 
 /* ---------- PC 확장 안내 줄 ---------- */
 var EXT={latest:null};

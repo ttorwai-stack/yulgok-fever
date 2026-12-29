@@ -117,7 +117,8 @@ function wire(){
   setHH();window.addEventListener('resize',function(){setHH();renderCal();});
   Array.prototype.forEach.call(document.querySelectorAll('nav button[data-s]'),function(b){b.onclick=function(){
     Array.prototype.forEach.call(document.querySelectorAll('nav button[data-s]'),function(x){x.classList.toggle('on',x===b);});
-    Array.prototype.forEach.call(document.querySelectorAll('.sec'),function(s){s.classList.toggle('on',s.id===b.getAttribute('data-s'));});};});
+    Array.prototype.forEach.call(document.querySelectorAll('.sec'),function(s){s.classList.toggle('on',s.id===b.getAttribute('data-s'));});
+    if(!wide()){if(b.getAttribute('data-s')==='cal')window.scrollTo(0,0);else scrollToDate(selDate||D.today,false);}};});
   var rb=document.getElementById('reload');
   if(!OPT.onReload){rb.style.display='none';return;}
   rb.onclick=function(){rb.disabled=true;
