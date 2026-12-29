@@ -68,7 +68,9 @@ body.pub .mh .mcf,body.snapv .mh .mcf{display:none}
 .lc small{color:var(--sub);font-size:11px}
 /* (12.25) 준비 담당·완료 배지: 막대 오른쪽 위 모서리에 스티커처럼 걸쳐 테두리 밖으로 나옴(막대 바깥 형제라 잘리지 않음) */
 .mkw{position:absolute;top:0;transform:translateX(calc(-100% + 7px));z-index:2;display:flex;gap:3px;pointer-events:none}.mkc{font-weight:700;font-size:10.5px;line-height:16px;padding:0 7px;border-radius:9px;background:var(--acc);color:var(--accInk);white-space:nowrap;box-shadow:0 0 0 1.5px var(--panel),0 2px 4px 1px rgba(20,30,55,.28)}.mkc.ok{background:var(--mkok);color:#fff}.bar.drag+.mkw{display:none}.tr:has(.mkw) .bar:not(.ln){top:11px}
-.mkp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--acc);border-radius:7px;background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:14px}.mkp.no{border-color:var(--gold,#b8891f);background:color-mix(in srgb,var(--gold,#b8891f) 13%,transparent)}.mkp.ok{border-color:var(--mkok);background:color-mix(in srgb,var(--mkok) 9%,transparent)}.mks{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;background:var(--acc);color:var(--accInk);white-space:nowrap}.mkp.no .mks{background:var(--gold,#b8891f);color:#fff}.mkp.ok .mks{background:var(--mkok);color:#fff}.mkr{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}.mkp .btn{white-space:nowrap}.mkl{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%}.mkl label{display:flex;align-items:center;gap:5px;cursor:pointer}.mkl input{width:auto;margin:0}
+.mkp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--acc);border-radius:7px;background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:14px}.mkp.no{border-color:var(--gold,#b8891f);background:color-mix(in srgb,var(--gold,#b8891f) 13%,transparent)}.mkp.ok{border-color:var(--mkok);background:color-mix(in srgb,var(--mkok) 9%,transparent)}.mks{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;background:var(--acc);color:var(--accInk);white-space:nowrap}.mkp.no .mks{background:var(--gold,#b8891f);color:#fff}.mkp.ok .mks{background:var(--mkok);color:#fff}.mkr{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}.mkp .btn{white-space:nowrap}.mkst{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}.mkst i{color:var(--sub);font-style:normal;font-size:12px}.mkt{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}.mkt:hover{border-color:var(--acc)}.mkt.on{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:700}.mkt.was{border-style:dashed}.mkp.ok .mkt.on{background:var(--mkok);border-color:var(--mkok);color:#fff}.mkau{flex-basis:100%;font-size:12px}
+.mkc.st{background:var(--panel);color:var(--ink);border:1px solid var(--acc)}.mkc.st4{background:color-mix(in srgb,var(--mkok) 18%,var(--panel));border-color:var(--mkok)}
+.mkl{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%}.mkl label{display:flex;align-items:center;gap:5px;cursor:pointer}.mkl input{width:auto;margin:0}
 :root{--mkok:#1f8a4c}
 .bar .wk{color:var(--gold,#b8891f);font-weight:600}.iv{display:inline-block;font-weight:700;font-size:10.5px;line-height:15px;padding:0 5px;border-radius:4px;white-space:nowrap;vertical-align:1px;color:#fff;background:var(--ivc)}.iv.s0{color:var(--sub);background:none;border:1px dashed var(--line);font-weight:500;line-height:13px}.iv.s1{--ivc:#2f6fd6}.iv.s2{--ivc:#0e8a9c}.iv.s3{--ivc:#6d4bc4}.iv.s4{--ivc:#c47a12}.iv.s5{--ivc:#1f8a4c}.iv.sx{--ivc:#c0392b}
 #invDlg::backdrop{background:rgba(0,0,0,.35)}#invDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(1100px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 40px)}
@@ -572,18 +574,26 @@ let MARK={'15':{},'16':{}}; // 준비 담당 표시: {기수:{강의코드:{st,e
 const mkOf=(id,g)=>id&&MARK[g||G]&&MARK[g||G][id]||null;
 const mkMine=m=>!!(m&&ME&&ME.email&&m.emails.includes(String(ME.email).toLowerCase()));
 const mkDone=s=>{if(PUB)return false;const m=mkOf(s.id);return !!m&&m.st==='완료'};
-const mkTip=s=>{const m=PUB?null:mkOf(s.id);return m?`\n준비 ${m.st==='완료'?'완료':'작업 중'}: ${m.names.join(', ')}${m.st==='완료'&&m.at?' ('+m.at+')':''}`:''};
+/* (12.29 사용자) 준비 진행 단계: 사람이 고름. '완료'는 완전히 끝났을 때만. 시트 값 '작업 중'은 화면에서 '준비 중'.
+   강사 초빙 포털 단계가 더 앞서 있으면 그 단계로 보여 줌(제안=초빙 요청, 수락·강사카드 요청=강사 수락, 강사카드 제출=서류 접수). 완료는 사람만 누름 */
+const MK_ST=['작업 중','섭외 중','초빙 요청','강사 수락','서류 접수','완료'],mkLb=st=>st==='작업 중'?'준비 중':st;
+const INV2MK={proposed:2,accepted:3,confirmed:3,docs_requested:3,docs_submitted:4};
+function mkStage(id,g){const m=mkOf(id,g),man=m?Math.max(0,MK_ST.indexOf(m.st)):-1;if(man===5)return {i:5,auto:false,man};
+  const rows=invLive(g||G,id).filter(x=>INV2MK[x.roomSt]!=null),au=rows.length?Math.min(...rows.map(x=>INV2MK[x.roomSt])):-1;return {i:Math.max(man,au),auto:au>man,man}}
+const mkTip=s=>{const m=PUB?null:mkOf(s.id);if(!m)return '';const k=mkStage(s.id);return `\n준비 단계: ${mkLb(MK_ST[k.i])}${k.auto?'(초빙 포털 기준)':''} · ${m.names.join(', ')}${m.st==='완료'&&m.at?' ('+m.at+')':''}`};
 const mkH=(s,x,lane)=>{if(PUB)return '';const m=mkOf(s.id);if(!m)return '';const n=m.names.length,at=`<span class="mkw" style="left:${x}%${lane!=null?';top:'+(lane*29-6)+'px':''}">`;
   if(m.st==='완료')return at+'<span class="mkc ok">✓ 완료</span></span>';
-  return at+m.names.slice(0,n>2?1:2).map(x=>`<span class="mkc">${esc(x)}</span>`).join('')+(n>2?`<span class="mkc">+${n-1}</span>`:'')+'</span>'};
+  const k=mkStage(s.id);return at+(k.i>0?`<span class="mkc st st${k.i}">${esc(mkLb(MK_ST[k.i]))}</span>`:'')+m.names.slice(0,n>2?1:2).map(x=>`<span class="mkc">${esc(x)}</span>`).join('')+(n>2?`<span class="mkc">+${n-1}</span>`:'')+'</span>'};
 async function markLoad(){if(PUB||SNAPV)return;try{let r=await api('apiMarkList');if(typeof r==='string')r=JSON.parse(r);if(r&&JSON.stringify(r)!==JSON.stringify(MARK)){MARK=r;render()}}catch(e){}}
 // (12.25) 준비 담당: 담당 정하기 → 작업 중 → 완료. 관리자는 일정 앱 권한(보기 포함)이 있는 사람 가운데 누구든 정하고 바꿈, 나머지는 자기 이름만
 const mkAdm=()=>!!(ME&&ME.role==='관리자');let MKP=null,mkOpen='';
 function mkPanel(id,g){const m=mkOf(id,g),mine=mkMine(m),ok=!!m&&m.st==='완료',b=(a,t,c)=>`<button type="button" class="btn sm mkb${c?' '+c:''}" data-id="${esc(id)}" data-a="${a}">${t}</button>`;
-  if(RO)return `<span class="sub">${m?(ok?'✓ 완료 · ':'작업 중 · ')+esc(m.names.join(', ')):'담당 없음'}</span>`;
+  const k=m?mkStage(id,g):null,lb=k?mkLb(MK_ST[k.i]):'';
+  if(RO)return `<span class="sub">${m?(ok?'✓ 완료':esc(lb))+' · '+esc(m.names.join(', ')):'담당 없음'}</span>`;
   if(mkAdm()&&mkOpen===g+'|'+id)return `<div class="mkp no"><b>누가 맡을까요?</b><div class="mkl">${MKP?MKP.map(u=>`<label><input type="checkbox" value="${esc(u.email)}"${m&&m.emails.includes(u.email)?' checked':''}>${esc(u.name)}</label>`).join(''):'<span class="sub">사람 목록을 불러오는 중…</span>'}</div><div class="mkr">${b('pick0','취소')}${MKP?b('assign','이대로 정하기','pri'):''}</div></div>`;
   if(!m)return `<div class="mkp no"><span class="mks">담당 없음</span><b>담당부터 정해 주세요</b><div class="mkr">${mkAdm()?b('join','내가 맡기')+b('pick','담당 정하기','pri'):b('join','내가 맡기','pri')}</div></div>`;
-  return `<div class="mkp${ok?' ok':''}"><span class="mks">${ok?'✓ 완료':'작업 중'}</span><b>${esc(m.names.join(', '))}</b>${m.at?`<span class="sub">${esc(m.at)}</span>`:''}<div class="mkr">${mkAdm()?b('pick','담당 바꾸기'):ok?'':mine?b('leave','내 이름 빼기'):b('join','나도 같이 맡기')}${ok?b('reopen','다시 작업 중으로'):b('done','완료로 표시','pri')}</div></div>`}
+  const sb=(v,i)=>`<button type="button" class="mkb mkt${i===k.i?' on':''}${i===k.man&&k.auto?' was':''}" data-id="${esc(id)}" data-a="stage" data-v="${esc(v)}" aria-pressed="${i===k.i}">${i===5?'✓ ':''}${esc(mkLb(v))}</button>`;
+  return `<div class="mkp${ok?' ok':''}"><span class="mks">${ok?'✓ 완료':esc(lb)}</span><b>${esc(m.names.join(', '))}</b>${m.at?`<span class="sub">${esc(m.at)}</span>`:''}<div class="mkr">${mkAdm()?b('pick','담당 바꾸기'):ok?'':mine?b('leave','내 이름 빼기'):b('join','나도 같이 맡기')}</div><div class="mkst" role="group" aria-label="준비 단계">${MK_ST.map(sb).join('<i>›</i>')}</div>${k.auto?`<div class="sub mkau">강사 초빙 포털에서 '${esc(lb)}' 단계까지 와서 그렇게 보입니다. 다 끝나면 [✓ 완료]를 눌러 주세요.</div>`:''}</div>`}
 async function mkPeople(){try{let r=await api('apiMarkPeople');if(typeof r==='string')r=JSON.parse(r);MKP=r}catch(e){mkOpen='';setSt(e.message||'사람 목록을 불러오지 못했습니다',true)}if(edit){pullEditor();drawEditor()}}
 /* (12.17) 강사 초빙 진행 표시: 강사 초빙 포털의 초빙 방 상태를 일정 막대에 보여 줍니다(편집 이상). 강좌(기수+L코드) 단위. */
 let INV={},INVOK=false,INVFRESH=false; // (12.29 속도) INVOK=표시할 자료 있음(지난번 것 포함), INVFRESH=이번에 포털에서 새로 받음
@@ -599,7 +609,7 @@ function invStage(g,id){const L=lecById(id,g);if(!INVOK||!L||noInv(L))return nul
   const n=Math.min(...live.map(x=>INV_STG[x.roomSt])),fin=live.filter(x=>x.roomSt==='docs_submitted').length;
   return {n,t:INV_SN[n]+(live.length>1&&n<5?` ${fin}/${live.length}`:''),c:'s'+n,tip,rows}}
 function invOf(s){if(PUB||!s.id)return null;return invStage(G,s.id)}
-const invH=(s,date)=>{const v=invOf(s);if(!v)return '';const lk=lkOf(s.id,G,date,s);return ` <b class="iv ${v.c}" title="강사 초빙: ${esc(v.tip)}${lk?' · 🔒 날짜·시간 잠김':''}">${lk?'🔒':''}${v.n===5?'✓ ':''}${v.t}</b>`};
+const invH=(s,date)=>{const v=invOf(s);if(!v)return '';const lk=lkOf(s.id,G,date,s);if(mkOf(s.id))return lk?` <b class="iv ${v.c}" title="강사 초빙: ${esc(v.tip)} · 🔒 날짜·시간 잠김">🔒</b>`:''; /* (12.29) 담당이 있으면 단계는 오른쪽 위 배지 하나로만 */return ` <b class="iv ${v.c}" title="강사 초빙: ${esc(v.tip)}${lk?' · 🔒 날짜·시간 잠김':''}">${lk?'🔒':''}${v.n===5?'✓ ':''}${v.t}</b>`};
 /* (12.21) 강사 초빙 잠금: 초빙 방이 살아 있는 강좌(제안·수락·확정·서류)는 그 교시의 날짜·시간을 못 바꿉니다.
    끌기·시간 고치기·바구니로 빼기·지우기·다른 교시에 밀려나기 모두 막고, 관리자만 확인창을 거쳐 바꿀 수 있습니다. */
 const INV_LIVE=['proposed','accepted','confirmed','docs_requested','docs_submitted'];
@@ -1555,7 +1565,7 @@ $('#drB').addEventListener('change',e=>{if(!edit||e.target.closest('.mkl'))retur
 $('#drB').addEventListener('click',e=>{
   {const mk=e.target.closest('.mkb');if(mk){if(!edit)return;const a=mk.dataset.a;if(a==='pick'||a==='pick0'){mkOpen=a==='pick'?edit.g+'|'+mk.dataset.id:'';pullEditor();drawEditor();if(mkOpen)mkPeople();return}
     const em=a==='assign'?[...mk.closest('.mkp').querySelectorAll('input:checked')].map(x=>x.value):undefined;if(em&&!em.length&&!mkOf(mk.dataset.id,edit.g)){setSt('맡을 사람을 골라 주세요',true);return}
-    mk.disabled=true;api('apiMarkSet',edit.g,mk.dataset.id,a,em).then(r=>{mkOpen='';if(typeof r==='string')r=JSON.parse(r);MARK=r||MARK;if(edit){pullEditor();drawEditor()}render();setSt('준비 담당 표시를 바꿨습니다')}).catch(err=>{mk.disabled=false;setSt(err.message||'표시하지 못했습니다',true)});return}}
+    mk.disabled=true;api('apiMarkSet',edit.g,mk.dataset.id,a,a==='stage'?mk.dataset.v:em).then(r=>{mkOpen='';if(typeof r==='string')r=JSON.parse(r);MARK=r||MARK;if(edit){pullEditor();drawEditor()}render();setSt('준비 담당 표시를 바꿨습니다')}).catch(err=>{mk.disabled=false;setSt(err.message||'표시하지 못했습니다',true)});return}}
   
   if(e.target.id==='e_bus'){if(edit)openBus(edit.date);return}
   {const c=e.target.closest('[data-cmo]');if(c&&edit){const x=edit.data.s[+c.dataset.cmo];if(x)openCm(edit.date,null,x);return}}
