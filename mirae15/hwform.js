@@ -122,7 +122,7 @@ const CSS=`
 .hwf-pv .pg>.hwf-a4{transform-origin:0 0}
 .hwf-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.hwf-bar .sp{flex:1}.hwf-bar .b2.mini{font-size:.9rem;padding:6px 12px}
 .hwf-back{display:inline-block;border:0;background:none;padding:4px 0;margin:0 0 4px;font:inherit;font-weight:700;color:var(--ink,#14213d);cursor:pointer}.hwf-back:hover{text-decoration:underline}
-.hwf-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:flex-end;background:var(--bg,#f3f4f7);border-top:1px solid var(--line,#dde1ea);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:14px}
+.hwf-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:flex-end;background:var(--paper,#f3f4f7);border-top:1px solid var(--line,#dde1ea);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:14px}
 .hwf-foot .b2,.hwf-foot .btn{min-width:140px;min-height:46px;margin:0;font-size:1rem;width:auto}.hwf-foot #hwfDs{margin-right:auto}
 .hwf-bar .btn{width:auto;min-height:44px;font-size:1rem;padding:8px 18px;margin:0}
 @media (max-width:900px){.hwf-foot{gap:8px}.hwf-foot #hwfDs{display:none}.hwf-foot .b2,.hwf-foot .btn{flex:1;min-width:0}}

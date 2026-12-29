@@ -36,7 +36,7 @@ h2{font-size:1.02rem;font-weight:800;margin:18px 0 8px}
 .tabs{display:flex;gap:2px;margin:10px 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tabs button{border:0;background:none;padding:8px 14px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
-.tabs .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--no);color:#fff;font-size:.75rem;margin-left:4px}
+.tabs .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--no);color:var(--on-acc);font-size:.75rem;margin-left:4px}
 .b2{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:5px 11px;font-weight:600;white-space:nowrap}
 .b2:hover{border-color:var(--acc)}.b2.pri{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}.b2.mini{padding:2px 8px;font-size:.82rem}
 .b2.dan{color:var(--no)}.b2:disabled{opacity:.45;cursor:default}
@@ -319,7 +319,7 @@ function cfg(){
     ${D.gens.map(g=>{const r=D.lim[g]||{};return`<tr><td>${esc(g)}</td><td><input class="f num" data-la="${esc(g)}" value="${r.amt?won(r.amt):''}" style="width:150px"></td><td><input class="f" data-lm="${esc(g)}" value="${esc(r.memo||'')}" style="width:100%"></td><td class="small muted">${esc((r.at||'').slice(0,16))} ${esc(r.by||'')}</td><td><button class="b2 mini pri" data-ls="${esc(g)}">저장</button></td></tr>`}).join('')}</tbody></table>
     <p class="small muted" style="margin-top:6px">한도는 손으로 정해요(과 예산 담당과 합의한 금액). 바꾸면 기록에 남습니다.</p></div>
    <div><h2>설정</h2><table class="t"><tbody>${['회계연도','찾는 말','기수 목록'].map(k=>`<tr><td>${k}</td><td><input class="f" data-ck="${k}" value="${esc(D.cfg[k]||'')}"></td><td><button class="b2 mini" data-cs="${k}">저장</button></td></tr>`).join('')}</tbody></table>
-    <p class="small muted" style="margin-top:6px">회계연도: 이 해 품의만 가져와요(지금 2026으로 바꾸면 올해 품의로 연결을 시험해 볼 수 있음). 찾는 말: 과 공용 시트에서 사업명·제목에 이 말이 있으면 우리 팀 품의.</p></div></div>`;
+    <p class="small muted" style="margin-top:6px">회계연도: 이 해 품의만 가져와요(2026으로 바꾸면 2026년 품의로 연결을 시험해 볼 수 있음). 찾는 말: 과 공용 시트에서 사업명·제목에 이 말이 있으면 우리 팀 품의.</p></div></div>`;
   const B=$('#body');
   B.querySelectorAll('[data-ls]').forEach(b=>b.onclick=async()=>{const g=b.dataset.ls,a=calcExpr(B.querySelector(`[data-la="${g}"]`).value);if(a==null)return toast('금액을 확인해 주세요');b.disabled=true;try{await api('apiSaveLimit',g,a,B.querySelector(`[data-lm="${g}"]`).value);toast('한도를 저장했어요');await load()}catch(e){toast(e.message,4000);b.disabled=false}});
   B.querySelectorAll('[data-cs]').forEach(b=>b.onclick=async()=>{const k=b.dataset.cs;b.disabled=true;try{await api('apiSaveCfg',k,B.querySelector(`[data-ck="${k}"]`).value);toast('저장했어요');await load(true)}catch(e){toast(e.message,4000);b.disabled=false}});

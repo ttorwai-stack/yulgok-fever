@@ -23,6 +23,8 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--line2:#222836;--muted:#9aa3b5;--head:#141b2b;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a;--gold:#e2bd62;--gold-t:#2e2817;--ok:#7cc49a;--ok-t:#1b2a22;--no:#f08a80;--no-t:#311c1b;--n-t:#262c3a}}
 :root[data-theme="dark"]{--ink:#e6e9ef;--paper:#10141d;--card:#181d28;--line:#2c3342;--line2:#222836;--muted:#9aa3b5;--head:#141b2b;--acc:#9fb4dc;--acc-t:#222c40;--on-acc:#10182a;--gold:#e2bd62;--gold-t:#2e2817;--ok:#7cc49a;--ok-t:#1b2a22;--no:#f08a80;--no-t:#311c1b;--n-t:#262c3a}
+/* 어두운 화면에서 날짜 칸의 달력 그림이 안 보이던 것 */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(input,select,textarea){color-scheme:dark}}:root[data-theme="dark"] :is(input,select,textarea){color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
 html,body{background:var(--paper);color:var(--ink);height:100%}
 body{font-family:var(--sans);font-size:14px;line-height:1.45;word-break:keep-all;letter-spacing:-.2px;display:flex;flex-direction:column}

@@ -66,7 +66,7 @@ function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TAB
 if(OK)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&!PVGEN)return;const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden)showTab(t);else if(!$('#stu').hidden)loadHome(true)});
 if(OK&&SESS)reg().then(()=>{if(bellOk())bellState()}).catch(()=>{});
 const st=document.createElement('style');st.textContent=`
-.nb{position:absolute;top:-4px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--no,#d33);color:#fff;font:700 .68rem/17px Pretendard,sans-serif;text-align:center;font-style:normal}
+.nb{position:absolute;top:-4px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--no,#d33);color:var(--on-acc,#fff);font:700 .68rem/17px Pretendard,sans-serif;text-align:center;font-style:normal}
 #tbm button{position:relative}#tbm button .nb{top:50%;right:0;margin-top:-17px}
 .bell{position:relative;border:0;background:none;font-size:1.05rem;cursor:pointer;padding:2px 6px;margin-right:6px;color:inherit;line-height:1}.bell .bd{position:absolute;top:1px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--no,#d33)}
 .bell:focus-visible{outline:2px solid currentColor;border-radius:6px}
