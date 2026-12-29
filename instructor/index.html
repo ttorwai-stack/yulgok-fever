@@ -225,7 +225,7 @@ h1{font-weight:700;letter-spacing:-.01em} h2{font-size:17px;font-weight:700;lett
 .sub{color:var(--sub)}
 button,.btn{border-radius:6px;padding:8px 14px;transition:background .12s,border-color .12s}
 button:hover{border-color:var(--line);background:color-mix(in srgb,var(--ink) 5%,var(--card))}
-button.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600} button.pri:hover{background:color-mix(in srgb,var(--pri) 88%,#000)}
+button.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600} button.pri:hover{background:color-mix(in srgb,var(--pri) 88%,#000)} button.armed:not(.pri):not(.link):hover{background:var(--bad);border-color:var(--bad);color:#fff}
 button.link{color:var(--pri);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--pri) 40%,transparent)} button.link:hover{background:none}
 input,select,textarea{border-radius:6px;border-color:var(--line);padding:9px 11px} input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 15%,transparent)}
 /* 위 제목칸: 노션 페이지 머리처럼 */
@@ -427,11 +427,11 @@ function call0(fn, a) {
   const ld = QUIET.test(fn) ? () => { } : load;
   ld(1);
   if (IN_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(r => { ld(-1); res(r); }).withFailureHandler(e => { ld(-1); rej(e); })[fn](...a));
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^adm_mat(Pub|Cfg|Open)$/.test(fn), keepalive: fn === 'adm_msAsk' })
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^adm_(mat(Pub|Cfg|Open)|uploadDoc|bigDone)$/.test(fn), keepalive: fn === 'adm_msAsk' })
     .then(r => r.json()).then(j => { ld(-1); if (j.error) throw new Error(j.error); return j.result; })
     .catch(e => { ld(-1); throw (e instanceof Error && e.message === 'Failed to fetch' ? new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.') : e); });
 }
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+function toast(m, keep) { const t = $('#toast'); clearTimeout(toastT); if (!m) return t.classList.remove('on'); t.textContent = m; t.classList.add('on'); if (!keep) toastT = setTimeout(() => t.classList.remove('on'), 3200); }   // keep: 다음 알림이 올 때까지 그대로(큰 파일 올리는 중)
 const fail = e => toast((e && e.message) || String(e));
 function steps(st, lec, r) {
   const ms = !!r && msAll(r).length > 0, NM = ms ? SNAME.slice(0, 3).concat('원고') : SNAME;
@@ -1286,6 +1286,7 @@ async function bigUpload(f, slot, onp, opt, rid) {   // rid = 담당자가 대�
     else if (res.status >= 200 && res.status < 300) { id = JSON.parse(res.text).id; off = f.size; }
     else throw new Error(f.name + ': 올리지 못했어요(' + res.status + '). 다시 올리거나 "링크로 내기"를 써 주세요.');
   }
+  onp(100);
   return rid ? call('adm_bigDone', Adm.tok, rid, slot, f.name, id, opt) : call('pub_bigDone', BOOT.r, slot, f.name, id, opt);
 }
 A.up = inp => {
@@ -2590,7 +2591,7 @@ A.pickDay = (b, e) => { e && e.stopPropagation(); visibleRooms().filter(r => (r.
 A.ownerSet = el => { Adm.owner = el.value; Adm.page = 0; admListRender(); };
 // 초빙 삭제(총괄 관리자만): 대화·파일 기록까지 지워지고 되돌릴 수 없다
 A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 더 누르면 ' + n + '건 영구 삭제', () => call('adm_deleteRooms', Adm.tok, [...Adm.picked]).then(x => { Adm.picked.clear(); toast(x.deleted + '건을 지웠어요'); admList(); }).catch(admErr)); };
-A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => call('adm_deleteRooms', Adm.tok, [Adm.cur.id]).then(() => { Adm.picked.delete(Adm.cur.id); toast('초빙을 지웠어요'); admList(); }).catch(admErr));
+A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => { const id = Adm.del = Adm.cur.id; call('adm_deleteRooms', Adm.tok, [id]).then(() => { Adm.picked.delete(id); toast('초빙을 지웠어요'); admList(); }).catch(e => { Adm.del = ''; admErr(e); }); });
 A.filter = b => { Adm.filter = b.dataset.k; Adm.page = 0; admListRender(); };
 // 알림함(12.18): 누르면 그 방이 열리고(읽음), 다음 갱신 때 목록에서 빠진다
 A.alerts = () => { Adm.alOpen = !Adm.alOpen; admListRender(); };
@@ -3031,7 +3032,8 @@ A.back = b => anyDirty() ? arm(b, '저장 안 한 내용이 있어요. 한 번 �
 function admSaved(r) { Adm.saved = { fee: Object.assign({}, r.fee || {}), pos: (r.fee || {}).pos || '' }; return r; }
 function admPoll() {
   if (!Adm.cur) return;
-  call('adm_room', Adm.tok, Adm.cur.id).then(r => {
+  const id = Adm.cur.id;
+  call('adm_room', Adm.tok, id).then(r => {
     if (!Adm.cur || Adm.cur.id !== r.id) return;
     const d = Adm.dirty || {}, old = Adm.cur;
     if (d.form) { FIELDS.forEach(f => { r[f[0]] = old[f[0]]; }); r.sessions = old.sessions; }
@@ -3039,7 +3041,7 @@ function admPoll() {
     if (d.pumui) r.pumui = old.pumui;
     admSaved(r); r.lecPos = d.form ? old.lecPos : (r.fee || {}).pos || '';
     Adm.cur = r; admRenderLive(false);
-  }).catch(admErr);
+  }).catch(e => { if (Adm.cur && Adm.cur.id === id && Adm.del !== id) admErr(e); });
 }
 // 폼(입력 중인 칸)은 건드리지 않고, 상태·대화·파일만 다시 그린다
 function admRenderLive(force) {
@@ -3258,9 +3260,9 @@ A.admMsUp = inp => {
 async function admMsRun(rid, items, o) {
   for (const it of items) {
     const f = it.f, had = Adm.cur && Adm.cur.id === rid ? Adm.cur.files.map(x => x.id) : [];
-    toast(f.name + ' 올리는 중…');
+    if (f.size > 8 * 1048576) toast(f.name + ' 올리는 중…', true);
     try {
-      let r = f.size > 8 * 1048576 ? await bigUpload(f, 'manuscript', p => toast(f.name + ' 올리는 중… ' + p + '%'), o, rid) : await call('adm_uploadDoc', Adm.tok, rid, 'manuscript', f.name, f.type, await readB64(f), '', o);
+      let r = f.size > 8 * 1048576 ? await bigUpload(f, 'manuscript', p => toast(p < 100 ? f.name + ' 올리는 중… ' + p + '%' : '', true), o, rid) : await call('adm_uploadDoc', Adm.tok, rid, 'manuscript', f.name, f.type, await readB64(f), '', o);
       const n = r.files.find(x => had.indexOf(x.id) < 0 && x.slot === 'manuscript');
       if (it.risk && n && (n.mat || {}).st === 'hold') { await call('adm_matPub', Adm.tok, [{ rid, f: n.id }], true); r = await call('adm_room', Adm.tok, rid); }   // 담당자가 '원고가 맞아요'를 눌렀으므로 공개를 미루지 않는다
       if (Adm.cur && Adm.cur.id === rid) { admKeep(r); admRenderLive(true); }
