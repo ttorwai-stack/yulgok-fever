@@ -144,6 +144,13 @@
     return new Blob(out, { type: 'application/pdf' });
   }
 
+  /* 그냥 걸어 둔 내려받기 링크(<a href="파일" download>)도 아이폰·앱 안 화면에서는 같은 길로. 안 그러면 파일만 화면 가득 열려 앱으로 되돌아올 수 없음 */
+  if (IOS || INAPP) addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[download]'); if (!a || e.defaultPrevented || !/^https?:/.test(a.href)) return; e.preventDefault();
+    fetch(a.href).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return file(b, a.getAttribute('download') || decodeURIComponent(a.pathname.split('/').pop())); },
+      function () { return ask('<h3>파일을 받지 못했어요</h3><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><div class="b"><button type="button" class="g" data-x>닫기</button></div>', function () { }); });
+  });
+
   window.YSave = {
     ios: IOS, inapp: INAPP, file: file, pdf: pdf,
     b64: function (b, name, mime) { return file(new Blob([bytes(b)], { type: mime || 'application/octet-stream' }), name); },
