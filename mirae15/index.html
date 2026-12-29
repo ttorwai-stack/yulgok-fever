@@ -1258,11 +1258,17 @@ async function aRoster(){
         const h=A[hi].map(c=>String(c).replace(/\s/g,'')),col=re=>h.findIndex(c=>re.test(c));
         const K={no:col(/연수번호|^번호$/),name:col(/^(성명|이름)$/),org:col(/소속/),email:col(/구글|이메일|계정/),role:col(/역할/),home:col(/거주|시·군|시군/),bank:col(/은행|금융기관/),acct:col(/계좌/),holder:col(/예금주/)};
         putRows(A.slice(hi+1).map(r=>{const o={};Object.keys(K).forEach(k=>o[k]=K[k]>=0?r[K[k]]:'');return o}))}catch(x){toast('파일을 읽지 못했어요: '+x.message,5000)}};
-    $('#rSave').onclick=async()=>{
-      const on=new Set(L.map(p=>p.email)),gone=PAY?Object.keys(PAY).filter(e=>PAY[e].acct&&!on.has(e)):[];
-      if(gone.length&&!confirm(`명단에 없는 계정의 지급 계좌 ${gone.length}건(${gone.map(e=>PAY[e].holder||e).join(', ')})이 함께 지워집니다.\n계정을 바꾼 분이면 저장한 뒤 [엑셀 파일 올리기]로 계좌를 다시 올려 주세요.\n\n저장할까요?`))return;
-      try{const r=await api('apiSaveRosterPay',ADM_GEN,L.map(p=>{const o={no:p.no,name:p.name,org:p.org,email:p.email,role:p.role,memo:p.memo};if(p.home!==undefined)o.home=p.home;if(p.acct){o.bank=p.bank;o.acct=p.acct;o.holder=p.holder}return o}));
-      ROSTER=r.roster;PAY=r.pay;L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
+    /* (12.30) 이 화면을 열어 둔 사이 다른 사람이 승인하거나 고친 명단을 덮어써 지우지 않게, 저장 직전에 지금 명단을 다시 받아 합침 */
+    $('#rSave').onclick=async()=>{const b=$('#rSave');b.disabled=true;
+      try{const k=p=>String(p.email).toLowerCase(),gl=x=>x.filter(p=>p.gen===ADM_GEN),R=await api('apiRoster'),now=gl(R),was=new Set(gl(ROSTER).map(k)),cur=new Set(now.map(k)),mine=new Set(L.map(k));
+        const add=now.filter(p=>!was.has(k(p))&&!mine.has(k(p))),off=L.filter(p=>was.has(k(p))&&!cur.has(k(p))),nm=x=>x.map(p=>p.name).join(', ');
+        if(add.length||off.length){L=L.filter(p=>!off.includes(p)).concat(add);ROSTER=R}
+        const on=new Set(L.map(k)),gone=PAY?Object.keys(PAY).filter(e=>PAY[e].acct&&!on.has(e)):[];
+        if(gone.length&&!confirm(`명단에 없는 계정의 지급 계좌 ${gone.length}건(${gone.map(e=>PAY[e].holder||e).join(', ')})이 함께 지워집니다.\n계정을 바꾼 분이면 저장한 뒤 [엑셀 파일 올리기]로 계좌를 다시 올려 주세요.\n\n저장할까요?`)){draw();return}
+        const r=await api('apiSaveRosterPay',ADM_GEN,L.map(p=>{const o={no:p.no,name:p.name,org:p.org,email:p.email,role:p.role,memo:p.memo};if(p.home!==undefined)o.home=p.home;if(p.acct){o.bank=p.bank;o.acct=p.acct;o.holder=p.holder}return o}));
+        ROSTER=r.roster;PAY=r.pay;L=mix(gl(ROSTER));draw();
+        toast('저장했습니다'+(add.length?`. 그사이 명단에 들어온 ${nm(add)} 님도 함께 남겼습니다`:'')+(off.length?`. 그사이 명단에서 빠진 ${nm(off)} 님 줄은 뺐습니다`:''),add.length||off.length?6000:2600);
+      }catch(e){toast(e.message,5000);b.disabled=false}};
   };draw();
 }
 /* (12.29) [공지]·[안내]·[자료] = write.js: 목록 → 글 보기 → 글쓰기(화면 전체) */
