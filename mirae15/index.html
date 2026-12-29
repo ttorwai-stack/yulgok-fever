@@ -1276,6 +1276,8 @@ async function aRoster(){
 async function aHw(only){
   const B=only?document.createElement('div'):$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
   try{L=await api('apiHwAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  /* (12.30) 저장·공개는 됐는데 목록만 못 받은 때를 '안 된 것'으로 보이지 않게(다시 누르면 과제가 두 개 생기거나 폰 알림이 두 번 감) */
+  const relist=async()=>{try{L=await api('apiHwAdmin');return ''}catch(e){return ' 목록을 새로 받지 못했으니 [과제] 탭을 다시 눌러 주세요.'}};
   const now=()=>todayStr()+' '+nowHM();
   const cls=d=>{const m=/^\d{4}-0?(\d+)-0?(\d+)$/.exec(d||'');return m?m[1]+'. '+m[2]+'.':''};
   /* (12.25 사용자 "고치기 창이 옆에 조그맣게 뜨면 어떻게 쓰냐 · 고치기 누르면 상세 화면으로") 목록은 한 줄씩, 만들기·고치기는 큰 화면 */
@@ -1289,7 +1291,7 @@ async function aHw(only){
     B.querySelector('#hNew').onclick=()=>hwEdit(null);
     B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.ed)));
     B.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>hwEdit(L.find(x=>x.id===b.dataset.cp),true));
-    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(x.n?`제출이 ${x.n}건 있어요. '${x.title}' 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`:`'${x.title}' 과제를 지울까요?`))return;try{await api('apiDelHw',b.dataset.del);L=await api('apiHwAdmin');draw();toast('지웠습니다')}catch(e){toast(e.message)}});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(x.n?`제출이 ${x.n}건 있어요. '${x.title}' 과제를 지울까요? (낸 파일은 드라이브에 남습니다)`:`'${x.title}' 과제를 지울까요?`))return;try{await api('apiDelHw',b.dataset.del);L=L.filter(y=>y.id!==b.dataset.del);const k=await relist();draw();toast('지웠습니다.'+k)}catch(e){toast(e.message)}});
     B.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>hwSubs(L.find(x=>x.id===b.dataset.subs)));
     B.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>{const tr=b.closest('tr'),o=B.querySelector('.pubr'),same=o&&o.previousElementSibling===tr;if(o)o.remove();if(same)return; /* 그 과제 바로 아래 줄에 펼침, 한 번 더 누르면 접힘 */
       const r=document.createElement('tr');r.className='pubr';r.innerHTML='<td colspan="7"></td>';tr.after(r);pubAsk(b.dataset.pub,r.firstChild,draw,()=>{r.remove();b.focus()})});
@@ -1305,9 +1307,9 @@ async function aHw(only){
     :`<div class="pubp" tabindex="-1"><div><b>지금 공개</b><button type="button" class="b2 mini pri" data-pg="0">공개만</button><button type="button" class="b2 mini pri" data-pg="1">공개+폰 알림</button></div>
       <div><b>시각 정해 공개</b><input type="date" class="in" data-pd value="${d0}" min="${todayStr()}" aria-label="공개할 날짜"><input type="time" class="in" data-pt value="${t0}" aria-label="공개할 시각"><label><input type="checkbox" data-pp ${x.pubPush?'checked':''}> 폰 알림도 보내기</label><button type="button" class="b2 mini pri" data-pg="at">이 시각으로 예약</button><span class="small muted">정한 시각부터 5분 안에 공개됩니다.</span></div>
       <div>${x.pubAt?'<button type="button" class="b2 mini" data-pg="off">예약 취소</button>':''}<button type="button" class="b2 mini" data-pg="x">닫기</button></div></div>`;
-    const P=w.firstChild,go=async(f,msg)=>{const bs=[...P.querySelectorAll('button')];if(bs[0].disabled)return;bs.forEach(b=>b.disabled=true);try{const r=await f();L=await api('apiHwAdmin');done();toast(msg(r),4000)}catch(e){bs.forEach(b=>b.disabled=false);toast(e.message,4000)}};
-    const act={0:()=>go(()=>api('apiHwPublish',id,false),()=>'공개했어요'),1:()=>go(()=>api('apiHwPublish',id,true),r=>x.hidden?`공개했어요 · 폰 알림 ${r.sent||0}대`:`폰 알림을 ${r.sent||0}대에 보냈어요`),off:()=>go(()=>api('apiHwPubSet',id,'',false),()=>'예약을 취소했어요. 비공개로 남아 있어요'),x:close,
-      at:()=>{const d=P.querySelector('[data-pd]').value,t=P.querySelector('[data-pt]').value,p=P.querySelector('[data-pp]').checked;if(!d||!t){toast('공개할 날짜와 시각을 정해 주세요');return}go(()=>api('apiHwPubSet',id,d+' '+t,p),()=>dueTxt(d+' '+t)+'에 공개되도록 예약했어요')}};
+    const P=w.firstChild,go=async(f,msg,set)=>{const bs=[...P.querySelectorAll('button')];if(bs[0].disabled)return;bs.forEach(b=>b.disabled=true);try{const r=await f(),m=msg(r);Object.assign(x,set);const k=await relist();done();toast(m+(k&&'.'+k),k?6000:4000)}catch(e){bs.forEach(b=>b.disabled=false);toast(e.message,4000)}};
+    const act={0:()=>go(()=>api('apiHwPublish',id,false),()=>'공개했어요',{hidden:false,pubAt:''}),1:()=>go(()=>api('apiHwPublish',id,true),r=>x.hidden?`공개했어요 · 폰 알림 ${r.sent||0}대`:`폰 알림을 ${r.sent||0}대에 보냈어요`,{hidden:false,pubAt:''}),off:()=>go(()=>api('apiHwPubSet',id,'',false),()=>'예약을 취소했어요. 비공개로 남아 있어요',{pubAt:''}),x:close,
+      at:()=>{const d=P.querySelector('[data-pd]').value,t=P.querySelector('[data-pt]').value,p=P.querySelector('[data-pp]').checked;if(!d||!t){toast('공개할 날짜와 시각을 정해 주세요');return}go(()=>api('apiHwPubSet',id,d+' '+t,p),()=>dueTxt(d+' '+t)+'에 공개되도록 예약했어요',{pubAt:d+' '+t,pubPush:p})}};
     P.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>act[b.dataset.pg]());
     P.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Enter'&&e.target.matches('[data-pd],[data-pt],[data-pp]')){e.preventDefault();act.at()}};
     P.addEventListener('input',e=>e.stopPropagation());P.focus({preventScroll:true});if(P.scrollIntoView)P.scrollIntoView({block:'nearest'})};
@@ -1350,7 +1352,7 @@ async function aHw(only){
       let how=F();if(how==='서식'){try{how=se.value()}catch(err){toast(err.message,4000);return}}
       const b=e.currentTarget;b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
       const hid=!ed&&!!($('#eHid')&&$('#eHid').checked);try{await api('apiSaveHw',{id:h.id,gen:$('#eGen').value,how,title,desc:$('#eDesc').value,due:d+' '+($('#eTime').value||'23:59'),cls:$('#eCls').value||'',push:!!($('#ePush')&&$('#ePush').checked),hidden:ed?undefined:!!($('#eHid')&&$('#eHid').checked)});
-        L=await api('apiHwAdmin');dirty=false;closeSheet();draw();toast(ed?'저장했습니다':(hid?'비공개로 올렸습니다. 미리보기로 본 뒤 [공개하기]를 눌러 주세요.':'올렸습니다'),4000)}
+        const k=await relist();dirty=false;closeSheet();draw();toast((ed?'저장했습니다.':(hid?'비공개로 올렸습니다. 미리보기로 본 뒤 [공개하기]를 눌러 주세요.':'올렸습니다.'))+k,k?6000:4000)}
       catch(err){toast(err.message,4000);b.disabled=false;b.textContent=t0}};
     side();setTimeout(()=>{if(!ed)$('#eTitle').focus()},50);
   }

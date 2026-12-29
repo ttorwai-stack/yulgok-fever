@@ -287,7 +287,7 @@ function link(){
   B.querySelectorAll('[data-exc]').forEach(b=>b.onclick=async()=>{const why=prompt('제외 사유(예: 추수과정, 다른 팀)','우리 팀 아님');if(why==null)return;try{await api('apiExclude',b.dataset.exc,true,why);await load(true)}catch(e){toast(e.message,4000)}});
   B.querySelectorAll('[data-inc]').forEach(b=>b.onclick=async()=>{try{await api('apiExclude',b.dataset.inc,false,'');await load(true)}catch(e){toast(e.message,4000)}});
   B.querySelectorAll('[data-new]').forEach(b=>b.onclick=async()=>{const p=D.pums.find(x=>x.no===b.dataset.new);if(!p.gi)return toast('기수를 몰라요. 지출계획에서 줄을 먼저 만든 뒤 연결해 주세요',4000);b.disabled=true;
-    try{const r=await api('apiSaveLine',{gi:p.gi,month:p.month||'',item:p.item,name:p.sj.replace(/^\[품의\]\s*/,''),amt:p.real,memo:'계획에 없던 지출(품의에서 추가)'});await api('apiLink',p.no,r.id);toast('새 줄을 만들어 연결했어요');await load()}catch(e){toast(e.message,4000);b.disabled=false}});
+    try{if(!b._id)b._id=(await api('apiSaveLine',{gi:p.gi,month:p.month||'',item:p.item,name:p.sj.replace(/^\[품의\]\s*/,''),amt:p.real,memo:'계획에 없던 지출(품의에서 추가)'})).id;/* 줄은 만들고 연결만 실패했을 때 다시 눌러도 줄이 두 개 생기지 않게(12.30) */await api('apiLink',p.no,b._id);toast('새 줄을 만들어 연결했어요');await load()}catch(e){toast(e.message,4000);b.disabled=false}});
 }
 
 /* ---------- 월별·자금소요 ---------- */
