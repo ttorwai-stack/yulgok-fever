@@ -2512,7 +2512,7 @@ A.docLoad = async () => {
   if (!rooms.length) { $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=1');
+    await lib2('invdoc.js?v=2');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     const by = {}; (full || []).forEach(x => by[x.id] = x);
     const made = docMade();
@@ -2521,7 +2521,7 @@ A.docLoad = async () => {
     const set = docSetLoad(), tc = {};
     rooms.forEach(r => { if (r.trainingName) tc[r.trainingName] = (tc[r.trainingName] || 0) + 1; });
     set.train = Object.keys(tc).sort((a, b) => tc[b] - tc[a])[0] || '';
-    set.month = InvDoc.monthLabel(rooms); set.due = InvDoc.dueDefault(rooms);
+    set.month = InvDoc.monthLabel(rooms, d.mode === 'pick' ? null : rg); set.due = InvDoc.dueDefault(rooms);
     d.set = set;
     docRestRender();
   } catch (e) { admErr(e); } finally { load(-1); }

@@ -14,7 +14,7 @@
   const sessOf = r => (r.sessions || []).filter(s => s.date).slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 
   // 내부(경기도교육청 소속)로 볼 소속 이름
-  const INNER = /교육청|교육지원청|교육연수원|연수원|교육원|교육연구원|교육정보원|교육복지|유치원|초등학교|중학교|고등학교|학교$|특수학교|도서관/;
+  const INNER = /교육청|교육지원청|교육연수원|율곡연수원|교육연구원|교육정보원|교육복지|유치원|초등학교|중학교|고등학교|학교$|특수학교|[초중고]$|도서관/;   // '한국근로자교육원' 같은 바깥 기관은 외부(12.29)
   function classify(r) {
     if (r.fee && r.fee.grade === '보조') return '보조';
     return INNER.test(String(r.lecOrg || '').replace(/\s/g, '')) ? '내부' : '외부';
@@ -47,8 +47,9 @@
   const yearOf = r => { const s = sessOf(r)[0]; return s ? s.date.slice(0, 4) : String(new Date().getFullYear()); };
 
   // 기간 안 날짜들의 달: '11월' / '7~8월' / '2026. 12.~2027. 1.'
-  function monthLabel(rooms) {
-    const ds = rooms.flatMap(r => sessOf(r).map(s => s.date)).sort();
+  function monthLabel(rooms, rg) {
+    let ds = rooms.flatMap(r => sessOf(r).map(s => s.date)).sort();
+    if (rg) { const w = ds.filter(x => x >= rg[0] && x <= rg[1]); if (w.length) ds = w; }   // 주·월·기간으로 고르면 그 안 날짜로만(여러 달 강의가 1~5월로 늘지 않게)
     if (!ds.length) return '';
     const a = ds[0], b = ds[ds.length - 1], ma = +a.slice(5, 7), mb = +b.slice(5, 7);
     if (a.slice(0, 7) === b.slice(0, 7)) return ma + '월';
