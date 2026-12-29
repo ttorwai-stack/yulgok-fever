@@ -299,6 +299,9 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .bdmini li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.bdmini li:first-child{border-top:0}
 @media (max-width:1000px){.hgrid{grid-template-columns:1fr}.hstat{margin-left:0}}
 /* (12.21) 폰: 숫자 칸 셋을 똑같이 나누면 '1. 4. ~ 6. 23.'이 옆 칸으로 넘침 → 글자 길이만큼 나눠 갖고, 숫자 글자는 화면 폭 따라 조금 줄임 */
+.hday{font-size:.95rem;margin:14px 0 6px;font-family:var(--sans)}.hday-bx h2+.hday{margin-top:0}.empty.sm{padding:6px 0;margin:0;font-size:.9rem}
+@media (max-width:760px){.hgrid{display:flex;flex-direction:column;align-items:stretch}.hgrid>.hcol{display:contents}
+  .hatt{order:1}.hday-bx{order:2}.hnt{order:3}.hhw{order:4}.svybx{order:5}.rmhome{order:6}.hups{order:7}.hbd{order:8}}
 @media (max-width:760px){.updays{grid-template-columns:1fr}.hero{border:0;margin-bottom:6px}.hstat div{padding:8px 6px;min-width:auto;flex:1 1 auto}.hstat{width:100%}.hstat b{font-size:clamp(.95rem,4.8vw,1.25rem)}.bx{padding:14px 16px}.hgrid,.hcol{gap:16px}}
 /* 일정: 주 단위 칸 */
 .wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:22px}
@@ -404,11 +407,17 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
   .tbu{font-size:0;margin-left:auto}.tbu .bell{font-size:1.15rem;margin:0}
   .tbm{order:3;width:calc(100% + 24px);margin:0 -12px;padding:0 4px;height:auto}
   .tbm button{padding:11px 11px 10px;font-size:.9rem;height:auto}
-  /* (12.25 사용자 "가로 스크롤 왜 되게 만드냐") 폰 메뉴는 가로로 밀지 않고 한 줄에 다 보이게: 자주 쓰는 다섯 개 + 더보기 */
-  .tbm{overflow:visible;gap:0;padding:0}
-  .tbm button{flex:1 1 0;min-width:0;padding:11px 2px 10px;text-align:center;position:relative}
-  .tbm button[data-t=svy],.tbm button[data-t=duty],.tbm button[data-t=board],.tbm button[data-t=room],.tbm button[data-t=lec],.tbm button[data-t=guide]{display:none!important}
-  #tbmore{display:block;flex:1.25 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* (12.29 사용자 요청) 폰 위 메뉴는 '더보기' 없이 한 줄에 모두 놓고 옆으로 밀어 봄. 이 줄 안에서만 밀리고 화면 전체 가로 넘침은 0 */
+  .tbm{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;gap:0;padding:0 6px;position:relative}
+  .tbm button{flex:none;padding:11px 12px 10px;text-align:center;position:relative}
+  .tbm.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  .tbm.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+  .tbm.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+  #tbmore,#tbsheet{display:none!important}
+  .tbw{position:relative}
+  .tbedge{position:absolute;bottom:0;width:22px;height:41px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;pointer-events:none;z-index:2}
+  .tbedge.r{right:0}.tbedge.l{left:0}.tbedge[hidden]{display:none}
+  .tbedge i{position:absolute;top:8px;width:7px;height:7px;border-radius:50%;background:#e5484d}
   .page{padding:18px 16px calc(env(safe-area-inset-bottom) + 24px)}
   h1{font-size:1.4rem}.hero h1{font-size:1.45rem}
 }
@@ -425,7 +434,7 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
   <header class="tb"><div class="tbw">
     <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>미래인재 <em>15기</em></b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
     <nav class="tbm" id="tbm">
-      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="meal">식사</button><button data-t="notice">공지</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="duty">출결·복무</button><button data-t="board">게시판</button><button data-t="room" style="display:none">생활관</button><button data-t="lec" style="display:none">강사 안내</button><button data-t="guide">안내·자료</button><button type="button" id="tbmore" aria-haspopup="true" aria-expanded="false">더보기 ▾</button>
+      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="notice">공지</button><button data-t="duty">출결·복무</button><button data-t="meal">식사</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="board">게시판</button><button data-t="room" style="display:none">생활관</button><button data-t="lec" style="display:none">강사 안내</button><button data-t="guide">안내·자료</button>
     </nav>
     <div class="tbu" id="tbu"></div>
   </div></header>
@@ -433,11 +442,11 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
   <nav class="bottom" id="nav">
     <button data-t="home" class="on"><i>📍</i>출석</button>
     <button data-t="sched"><i>📅</i>일정</button>
-    <button data-t="meal"><i>🍚</i>식사</button>
     <button data-t="notice"><i>📢</i>공지</button>
+    <button data-t="duty"><i>🗂️</i>복무</button>
+    <button data-t="meal"><i>🍚</i>식사</button>
     <button data-t="hw"><i>📝</i>과제</button>
     <button data-t="svy"><i>🗳️</i>설문</button>
-    <button data-t="duty"><i>🗂️</i>복무</button>
     <button data-t="board"><i>💬</i>게시판</button>
     <button data-t="guide"><i>📖</i>안내·자료</button>
   </nav>
@@ -593,16 +602,22 @@ function renderHome(){
   const md=d=>fmtD(d).replace(/\(.\)/,'').replace(/ /g,'&nbsp;');
   const stat=sp.first?`<div class="hstat"><div><span>연수 기간</span><b class="rng">${md(sp.first)}&nbsp;~ ${md(sp.last)}</b></div><div><span>${pre?'입교까지':over?'수료':'수료까지'}</span><b>${pre?'D-'+dLeft(sp.first):over?'완료':'D-'+dLeft(sp.last)}</b></div><div><span>남은 교육일</span><b>${sp.left} / ${sp.days}일</b></div></div>`:'';
   // 왼쪽: 출석(또는 입교 안내) · 오늘 일정 · 다가오는 교육일
-  const att=pre?`<section class="bx"><h2>🌕 입교를 기다리고 있어요</h2><p>첫 교육일은 <b>${fmtD(sp.first)}</b>이에요. 입교 전 준비물과 생활 안내는 [안내·자료]에서 볼 수 있어요.</p><button class="btn ghost sm" data-go="guide">안내·자료 보기</button></section>`
-    :`<section class="bx"><h2>📍 오늘의 출석</h2>${mainBtn()}<div class="two">${halfCard('오전')}${halfCard('오후')}</div>${qr?`<div style="margin-top:12px">${qr}</div>`:''}</section>`;
-  const today=s.items&&s.items.length?`<section class="bx"><h2>🗓️ 오늘 일정<button class="lk" data-go="sched">전체 일정 ›</button></h2>${tlItems(s.items,true)}</section>`:'';
-  const ups=up.length?`<section class="bx"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${up.map(udCard).join('')}</div></section>`:'';
-  // 오른쪽: 과제 · 공지 · 게시판
-  const hw=(H.hwTodo||[]).length?`<section class="bx"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">${h.cls?clsTxt(h.cls)+' 수업 · ':''}마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
-  const nt=`<section class="bx"><h2>📢 공지${(H.notices||[]).length>3?'<button class="lk" data-go="notice">모두 보기 ›</button>':''}</h2>${nts.length?nts.map(noticeCard).join(''):'<p class="empty">아직 공지가 없어요.</p>'}</section>`;
-  const bd=`<section class="bx"><h2>💬 게시판<button class="lk" data-go="board">게시판 가기 ›</button></h2><ul class="bdmini" id="hbd"><li class="muted">불러오는 중…</li></ul></section>`;
+  const att=pre?`<section class="bx hatt"><h2>🌕 입교를 기다리고 있어요</h2><p>첫 교육일은 <b>${fmtD(sp.first)}</b>이에요. 입교 전 준비물과 생활 안내는 [안내·자료]에서 볼 수 있어요.</p><button class="btn ghost sm" data-go="guide">안내·자료 보기</button></section>`
+    :`<section class="bx hatt"><h2>📍 오늘의 출석</h2>${mainBtn()}<div class="two">${halfCard('오전')}${halfCard('오후')}</div>${qr?`<div style="margin-top:12px">${qr}</div>`:''}</section>`;
+  /* (12.29 사용자) 홈 = 출결 → 오늘·내일 일정 → 공지 → 과제 → 그 밖(설문·생활관·다가오는 교육일·게시판) */
+  const tm=up[0]&&dLeft(up[0].date)===1?up[0]:null,rest=tm?up.slice(1):up;
+  const tHas=s.items&&s.items.length,tmHas=tm&&(tm.holiday||tm.items.length);
+  const dayBlk=(lb,d,items)=>`<h3 class="hday">${lb}${d?` <span class="small muted">${fmtD(d)}</span>`:""}</h3>${items}`;
+  const today=tHas||tmHas||(!pre&&!over)?`<section class="bx hday-bx"><h2>🗓️ 오늘·내일 일정<button class="lk" data-go="sched">전체 일정 ›</button></h2>
+   ${dayBlk('오늘',H.date,tHas?tlItems(s.items,true):`<p class="empty sm">${H.sess&&H.sess.holiday?esc(H.sess.holiday):'오늘은 교육 일정이 없어요.'}</p>`)}
+   ${dayBlk('내일',tm?tm.date:'',tm?(tm.holiday?`<p class="empty sm">${esc(tm.holiday)}</p>`:tlItems(tm.items,false)):'<p class="empty sm">내일은 교육 일정이 없어요.</p>')}</section>`:'';
+  const ups=rest.length?`<section class="bx hups"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${rest.map(udCard).join('')}</div></section>`:'';
+  // 오른쪽: 공지 · 과제 · 게시판
+  const hw=(H.hwTodo||[]).length?`<section class="bx hhw"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">${h.cls?clsTxt(h.cls)+' 수업 · ':''}마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
+  const nt=`<section class="bx hnt"><h2>📢 공지${(H.notices||[]).length>3?'<button class="lk" data-go="notice">모두 보기 ›</button>':''}</h2>${nts.length?nts.map(noticeCard).join(''):'<p class="empty">아직 공지가 없어요.</p>'}</section>`;
+  const bd=`<section class="bx hbd"><h2>💬 게시판<button class="lk" data-go="board">게시판 가기 ›</button></h2><ul class="bdmini" id="hbd"><li class="muted">불러오는 중…</li></ul></section>`;
   $('#pg').innerHTML=`${prevBar()}<div class="hero"><div><p class="org">경기도교육청율곡연수원</p><h1>${esc(ME.pv?'연수생':(st.name||ME.name))}님, ${pre?'곧 만나요':'반가워요'}</h1><p class="dates">${fmtD(H.date)} · ${pre?'입교 전':mode}</p></div>${stat}</div>
-  <div class="hgrid"><div class="hcol">${att}${today}${ups}</div><div class="hcol">${hw}${nt}${bd}</div></div>
+  <div class="hgrid"><div class="hcol">${att}${today}${ups}</div><div class="hcol">${nt}${hw}${bd}</div></div>
   <p class="stamp"><span class="mob">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br></span>${STAMP}</p>`;
   if(window.roomHome)roomHome();
   if(window.lecNavShow)lecNavShow();
@@ -828,23 +843,22 @@ function openBulk(date){
     const b=e.currentTarget;b.disabled=true;b.textContent='바꾸는 중…';
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
-function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const ob=document.querySelector('#tbm button.on');if(ob)ob.scrollIntoView({block:'nearest',inline:'center'})}$('#pg').dataset.t=t;scrollTo(0,0);
+function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const ob=document.querySelector('#tbm button.on'),nv=$('#tbm');if(ob&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:ob.offsetLeft-(nv.clientWidth-ob.offsetWidth)/2,behavior:'smooth'})}$('#pg').dataset.t=t;scrollTo(0,0);
   if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 /* (12.25) 폰 '더보기': 한 줄에 안 들어가는 메뉴(설문·출결·게시판 등)를 아래로 펼쳐 고름. 고른 메뉴 이름이 더보기 자리에 보임 */
-(function(){const nav=$('#tbm'),mb=$('#tbmore'),MORE=['svy','duty','board','room','lec','guide'];let sh=null;
-  const items=()=>MORE.map(t=>nav.querySelector('button[data-t="'+t+'"]')).filter(b=>b&&b.style.display!=='none');
-  function close(){if(sh){sh.hidden=true;mb.setAttribute('aria-expanded','false')}}
-  function open(){if(!sh){sh=document.createElement('div');sh.id='tbsheet';sh.hidden=true;document.body.appendChild(sh);sh.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;close();showTab(b.dataset.t)})}
-    sh.innerHTML=items().map(b=>'<button type="button" data-t="'+b.dataset.t+'"'+(b.dataset.t===TAB?' class="on"':'')+'>'+b.innerHTML+'</button>').join('');
-    sh.style.top=Math.round(document.querySelector('#stu .tb').getBoundingClientRect().bottom)+'px';sh.hidden=false;mb.setAttribute('aria-expanded','true')}
-  mb.addEventListener('click',e=>{e.stopPropagation();sh&&!sh.hidden?close():open()});
-  document.addEventListener('click',e=>{if(sh&&!sh.hidden&&!e.target.closest('#tbsheet,#tbmore'))close()},true);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});addEventListener('scroll',close,{passive:true});
-  function upd(){const it=items(),act=it.find(b=>b.dataset.t===TAB),dot=it.some(b=>b!==act&&b.querySelector('.nb'));
-    const h=(act?esc(act.firstChild.textContent):'더보기')+(dot?'<i class="ndot"></i>':'')+' ▾';if(mb.innerHTML!==h)mb.innerHTML=h;mb.classList.toggle('on',!!act)}
-  new MutationObserver(upd).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});upd()})();
+/* (12.29) 폰 위 메뉴 옆으로 밀기: 양 끝 흐림으로 더 있음을 보이고, 가려진 메뉴에 새 글 숫자가 있으면 그쪽 끝에 빨간 점 */
+(function(){const nav=$('#tbm'),w=nav.parentNode,mk=c=>{const e=document.createElement('span');e.className='tbedge '+c;e.hidden=true;e.innerHTML=(c==='r'?'›':'‹')+'<i hidden></i>';w.appendChild(e);return e},R=mk('r'),L=mk('l');
+  function upd(){const mob=innerWidth<=760,max=nav.scrollWidth-nav.clientWidth,x=nav.scrollLeft,fl=mob&&x>4,fr=mob&&x<max-4;
+    nav.classList.toggle('fl',fl);nav.classList.toggle('fr',fr);R.hidden=!fr;L.hidden=!fl;
+    const nr=nav.getBoundingClientRect();let dl=false,dr=false;
+    if(mob)nav.querySelectorAll('button[data-t]').forEach(b=>{if(b.style.display==='none'||!b.querySelector('.nb'))return;const r=b.getBoundingClientRect();if(r.right>nr.right-20)dr=true;if(r.left<nr.left+20)dl=true});
+    R.querySelector('i').hidden=!dr;L.querySelector('i').hidden=!dl;
+    const lb=w.querySelector('.tbm');if(lb){const t=nav.offsetTop;R.style.top=L.style.top=t+'px';R.style.bottom=L.style.bottom='auto';R.style.height=L.style.height=nav.offsetHeight+'px'}}
+  nav.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);
+  new MutationObserver(()=>requestAnimationFrame(upd)).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});
+  window.tbmUpd=upd;setTimeout(upd,0)})();
 $('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault();logout()}if(e.target.id==='toAdm2'){e.preventDefault();location.href='./'}});
 /* 옆으로 쓸어 넘기기: 하단 메뉴 순서대로 */
 (()=>{let x0=0,y0=0,t0=0,on=false;const pg=$('#pg');
