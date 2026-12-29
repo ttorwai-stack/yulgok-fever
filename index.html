@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="common/busy.js?v=13"></script>
 <script src="common/nav.js?v=3"></script>
-<script src="common/tabs.js?v=2"></script>
+<script src="common/tabs.js?v=3"></script>
 <script src="common/inbox.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>율곡FEVER!</title>
@@ -412,7 +412,7 @@ async function openApp(ev,el){
   if(!/^https:\/\/(script\.google\.com|ttorwai-stack\.github\.io)\//.test(url))return true;
   ev.preventDefault();
   /* (12.18) 설치한 앱 창에서는 새 창을 띄우지 않고 같은 창에서 열어 뒤로 가기로 돌아오게 함. 브라우저 탭에서는 예전처럼 새 탭 */
-  const sa=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+  const sa=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;
   /* (12.24) PC에 설치한 FEVER! 창에서는 앱마다 따로 새 창을 띄움(같은 앱도 여러 개). 폰 설치 앱만 같은 창에서 열고 뒤로 가기로 돌아옴 */
   const pc=matchMedia('(pointer:fine)').matches&&Math.min(screen.availWidth||0,innerWidth||0)>=900;
   let w=null;

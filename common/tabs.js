@@ -27,26 +27,31 @@
   }
 
   /* ---------- 탭 줄 ---------- */
+  /* (12.29 사용자 "탭이 띠처럼 끼어 보인다") 창 제목줄·탭 줄·앱 머리(common/head.css)를 모두 같은 남색 #14213d으로 이어 경계가 없게. 보는 탭만 밝게.
+     설치한 창에서 크롬의 제목줄 숨기기(∧)를 누르면 탭이 창 제목줄 안(닫기 단추 옆)으로 올라감 = manifest의 window-controls-overlay */
   var CSS =
-    'html.yt{--yth:34px}html.yt body{padding-top:var(--yth)}html.yt .top,html.yt .modal{top:var(--yth)}html.yt-app{overflow:hidden}html.yt-app #ypill{display:none!important}' +
+    'html.yt{--yth:36px;--ytt:min(26px,calc(var(--yth) - 5px))}html.yt body{padding-top:var(--yth)}html.yt .top,html.yt .modal{top:var(--yth)}html.yt .top .wrap{height:52px}html.yt nav.tabs button{height:52px;padding:1px 14px 0}html.yt-app{overflow:hidden}html.yt-app #ypill{display:none!important}' +
     '#ytb,#ytf,#ytb *{box-sizing:border-box}' +
-    '#ytb{position:fixed;top:0;left:0;right:0;height:34px;z-index:80;display:flex;align-items:flex-end;gap:8px;padding:0 6px;background:#0a1222;color:#aeb8cf;font:600 13px/1 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none}' +
-    '#ytb .yl{display:flex;flex:1 1 auto;min-width:0;height:29px;overflow-x:auto;scrollbar-width:none}#ytb .yl::-webkit-scrollbar{display:none}' +
-    '#ytb .yt{flex:none;height:29px;display:flex;align-items:center;gap:7px;padding:0 6px 0 11px;border-radius:7px 7px 0 0;cursor:pointer;outline:none}#ytb .yt[data-id=home]{padding-right:13px}' +
-    '#ytb .yt:hover{color:#fff;background:rgba(255,255,255,.07)}#ytb .yt.on{background:#f3f4f7;color:#14213d}' +
+    '#ytb{position:fixed;top:0;left:0;right:0;height:var(--yth);z-index:80;display:flex;align-items:center;gap:8px;padding:0 10px;background:#14213d;color:#b4bed3;font:600 13px/1 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none}' +
+    '#ytb .yl{display:flex;gap:3px;flex:1 1 auto;min-width:0;height:var(--ytt);overflow-x:auto;scrollbar-width:none}#ytb .yl::-webkit-scrollbar{display:none}' +
+    '#ytb .yt{flex:none;height:100%;display:flex;align-items:center;gap:7px;padding:0 7px 0 9px;border-radius:7px;cursor:pointer;outline:none}#ytb .yt[data-id=home]{padding-right:11px}' +
+    '#ytb .yt:hover{color:#fff;background:rgba(255,255,255,.08)}#ytb .yt.on{color:#fff;background:rgba(255,255,255,.17)}' +
     '#ytb .yi{flex:none;width:16px;height:16px;font-size:14px;line-height:16px;text-align:center}#ytb .yi img{width:16px;height:16px;display:block;border-radius:4px}' +
-    '#ytb .yn{flex:1 1 auto;min-width:0;max-width:170px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}' +
-    '#ytb .yx{flex:none;width:18px;height:18px;border:0;padding:0;border-radius:5px;background:none;color:inherit;font:400 15px/17px "Malgun Gothic",sans-serif;cursor:pointer;opacity:0}' +
-    '#ytb .yt:hover .yx,#ytb .yt.on .yx,#ytb .yt:focus-visible .yx{opacity:.65}#ytb .yt .yx:hover{opacity:1;background:rgba(127,140,170,.28)}' +
-    /* 탭이 많아 자리가 모자랄 때: 같은 폭으로 줄이고, 안 보는 탭은 × 자리까지 이름에 씀 */
-    '#ytb .tight .yt:not([data-id=home]){flex:1 1 0;min-width:64px;padding-right:7px}#ytb .tight .yn{max-width:none}#ytb .tight .yt:not(.on):not(:hover):not(:focus-visible) .yx{display:none}' +
-    '#ytb .yo{flex:none;height:24px;margin-bottom:3px;border:0;padding:0 10px;border-radius:6px;background:none;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}#ytb .yo:hover{color:#fff;background:rgba(255,255,255,.09)}#ytb .yo[hidden]{display:none}' +
+    '#ytb .yn{flex:1 1 auto;min-width:0;max-width:240px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}' +
+    '#ytb .yx{flex:none;width:18px;height:18px;border:0;padding:0;border-radius:5px;background:none;color:inherit;font:400 15px/17px "Malgun Gothic",sans-serif;cursor:pointer;opacity:.5}' +
+    '#ytb .yt:hover .yx,#ytb .yt.on .yx,#ytb .yt:focus-visible .yx{opacity:.75}#ytb .yt .yx:hover{opacity:1;background:rgba(255,255,255,.18)}' +
+    /* 탭이 많아 자리가 모자랄 때: 짧은 이름은 그대로, 긴 이름부터 줄임. 안 보는 탭의 ×는 올렸을 때만 이름 끝에 겹쳐 띄움(폭이 흔들리지 않게) */
+    '#ytb .tight .yt:not([data-id=home]){position:relative;flex:1 1 0;min-width:64px;max-width:max-content}#ytb .tight .yn{max-width:none}#ytb .tight .yt:not(.on):not([data-id=home]){padding-right:9px}' +
+    '#ytb .tight .yt:not(.on) .yx{position:absolute;right:4px;top:calc(50% - 9px);opacity:0;background:#33405e}#ytb .tight .yt:not(.on):hover .yx,#ytb .tight .yt:not(.on):focus-visible .yx{opacity:1}#ytb .tight .yt:not(.on) .yx:hover{background:#4b5877}' +
+    '#ytb .yo{flex:none;height:var(--ytt);border:0;padding:0 10px;border-radius:7px;background:none;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}#ytb .yo:hover{color:#fff;background:rgba(255,255,255,.09)}#ytb .yo[hidden]{display:none}' +
     '#ytb .yt:focus-visible,#ytb .yo:focus-visible{box-shadow:inset 0 0 0 2px #c9a45c}' +
-    '#ytf{position:fixed;top:34px;left:0;right:0;bottom:0;z-index:70;overflow:hidden;visibility:hidden;background:#f3f4f7}html.yt-app #ytf{visibility:visible}' +
+    /* 창 제목줄 안: 높이·자리를 창 단추에 맞추고, 빈 곳은 창을 잡아 끄는 자리로 남김 */
+    '@media (display-mode:window-controls-overlay){html.yt{--yth:env(titlebar-area-height,36px)}#ytb{padding-left:calc(env(titlebar-area-x,0px) + 10px);padding-right:calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 36px);-webkit-app-region:drag;app-region:drag}#ytb .yt,#ytb .yo{-webkit-app-region:no-drag;app-region:no-drag}}' +
+    '#ytf{position:fixed;top:var(--yth);left:0;right:0;bottom:0;z-index:70;overflow:hidden;visibility:hidden;background:linear-gradient(#14213d 52px,transparent 0) #f3f4f7}html.yt-app #ytf{visibility:visible}' + /* 앱이 뜨기 전에도 머리 자리(52px)는 남색으로 이어 둠 */
     '#ytf iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;visibility:hidden;color-scheme:normal}html.yt-app #ytf iframe.on{visibility:visible}#ytf iframe.ok{background:#fff}' +
     '#ytw{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font:500 15px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;color:#5d6678}#ytw[hidden]{display:none}' +
     '#ytw button{border:1px solid #e2e5ec;background:#fff;color:#1b2333;border-radius:10px;padding:8px 14px;font:600 14px/1.4 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;cursor:pointer}' +
-    '@media print{#ytb,#ytf{display:none!important}html.yt body{padding-top:0}}';
+    '@media print{html.yt{--yth:0px!important}#ytb,#ytf{display:none!important}html.yt body{padding-top:0}}';
   function build() {
     var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
     bar = el('div'); bar.id = 'ytb'; bar.setAttribute('data-yfree', ''); /* 포털이 처리 중이라 잠겨도 다른 탭으로는 갈 수 있게(busy.js) */
@@ -56,6 +61,7 @@
     box = el('div'); box.id = 'ytf'; wait = el('div'); wait.id = 'ytw'; wait.hidden = true; box.appendChild(wait);
     /* body 밖에 둠: 처리 중 흑백(body 필터)이 탭 줄·앱까지 물들이거나 자리를 밀지 않게 */
     html.appendChild(bar); html.appendChild(box); html.classList.add('yt'); window.addEventListener('resize', fit);
+    try { navigator.windowControlsOverlay.addEventListener('geometrychange', fit); } catch (e) { } /* 제목줄 안에서는 창 단추 옆 빈자리가 바뀌어도 탭 폭을 다시 맞춤 */
     T.home = { id: 'home', title: '포털', tab: tabEl('home', '포털', 'icons/fever-192.png') }; list.appendChild(T.home.tab);
     list.addEventListener('mousedown', function (e) { if (e.button < 2) e.preventDefault(); }); /* 누르는 동안 초점이 탭 줄로 옮겨 가지 않게 */
     list.addEventListener('click', function (e) { var b = e.target.closest('.yt'); if (!b) return; if (e.target.closest('.yx')) close(b.dataset.id); else show(b.dataset.id); });
