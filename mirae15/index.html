@@ -475,7 +475,9 @@ async function post(body,_n){
     const e=new Error(busy?(body.fn==='apiScan'?'출석하는 사람이 몰려 저장하지 못했어요. QR을 한 번 더 찍어 주세요.':'지금 접속이 몰리고 있어요. 잠시 후 다시 해 주세요.'):(o.err||'서버 오류'));e.relogin=o.relogin;throw e}
   return o.data}
 let PVGEN='';
-async function api(fn,...args){try{return await post(PVGEN?{sess:SESS,fn,args,pv:PVGEN}:{sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('stu_sess');SESS=null;login(e.message)}throw e}}
+async function api(fn,...args){return apiAs(PVGEN,fn,...args)}
+/* pv = 관리자가 연수생 화면을 볼 기수. 서버는 이때 본인이 든 명단(기수)을 따지지 않음 */
+async function apiAs(pv,fn,...args){try{return await post(pv?{sess:SESS,fn,args,pv}:{sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('stu_sess');SESS=null;login(e.message)}throw e}}
 const fmtD=d=>{const[y,m,dd]=d.split('-').map(Number);return m+'. '+dd+'.('+'일월화수목금토'[new Date(y,m-1,dd).getDay()]+')'};
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const sc=s=>s==='출석'?'c-ok':s==='지각'?'c-late':s==='결석'?'c-no':'';
@@ -664,8 +666,8 @@ const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res
 const MAXF=15*1024*1024;
 function saveBlob(o){const b=atob(o.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u],{type:o.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=o.name||'파일';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-async function getFile(id,btn){const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='받는 중…'}
-  try{saveBlob(await api('apiGetFile',id))}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
+async function getFile(id,btn,pv){const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='받는 중…'}
+  try{saveBlob(await apiAs(pv||PVGEN,'apiGetFile',id))}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
 function fileCard(f){return `<div class="card fl"><div><b>${esc(f.title)}</b><br><span class="small muted">${esc(f.cat)} · ${esc(f.name)} · ${kb(f.size)} · ${esc(f.at.slice(0,10))}</span>${f.desc?`<p class="small" style="margin:4px 0 0">${esc(f.desc)}</p>`:''}</div><button class="b2" data-file="${esc(f.id)}">받기</button></div>`}
 /* 안내 본문 표기: ## 소제목, - 목록, **굵게**, [이름](https://주소), [버튼: 이름](https://주소), [사진:ID] */
 function gmark(src){
@@ -1458,6 +1460,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="hwform.js?v=9"></script>
 <script src="album.js?v=1"></script>
 <script src="rich.js?v=1"></script>
-<script src="write.js?v=2"></script>
+<script src="write.js?v=3"></script>
 </body>
 </html>

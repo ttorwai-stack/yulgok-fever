@@ -138,13 +138,14 @@ window.aGuide=()=>board({tab:'guide',kind:'안내',load:()=>gUp('apiGuidesAdmin'
       send:(v,did)=>gUp('apiSaveGuide',{...v,id:x?x.id:undefined,draft:did}),said:v=>v.show?'게시했습니다':'저장했습니다. 연수생에게는 숨겨져 있습니다'})}});
 /* ===== [자료] ===== 파일 하나 = 줄 하나. 서버에는 올리기·지우기만 있음(고칠 것이 있으면 지우고 다시 올림) */
 let FL=[];
-window.aFile=()=>board({tab:'file',kind:'자료',add:'자료 올리기',only:true,load:async()=>{FL=await api('apiFiles','*')},list:()=>FL,
+const fpv=()=>ME.st?ME.gens[0]:''; /* 담당자가 시험 기수 명단에도 들어 있으면 서버가 그 기수 자료만 줌 → 미리보기처럼 물어 모든 기수를 받음 */
+window.aFile=()=>board({tab:'file',kind:'자료',add:'자료 올리기',only:true,load:async()=>{FL=await apiAs(fpv(),'apiFiles','')},list:()=>FL,
   head:'<th>제목</th><th class="na-fn">파일</th>'+ths([['크기',88],['기수',84],['분류',104],['올린 사람',116],['올린 날',132],['받기',88]]),
   row:x=>`<tr data-n="${esc(x.id)}"><td class="tt"><button type="button">${esc(x.title)}</button> <span class="small muted">${esc(x.desc)}</span></td><td class="na-fn small muted">${esc(x.name)}</td>${tds(kb(x.size),esc(x.gen),esc(x.cat),esc(x.by),esc(day(x.at)))}<td class="c mv"><button type="button" class="b2 mini" data-act="get">받기</button></td></tr>`,
-  act:(b,id)=>getFile(id,b),
+  act:(b,id)=>getFile(id,b,fpv()),
   title:x=>esc(x.title),meta:x=>[x.gen,x.cat,x.by,at(x.at)],
   body:x=>`${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="na-f"><b>${esc(x.name)}</b><span class="muted">${kb(x.size)}</span><button type="button" class="b2 pri" id="naGet">받기</button></div>`,
-  shown:x=>{$('#naGet').onclick=e=>getFile(x.id,e.currentTarget)},
+  shown:x=>{$('#naGet').onclick=e=>getFile(x.id,e.currentTarget,fpv())},
   ask:x=>`「${x.title}」 자료를 지울까요?\n연수생 화면에서도 사라집니다. 파일은 드라이브 휴지통으로 갑니다.`,del:async id=>{FL=await api('apiDelFile',id)},
   write:()=>{const base={gen:ME.gens.includes(ADM_GEN)?ADM_GEN:'전체',cat:CATS[0],title:'',body:'',file:''};let F=null;
     const pick=L=>{const f=L[0];if(!f)return;if(L.length>1){toast('파일은 하나씩 올려 주세요',4000);return}if(f.size>MAXF){toast('15MB를 넘는 파일은 올릴 수 없어요',4000);return}
