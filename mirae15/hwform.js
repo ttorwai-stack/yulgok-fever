@@ -115,6 +115,7 @@ const CSS=`
 .hwf-in .dochd{margin:18px 0 0;font-size:1.02rem;border-bottom:2px solid var(--line);padding-bottom:4px}
 .hwf-phl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
 .hwf-phl>div{border:1px solid var(--line);border-radius:8px;padding:6px}.hwf-phl img{width:100%;height:96px;object-fit:contain;background:#f3f4f7;border-radius:5px;display:block}
+.hwf-w{display:block;padding:14px 8px;text-align:center;color:#667;background:#f3f4f7;border-radius:5px;font-size:.92rem;text-indent:0}.hwf-w button{margin-top:6px}
 .hwf-phl input{width:100%;margin-top:6px}.hwf-phl>div>button{margin-top:6px;width:100%}
 .hwf-pv{background:#d9dce3;border-radius:10px;padding:12px}
 .hwf-pv .pg{margin:0 auto 12px;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
@@ -177,7 +178,7 @@ function headEl(doc,meta,gen){
 function lineBlocks(txt,extra,photos){
   const out=[];String(txt||'').replace(/\r/g,'').split('\n').forEach(s=>{
     if(!s.trim()){out.push({t:'gap'});return}
-    const pm=PHRE.exec(s);if(pm&&photos){const x=photos[+pm[1]-1];if(x){if(x.src){const L=out[out.length-1],w=SZ[phOpt(x).w].w;
+    const pm=PHRE.exec(s);if(pm&&photos){const x=photos[+pm[1]-1];if(x){{const L=out[out.length-1],w=SZ[phOpt(x).w].w;
       if(L&&L.t==='im'&&L.sum+w<=100){L.L.push(x);L.sum+=w}else out.push({t:'im',L:[x],sum:w})}return}}
     out.push({t:'ln',s,h:/^\s*[-•·○◦▪※]\s/.test(s),c:extra})});
   while(out.length&&out[out.length-1].t==='gap')out.pop();
@@ -188,7 +189,7 @@ const refsOf=data=>{const R=new Set(),sc=v=>String(v||'').split('\n').forEach(s=
   Object.values(data.d||{}).forEach(sc);(data.g||[]).forEach(g=>Object.values(g||{}).forEach(sc));return R};
 function buildDocs(p,data,photos){
   const D=data.d||{},G=data.g&&data.g.length?data.g:[{}],out=[];photos=photos||[];
-  const refs=refsOf(data),rest=photos.filter((x,i)=>x.src&&!refs.has(i)),docs=docsOf(p),hasPh=docs.some(d=>d.photos);
+  const refs=refsOf(data),rest=photos.filter((x,i)=>!refs.has(i)),docs=docsOf(p),hasPh=docs.some(d=>d.photos);
   docs.forEach((doc,di)=>{
     if(doc.group){G.forEach(g=>{const B=[];doc.group.f.forEach(f=>{
         if(f.one){B.push({t:'lb',s:f.l,c:'t',keep:1});B.push({t:'ln',s:(g[f.k]||'').trim()||' ',c:'t'});return}
@@ -203,6 +204,8 @@ function buildDocs(p,data,photos){
   });
   return out;
 }
+/* 아직 못 받은 사진은 말없이 빼지 않고 자리에 까닭을 적음(12.30) */
+const imgEl=x=>{if(x.src){const im=document.createElement('img');im.src=x.src;return im}const d=document.createElement('div');d.className='hwf-w';d.textContent=x.wait?'사진 불러오는 중…':'사진을 불러오지 못했어요';return d};
 function blockEl(b){
   const d=document.createElement('div');
   if(b.t==='gap'){d.className='hwf-gap';return d}
@@ -210,8 +213,8 @@ function blockEl(b){
   if(b.t==='cap'){d.className='hwf-cap';d.textContent=b.s;return d}
   if(b.t==='lb'){d.className='hwf-lb'+(b.c?' '+b.c:'');d.textContent=b.s;return d}
   if(b.t==='im'){d.className='hwf-im a-'+phOpt(b.L[0]).al;b.L.forEach(x=>{const z=SZ[phOpt(x).w],f=document.createElement('figure');f.style.width=(b.L.length>1?z.w-3:z.w)+'%';
-    const im=document.createElement('img');im.src=x.src;im.style.maxHeight=z.h+'mm';f.appendChild(im);if(x.cap){const c=document.createElement('figcaption');c.textContent=x.cap;f.appendChild(c)}d.appendChild(f)});return d}
-  if(b.t==='ph'){d.className='hwf-ph';b.L.forEach(x=>{const f=document.createElement('figure');const im=document.createElement('img');im.src=x.src;f.appendChild(im);const c=document.createElement('figcaption');c.textContent=x.cap||'';f.appendChild(c);d.appendChild(f)});return d}
+    const im=imgEl(x);im.style.maxHeight=z.h+'mm';f.appendChild(im);if(x.cap){const c=document.createElement('figcaption');c.textContent=x.cap;f.appendChild(c)}d.appendChild(f)});return d}
+  if(b.t==='ph'){d.className='hwf-ph';b.L.forEach(x=>{const f=document.createElement('figure');f.appendChild(imgEl(x));const c=document.createElement('figcaption');c.textContent=x.cap||'';f.appendChild(c);d.appendChild(f)});return d}
   d.className='hwf-ln'+(b.h?' h':'')+(b.c?' '+b.c:'');d.textContent=b.s;return d;
 }
 /* 블록을 A4 쪽에 차례로 붓고 넘치면 다음 쪽(머리 띠 되풀이). 긴 줄은 글자 단위로 잘라 넘김 */
@@ -271,10 +274,14 @@ const fileName=(p,meta)=>{const d=new Date(),ym=d.getFullYear()+String(d.getMont
 
 /* ---------- 사진: 줄여서(긴 변 1600px JPEG) ---------- */
 const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('사진을 열 수 없어요: '+f.name))};im.src=u});
+/* 서버에 있는 사진 받기: 세 장씩 같이, 안 되면 한 번 더. 그래도 안 되면 bad(빠진 것을 화면에 알림) */
+async function fetchPhotos(hwId,L,each,alive){let i=0;const get=each?apiBg:api;/* 쓰기 창은 자리마다 '불러오는 중'이 보이므로 화면을 잠그지 않음 */L.forEach(x=>{x.wait=1;x.bad=0});
+  await Promise.all([0,1,2].map(async()=>{while(i<L.length&&(!alive||alive())){const x=L[i++];
+    for(let n=0;n<2&&!x.src;n++)try{const r=await get('apiHwImg',hwId,x.k);x.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.b64}catch(e){if(!n)await new Promise(r=>setTimeout(r,700))}
+    x.wait=0;x.bad=x.src?0:1;if(each)each(x)}}))}
 async function loadPhotos(hwId,data,keys){
-  const ph=data&&data.ph||[];if(!ph.length)return [];
-  const out=[];for(let i=0;i<ph.length&&i<MAXPH;i++){try{const r=await api('apiHwImg',hwId,keys&&keys[i]?keys[i]:i);out.push({src:'data:'+(r.mime||'image/jpeg')+';base64,'+r.b64,cap:ph[i].cap||'',w:ph[i].w,al:ph[i].al})}catch(e){out.push({src:'',cap:ph[i].cap||'',w:ph[i].w,al:ph[i].al})}}
-  return out;
+  const L=(data&&data.ph||[]).slice(0,MAXPH).map((c,i)=>Object.assign(phOpt(c),{src:'',k:keys&&keys[i]?keys[i]:i}));
+  await fetchPhotos(hwId,L);return L;
 }
 
 /* ---------- 연수생: 쓰기 창 ---------- */
@@ -297,17 +304,23 @@ async function open(h){
   const S=ME.st||{},meta={gen:S.gen||(typeof HOME!=='undefined'&&HOME&&HOME.gen)||h.gen,no:S.no||'○',name:S.name||'○○○',info:p.info};
   if(data.d.who==null)data.d.who=S.no?`${S.no}번 ${S.name}`:'';
   meta.who=data.d.who;
-  let photos=[];
+  /* (12.30) 앞서 올린 사진은 자리(설명·크기)부터 잡아 두고 뒤에서 받음 → 받는 동안 고치거나 닫거나 내도 사진이 빠지지 않음.
+     k = 서버에서 받을 번호('d0' 임시본, 0 낸 것), 없으면 이 화면에서 새로 넣은 것 */
+  let photos,lostPh=0,lostAt=0;const dPh=sd?(parseData(sd.text).ph||[]).length:0,okK=k=>typeof k==='string'?+k.slice(1)<dPh:typeof k==='number'&&!!sub&&k<(sub.ph||[]).length;
+  const own=best&&best.k==='l'&&Array.isArray(dr.ks); /* 이 기기에 쓰던 것: 빼거나 순서가 바뀐 것까지 그대로 */
+  if(own){photos=dr.ks.map((k,i)=>Object.assign(phOpt(phCaps[i]),{src:'',k:k==null?undefined:k}));phSrc=dr.phs==='d'&&sd||dr.phs==='s'&&sub?dr.phs:null}
+  else photos=Array.from({length:srcN},(_,i)=>Object.assign(phOpt(phCaps[i]),{src:'',k:phSrc==='d'?'d'+i:i}));
   /* (12.25 사용자 "결과보고서 내고 업로드도 한 창에서") 붙임 파일: 사진 뒤에 같이 올라감. 서버 파일 = 사진들 + 붙임 파일들 */
   let atts=[];
   if(p.at&&phSrc){const src=phSrc==='d'?parseData(sd.text):sub,o=(src&&src.ph||[]).length;(src&&src.at||[]).forEach((a,j)=>atts.push({name:String(a.name||'파일'),mime:a.mime||'',key:phSrc==='d'?'d'+(o+j):o+j}))}
+  if(p.at&&own&&!phSrc)(data.at||[]).forEach((a,j)=>{const k=(dr.as||[])[j];if(k==null||(typeof k==='string'?!sd||+k.slice(1)>=sd.n:!sub||k>=(m.files||[]).length))lostAt++;else atts.push({name:String(a.name||'파일'),mime:a.mime||'',key:k})});
   /* (12.25 사용자) PC = A4 서식 안에 바로 쓰기, 폰 = 항목별로 쓰고 A4로 미리 보기. 둘 다 같은 글·사진 자료 */
   const PC=matchMedia('(min-width:901px)').matches;
-  const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 작성하던 내용을 불러왔어요.';
-  const s=sheet(`<button type="button" class="hwf-back" id="close">‹ 과제 목록</button><p class="org">과제 · ${E(p.form.name)}${h.cls&&/^\d{4}-\d\d-\d\d$/.test(h.cls)?` · ${+h.cls.slice(5,7)}. ${+h.cls.slice(8)}. 수업`:''}</p><h1>📝 ${E(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${E(dueTxt(h.due))}${m?` · ${m.late?'늦게 냄':'냄'} ${E(m.at)}`:''}</p>
+  const note=!best||best.k==='s'?'':best.k==='d'?`임시 저장한 내용(${best.at})을 불러왔어요.`:'이 기기에서 작성하던 내용을 불러왔어요.',lostN=own?photos.filter(x=>!okK(x.k)).length:0;
+  const s=sheet(`<button type="button" class="hwf-back" id="close" data-esc>‹ 과제 목록</button><p class="org">과제 · ${E(p.form.name)}${h.cls&&/^\d{4}-\d\d-\d\d$/.test(h.cls)?` · ${+h.cls.slice(5,7)}. ${+h.cls.slice(8)}. 수업`:''}</p><h1>📝 ${E(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${E(dueTxt(h.due))}${m?` · ${m.late?'늦게 냄':'냄'} ${E(m.at)}`:''}</p>
    ${h.desc?`<details class="hwf-desc"${PC?'':' open'}><summary>과제 안내 보기</summary><p class="desc" style="white-space:pre-wrap">${typeof hwDescHTML==='function'?hwDescHTML(h.desc):E(h.desc)}</p></details>`:''}
    <div class="hwf-bar"><button class="b2 mini" id="hwfTg">미리보기</button>${PHO?'<button class="b2 mini" id="hwfPb">📷 사진 넣기</button>':''}<button class="b2 mini" id="hwfPdf">PDF로 저장</button><span class="hwf-note" id="hwfPn"></span></div>
-   ${note?`<p class="hwf-note">${E(note)}</p>`:''}
+   ${note?`<p class="hwf-note">${E(note)}${lostN||lostAt?` <b class="c-no">저장하지 않은 ${[lostN?`사진 ${lostN}장`:'',lostAt?`파일 ${lostAt}개`:''].filter(Boolean).join('과 ')}은 남아 있지 않아요. 다시 넣어 주세요.</b>`:''}</p>`:''}
    ${PC?`<p class="hwf-note hwf-tip">서식 안의 칸을 눌러 바로 작성해 주세요.${PHO?' 사진은 글을 쓰던 자리에 들어가고, 사진을 누르면 크기·자리를 바꿀 수 있어요. 사진 파일을 끌어다 놓거나 붙여 넣어도 돼요.':''}</p>`:''}
    ${p.at?`<div class="hwf-at" id="hwfAt"></div><input type="file" multiple id="hwfAi" accept="application/pdf,image/*,.hwp,.hwpx,.doc,.docx,.xlsx,.pptx" style="display:none">`:''}
    <div class="hwf-ed pvoff${PC?' pc':''}" id="hwfEd"><div class="hwf-in" id="hwfIn"></div><div class="hwf-pv" id="hwfPv"></div></div>
@@ -321,6 +334,7 @@ async function open(h){
   const allTexts=fn=>{Object.keys(data.d).forEach(k=>{if(k!=='who')data.d[k]=fn(data.d[k])});data.g.forEach(g=>Object.keys(g).forEach(k=>g[k]=fn(g[k])))};
   /* 사진을 빼면 글 속 [사진N] 번호도 맞춰 고침 */
   const renum=idx=>allTexts(v=>String(v||'').split('\n').filter(s=>{const m=PHRE.exec(s);return !(m&&+m[1]-1===idx)}).map(s=>{const m=PHRE.exec(s);return m&&+m[1]-1>idx?`[사진${+m[1]-1}]`:s}).join('\n'));
+  for(let i=photos.length-1;i>=0;i--)if(!okK(photos[i].k)){photos.splice(i,1);renum(i);lostPh++} /* 저장하지 않아 남지 않은 사진은 자리도 지움 */
   /* 사진 줄 위·아래로 한 줄 옮기기 */
   const moveLine=(n,dir)=>{let done=false;allTexts(v=>{if(done)return v;const L=String(v||'').split('\n'),i=L.findIndex(s=>{const m=PHRE.exec(s);return m&&+m[1]===n});
     if(i<0)return v;done=true;const j=i+dir;if(j<0||j>=L.length)return v;[L[i],L[j]]=[L[j],L[i]];return L.join('\n')});return done};
@@ -330,11 +344,21 @@ async function open(h){
   const stamp=()=>typeof todayStr==='function'?todayStr()+' '+nowHM():'';
   const snap=()=>Object.assign({},data,{ph:photos.map(phOpt)},p.at?{at:atts.map(a=>({name:a.name,mime:a.mime}))}:{});
   const render=()=>{if(!document.body.contains(ED))return;data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=ED.classList.contains('pvon')?`미리보기 A4 ${pages.length}쪽`:''};
-  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc});if(!document.body.contains(ED))return;render();if(!PC)drawPhTags()},400)};
+  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc,ks:photos.map(x=>x.k==null?null:x.k),as:atts.map(a=>a.key==null?null:a.key)});if(!document.body.contains(ED))return;render();if(!PC)drawPhTags()},400)};
+
+  /* 그림 자리: 받는 중이면 글로, 다 받으면 그 자리만 그림으로 바꿈(쓰던 글·커서는 그대로) */
+  const imgH=(x,i,st)=>x.src?`<img data-pi="${i}" src="${x.src}"${st?` style="${st}"`:''} alt="">`:`<span class="hwf-w" data-pi="${i}"${st?` data-st="${st}"`:''}>${x.bad?'사진을 불러오지 못했어요 <button type="button" class="b2 mini" data-pr="1">다시 불러오기</button>':'사진 불러오는 중…'}</span>`;
+  const phShow=x=>{const i=photos.indexOf(x);if(i>=0)IN.querySelectorAll(`[data-pi="${i}"]`).forEach(el=>{el.outerHTML=imgH(x,i,el.dataset.st||'')})};
+  let phJob=null;const phLoad=()=>{const L=photos.filter(x=>!x.src&&x.k!=null);if(!L.length)return Promise.resolve();L.forEach(x=>{x.bad=0;phShow(x)});const j=fetchPhotos(h.id,L,phShow,()=>document.body.contains(ED)).then(()=>{if(phJob===j)phJob=null;if(document.body.contains(ED))render()});return phJob=j};
+  IN.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.pr){e.stopPropagation();if(!phJob)phLoad()}},true);
+  /* 사진을 보내거나 인쇄하기 전: 다 받을 때까지 기다리고, 못 받은 것이 있으면 멈추고 까닭을 말함(그대로 하면 그 사진이 빠지므로) */
+  const phAll=async(b,what)=>{if(photos.every(x=>x.src))return true;const t0=b.textContent;b.disabled=true;b.textContent='사진 불러오는 중…';
+    try{if(phJob)await phJob;if(photos.some(x=>!x.src))await phLoad()}finally{b.disabled=false;b.textContent=t0}
+    const n=photos.filter(x=>!x.src).length;if(n)toast(`앞서 올린 사진 ${n}장을 불러오지 못해 ${what} 않았어요. 이대로 하면 그 사진이 빠지니 잠시 뒤 다시 눌러 주세요.`,7000);return !n};
 
   /* ===== PC: A4 서식 안에 바로 쓰기 ===== */
   const figHTML=n=>{const x=photos[n-1];if(!x)return `<div>${E(`[사진${n}]`)}</div>`;const o=phOpt(x),z=SZ[o.w];
-    return `<div class="hwf-fig" contenteditable="false" data-n="${n}"><figure style="width:${z.w}%"><img src="${x.src||''}" style="max-height:${z.h}mm" alt="">${x.cap?`<figcaption>${E(x.cap)}</figcaption>`:''}</figure><div class="hwf-ftb"><b>사진${n}</b>${optBtns(n-1,x)}<input data-fc="${n-1}" value="${E(x.cap)}" placeholder="사진 설명"><button type="button" class="x" data-fx="${n-1}">빼기</button></div></div>`};
+    return `<div class="hwf-fig" contenteditable="false" data-n="${n}"><figure style="width:${z.w}%">${imgH(x,n-1,`max-height:${z.h}mm`)}${x.cap?`<figcaption>${E(x.cap)}</figcaption>`:''}</figure><div class="hwf-ftb"><b>사진${n}</b>${optBtns(n-1,x)}<input data-fc="${n-1}" value="${E(x.cap)}" placeholder="사진 설명"><button type="button" class="x" data-fx="${n-1}">빼기</button></div></div>`};
   const hangRe=/^\s*[-•·○◦▪※]\s/;
   const linesHTML=t=>{const L=String(t||'').replace(/\r/g,'').split('\n');if(!L.join(''))return '<div><br></div>';
     return L.map(s=>{const m=PHRE.exec(s);return m?figHTML(+m[1]):`<div${hangRe.test(s)?' class="h"':''}>${s?E(s):'<br>'}</div>`}).join('')+(PHRE.test(L[L.length-1])?'<div><br></div>':'')};
@@ -357,7 +381,7 @@ async function open(h){
         else{g.style.width='';g.style.marginLeft='';f.style.width=z.w+'%';f.style.marginLeft=al==='l'?'0':'auto';f.style.marginRight=al==='r'?'0':'auto'}});
       i=j}};
   const feHTML=(k,gi,one,ph)=>`<div class="hwf-fe${one?' one':''}" contenteditable="true" spellcheck="false" data-k="${k}"${gi==null?'':` data-gi="${gi}"`} data-ph="${E(ph||'여기에 작성해 주세요')}">${one?(E(getT(k,gi))||''):linesHTML(getT(k,gi))}</div>`;
-  const eviHTML=(lab)=>{const R=refsOf(data),L=photos.map((x,i)=>R.has(i)?'':`<div class="hwf-ev"><img src="${x.src||''}" alt=""><input data-fc="${i}" value="${E(x.cap)}" placeholder="사진 설명"><button type="button" class="b2 mini dang" data-fx="${i}">빼기</button></div>`).join('');
+  const eviHTML=(lab)=>{const R=refsOf(data),L=photos.map((x,i)=>R.has(i)?'':`<div class="hwf-ev">${imgH(x,i)}<input data-fc="${i}" value="${E(x.cap)}" placeholder="사진 설명"><button type="button" class="b2 mini dang" data-fx="${i}">빼기</button></div>`).join('');
     return `<div class="hwf-lb">▢ ${E(lab)}</div><div class="hwf-evl">${L||'<p class="hwf-note">아직 없어요. 글에 넣지 않은 사진이 여기 모여요.</p>'}</div>${PHO?'<button type="button" class="b2 mini" data-evadd="1">＋ 사진 더하기</button>':''}`};
   function drawEd(){let H='';const shown={},R=refsOf(data),rest=photos.some((x,i)=>!R.has(i));
     docs.forEach((doc,di)=>{const hd=headEl(doc,meta,meta.gen);
@@ -456,7 +480,7 @@ async function open(h){
   };
   function drawPh(){if(PC)return;const B=IN.querySelector('#hwfPh'),W=IN.querySelector('#hwfPw');if(!B)return;
     if(W)W.style.display=photos.length||PHO&&phLabel?'':'none';
-    B.innerHTML=photos.map((x,i)=>`<div><p class="tg">[사진${i+1}] · ${whereOf(i)}</p>${x.src?`<img src="${x.src}" alt="">`:'<p class="hwf-note">사진을 못 불러왔어요</p>'}<input class="in" data-pc="${i}" value="${E(x.cap)}" placeholder="사진 설명"><div class="hwf-ftb m">${optBtns(i,x)}</div><button class="b2 mini dang" data-pd="${i}">빼기</button></div>`).join('');
+    B.innerHTML=photos.map((x,i)=>`<div><p class="tg">[사진${i+1}] · ${whereOf(i)}</p>${imgH(x,i)}<input class="in" data-pc="${i}" value="${E(x.cap)}" placeholder="사진 설명"><div class="hwf-ftb m">${optBtns(i,x)}</div><button class="b2 mini dang" data-pd="${i}">빼기</button></div>`).join('');
     B.querySelectorAll('[data-pc]').forEach(el=>el.addEventListener('input',()=>{photos[+el.dataset.pc].cap=el.value;changed()}));
     B.querySelectorAll('[data-fz],[data-fa]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(b.dataset.fz)photos[i].w=b.dataset.fz;else photos[i].al=b.dataset.fa;drawPh();changed()});
     B.querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{if(moveLine(+b.dataset.i+1,+b.dataset.fm)){drawIn();changed()}});
@@ -464,14 +488,12 @@ async function open(h){
   const drawPhTags=()=>{IN.querySelectorAll('#hwfPh .tg').forEach((t,i)=>t.textContent=`[사진${i+1}] · ${whereOf(i)}`)};
 
   (PC?drawEd:drawIn)();render();
-  if(srcN){s.querySelector('#hwfPn').textContent='사진 불러오는 중…';
-    const ph=Array.from({length:srcN},(_,i)=>phOpt(phCaps[i]||{}));
-    photos=await loadPhotos(h.id,{ph},phSrc==='d'?ph.map((_,i)=>'d'+i):null);(PC?drawEd:drawPh)();render()}
   window.addEventListener('resize',function rz(){if(!document.body.contains(PV)){window.removeEventListener('resize',rz);return}if(ED.classList.contains('pvon'))showPages(PV,pages)});
-  s.querySelector('#close').onclick=closeSheet;
+  s.querySelector('#close').onclick=()=>{const n=photos.filter(x=>x.k==null).length,a=atts.filter(x=>x.key==null).length;
+    if(ME.st&&(n||a)&&!confirm(`새로 넣은 ${[n?`사진 ${n}장`:'',a?`파일 ${a}개`:''].filter(Boolean).join('과 ')}은 [임시 저장]을 눌러야 남아요(글은 이 기기에 남아요).\n저장하지 않고 닫을까요?`))return;closeSheet()};
   s.querySelector('#hwfTg').onclick=e=>{const on=ED.classList.toggle('pvon');ED.classList.toggle('pvoff',!on);e.currentTarget.textContent=on?'계속 작성하기':'미리보기';if(!on)s.querySelector('#hwfPn').textContent='';
     const pb=s.querySelector('#hwfPb');if(pb)pb.style.display=on?'none':'';const tip=s.querySelector('.hwf-tip');if(tip)tip.style.display=on?'none':'';if(on){render();showPages(PV,pages)}};
-  s.querySelector('#hwfPdf').onclick=()=>{render();printPages(pages,fileName(p,meta))};
+  s.querySelector('#hwfPdf').onclick=async e=>{if(!await phAll(e.currentTarget,'PDF로 만들지'))return;render();printPages(pages,fileName(p,meta))};
   const phFiles=()=>photos.filter(x=>x.src).map((x,i)=>({name:`${p.form.file}_사진${i+1}.jpg`,mime:'image/jpeg',b64:x.src.split(',')[1]}));
   const AT=s.querySelector('#hwfAt'),AI=s.querySelector('#hwfAi');
   const drawAt=()=>{if(!AT)return;AT.innerHTML=`<div class="hwf-ath"><b>📎 ${E(p.at.l)}</b><span class="hwf-note">파일을 ${p.at.n}개까지 함께 올려요(PDF·이미지·한글 등, 한 파일 10MB까지). 서식과 같이 제출돼요.</span></div>
@@ -491,17 +513,17 @@ async function open(h){
   const atFiles=async()=>{const out=[];for(const a of atts){if(!a.b64&&a.key!=null){const r=await api('apiHwImg',h.id,a.key);a.b64=r.b64;a.mime=a.mime||r.mime}if(a.b64)out.push({name:a.name,mime:a.mime||'application/octet-stream',b64:a.b64})}return out};
   s.querySelector('#hwfSv').onclick=async e=>{
     if(!ME.st){toast('미리보기에서는 저장되지 않아요.',3000);return}
-    const b=e.currentTarget,out=snap();out.f=p.id;out.v=1;const txt=JSON.stringify(out);
+    const b=e.currentTarget;if(phSrc!=='d'&&!await phAll(b,'저장하지'))return;const out=snap();out.f=p.id;out.v=1;const txt=JSON.stringify(out);
     if(txt.length>45000){toast('글이 너무 길어요(4만 5천 자까지). 조금 줄여 주세요.',4500);return}
     b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
-    try{const r=await api('apiHwDraftSave',h.id,txt,phSrc==='d'?null:phFiles().concat(await atFiles()));phSrc='d';atts.forEach((a,j)=>{a.key='d'+(photos.filter(x=>x.src).length+j)});
-      h.draft={text:txt,at:r.at,n:photos.filter(x=>x.src).length};clearTimeout(T);LSd.del(draftKey(h.id));
+    try{const r=await api('apiHwDraftSave',h.id,txt,phSrc==='d'?null:phFiles().concat(await atFiles()));phSrc='d';photos.forEach((x,i)=>{x.k='d'+i});atts.forEach((a,j)=>{a.key='d'+(photos.length+j)});
+      h.draft={text:txt,at:r.at,n:photos.length+atts.length};clearTimeout(T);LSd.del(draftKey(h.id));
       s.querySelector('#hwfDs').textContent='임시 저장 '+String(r.at).slice(5);toast('임시 저장했어요. 다음에 로그인해도 이어서 작성할 수 있어요.',3500);
       if(typeof renderHw==='function'&&typeof TAB!=='undefined'&&TAB==='hw')renderHw()}
     catch(err){toast(err.message,4000)}finally{b.disabled=false;b.textContent=t0}};
   s.querySelector('#hwfGo').onclick=async e=>{
     if(!ME.st){toast('미리보기에서는 제출되지 않아요. 작성·미리보기·PDF 저장은 해 볼 수 있어요.',4000);return}
-    const b=e.currentTarget,out=snap();out.f=p.id;out.v=1;
+    const b=e.currentTarget;if(phSrc!=='s'&&!await phAll(b,'내지'))return;const out=snap();out.f=p.id;out.v=1;
     const empty=[];docs.forEach(doc=>{if(doc.group)out.g.forEach((g,i)=>doc.group.f.forEach(f=>{if(!String(g[f.k]||'').trim())empty.push(f.l)}));else doc.f.forEach(f=>{if(!String(out.d[f.k]||'').trim())empty.push(f.l)})});
     if(empty.length&&!confirm(`비어 있는 칸이 ${empty.length}개 있어요(${empty.slice(0,3).join(', ')}${empty.length>3?' 등':''}). 그대로 낼까요?`))return;
     const txt=JSON.stringify(out);if(txt.length>45000){toast('글이 너무 길어요(4만 5천 자까지). 조금 줄여 주세요.',4500);return}
@@ -513,14 +535,15 @@ async function open(h){
       clearTimeout(T);LSd.del(draftKey(h.id));closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
       if(typeof HOME!=='undefined'&&HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);if(typeof renderHw==='function')renderHw()}
     catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'고쳐서 다시 내기':'제출하기'}};
+  await phLoad(); /* 앞서 올린 사진은 단추를 모두 건 뒤 뒤에서 받음 */
   return true;
 }
 
 /* ---------- 관리자: 낸 서식 A4로 보기·PDF·한꺼번에 인쇄 ---------- */
 const keysOf=p=>(p.files||[]).map(f=>{const m=/\/d\/([^/]+)/.exec(f.url||'');return m?m[1]:''});
-async function pagesFor(x,p,meta){
+async function pagesFor(x,p,meta,seen){
   const pr=parseHow(x.how),data=parseData(p.text);if(!pr||!data)return [];
-  const photos=await loadPhotos(x.id,data,keysOf(p));
+  const photos=await loadPhotos(x.id,data,keysOf(p));if(seen)seen.bad=(seen.bad||0)+photos.filter(q=>q.bad).length;
   return paginate(pr,data,Object.assign({gen:x.gen==='전체'?'':x.gen,info:pr.info,who:(data.d&&data.d.who)||`${p.no}번 ${p.name}`},meta),photos);
 }
 async function adminView(x,p){
@@ -529,16 +552,17 @@ async function adminView(x,p){
    <div class="hwf-bar"><span class="hwf-note" id="hwfPn">불러오는 중…</span><span class="sp"></span><button class="b2" id="hwfPdf">PDF로 저장</button><button class="b2" id="close">닫기</button></div>
    <div class="hwf-pv" id="hwfPv" style="position:static;max-height:none;margin-top:12px"></div>`);
   s.querySelector('.page').classList.add('hwf-wide');s.querySelector('#close').onclick=closeSheet;
-  const pages=await pagesFor(x,p,meta);const PV=s.querySelector('#hwfPv');
+  const seen={},pages=await pagesFor(x,p,meta,seen);if(!document.body.contains(s.querySelector('#hwfPv')))return;const PV=s.querySelector('#hwfPv');
   if(!pages.length){PV.innerHTML='<p class="c-no" style="padding:20px">서식으로 낸 글이 아니에요.</p>';return}
-  showPages(PV,pages);s.querySelector('#hwfPn').textContent=`A4 ${pages.length}쪽`;
-  s.querySelector('#hwfPdf').onclick=()=>printPages(pages,fileName(pr,meta));
+  showPages(PV,pages);const N=s.querySelector('#hwfPn');N.textContent=`A4 ${pages.length}쪽`;
+  if(seen.bad){N.innerHTML+=` · <b class="c-no">사진 ${seen.bad}장을 불러오지 못했어요</b> <button type="button" class="b2 mini" id="hwfRe">다시 불러오기</button>`;s.querySelector('#hwfRe').onclick=()=>adminView(x,p)}
+  s.querySelector('#hwfPdf').onclick=()=>{if(seen.bad&&!confirm(`사진 ${seen.bad}장을 불러오지 못했어요. 빠진 채로 저장할까요?`))return;printPages(pages,fileName(pr,meta))};
 }
 async function adminPrintAll(x,R,btn){
   const L=R.list.filter(p=>p.at&&parseData(p.text));if(!L.length){toast('서식으로 낸 사람이 없어요');return}
-  btn.disabled=true;const t=btn.textContent;let all=[];
-  try{for(let i=0;i<L.length;i++){btn.textContent=`모으는 중… ${i+1}/${L.length}`;all=all.concat(await pagesFor(x,L[i],{no:L[i].no,name:L[i].name}))}
-    printPages(all,x.title+'_전체')}finally{btn.disabled=false;btn.textContent=t}
+  btn.disabled=true;const t=btn.textContent,seen={};let all=[];
+  try{for(let i=0;i<L.length;i++){btn.textContent=`모으는 중… ${i+1}/${L.length}`;all=all.concat(await pagesFor(x,L[i],{no:L[i].no,name:L[i].name},seen))}
+    if(!seen.bad||confirm(`사진 ${seen.bad}장을 불러오지 못했어요. 빠진 채로 인쇄할까요?\n(취소한 뒤 다시 누르면 처음부터 다시 모아요)`))printPages(all,x.title+'_전체')}finally{btn.disabled=false;btn.textContent=t}
 }
 /* ---------- 관리자: 과제마다 서식 다듬기(칸 이름 바꾸기·넣기·빼기·순서·사진 쪽) ----------
    (12.25 사용자 "기본 서식을 불러와 넣을 거 넣고 빼고 정리해서 과제 요청 글을 올리게") */
