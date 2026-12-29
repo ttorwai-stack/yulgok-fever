@@ -96,8 +96,10 @@ function rich(E,T,gen){
   const go=p=>{const f=P=>{let n=E;P.slice(0,-1).forEach(i=>{n=n.childNodes[i]||n});return[n,Math.min(P[P.length-1],n.nodeType===3?n.length:n.childNodes.length)]};if(p)put(rg(...f(p[0]),...f(p[1])));else caret(E.lastElementChild,true)};
   const rec=t=>{const s={h:E.cloneNode(true),a:pos(),b:BC},now=Date.now();BC=null;if(t&&t===ht&&now-hm<1500&&hi&&hi===H.length-1){s.b=H[hi].b;H[hi]=s}else{H.length=hi+1;H.push(s);if(H.length>200)H.shift();hi=H.length-1}ht=t;hm=now};
   const say=()=>{mute=true;E.dispatchEvent(new Event('input',{bubbles:true}));mute=false}; /* 글자 수·임시 보관(write.js)에 알림 */
-  const step=d=>{if(toMark(H[hi].h)!==toMark(E))rec('');const j=hi+d;if(!H[j])return;const p=d<0?H[hi].b:H[j].a;hi=j;E.replaceChildren(...H[j].h.cloneNode(true).childNodes);E.focus();go(p);ht='';BC=null;loadImgs(E);state();say()};
-  const mark=()=>{if(!BC)BC=pos()},after=t=>{tidy();norm();rec(t);state()},op=f=>{mark();hold=true;try{f()}finally{hold=false}after('');say()};
+  /* 한글 조합이 끝나면 한 박자 뒤에 기록. 그 사이 되돌리기·단추를 누르면 먼저 기록함(나중에 기록하면 [다시 하기]할 것이 지워짐) */
+  let ct=0;const done=()=>{ct=0;if(!comp&&document.contains(E)){after('t');say()}},settle=()=>{if(ct){clearTimeout(ct);done()}};
+  const step=d=>{settle();if(toMark(H[hi].h)!==toMark(E))rec('');const j=hi+d;if(!H[j])return;const p=d<0?H[hi].b:H[j].a;hi=j;E.replaceChildren(...H[j].h.cloneNode(true).childNodes);E.focus();go(p);ht='';BC=null;loadImgs(E);state();say()};
+  const mark=()=>{if(!BC)BC=pos()},after=t=>{tidy();norm();rec(t);state()},op=f=>{settle();mark();hold=true;try{f()}finally{hold=false}after('');say()};
 
   /* ----- 고치기 ----- */
   /* 덩어리(사진·버튼·여러 줄 글)를 커서 자리에 놓음. mid=글 가운데를 갈라 그 사이에(붙여넣기), 아니면 그 줄 바로 위(줄 머리일 때)나 아래에 */
@@ -163,7 +165,7 @@ function rich(E,T,gen){
     else if(k==='insertText'&&e.data===' '&&g==='P'&&/^([-·•]|##+)$/.test(s())){e.preventDefault();const w=s()[0]==='#'?'h':'l';op(()=>{rg(...ends(l,r)[0],r.startContainer,r.startOffset).deleteContents();turn(w)})}}); /* '- ' → 목록, '## ' → 소제목 */
   E.addEventListener('input',e=>{if(hold||mute||comp||e.isComposing)return;const k=e.inputType;if(/^delete/.test(k)){const u=up('ul');if(u)glue(u)}after(k==='insertText'?'t':/^deleteContent/.test(k)?'d':'');if(e.data===' ')ht=''});
   E.addEventListener('compositionstart',()=>{comp=true;mark()}); /* 한글을 조합하는 동안에는 손대지 않음 */
-  E.addEventListener('compositionend',()=>{comp=false;setTimeout(()=>{if(!comp&&document.contains(E)){after('t');say()}},0)});
+  E.addEventListener('compositionend',()=>{comp=false;clearTimeout(ct);ct=setTimeout(done,0)});
   E.addEventListener('keydown',e=>{if(e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
     if(k==='z'||k==='y'){e.preventDefault();step(k==='y'||e.shiftKey?1:-1)}
     else if(e.target!==E)return;
