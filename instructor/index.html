@@ -2,7 +2,7 @@
 <html lang="ko" data-hd="ins">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=12"></script><script src="../common/nav.js?v=3"></script><script src="../common/save.js?v=2"></script><script src="../common/brand.js?v=5"></script>
+<script src="../common/busy.js?v=14"></script><script src="../common/nav.js?v=3"></script><script src="../common/save.js?v=3"></script><script src="../common/brand.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[율곡연수원] 강사 초빙</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎤%3C/text%3E%3C/svg%3E">
@@ -427,12 +427,35 @@ function call0(fn, a) {
   ld(1);
   if (IN_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(r => { ld(-1); res(r); }).withFailureHandler(e => { ld(-1); rej(e); })[fn](...a));
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^adm_(mat(Pub|Cfg|Open)|uploadDoc|bigDone|requestDocs|keepExtend)$/.test(fn) || (fn === 'adm_tell' && !!(a[2] || {}).mail), ybg: !!Adm.bg, keepalive: /^adm_(msAsk|tell)$/.test(fn) })
-    .then(r => r.json()).then(j => { ld(-1); if (j.error) throw new Error(j.error); return j.result; })
+    .then(r => r.json()).then(j => { ld(-1); if (j.error) throw noGo(j.error); return j.result; })
     .catch(e => { ld(-1); throw (e instanceof Error && e.message === 'Failed to fetch' ? new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.') : e); });
 }
 function toast(m, keep) { const t = $('#toast'); clearTimeout(toastT); if (!m) return t.classList.remove('on'); t.textContent = m; t.classList.add('on'); if (keep !== true) toastT = setTimeout(() => t.classList.remove('on'), keep || 3200); }   // keep: true = 다음 알림이 올 때까지 그대로(큰 파일 올리는 중), 숫자 = 그만큼(ms)
 const fail = e => toast((e && e.message) || String(e));
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
+const noGo = m => Object.assign(new Error(m), { no: 1 });   // 정말 안 된 것(서버가 안 된다고 답했거나 서버에 가기 전에 멈춘 것)
+// 답만 못 받고 끊기면 서버에서는 이미 된 일일 수 있다. 그때는 방을 다시 읽어 이미 됐으면 된 것으로 치고, 같은 일을 다시 누르면 먼저 확인부터 한다(원고가 두 벌 공개되거나 같은 메일이 두 번 가지 않게)
+// k 무슨 일인지, run 하는 일, read 방 다시 읽기, ok(방) 이미 됐는지. 확인은 끊긴 때의 모습(ok)을 기준으로 10분 동안만
+const SURE = {}, SURING = {};
+const sure = (k, run, read, ok) => SURING[k] || (SURING[k] = sureGo(k, run, read, ok).finally(() => { delete SURING[k]; }));
+async function sureGo(k, run, read, ok) {
+  const t = SURE[k] && Date.now() - SURE[k].at < 6e5 ? SURE[k] : null, f = t ? t.ok : ok, got = async () => { const r = await read(); return f(r) ? r : null; };
+  if (t) { const r = await got(); delete SURE[k]; if (r) return r; }
+  try { return await run(); } catch (e) {
+    if (e.no) throw e;
+    SURE[k] = { ok: f, at: Date.now() };
+    const look = async () => { for (const ms of [1200, 3000, 4000]) { await nap(ms); try { const r = await got(); if (r) return r; } catch (x) { return null; } } return null; };
+    const r = await (window.YBusy ? YBusy.track(look(), '확인하는 중…') : look()); if (!r) throw e;
+    delete SURE[k]; return r;
+  }
+}
+const roomRead = rid => () => rid ? call('adm_room', Adm.tok, rid, 1) : call('pub_room', BOOT.r, true);   // rid = 담당자가 보는 초빙, 없으면 강사 자신의 방
+// 그사이 같은 칸에 같은 이름·크기의 파일이 새로 생겼는지(서버는 이름의 / ? 같은 글자를 _ 로 바꿔 적고, 크기는 두 자까지 다를 수 있다)
+const upName = s => String(s || '').slice(0, 120).replace(/[\\/:*?"<>|]/g, '_');
+const upNew = (slot, f, files) => { const had = (files || []).map(x => x.id); return r => r.files.some(x => had.indexOf(x.id) < 0 && x.slot === slot && upName(x.name) === upName(f.name) && Math.abs(x.size - f.size) < 3); };
+const upKey = (rid, slot, f, o) => ['up', rid || '', slot, f.name, f.size, JSON.stringify(o || '')].join('|');
+const lkSend = (slot, title, u, o) => { const had = L.room.files.map(x => x.id); return sure(['lk', slot, u, JSON.stringify(o || '')].join('|'), () => call('pub_addDocLink', BOOT.r, slot, title, u, o), roomRead(), r => r.files.some(x => had.indexOf(x.id) < 0 && x.slot === slot && x.url === u)); };
+const fileDel = (id, rid) => sure('del|' + id, () => rid ? call('adm_deleteFile', Adm.tok, rid, id) : call('pub_deleteFile', BOOT.r, id), roomRead(rid), r => !r.files.some(x => x.id === id));
 // 여러 개를 올릴 때 앞 파일의 실패가 다음 파일의 '올렸어요'에 덮이지 않게, 다 올린 뒤 못 올린 파일과 까닭을 한 번 더 알린다. bad = [{ n 이름, m 까닭 }]
 const badOf = (f, e) => ({ n: f.name, m: (e && e.message) || String(e) });
 const upBad = (bad, n) => { if (!bad.length || n < 2) return; const w = [...new Set(bad.map(x => x.m.replace(x.n + ': ', '')))]; toast('못 올린 파일이 있어요: ' + bad.map(x => x.n).join(', ') + '. ' + (w.length > 1 ? '하나씩 다시 올려 주세요.' : w[0]), 9000); };
@@ -1035,7 +1058,7 @@ A.declineOpen = () => {
     '<div class="row mgo"><span class="grow"></span><button data-act="infoClose">돌아가기</button><button class="pri" data-act="decline">어렵다고 회신하기</button></div>', 460, 'declineM', false);
   if (!isMob()) $('#declineReason').focus();
 };
-A.decline = () => call('pub_respond', BOOT.r, false, $('#declineReason').value).then(r => { const m = $('#declineM'); if (m) m.remove(); L.room = r; L.write = CF.touch = 0; lecRender(); scrollTo(0, 0); toast('회신했어요. 고맙습니다.'); }).catch(fail);
+A.decline = () => sure('no', () => call('pub_respond', BOOT.r, false, $('#declineReason').value), roomRead(), r => r.status === 'declined').then(r => { const m = $('#declineM'); if (m) m.remove(); L.room = r; L.write = CF.touch = 0; lecRender(); scrollTo(0, 0); toast('회신했어요. 고맙습니다.'); }).catch(fail);
 // ── 강사카드 자리에 무엇을 보일지: form 적는 서식 · prev 전에 낸 카드로 갈음 · done 낸 카드 · '' 없음 ──
 function cardMode(r) {
   const st = r.status;
@@ -1116,7 +1139,7 @@ A.docLink = b => {
   const k = b.dataset.slot, d = (L.room.docs || []).find(x => x.key === k) || {};
   const m = pop('링크로 내기', '<label class="f">링크<input id="dl_u" type="' + tyIn('url') + '" placeholder="https://" autocomplete="off"></label><label class="f">설명(선택)<input id="dl_t" autocomplete="off" placeholder="예: ' + esc(d.label || '서류') + '(구글 드라이브)"></label><div class="row mgo"><span class="sub grow">받은 사람이 볼 수 있게 공유해 주세요.</span><button class="pri" id="dl_go">링크 내기</button></div>', 480, 'docLinkM');
   const go = () => { const u = $('#dl_u').value.trim(); if (!/^https?:\/\/\S+$/i.test(u)) { toast('https://로 시작하는 링크 주소를 넣어 주세요.'); return $('#dl_u').focus(); }
-    call('pub_addDocLink', BOOT.r, k, $('#dl_t').value.trim() || d.label || '', u).then(async r => { m.remove(); L.room = r; await lecFinish(); lecRender(); toast('링크를 냈어요'); }).catch(fail); };
+    lkSend(k, $('#dl_t').value.trim() || d.label || '', u).then(async r => { m.remove(); L.room = r; await lecFinish(); lecRender(); toast('링크를 냈어요'); }).catch(fail); };
   $('#dl_go').addEventListener('click', go); m.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); go(); } });
   $('#dl_u').focus();
 };
@@ -1244,14 +1267,14 @@ async function msGuard(list, go) {
 const lib2 = src => libP[src] || (libP[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete libP[src]; no(new Error('도구를 불러오지 못했어요.')); }; document.head.appendChild(s); }));
 // 원고를 올리거나 고친 뒤 화면 맞추기
 const lecGot = (r, t) => { L.room = r; lecRender(); if (t) toast(t); };
-A.msLink = () => { const r = L.room, d = (msLeft(r)[0] || msAll(r)[0] || {}).d; msModal({ r, title: '링크로 원고 내기', days: d ? [d] : [], link: true, keep: 1, btn: '링크 내기', note: '연수생에게는 강의 전 주 금요일에 공개돼요.', go: (o, k) => call('pub_addDocLink', BOOT.r, 'manuscript', k.t, k.u, o).then(x => { lecGot(x, '링크를 냈어요'); return true; }).catch(fail) }); };
+A.msLink = () => { const r = L.room, d = (msLeft(r)[0] || msAll(r)[0] || {}).d; msModal({ r, title: '링크로 원고 내기', days: d ? [d] : [], link: true, keep: 1, btn: '링크 내기', note: '연수생에게는 강의 전 주 금요일에 공개돼요.', go: (o, k) => lkSend('manuscript', k.t, k.u, o).then(x => { lecGot(x, '링크를 냈어요'); return true; }).catch(fail) }); };
 A.msEdit = b => { const r = L.room, f = r.files.find(x => x.id === b.dataset.id); if (!f) return; const all = r.ms.map(l => l.d);
   msModal({ r, title: '이 원고를 쓰는 날', sub: f.name, days: (f.days || []).length ? f.days.filter(d => all.indexOf(d) >= 0) : all, btn: '저장', keep: 1, go: o => call('pub_fileSet', BOOT.r, f.id, o).then(x => { lecGot(x, '고쳤어요. 연수생 강의자료도 그 날짜로 옮겼어요.'); return true; }).catch(fail) }); };
 // 삭제: 여러 날에 쓰는 원고면 그 날에서만 뺀다
 A.msDel = b => {
   const r = L.room, f = r.files.find(x => x.id === b.dataset.id), d = b.dataset.d; if (!f) return;
   const all = r.ms.map(l => l.d), ds = (f.days || []).length ? f.days : all, rest = ds.filter(x => x !== d && all.indexOf(x) >= 0), part = d && rest.length;
-  arm(b, part ? '한 번 더 누르면 이 날에서만 빼요' : '한 번 더 누르면 지워요', () => (part ? call('pub_fileSet', BOOT.r, f.id, { days: rest }) : call('pub_deleteFile', BOOT.r, f.id)).then(x => lecGot(x, part ? dueText(d) + ' 강의에서 뺐어요. 다른 날에는 그대로 있어요.' : '지웠어요')).catch(fail));
+  arm(b, part ? '한 번 더 누르면 이 날에서만 빼요' : '한 번 더 누르면 지워요', () => (part ? call('pub_fileSet', BOOT.r, f.id, { days: rest }) : fileDel(f.id)).then(x => lecGot(x, part ? dueText(d) + ' 강의에서 뺐어요. 다른 날에는 그대로 있어요.' : '지웠어요')).catch(fail));
 };
 // 올리는 중인 파일 진행바(서류 칸 안). L.up[칸] = [{ id, name, pct }] (pct null = 진행률 모름)
 const upRow = u => '<div class="upp" id="upp_' + u.id + '"><div class="sub">' + esc(u.name) + ' 올리는 중… <b>' + (u.pct === null ? '' : u.pct + '%') + '</b></div><div class="ub' + (u.pct === null ? ' ind' : '') + '"><i style="width:' + (u.pct || 0) + '%"></i></div></div>';
@@ -1269,22 +1292,29 @@ const putChunk = (url, blob, range, onp) => new Promise((ok, no) => {
   x.onload = () => ok({ status: x.status, range: x.getResponseHeader('Range'), text: x.responseText });
   x.onerror = () => no(new Error('net')); x.send(blob);
 });
-// 8MB 넘는 파일은 담당자 구글 드라이브로 바로 보낸다(8MB 조각씩, 진행률 표시). 최대 300MB.
+// 8MB 넘는 파일은 담당자 구글 드라이브로 바로 보낸다(8MB 조각씩, 진행률 표시). 최대 300MB. 가다가 끊기면 어디까지 갔는지 드라이브에 물어 그다음부터 이어서 올린다
+const BIG_ID = {};   // 다 올렸는데 서버에 적는 마지막 단계만 못 한 파일. 다시 고르면 그 단계만 한다
 async function bigUpload(f, slot, onp, opt, rid) {   // rid = 담당자가 대신 올리는 초빙
-  if (f.size > 300 * 1048576) throw new Error(f.name + ': 300MB 이하로 올리거나 "링크로 내기"를 써 주세요.');
-  const s = rid ? await call('adm_bigStart', Adm.tok, rid, slot, f.name, f.type || 'application/octet-stream', f.size, location.origin) : await call('pub_bigStart', BOOT.r, slot, f.name, f.type || 'application/octet-stream', f.size, location.origin);
-  const CH = 8 * 1048576; let off = 0, id = '';
-  while (off < f.size) {
-    const end = Math.min(off + CH, f.size);
-    let res; const base = off;
-    try { res = await putChunk(s.url, f.slice(off, end), 'bytes ' + off + '-' + (end - 1) + '/' + f.size, n => onp(Math.min(99, Math.floor((base + n) / f.size * 100)))); }
-    catch (e) { throw new Error(f.name + ': 올리는 중 연결이 끊겼어요. 다시 올리거나 "링크로 내기"를 써 주세요.'); }
-    if (res.status === 308) { off = res.range ? +res.range.split('-')[1] + 1 : end; onp(Math.floor(off / f.size * 100)); }
-    else if (res.status >= 200 && res.status < 300) { id = JSON.parse(res.text).id; off = f.size; }
-    else throw new Error(f.name + ': 올리지 못했어요(' + res.status + '). 다시 올리거나 "링크로 내기"를 써 주세요.');
+  if (f.size > 300 * 1048576) throw noGo(f.name + ': 300MB 이하로 올리거나 "링크로 내기"를 써 주세요.');
+  const k = [rid || '', slot, f.name, f.size].join('|'), CH = 8 * 1048576; let id = BIG_ID[k] || '', off = 0, miss = 0;
+  if (!id) {
+    const s = await (rid ? call('adm_bigStart', Adm.tok, rid, slot, f.name, f.type || 'application/octet-stream', f.size, location.origin) : call('pub_bigStart', BOOT.r, slot, f.name, f.type || 'application/octet-stream', f.size, location.origin)).catch(e => { throw noGo(e.message); });
+    while (!id) {
+      const base = off, end = Math.min(base + CH, f.size); let res = await putChunk(s.url, f.slice(base, end), 'bytes ' + base + '-' + (end - 1) + '/' + f.size, n => onp(Math.min(99, Math.floor((base + n) / f.size * 100)))).catch(() => null), ask = 0;
+      if (!res || res.status >= 500) {
+        if (++miss > 5) throw noGo(f.name + ': 올리는 중 연결이 끊겼어요. 다시 올리거나 "링크로 내기"를 써 주세요.');
+        toast('연결이 끊겨 다시 잇는 중이에요…', miss * 2000 + 2000); await nap(miss * 2000);
+        res = await putChunk(s.url, null, 'bytes */' + f.size, () => { }).catch(() => null); ask = 1; if (!res || (res.status !== 308 && res.status > 299)) continue;   // 물어보는 것이 안 되면 그 조각을 다시 보내 본다
+      }
+      if (res.status === 308) { off = res.range ? +res.range.split('-')[1] + 1 : ask ? base : end; if (off > base) miss = 0; onp(Math.floor(off / f.size * 100)); }
+      else if (res.status >= 200 && res.status < 300) id = JSON.parse(res.text).id;
+      else throw noGo(f.name + ': 올리지 못했어요(' + res.status + '). 다시 올리거나 "링크로 내기"를 써 주세요.');
+    }
+    BIG_ID[k] = id;
   }
   onp(100);
-  return rid ? call('adm_bigDone', Adm.tok, rid, slot, f.name, id, opt) : call('pub_bigDone', BOOT.r, slot, f.name, id, opt);
+  const r = await (rid ? call('adm_bigDone', Adm.tok, rid, slot, f.name, id, opt) : call('pub_bigDone', BOOT.r, slot, f.name, id, opt)).catch(e => { if (e.no) delete BIG_ID[k]; if (/이미 등록된 파일/.test(e.message)) return roomRead(rid)(); throw e; });
+  delete BIG_ID[k]; return r;
 }
 A.up = inp => {
   const slot = inp.dataset.slot, list = Array.from(inp.files || []), d = inp.dataset.d, rep = inp.dataset.rep, r = L.room; inp.value = ''; if (!list.length) return;
@@ -1304,7 +1334,7 @@ async function lecUpRun(slot, key, items, opt) {
   for (let i = 0; i < items.length; i++) {
     const f = items[i].f, u = us[i], o = opt ? Object.assign({}, opt, items[i].risk ? { risk: 1 } : {}) : undefined, had = (L.room.files || []).map(x => x.id);
     try {
-      const r = f.size > BIG ? await bigUpload(f, slot, p => upSet(key, u, p), o) : await call('pub_upload', BOOT.r, slot, f.name, f.type, await readB64(f), o);
+      const b64 = f.size > BIG ? '' : await readB64(f), r = await sure(upKey('', slot, f, o), () => b64 ? call('pub_upload', BOOT.r, slot, f.name, f.type, b64, o) : bigUpload(f, slot, p => upSet(key, u, p), o), roomRead(), upNew(slot, f, L.room.files));
       upDone(key, u); L.room = r; await lecFinish(); lecRender();
       const n = r.files.find(x => had.indexOf(x.id) < 0 && x.slot === slot);
       toast(slot !== 'manuscript' ? f.name + ' 올렸어요' : n && (n.mat || {}).st === 'hold' ? '올렸어요. 담당자가 확인한 뒤 연수생에게 공개돼요.' : !(r.ms || []).length ? '원고를 올렸어요. 고맙습니다.' : (n && msWhen(r, n.days) ? '원고를 올렸어요. ' + msWhen(r, n.days) + ' 연수생에게 공개돼요. 고맙습니다.' : '원고를 올렸어요. 연수생에게 공개됐어요. 고맙습니다.'));
@@ -1313,7 +1343,7 @@ async function lecUpRun(slot, key, items, opt) {
   upBad(bad, items.length);
 }
 A.dl = b => download({ id: b.dataset.id }, id => (BOOT.pv ? parent.__pvFile('file', id) : BOOT.admin ? call('adm_getFile', Adm.tok, Adm.cur.id, id) : call('pub_getFile', BOOT.r, id)));
-A.delf = b => arm(b, '한 번 더 누르면 지워요', () => (BOOT.admin ? call('adm_deleteFile', Adm.tok, Adm.cur.id, b.dataset.id).then(r => { admKeep(r); admRenderLive(true); }).catch(admErr) : call('pub_deleteFile', BOOT.r, b.dataset.id).then(r => lecGot(r, '지웠어요')).catch(fail)));
+A.delf = b => arm(b, '한 번 더 누르면 지워요', () => (BOOT.admin ? fileDel(b.dataset.id, Adm.cur.id).then(r => { admKeep(r); admRenderLive(true); }).catch(admErr) : fileDel(b.dataset.id).then(r => lecGot(r, '지웠어요')).catch(fail)));
 /* CARDGEN-START — 강사카드 hwpx 채우기(화면·시험 공용, DOM 안 씀) */
 const CardGen = (() => {
   const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2948,7 +2978,7 @@ async function admMsRun(rid, items, o) {
     const f = it.f, had = Adm.cur && Adm.cur.id === rid ? Adm.cur.files.map(x => x.id) : [];
     if (f.size > 8 * 1048576) toast(f.name + ' 올리는 중…', true);
     try {
-      let r = f.size > 8 * 1048576 ? await bigUpload(f, 'manuscript', p => toast(p < 100 ? f.name + ' 올리는 중… ' + p + '%' : '', true), o, rid) : await call('adm_uploadDoc', Adm.tok, rid, 'manuscript', f.name, f.type, await readB64(f), '', o);
+      const b64 = f.size > 8 * 1048576 ? '' : await readB64(f); let r = await sure(upKey(rid, 'manuscript', f, o), () => b64 ? call('adm_uploadDoc', Adm.tok, rid, 'manuscript', f.name, f.type, b64, '', o) : bigUpload(f, 'manuscript', p => toast(p < 100 ? f.name + ' 올리는 중… ' + p + '%' : '', true), o, rid), roomRead(rid), upNew('manuscript', f, Adm.cur && Adm.cur.id === rid ? Adm.cur.files : []));
       const n = r.files.find(x => had.indexOf(x.id) < 0 && x.slot === 'manuscript');
       if (it.risk && n && (n.mat || {}).st === 'hold') { await call('adm_matPub', Adm.tok, [{ rid, f: n.id }], true); r = await call('adm_room', Adm.tok, rid); }   // 담당자가 '원고가 맞아요'를 눌렀으므로 공개를 미루지 않는다
       if (Adm.cur && Adm.cur.id === rid) { admKeep(r); admRenderLive(true); }
@@ -3029,7 +3059,7 @@ A.matWk = b => { const D = Adm.doc, m = b.dataset.w, v = !!b.dataset.v, nm = +m.
   arm(b, v ? '한 번 더 누르면 바로 공개돼요' : '한 번 더 누르면 되돌려요', () => call('adm_matOpen', Adm.tok, D.t, m, v).then(x => { D.x = x; matDraw(); toast(v ? nm + ' 강의자료를 공개했어요' : nm + '를 공개 전으로 되돌렸어요'); }).catch(admErr)); };
 A.matT = el => { Adm.doc.t = el.value; matDraw(); };
 A.matDl = b => download({ id: b.dataset.id }, id => call('adm_getFile', Adm.tok, b.dataset.rid, id));
-A.matDel = b => arm(b, '한 번 더 누르면 지워요', () => call('adm_deleteFile', Adm.tok, b.dataset.rid, b.dataset.id).then(() => { toast('지웠어요'); return matLoad(); }).catch(admErr));
+A.matDel = b => arm(b, '한 번 더 누르면 지워요', () => fileDel(b.dataset.id, b.dataset.rid).then(() => { toast('지웠어요'); return matLoad(); }).catch(admErr));
 const matIds = () => [...new Set(Adm.doc.x.items.filter(i => i.t === Adm.doc.t).map(i => i.rid))];
 async function matSyncRun(ids) { let n = 0; for (let i = 0; i < ids.length; i += 10) n += (await call('adm_matSync', Adm.tok, ids.slice(i, i + 10))).n; await matLoad(); return n; }
 A.matSync = () => matSyncRun(matIds()).then(n => toast(n ? n + '건의 날짜·이름을 맞췄어요' : '모두 일정과 맞아요')).catch(admErr);
@@ -3532,12 +3562,10 @@ A.ivMail = () => {
 };
 A.ivMailGo = () => { const m = ivTxOf(admView()); if (!m.t.trim()) return toast('보낼 글이 비어 있어요.');
   hold(ivTell({ mail: 1, subject: m.s, text: m.t }), '보내는 중…').then(r => { ivTold(r); if (r.mailErr) return toast(r.mailErr, 7000); const w = $('#txM'); if (w) w.remove(); Adm.tx = null; toast(r.lecEmail + '로 보냈어요'); }).catch(admErr); };
-// 메일을 보내다 답만 못 받고 끊기면 메일은 이미 나갔을 수 있다. 같은 글이 두 번 가지 않게 방을 다시 읽어 보낸 기록이 늘었는지 본다(2분 안에 다시 누를 때도)
-async function ivTell(o) {
-  const id = Adm.cur.id, k = id + o.subject + o.text, t = Adm.tt && Adm.tt.k === k && Date.now() - Adm.tt.at < 12e4 ? Adm.tt : (Adm.tt = { k, at: Date.now(), n: sentOf(Adm.cur).length });
-  const got = async () => { const r = await call('adm_room', Adm.tok, id, 1); return sentOf(r).slice(t.n).some(m => /메일/.test(m.text)) ? r : null; };
-  const r = (t.bad && await got()) || await call('adm_tell', Adm.tok, id, o).catch(async e => { const x = o.mail ? (t.bad = 1, await nap(1200).then(got).catch(() => null)) : null; if (x) return x; throw e; });
-  Adm.tt = null; return r;
+// 문자는 기록만, 메일은 실제로 나가므로 답만 못 받았을 때 보낸 기록이 늘었는지 보고 두 번 보내지 않는다
+function ivTell(o) {
+  const id = Adm.cur.id, n = sentOf(Adm.cur).length, run = () => call('adm_tell', Adm.tok, id, o);
+  return o.mail ? sure('tell|' + id + o.subject + o.text, run, roomRead(id), r => sentOf(r).slice(n).some(m => /메일/.test(m.text))) : run();
 }
 const ivTold = r => { if (Adm.cur && Adm.cur.id === r.id) { admKeep(r); admRenderLive(true); } };
 const ivMark = o => bg('adm_tell', Adm.tok, Adm.cur.id, o).then(ivTold).catch(admErr);
@@ -3613,13 +3641,14 @@ const copyText = (t, ok) => copyOf(Promise.resolve(t)).then(y => y ? toast(ok, 6
 // ── 더 보기·받은 서류 단추 ──
 const ivGo2 = (r, t) => { if (!Adm.cur || Adm.cur.id !== r.id) return; const s = Adm.cur.status !== r.status; admKeep(r); Adm.more = 0; if (s && !$('#d-sheet').contains(document.activeElement)) ivSheet(); admRenderLive(true); if (t) toast(t, 4500); };
 const ivCall = (fn, a, t) => call(fn, Adm.tok, Adm.cur.id, ...a).then(r => ivGo2(r, t)).catch(admErr);
+const ivSt = (st, t) => { const id = Adm.cur.id; return sure('st|' + id + st, () => call('adm_setStatus', Adm.tok, id, st), roomRead(id), r => r.status === st).then(r => ivGo2(r, t)).catch(admErr); };   // 확정·취소·다시 부탁. 강사에게 메일이 가므로 두 번 하지 않게
 A.purgeCard = b => arm(b, '한 번 더 누르면 지워요(되돌릴 수 없음)', () => ivCall('adm_purgeCard', [], '강사카드 파일을 서버에서 지웠어요'));
 A.keepExt = () => ivCall('adm_keepExtend', [60], '이 강사의 강사카드와 지급 정보를 오늘부터 60일 더 보관해요');
 A.pinReset = b => arm(b, '한 번 더 누르면 초기화돼요', () => ivCall('adm_pinReset', [], '인증번호를 초기화했어요. 강사가 다음에 들어올 때 새로 정합니다.'));
-A.confirm = b => arm(b, '한 번 더 누르면 확정', () => ivCall('adm_setStatus', ['confirmed'], '확정했어요' + (mailOn(Adm.cur) ? '. 강사에게 메일로 알렸어요.' : '')));
-A.cancel = b => arm(b, '한 번 더 누르면 취소돼요', () => ivCall('adm_setStatus', ['cancelled'], '초빙을 취소했어요' + (!told(Adm.cur) ? '' : mailOn(Adm.cur) ? '. 강사에게 메일로 알렸어요.' : '. 강사에게는 전화나 문자로 알려 주세요.')));
-A.reopen = b => { const m = told(Adm.cur) && mailOn(Adm.cur), go = () => ivCall('adm_setStatus', ['proposed'], m ? '다시 부탁했어요. 강사에게 메일로 알렸어요.' : '다시 부탁할 수 있게 바꿨어요. 문자나 메일로 알려 주세요.'); return m ? arm(b, '한 번 더 누르면 메일로 부탁해요', go) : go(); };
-A.admDocUp = inp => { const was = Adm.cur.status; readFiles(inp, (f, b64) => call('adm_uploadDoc', Adm.tok, Adm.cur.id, inp.dataset.slot, f.name, f.type, b64).then(r => { ivGo2(r); if (LIVE.indexOf(was) < 0 && LIVE.indexOf(r.status) >= 0) setTimeout(() => toast('강사카드를 받아서, 강의를 맡으신 것으로 바꿨어요', 5000), 400); })); };
+A.confirm = b => arm(b, '한 번 더 누르면 확정', () => ivSt('confirmed', '확정했어요' + (mailOn(Adm.cur) ? '. 강사에게 메일로 알렸어요.' : '')));
+A.cancel = b => arm(b, '한 번 더 누르면 취소돼요', () => ivSt('cancelled', '초빙을 취소했어요' + (!told(Adm.cur) ? '' : mailOn(Adm.cur) ? '. 강사에게 메일로 알렸어요.' : '. 강사에게는 전화나 문자로 알려 주세요.')));
+A.reopen = b => { const m = told(Adm.cur) && mailOn(Adm.cur), go = () => ivSt('proposed', m ? '다시 부탁했어요. 강사에게 메일로 알렸어요.' : '다시 부탁할 수 있게 바꿨어요. 문자나 메일로 알려 주세요.'); return m ? arm(b, '한 번 더 누르면 메일로 부탁해요', go) : go(); };
+A.admDocUp = inp => { const was = Adm.cur.status, slot = inp.dataset.slot; readFiles(inp, (f, b64) => sure(upKey(Adm.cur.id, slot, f), () => call('adm_uploadDoc', Adm.tok, Adm.cur.id, slot, f.name, f.type, b64), roomRead(Adm.cur.id), upNew(slot, f, Adm.cur.files)).then(r => { ivGo2(r); if (LIVE.indexOf(was) < 0 && LIVE.indexOf(r.status) >= 0) setTimeout(() => toast('강사카드를 받아서, 강의를 맡으신 것으로 바꿨어요', 5000), 400); })); };
 // 다른 강사에게: 강의 내용은 그대로 두고 강사만 새로 적는다(저장할 때 새 초빙이 만들어짐)
 A.cloneOpen = () => {
   if (edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장하거나 되돌려 주세요.');
@@ -3661,7 +3690,8 @@ A.docsGo = () => {
   if (!docs[0].due) return toast('강사카드 기한을 정해 주세요.');
   const ms = cur.find(d => d.key === 'manuscript'); if (ms) docs.splice(1, 0, ms);
   $('#d_more').value.split(',').map(s => s.trim()).filter(Boolean).forEach((l, i) => { const o = cur.find(d => d.label === l && ['card', 'manuscript', 'photo'].indexOf(d.key) < 0); docs.push(o || { key: 'x' + Date.now().toString(36) + i, label: l, required: true }); });
-  call('adm_requestDocs', Adm.tok, Adm.cur.id, docs, $('#d_msg').value).then(r => { const w = $('#docsM'); if (w) w.remove(); ivGo2(r, '저장했어요' + (mailOn(r) ? '. 강사에게 메일로 알렸어요.' : '')); }).catch(admErr);
+  const id = Adm.cur.id, msg = $('#d_msg').value, asked = r => r.msgs.filter(m => m.kind === 'event' && /^서류를 요청했습니다/.test(m.text)).length, n = asked(Adm.cur);
+  sure('docs|' + id + JSON.stringify(docs.map(d => [d.label, d.due, d.required])) + msg, () => call('adm_requestDocs', Adm.tok, id, docs, msg), roomRead(id), r => asked(r) > n).then(r => { const w = $('#docsM'); if (w) w.remove(); ivGo2(r, '저장했어요' + (mailOn(r) ? '. 강사에게 메일로 알렸어요.' : '')); }).catch(admErr);
 };
 // 강사카드 대신 입력(메일 등으로 받은 강사카드를 보고 담당자가 옮겨 적음)
 A.cardProxyOpen = () => {
