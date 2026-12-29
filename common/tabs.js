@@ -17,7 +17,7 @@
   function pc() {
     var u = navigator.userAgent;
     return window.parent === window && !/Android|iPhone|iPad|iPod|Mobile/i.test(u) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) &&
-      matchMedia('(pointer:fine)').matches && (screen.availWidth || 0) >= 900;
+      matchMedia('(pointer:fine)').matches && (screen.availWidth || 900) >= 900; /* 막 뜨는 창은 화면 크기가 잠깐 0으로 나올 수 있음 */
   }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function app(id) { return ((env && env.apps()) || []).filter(function (a) { return a.id === id; })[0]; }
