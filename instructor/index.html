@@ -3373,21 +3373,23 @@ function ivCard(r, fs, live, gr, sub) {
     (on ? '<div class="cdm">' + fs.map(fRow).join('') + '<div class="row">' + up('카드 더 올리기') + '<button data-act="cardProxyOpen">대신 입력</button><button data-act="keepExt">보관 60일 늘리기</button>' + (fs.length ? '<button class="bad" data-act="purgeCard">내려받았으니 서버에서 지우기</button>' : '') + '</div></div>' : ''));
 }
 A.ivCardTog = () => { Adm.cardOn = Adm.cardOn ? 0 : 1; admRenderLive(true); };
-// 원고: 받기로 정한 것이 없으면 한 줄로만. 원고료를 책정했거나 기한을 고쳤거나 하나라도 받았으면 날짜마다
+// 원고: 아직 강사카드도 안 온 초빙이거나 챙길 것이 없으면 한 줄로만. 원고료를 책정했거나 기한을 고쳤거나 하나라도 받았으면 날짜마다(날이 많으면 가까운 두 번과 받은 날만 먼저)
 function ivMsRow(r, live, gr, sub) {
   const all = r.ms || [], ed = Adm.msEd === r.id, t = today(), days = all.map(l => l.d), gone = (r.files || []).filter(f => f.slot === 'manuscript' && (!all.length || ((f.days || []).length && !f.days.some(d => days.indexOf(d) >= 0))));
   const goneH = gone.length ? gr('일정에서 빠진 날', '원고가 남아 있어요', '', gone.map(f => admMsFile(r, f, '')).join('')) : '';
   if (!all.length) return goneH;
   const left = msLeft(r), up = (d, x) => upBtn(x, 'data-chg="admMsUp" data-d="' + d + '"', '메일 등으로 받은 원고를 담당자가 대신 올려요');
-  if (!msCare(r) && !ed && !all.some(l => l.no)) {
+  if (!ed && !all.some(l => l.no || l.ok || l.ask) && (!live || !msCare(r))) {
     const by = msBy(r); return gr('원고', by ? '있으면 ' + by + ' 받아요' : '강의가 끝났어요', (left.length ? up(left[0].d, '받은 원고 올리기') : '') + (live && left.length ? '<button data-act="msReq">문자로 요청</button>' : '') + '<button class="link" data-act="msDueEd">기한 고치기</button>', '') + goneH;
   }
-  const a = msAll(r), ok = a.filter(l => l.ok).length;
+  const a = msAll(r), ok = a.filter(l => l.ok).length, near = left.slice(0, 2).map(l => l.d), far = ed || all.length < 4 ? [] : all.filter(l => !l.ok && near.indexOf(l.d) < 0 && !msOn(r, l.d).length).map(l => l.d), cut = far.length > 1 && Adm.msOnAll !== r.id ? far : [];
   return gr('원고', a.length ? (ok === a.length ? '<b class="okt">' + (a.length > 1 ? a.length + '일 치 ' : '') + '다 받음</b>' : ok + '/' + a.length + ' 받음') : '받지 않기로 했어요', ed ? '<button data-act="msDueX">취소</button><button class="pri" data-act="msDueSave">저장</button>' : '<button class="link" data-act="msDueEd">기한 고치기</button>',
-    all.map(l => '<div class="am" data-d="' + l.d + '"><div class="ah"><b class="d">' + dueText(l.d) + '</b>' + (ed ? '<label class="sub">기한 <input type="date" data-k="due" value="' + l.due + '" max="' + l.d + '"></label><label class="fk sub"><input type="checkbox" data-k="no"' + (l.no ? ' checked' : '') + '>원고 받지 않음</label>' :
+    all.filter(l => cut.indexOf(l.d) < 0).map(l => '<div class="am" data-d="' + l.d + '"><div class="ah"><b class="d">' + dueText(l.d) + '</b>' + (ed ? '<label class="sub">기한 <input type="date" data-k="due" value="' + l.due + '" max="' + l.d + '"></label><label class="fk sub"><input type="checkbox" data-k="no"' + (l.no ? ' checked' : '') + '>원고 받지 않음</label>' :
       '<span class="sub">' + (l.no ? '원고 받지 않음' : l.ok ? '받음' : l.d < t ? '강의 지남' : '기한 ' + dueText(l.due) + dLeft(l.due) + (l.ask ? ', ' + fatK(l.ask) + ' 안내함' : '')) + '</span><span class="fa">' + (!l.ok && !l.no && l.d >= t && live ? '<button data-act="msReq" data-d="' + l.d + '">문자로 요청</button>' : '') + (l.no ? '' : up(l.d, l.ok ? '더 올리기' : '받은 원고 올리기')) + '</span>') + '</div>' + msOn(r, l.d).map(f => admMsFile(r, f, l.d)).join('') + '</div>').join('') +
+    (far.length > 1 ? '<p class="sub"><button class="link" data-act="msMore" aria-expanded="' + !cut.length + '">' + (cut.length ? '나머지 ' + far.length + '일 더 보기' : '가까운 날만 보기') + '</button></p>' : '') +
     (ok ? sub(['받은 원고는 강의 전 주 금요일에 한 주 치가 함께 연수생에게 공개되고, 그 뒤에 온 원고는 바로 공개돼요.']) : '')) + goneH;
 }
+A.msMore = () => { Adm.msOnAll = Adm.msOnAll === Adm.cur.id ? '' : Adm.cur.id; admRenderLive(true); };
 A.ivGotOn = () => { Adm.gotOn = 1; Adm.more = 0; admRenderLive(true); const s = $('#d-got'); if (s) s.scrollIntoView({ block: 'nearest' }); };
 // ── 기록 ──
 function ivLog(r) {
