@@ -173,15 +173,18 @@ function show(t){TAB=t;document.querySelectorAll('#tabs button').forEach(b=>b.cl
   if(t==='tot')return T?drawTot():loadTot();return L?draw():load()}
 async function load(bg){
   if(!bg&&!L)$('#body').innerHTML='<p class="muted" style="padding:16px">불러오는 중…</p>';
-  try{L=await api('apiDutyList',[GEN],bg?{ybg:true}:{ylight:true})}catch(e){if(!bg)$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}<br><button class="b" data-re style="margin-top:10px">다시 불러오기</button></p>`;return}
-  if(L.gens){const G=gens(L.gens);fillGen(G);if(L.gen!==GEN&&G.includes(L.gen))GEN=L.gen}
+  /* (12.30) 기수를 바꾼 뒤 늦게 온 앞 기수 답은 버림(16기라고 쓰인 화면에 15기 신청이 뜨지 않게) */
+  const g=GEN;let r;try{r=await api('apiDutyList',[g],bg?{ybg:true}:{ylight:true})}catch(e){if(!bg&&g===GEN&&TAB!=='tot')$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}<br><button class="b" data-re style="margin-top:10px">다시 불러오기</button></p>`;return}
+  if(g!==GEN)return;L=r;
+  if(L.gens){const G=gens(L.gens);if(L.gen!==GEN&&G.includes(L.gen))GEN=L.gen;fillGen(G)}
   if(L.me&&L.me.name)ME.name=L.me.name;
   const n=(L.wait||{})[L.gen]||0;$('#bd').textContent=n||'';document.title=(n?`(${n}) `:'')+'미래인재 복무 결재';
   if(TAB!=='tot')draw();
 }
 async function loadTot(){
   $('#body').innerHTML='<p class="muted" style="padding:16px">불러오는 중…</p>';
-  try{T=await api('apiDutyTotals',[GEN],{ylight:true})}catch(e){$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}<br><button class="b" data-re style="margin-top:10px">다시 불러오기</button></p>`;return}
+  const g=GEN;let r;try{r=await api('apiDutyTotals',[g],{ylight:true})}catch(e){if(g===GEN&&TAB==='tot')$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}<br><button class="b" data-re style="margin-top:10px">다시 불러오기</button></p>`;return}
+  if(g!==GEN)return;T=r;
   if(TAB==='tot')drawTot();
 }
 const who=d=>`${esc(d.no||'')} <b>${esc(d.name)}</b>`;

@@ -1031,9 +1031,11 @@ function dragRows(){
     tr.addEventListener('dragover',e=>{e.preventDefault();if(!src||src===tr)return;const r=tr.getBoundingClientRect();tb.insertBefore(src,(e.clientY-r.top)>r.height/2?tr.nextSibling:tr)});
   });
 }
+/* (12.30) 관리 안 메뉴를 빨리 바꾸면 늦게 온 답이 다른 메뉴를 덮던 것, 못 받으면 도는 표시만 남던 것. A = 부를 때의 칸(메뉴를 바꾸면 버려짐) */
+function admBad(A,e){if(!A.isConnected)return;A.innerHTML=`<div class="empty">${esc(errMsg(e))}<br><button class="btn" style="margin-top:12px" onclick="vAdmin()">다시 불러오기</button></div>`}
 async function aUsers(){
-  $('#adm').innerHTML='<div class="spin" style="margin:40px auto"></div>';
-  try{drawUsers(await api('apiUsers'))}catch(e){fail(e)}
+  const A=$('#adm');A.innerHTML='<div class="spin" style="margin:40px auto"></div>';
+  try{const L=await api('apiUsers');if(A.isConnected)drawUsers(L)}catch(e){admBad(A,e)}
 }
 function drawUsers(us){
   us.sort((a,b)=>(a.status==='대기'?0:1)-(b.status==='대기'?0:1)||b.req.localeCompare(a.req));
@@ -1096,8 +1098,8 @@ async function delU(b){
   try{drawUsers(await api('apiDelUser',e));toast('지웠습니다')}catch(x){fail(x)}
 }
 async function aLog(){
-  $('#adm').innerHTML='<div class="spin" style="margin:40px auto"></div>';
-  try{const L=await api('apiLog');$('#adm').innerHTML=`<div class="box tbl-wrap"><table class="t"><thead><tr><th>시각</th><th>누가</th><th>무엇</th><th>내용</th></tr></thead><tbody>${L.map(l=>`<tr><td class="hint" style="white-space:nowrap">${esc(l.at)}</td><td>${esc(l.who)}</td><td>${esc(l.what)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>${L.length?'':'<div class="empty">기록이 없습니다</div>'}</div>`}catch(e){fail(e)}
+  const A=$('#adm');A.innerHTML='<div class="spin" style="margin:40px auto"></div>';
+  try{const L=await api('apiLog');if(!A.isConnected)return;A.innerHTML=`<div class="box tbl-wrap"><table class="t"><thead><tr><th>시각</th><th>누가</th><th>무엇</th><th>내용</th></tr></thead><tbody>${L.map(l=>`<tr><td class="hint" style="white-space:nowrap">${esc(l.at)}</td><td>${esc(l.who)}</td><td>${esc(l.what)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>${L.length?'':'<div class="empty">기록이 없습니다</div>'}</div>`}catch(e){admBad(A,e)}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 boot();

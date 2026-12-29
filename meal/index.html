@@ -196,7 +196,7 @@ function startM(){
 }
 async function mBoard(){
   $('#ymT').textContent=ymTxt(YM);const nut=ME.realMeal==='영양',ask=GEN+YM;
-  try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}${RE_BTN}</p>`;return}
+  try{await board()}catch(e){if(ask!==GEN+YM)return;$('#body').innerHTML=`<p class="c-no" style="padding:16px">${esc(e.message)}${RE_BTN}</p>`;return}
   if(ask!==GEN+YM)return;
   const P=B.price,md=d=>{const[,m,dd]=d.split('-').map(Number);return m+'.'+dd+'.<i>'+dow(d)+'</i>'},use=x=>x&&x.k&&(x.k==='내부'||(!nut&&B.ext!==false));
   let nIn=0,wIn=0,nEx=0,wEx=0,last='',rows='';
@@ -214,13 +214,15 @@ applyTheme();
 function show(t){TAB=t;LS.set('meal_tab',t);hidePop();$('#ymT').textContent=ymTxt(YM);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   ({guide:vGuide,board:vBoard,kitchen:vKitchen,pumui:vPumui,hist:vHist,staff:vStaff,cfg:vCfg})[t]()}
-async function board(force){if(force||!B||B.gen!==GEN||B.ym!==YM){$('#body').innerHTML='<p class="muted">불러오는 중…</p>';B=await api('apiMealBoard',GEN,YM)}return B}
+/* (12.30) 메뉴나 달을 빨리 바꾸면 늦게 온 앞 답이 지금 화면을 덮던 것(3월이라고 쓰인 화면에 2월 식수): 부를 때의 메뉴·기수·달을 적어 두고(here), 답이 왔을 때 달라졌으면 버림 */
+const per=()=>[GEN,YM,ME&&ME.meal].join('|'),here=()=>TAB+'|'+per();
+async function board(force){if(force||!B||B.gen!==GEN||B.ym!==YM){$('#body').innerHTML='<p class="muted">불러오는 중…</p>';const p=per(),r=await api('apiMealBoard',GEN,YM);if(p===per())B=r}return B}
 function weekOf(mon){return B.weeks.find(w=>w.mon===mon)}
 
 /* ---------- 이용 안내(급식실·영양 주무관님용) ---------- */
 async function vGuide(){
-  try{await board()}catch(e){B=null}
-  if(TAB!=='guide')return;
+  const at=here();try{await board()}catch(e){if(at!==here())return;B=null}
+  if(at!==here())return;
   const LT=(B&&B.cfg&&B.cfg.lock)||'17:00',P=B?won(B.price['내부']):'7,000',N=B?B.base:40,me=ME.meal==='영양';
   $('#body').innerHTML=`<div class="guide">
    ${me?'':'<p class="small c-w">총괄·담당 미리보기: 영양 주무관님이 로그인하면 이 안내가 첫 화면으로 보입니다.</p>'}
@@ -283,8 +285,8 @@ function totals(){const s={won:{내부:0,외부:0},n:{내부:0,외부:0},t:{내�
 /* (12.30) 저장한 뒤 새로 받기: 저장은 됐는데 숫자만 못 받은 때 '안 됐다'고 하거나 '불러오는 중…'에 멈추지 않고 까닭과 [다시 불러오기]가 보이게 */
 const reBoard=()=>{B=null;return vBoard()};
 async function vBoard(){
-  try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
-  if(TAB!=='board')return;
+  const at=here();try{await board()}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==here())return;
   const ed=ME.meal==='총괄',T=totals(),P=B.price;let lastMon='';
   const cell=(d,m)=>{const x=d.meals[m];if(!x||!x.k)return`<td class="meal${ed&&!d.holiday?' ed':''}" data-c="${d.date}|${m}"><span class="dash">—</span>${x&&x.over?'<span class="ov" title="총괄이 고침">*</span>':''}</td>`;
     const off=x.off&&x.off.length;
@@ -329,8 +331,8 @@ function planPop(td,key){
 
 /* ---------- 급식실 통보 ---------- */
 async function vKitchen(){
-  try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
-  if(TAB!=='kitchen')return;
+  const at=here();try{await board()}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==here())return;
   const WK=vKitchen.wk&&B.weeks.some(w=>w.mon===vKitchen.wk)?vKitchen.wk:'',wk=WK&&weekOf(WK);
   const days=B.days.filter(d=>(!WK||d.dues.mon===WK)&&MEALS.some(m=>d.meals[m]&&d.meals[m].k==='내부')),P=B.price['내부'];
   const cntT=m=>days.filter(d=>d.meals[m]&&d.meals[m].k==='내부').length;
@@ -357,7 +359,8 @@ function xlsx(sheets,name){if(!window.XLSX){toast('엑셀 도구를 불러오지
 
 /* ---------- 품의 서식 ---------- */
 async function vPumui(){
-  try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  const at=here();try{await board()}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==here())return;
   const P=B.price,n=B.base,M=+YM.slice(5),G=B.gen,C=B.cfg;
   const L=KINDS.map(k=>{const t=MEALS.reduce((s,m)=>s+B.sum[k][m].times,0);return{k,t,per:MEALS.map(m=>B.sum[k][m].times),food:t*n,price:P[k],amt:t*n*P[k]}}).filter(x=>x.t);
   const total=L.reduce((s,x)=>s+x.amt,0),md=B.days.filter(d=>MEALS.some(m=>d.meals[m]&&d.meals[m].k));
@@ -406,7 +409,8 @@ ${kin}${kex}  라. 대상인원: ${n}명
 let HIST=null;
 async function vHist(){
   $('#body').innerHTML='<p class="muted">불러오는 중…</p>';
-  try{HIST=await api('apiMealHistory',GEN,YM)}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  const at=here();let H;try{H=await api('apiMealHistory',GEN,YM)}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==here())return;HIST=H;
   $('#body').innerHTML=`<div class="tools"><input class="in" id="hQ" placeholder="이름·사유 찾기"><select class="in" id="hF"><option value="">전체</option><option value="late">마감 뒤 고친 것</option><option value="일괄">대표·부대표 일괄</option><option value="계획">식사 계획</option><option value="담당자">담당자</option></select><span class="small muted" id="hN"></span></div><div class="scroll" style="max-height:calc(100vh - 230px)"><table><thead><tr><th>고친 시각</th><th>식사 날짜</th><th>끼니</th><th>누구</th><th>바꾼 값</th><th>방법</th><th>처리자</th><th>사유</th><th></th></tr></thead><tbody id="hB"></tbody></table></div>`;
   const draw=()=>{const q=$('#hQ').value.trim(),f=$('#hF').value;const L=HIST.filter(h=>(!q||(h.who+h.by+h.why).includes(q))&&(!f||(f==='late'?h.late:h.how===f)));
     $('#hN').textContent=L.length+'건 · '+ymTxt(YM)+' 식사';
@@ -416,8 +420,9 @@ async function vHist(){
 
 /* ---------- 권한(총괄) ---------- */
 async function vStaff(){
-  $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let D,L;const ed=ME.meal==='총괄';
-  try{D=await api('apiMealStaff2');L=D.local}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let D,L;const ed=ME.meal==='총괄',at=here();
+  try{D=await api('apiMealStaff2');L=D.local}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==here())return;
   const roleSel=(p,i)=>ed?`<select class="in" data-i="${i}" data-f="role"><option value="담당" ${p.role==='담당'?'selected':''}>${ROLE_TXT['담당']}</option><option value="영양" ${p.role==='영양'?'selected':''}>${ROLE_TXT['영양']}</option></select>`:esc(ROLE_TXT[p.role]||p.role);
   const draw=()=>{$('#body').innerHTML=`<div class="grid"><div>
    <h3 style="margin-bottom:6px">율곡FEVER! 권한 <span class="small muted">· FEVER! 관리 › 사용자·권한 › [앱 권한]에서 바꿉니다</span></h3>
@@ -440,8 +445,9 @@ async function vStaff(){
 const CFG_KEYS=['고정시각','내부단가','외부단가','급식인원','내부장소','과정명','품의_관련','예산과목','급식 주의'];
 async function vCfg(){
   $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let C;
-  const ed=ME.meal==='총괄';
-  try{C=await api('apiMealCfg')}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  const ed=ME.meal==='총괄',at=here();
+  try{C=await api('apiMealCfg')}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==here())return;
   const R=C.rows.filter(r=>CFG_KEYS.includes(r.k));
   $('#body').innerHTML=`<div class="scroll" style="max-width:1100px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.k)}</td><td>${ed?`<input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}">`:esc(r.v)}</td><td class="small muted">${esc(r.d)}</td><td>${ed?`<button class="b2 mini" data-save="${esc(r.k)}">저장</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
   $('#body').onclick=async e=>{const k=e.target.dataset.save;if(!k)return;const v=document.querySelector(`[data-k="${CSS.escape(k)}"]`).value;e.target.disabled=true;try{await api('apiMealCfgSave',k,v);B=null;toast('저장했어요')}catch(err){toast(err.message)}e.target.disabled=false};

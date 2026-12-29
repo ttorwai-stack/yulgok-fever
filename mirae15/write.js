@@ -12,9 +12,9 @@ const at=s=>String(s||'').replace(/^(\d{4})-0?(\d+)-0?(\d+)/,'$1. $2. $3.'),day=
 let BX=null,DR=[],DRBAD=0,CUR='',LAST='',LY=0; /* DR=임시본, DRBAD=임시본을 못 받음, CUR=보고 있는 글, LAST·LY=목록으로 돌아올 자리 */
 const draftOf=id=>DR.find(d=>d.ref===id);
 async function board(bx){
-  const B=$('#aBody');shut();BX=bx;LAST='';LY=0;DRBAD=0;B.innerHTML='<p class="muted">불러오는 중…</p>';
-  try{const r=await Promise.all([bx.load(),bx.only?[]:api('apiDraftList',bx.kind).catch(()=>{DRBAD=1;return[]})]);if(ADM_TAB!==bx.tab)return;DR=r[1];list()}
-  catch(e){if(ADM_TAB===bx.tab)B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`}
+  const B=$('#aBody');shut();BX=bx;LAST='';LY=0;DRBAD=0;B.innerHTML='<p class="muted">불러오는 중…</p>';const at=admAt(); /* (12.30) 메뉴나 기수를 바꾼 뒤 늦게 온 답은 버림 */
+  try{const r=await Promise.all([bx.load(),bx.only?[]:api('apiDraftList',bx.kind).catch(()=>{DRBAD=1;return[]})]);if(at!==admAt())return;DR=r[1];list()}
+  catch(e){if(at===admAt())B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`}
 }
 function shut(){if(CUR){CUR='';YNav.done('n')}}
 window.wrShut=shut; /* 글을 보다가 다른 탭으로 갈 때(admTab) */
@@ -139,7 +139,7 @@ window.aGuide=()=>board({tab:'guide',kind:'안내',load:()=>gUp('apiGuidesAdmin'
 /* ===== [자료] ===== 파일 하나 = 줄 하나. 서버에는 올리기·지우기만 있음(고칠 것이 있으면 지우고 다시 올림) */
 let FL=[];
 const fpv=()=>ME.st?ME.gens[0]:''; /* 담당자가 시험 기수 명단에도 들어 있으면 서버가 그 기수 자료만 줌 → 미리보기처럼 물어 모든 기수를 받음 */
-window.aFile=()=>board({tab:'file',kind:'자료',add:'자료 올리기',only:true,load:async()=>{FL=await apiAs(fpv(),'apiFiles','')},list:()=>FL,
+window.aFile=()=>board({tab:'file',kind:'자료',add:'자료 올리기',only:true,load:async()=>{const at=admAt(),r=await apiAs(fpv(),'apiFiles','');if(at===admAt())FL=r},list:()=>FL,
   head:'<th>제목</th><th class="na-fn">파일</th>'+ths([['크기',88],['기수',84],['분류',104],['올린 사람',116],['올린 날',132],['받기',88]]),
   row:x=>`<tr data-n="${esc(x.id)}"><td class="tt"><button type="button">${esc(x.title)}</button> <span class="small muted">${esc(x.desc)}</span></td><td class="na-fn small muted">${esc(x.name)}</td>${tds(kb(x.size),esc(x.gen),esc(x.cat),esc(x.by),esc(day(x.at)))}<td class="c mv"><button type="button" class="b2 mini" data-act="get">받기</button></td></tr>`,
   act:(b,id)=>getFile(id,b,fpv()),

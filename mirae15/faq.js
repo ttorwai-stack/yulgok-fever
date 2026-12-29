@@ -31,8 +31,8 @@ function faqParse(t){ // Q. 질문 / A. 답(여러 줄) — 'Q. [분류] 질문'
   if(cur)out.push(cur);return out.map(x=>({...x,a:x.a.replace(/\s+$/,'')})).filter(x=>x.q)}
 async function aFaq(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
-  try{L=await api('apiFaqAdmin',ADM_GEN)}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
-  if(ADM_TAB!=='faq')return;
+  const at=admAt();try{L=await api('apiFaqAdmin',ADM_GEN)}catch(e){if(at!==admAt())return;B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==admAt())return;
   FAQ_DIRTY=false;
   const mark=()=>{FAQ_DIRTY=true;const m=$('#fqMsg');if(m)m.textContent='저장 안 됨'};
   const draw=()=>{const cats=[...new Set(L.map(x=>x.cat).filter(Boolean))];

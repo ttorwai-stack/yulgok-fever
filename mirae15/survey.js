@@ -75,9 +75,9 @@ async function showMine(id,btn){
    (12.25 사용자 "관리앱에서도 쉽게 만들게") 설문 도구 관리 화면을 이 앱 안 창으로 띄워 만들기·고치기·마감·결과·공개 시각까지 */
 const SVY_ADM='https://ttorwai-stack.github.io/yeonsu-survey/admin.html';
 window.aSvy=async function(){
-  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L,S;
-  try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
-  if(ADM_TAB!=='svy')return;
+  const B=$('#aBody'),at=admAt();B.innerHTML='<p class="muted">불러오는 중…</p>';let L,S;
+  try{[L,S]=await Promise.all([svCall('listCohortSurveys',[COURSE,ADM_GEN]),api('apiSvyStatus',ADM_GEN)])}catch(e){if(at!==admAt())return;B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
+  if(at!==admAt())return;
   const n=S.roster.length;
   const bar=`<div class="svadm-bar"><button class="btn" data-svadm="new">＋ 설문 만들기</button><button class="btn ghost" data-svadm="list">설문 관리·주간 설문 공개 시각</button></div>`;
   B.innerHTML=bar+(L.length?`<div class="scroll"><table class="svat"><thead><tr><th>설문</th><th style="width:90px">상태</th><th style="width:120px">마감</th><th style="width:90px">응답 수</th><th style="width:110px">확인된 사람</th><th>안 낸 사람</th><th style="width:130px"></th></tr></thead><tbody>${L.map(s=>{const d=S.done[s.id]||[],miss=S.roster.filter((r,i)=>d.indexOf(i)<0);

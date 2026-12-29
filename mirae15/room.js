@@ -175,8 +175,9 @@ async function aRoom(fresh) {
   if (RMA && RMA.gen !== ADM_GEN) { RMA = null; RM_EDIT = null; RM_PCH = {}; }
   if (!RMA || fresh) {
     if (!RMA) B.innerHTML = '<p class="muted">불러오는 중…</p>';
-    try { [RMA, RM_MGRS] = await Promise.all([api('apiRoomState', ADM_GEN), rmIsAdm() ? api('apiRoomMgrs', ADM_GEN).catch(() => null) : Promise.resolve([])]); } catch (e) { B.innerHTML = `<p class="c-no">${esc(e.message)}${RE_BTN}</p>`; return; }
-    if (ADM_TAB !== 'room' || !$('#aBody')) return;
+    const at = ADM_TAB + '|' + ADM_GEN, gone = () => at !== ADM_TAB + '|' + ADM_GEN || !B || !B.isConnected; let r; // (12.30) 메뉴나 기수를 바꾼 뒤 늦게 온 답은 버림
+    try { r = await Promise.all([api('apiRoomState', ADM_GEN), rmIsAdm() ? api('apiRoomMgrs', ADM_GEN).catch(() => null) : Promise.resolve([])]); } catch (e) { if (!gone()) B.innerHTML = `<p class="c-no">${esc(e.message)}${RE_BTN}</p>`; return; }
+    if (gone()) return; [RMA, RM_MGRS] = r;
   }
   rmADraw();
 }

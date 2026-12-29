@@ -185,7 +185,9 @@ function toast(m,ms){const t=$('#toast');t.textContent=m;if(t.showPopover)try{t.
 async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
 async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}}
 /* 저장 + 새 자료를 한 번에(12.21): 서버가 저장 뒤 apiAll 결과를 같이 보내 줌 → 두 번 묻지 않음 */
-async function apiW(fn,...args){let r;try{r=await post({sess:SESS,fn,args,all:G})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}if(r&&r._all){gotD(r.all);return r.r}await load(true);return r}
+/* (12.30) DSEQ: 새로 받기는 그 뒤에 시작된 저장·새로 받기가 없을 때만 화면에 반영(늦게 온 옛 답이 방금 끝낸 할 일을 되돌려 보이거나 방금 고른 분류를 덮던 것) */
+let DSEQ=0;
+async function apiW(fn,...args){let r;DSEQ++;try{r=await post({sess:SESS,fn,args,all:G})}catch(e){if(e.relogin){LS.del('wk_sess');SESS=null;login(e.message)}throw e}finally{DSEQ++}if(r&&r._all){gotD(r.all);return r.r}await load(true);return r}
 /* 체크: 바로 표시 → (한눈에서 끝낸 것은) 줄이 밀려나며 접힘 → 서버 저장 뒤 새로 읽기 */
 async function check(o,x){
   const was={st:o.st,done:o.done},st=o.st==='끝'?'할 일':'끝',row=x.closest('.todo,tr,.gr'),p=apiW('apiSaveTodo',Object.assign({},o,{st}));x.dataset.busy='1';
@@ -260,7 +262,8 @@ async function load(quiet){
   /* 지난번 자료를 먼저 그리고(12.21) 새 자료가 오면 바꿈 */
   if(!D&&!quiet&&!QB){try{const c=JSON.parse(LS.get('wk_last')||'null');if(c&&c.me&&(G==='__pref'?c.g===c.pref:c.g===G)){D=c;ME=c.me;G=c.g||'';CHN=c.chn||{};frame()}}catch(e){}}
   if(!D&&!quiet){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  try{const d=await api('apiAll',G);gotD(d)}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}
+  const my=++DSEQ;
+  try{const d=await api('apiAll',G);if(my===DSEQ||!D)gotD(d)}catch(e){if(!e.relogin&&(my===DSEQ||!D)){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}
   if(TDKEEP&&SESS&&D&&!quiet){const k=TDKEEP;TDKEEP=null;tdBack(k)}
 }
 function gotD(d){D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN()}
@@ -575,13 +578,15 @@ function chatH(t){
     h+=`<div class="msg${me?' me':''}${first?'':' cont'}"${me?'':` style="--bb:${pcol(m.by)}"`}>${!me&&first?`<div class="who">${esc(m.who||nm(m.by))}</div>`:''}<div class="row"><div class="bub">${esc(m.text)}</div>${last?`<time>${esc((m.at||'').slice(11,16))}${m.old?' · 메모':''}</time>`:''}${m.id&&(me||BOSS())&&CAN()?`<button type="button" class="x" data-cdel="${m.id}" aria-label="지우기">지우기</button>`:''}</div></div>`;
     return h}).join('')}
 function chatPaint(t,stick){const c=$('#tdchat');if(!c||TDR!==t.id)return;const body=tdr.querySelector('.tb'),end=body&&body.scrollHeight-body.scrollTop-body.clientHeight<60;c.innerHTML=chatH(t);if(body&&(stick||end))body.scrollTop=body.scrollHeight}
-async function chatLoad(t,stick){try{const r=await api('apiChat',t.id);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]){const c=$('#tdchat');if(c&&!e.relogin)c.innerHTML=(t.memo?chatH(t):'')+`<div class="note" style="padding:0;text-align:center">${esc(e.message)}<br><button type="button" class="btn" data-crt style="margin-top:8px">대화 다시 불러오기</button></div>`}}}
+/* CSEQ: 말을 보내거나 지우는 사이 늦게 온 옛 대화는 버림(방금 보낸 말이 사라져 보여 두 번 보내지 않게) */
+let CSEQ=0;
+async function chatLoad(t,stick){const my=CSEQ;try{const r=await api('apiChat',t.id);if(my!==CSEQ&&CHAT[t.id])return;CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]&&TDR===t.id){const c=$('#tdchat');if(c&&!e.relogin)c.innerHTML=(t.memo?chatH(t):'')+`<div class="note" style="padding:0;text-align:center">${esc(e.message)}<br><button type="button" class="btn" data-crt style="margin-top:8px">대화 다시 불러오기</button></div>`}}}
 function chatBind(t){
   chatLoad(t,true);const x=$('#cmsg'),b=$('#csend');
   const grow=()=>{x.style.height='auto';x.style.height=Math.min(160,x.scrollHeight+2)+'px'};
-  const send=async()=>{const v=x.value.trim();if(!v||b.disabled)return;b.disabled=true;try{const r=await api('apiChatAdd',{tid:t.id,text:v});x.value='';grow();CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,true)}catch(e){toast(e.message,4000)}finally{b.disabled=false;x.focus()}};
+  const send=async()=>{const v=x.value.trim();if(!v||b.disabled)return;b.disabled=true;CSEQ++;try{const r=await api('apiChatAdd',{tid:t.id,text:v});CSEQ++;x.value='';grow();CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,true)}catch(e){toast(e.message,4000)}finally{b.disabled=false;x.focus()}};
   if(x){x.oninput=grow;let wait=0;x.onkeydown=e=>{if(!(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')||e.shiftKey||TOUCH())return;e.preventDefault();if(e.isComposing||e.keyCode===229){wait=1;return}send()};x.addEventListener('compositionend',()=>{if(wait){wait=0;setTimeout(send,0)}});b.onclick=send}
-  $('#tdchat').onclick=async e=>{if(e.target.closest('[data-crt]')){e.stopPropagation();e.target.closest('#tdchat').innerHTML='<div class="note" style="padding:0">대화 불러오는 중…</div>';chatLoad(t,true);return}const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;try{const r=await api('apiChatDel',d.dataset.cdel);CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
+  $('#tdchat').onclick=async e=>{if(e.target.closest('[data-crt]')){e.stopPropagation();e.target.closest('#tdchat').innerHTML='<div class="note" style="padding:0">대화 불러오는 중…</div>';chatLoad(t,true);return}const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;CSEQ++;try{const r=await api('apiChatDel',d.dataset.cdel);CSEQ++;CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
 }
 setInterval(()=>{if(TDR&&!document.hidden&&D){const t=D.todos.find(z=>z.id===TDR);if(t&&$('#tdchat'))chatLoad(t)}},20000);
 /* 다시 불러온 뒤: 열려 있는 카드의 세부 업무·연결 정보만 새로 그림(적던 내용은 그대로) */
