@@ -7,7 +7,7 @@ async function faqFill(box){
   try{FAQ=await api('apiFaq',ADM_GEN||'')}catch(e){if(!FAQ){box.innerHTML=`<p class="empty c-no">${esc(e.message)}</p>`;return}}
   if(!box.isConnected)return;
   const cats=[...new Set(FAQ.map(x=>x.cat).filter(Boolean))];
-  box.innerHTML=`<div class="faqs"><input class="in" id="fqQ" type="text" placeholder="찾을 말(예: 복무, 여비, 녹화)" autocomplete="off" aria-label="질문 찾기">
+  box.innerHTML=`<div class="faqs"><input class="in" id="fqQ" type="search" placeholder="찾을 말(예: 복무, 여비, 녹화)" autocomplete="off" aria-label="질문 찾기">
    ${cats.length>1?`<div class="fqc" id="fqC"><button class="on" data-c="">전체</button>${cats.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
    <div id="fqL"></div></div>`;
   let cat='';

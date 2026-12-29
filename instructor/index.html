@@ -361,6 +361,8 @@ const IN_GAS = !!(window.google && google.script && google.script.run);
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// (12.29 실측) type=email·url 칸은 윈도우 한글 입력기를 영어로 바꾸고 다음 한글 칸까지 영어로 남김 → PC는 text, 폰만 메일·주소 자판
+const tyIn = t => matchMedia('(pointer:coarse)').matches ? t : 'text';
 const W = '일월화수목금토';
 const fd = d => { if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) return d || '날짜 미정'; return d + '(' + W[new Date(d + 'T00:00:00').getDay()] + ')'; };
 const fsess = s => { const h = lecHrs(s), rawSpan = (() => { const m = t => { const x = /^(\d\d?):(\d\d)$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; }; const a = m(s.start), b = m(s.end); return a !== null && b !== null && b > a ? (b - a) / 60 : 0; })(); return fd(s.date) + (s.start ? ' ' + s.start + (s.end ? '~' + s.end : '') : '') + (h && rawSpan && Math.abs(h - rawSpan) > 0.01 ? ' (강의 ' + h + '시간)' : '') + (s.note ? ' · ' + s.note : ''); };
@@ -587,8 +589,9 @@ const LedUI = (() => {
     const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
     let h = '';
     if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
+    // 메일 칸에 type·inputmode를 email(또는 url)로 두지 말 것: 윈도우 한글 입력기가 영어로 바뀌고 다음 소속 칸까지 영어로 남음(12.29 실측)
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
-<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" inputmode="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
+<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
 <h4>소속·직위 <span class="sub">(현직이 맨 위, 그 아래로 최근 순. ⠿를 끌어 차례를 바꿉니다)</span></h4><div id="ledm-hint"></div><table class="ledm-o"><thead><tr><th style="width:22px"></th><th style="width:26px"></th><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><div id="ledm-mg"></div><button class="b" data-l="org+" style="margin-top:6px">+ 소속 더하기</button> <button class="b" data-l="mg" id="ledm-mgb" style="margin-top:6px" disabled title="같은 소속인데 이름이 조금 달라 갈라진 줄을 골라 하나로 합칩니다. 강의 이력은 그대로 따라갑니다">고른 소속 합치기</button>`;
     if (!isNew && (p.orgs || []).length + (p.hist || []).length > 1) h += ` <button class="b" data-l="split" style="margin-top:6px" title="이름이 같은 다른 분의 소속·강의가 섞여 있을 때, 그분 것만 골라 다른 강사 번호로 옮깁니다">동명이인 나누기</button>`;
     if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table class="ledm-h2"><thead><tr><th style="width:96px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:24%">그때 소속 <span title="강의할 때의 소속입니다. 위에서 소속을 지워도 여기에는 남습니다. 눌러서 고칠 수 있습니다">ⓘ</span></th><th style="width:86px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${dt(x)}</td><td>${esc(crs(x))}</td><td>${esc(x.title || x.c)}</td><td><input data-ha="${esc(x.a)}" data-on="${esc(x.on || '')}" data-v="${esc(x.onT || '')}" value="${esc(x.onT || '')}" title="${esc(x.onT || '')}" list="ledm-ol" aria-label="그때 소속"></td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table><datalist id="ledm-ol">${(p.orgs || []).map(o => `<option value="${esc(o.org)}">`).join('')}</datalist>` : '<div class="sub">아직 없어요.</div>');
@@ -1099,7 +1102,7 @@ function lecAct(r) {
       mine.map(f => f.by === 'admin' ? '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">담당자가 받아 등록함 · ' + fat(f.at) + '</span></span></div>' : lecFileRow(f, st)).join('') + (d.key === 'card' && (mine.length || other) && r.purgeDue ? '<div class="sub" style="margin-top:4px">이 파일은 늦어도 ' + fat(r.purgeDue).split(' ')[0] + '에 서버에서 자동 삭제돼요.</div>' : '') + upProg(d.key) +
       ('<div class="row" style="margin-top:8px">' + (d.key === 'card' ? '<button class="pri" data-act="cardOpen">' + (done ? '다시 작성' : '작성·서명하기') + '</button>' + ib('card') : '<label class="btn">파일 올리기<input type="file" multiple hidden data-chg="up" data-slot="' + d.key + '"></label><button data-act="docLinkOpen" data-slot="' + d.key + '">링크로 내기</button>' + ib('ms')) + '</div>' +
         (d.key === 'card' ? '' : 
-          ('<div id="dl_' + d.key + '" style="display:none" class="ro"><label class="f">설명<input id="dlt_' + d.key + '" placeholder="예: 강의 원고(구글 드라이브)"></label><label class="f">링크<input id="dlu_' + d.key + '" type="url" placeholder="https://"></label><div class="row" style="margin-top:6px"><button class="pri" data-act="docLinkGo" data-slot="' + d.key + '">링크 내기</button></div></div>'))) + '</div>';
+          ('<div id="dl_' + d.key + '" style="display:none" class="ro"><label class="f">설명<input id="dlt_' + d.key + '" placeholder="예: 강의 원고(구글 드라이브)"></label><label class="f">링크<input id="dlu_' + d.key + '" type="' + tyIn('url') + '" placeholder="https://"></label><div class="row" style="margin-top:6px"><button class="pri" data-act="docLinkGo" data-slot="' + d.key + '">링크 내기</button></div></div>'))) + '</div>';
   }).join('');
   const others = fs.filter(f => f.slot === 'etc');
   let h = '<div class="card">';
@@ -1122,7 +1125,7 @@ function lecNotifyRender() {
   const r = L.room, el = $('#l-notify'); el.dataset.init = 1;
   el.innerHTML = '<div class="sub">담당자의 새 소식을 어떻게 받을까요? (화면에서는 이 창에 표시되고, 메일은 새 소식이 있다는 알림만 보냅니다)</div>' +
     '<div class="row" style="margin:8px 0">' + [['app', '앱(이 화면)만'], ['email', '이메일만'], ['both', '둘 다']].map(x => '<label><input type="radio" name="nm" value="' + x[0] + '" style="width:auto"' + (r.notifyLec === x[0] ? ' checked' : '') + '> ' + x[1] + '</label>').join('') + '</div>' +
-    '<label class="f">이메일<input id="nEmail" type="email" value="' + esc(r.lecEmail) + '" placeholder="name@example.com"></label>' +
+    '<label class="f">이메일<input id="nEmail" type="' + tyIn('email') + '" autocomplete="email" value="' + esc(r.lecEmail) + '" placeholder="name@example.com"></label>' +
     '<div class="row" style="margin-top:8px"><button id="nBtn" class="done" data-act="saveNotify">✓ 저장됨</button><span class="saved" id="nSaved"></span></div><div class="ncur" id="nCur">' + nCurHtml(r) + '</div><div style="margin-top:8px">' + notifyBtn() + '</div>';
   // 고치면 '저장' 단추가 파랗게(아직 저장 안 됨), 저장되면 초록 '✓ 저장됨'
   const dirty = () => { const b = $('#nBtn'); if (b) { b.className = 'pri'; b.textContent = '저장'; } $('#nSaved').textContent = '바뀐 내용을 저장해 주세요.'; $('#nSaved').style.color = 'var(--warn)'; };
@@ -1200,12 +1203,12 @@ A.up = inp => {
 A.docLinkOpen = b => { const box = $('#dl_' + b.dataset.slot); if (box) box.style.display = box.style.display === 'none' ? '' : 'none'; };
 A.docLinkGo = b => {
   const k = b.dataset.slot;
-  call('pub_addDocLink', BOOT.r, k, $('#dlt_' + k).value, $('#dlu_' + k).value).then(r => { L.room = r; L.sig = ''; lecRender(); toast('링크를 냈어요'); }).catch(fail);
+  call('pub_addDocLink', BOOT.r, k, $('#dlt_' + k).value, $('#dlu_' + k).value.trim()).then(r => { L.room = r; L.sig = ''; lecRender(); toast('링크를 냈어요'); }).catch(fail);
 };
 A.saveNotify = () => {
   const mode = ($('input[name=nm]:checked') || {}).value || 'app';
   const b = $('#nBtn'); b.disabled = true; b.textContent = '저장 중…';
-  call('pub_setNotify', BOOT.r, mode, $('#nEmail').value).then(r => {
+  call('pub_setNotify', BOOT.r, mode, $('#nEmail').value.trim()).then(r => {
     L.room = r; b.disabled = false; b.className = 'done'; b.textContent = '✓ 저장됨'; $('#nCur').innerHTML = nCurHtml(r);
     const s = $('#nSaved'); s.style.color = ''; s.textContent = new Date().toTimeString().slice(0, 5) + '에 저장했어요';
     toast('저장했어요' + (r.lecEmail ? ': ' + r.lecEmail : ''));
@@ -1689,7 +1692,7 @@ function cardFormHtml() {
     '<div class="sub" style="margin-top:6px">연수원 양식에 그대로 들어가요.' + ib('cardTop') + '</div>' +
     '<h3>강의</h3><div class="grid2">' + inp('training', '과정명') + inp('course', '강좌명') + '</div>' +
     '<label class="f">강의 일시 (담당자가 정한 일정)</label><div class="ro">' + (sess.length ? esc(sess.join(' ')) : '일정 미정') + '</div>' +
-    '<h3>인적사항</h3><div class="grid2">' + inp('name', '성명', '', 1) + inp('org', '소속기관', '', 1) + inp('rank', '직급', '예: 교수, 주무관(6급)', 1) + inp('phone', '휴대폰', '010-0000-0000', 1, 'tel') + inp('email', 'E-mail', 'name@example.com', 1, 'email') + inp('officePhone', '직장전화', '02-123-4567', 0, 'tel') + '</div>' +
+    '<h3>인적사항</h3><div class="grid2">' + inp('name', '성명', '', 1) + inp('org', '소속기관', '', 1) + inp('rank', '직급', '예: 교수, 주무관(6급)', 1) + inp('phone', '휴대폰', '010-0000-0000', 1, 'tel') + inp('email', 'E-mail', 'name@example.com', 1, tyIn('email')) + inp('officePhone', '직장전화', '02-123-4567', 0, 'tel') + '</div>' +
     '<label class="f">생년월일(주민등록번호) <b class="req">*</b><input data-k="rrn" value="" placeholder="000000-0000000" autocomplete="off" inputmode="numeric" maxlength="14"></label>' +
     '<div class="sub">첫 출강은 전체, 재출강은 앞 6자리만.' + ib('rrn') + '</div>' +
     lines3('career', '주요경력 (선택, 3개까지)', '예: 현) ○○대학교 교수') +
@@ -2058,7 +2061,7 @@ A.gradeHelp = () => {
 function cardRead() {
   const d = CF.d, m = $('#cardModal'); if (!m) return;
   $$('input[data-cap]', m).forEach(e => { const f = fitCap(e.value, CAPS[e.dataset.cap]); if (f !== e.value) { e.value = f; toast('양식 칸을 넘지 않도록 여기까지만 쓸 수 있어요. 자세한 내용은 담당자에게 대화로 따로 알려 주세요.'); } });
-  $$('input[data-k]', m).forEach(e => { const k = e.dataset.k; if (e.dataset.i !== undefined) { d[k] = d[k] || []; d[k][+e.dataset.i] = e.value; } else d[k] = e.value; });
+  $$('input[data-k]', m).forEach(e => { const k = e.dataset.k; if (e.dataset.i !== undefined) { d[k] = d[k] || []; d[k][+e.dataset.i] = e.value; } else d[k] = k === 'email' ? e.value.trim() : e.value; });
   d.grade = ($('select[data-k=grade]', m) || {}).value || '';
   const ms = $('input[name=ms]:checked', m); d.manuscript = ms ? +ms.value : -1;
   // (12.25 사용자) 예/아니오 대신 '동의합니다' 체크 하나: 체크 = 예, 안 하면 아직(필수) / 아니오(선택)
@@ -2825,7 +2828,7 @@ A.stdReset = b => arm(b, '한 번 더 누르면 기본값으로', () => call('ad
 A.newOpen = () => {
   $('#newBox').innerHTML = '<div class="card"><h2>새 초빙</h2><div class="sub">나머지 항목(일정·강사료·교수요목 등)은 만든 뒤 상세 화면에서 바로 입력합니다.</div>' +
     '<label class="f">연수명<input id="n_t" placeholder="예: 2026 승진자 과정" value="' + esc(ss.get('lastTraining') || '') + '"></label>' +
-    '<label class="f">강좌명 *<input id="n_c"></label><label class="f">강사 이름 *<span class="row" style="gap:6px"><input id="n_l" style="flex:1"><button type="button" data-act="newLed">👤 강사 대장에서 찾기</button></span><span class="sub" id="n_t2"></span></label><div class="grid2"><label class="f">강사 소속 (선택)<input id="n_o"></label><label class="f">강사 직(직위) (선택)<input id="n_p" placeholder="예: 교수, 대표"></label></div><label class="f">강사 이메일 (선택 — 메일 알림용)<input id="n_e" type="email"></label>' +
+    '<label class="f">강좌명 *<input id="n_c"></label><label class="f">강사 이름 *<span class="row" style="gap:6px"><input id="n_l" style="flex:1"><button type="button" data-act="newLed">👤 강사 대장에서 찾기</button></span><span class="sub" id="n_t2"></span></label><div class="grid2"><label class="f">강사 소속 (선택)<input id="n_o"></label><label class="f">강사 직(직위) (선택)<input id="n_p" placeholder="예: 교수, 대표"></label></div><label class="f">강사 이메일 (선택 — 메일 알림용)<input id="n_e" type="' + tyIn('email') + '"></label>' +
     '<div class="row" style="margin-top:12px"><button class="pri" data-act="newGo">만들기</button><button data-act="newClose">닫기</button></div></div>';
   $('#n_c').focus();
 };
@@ -2834,7 +2837,7 @@ A.newClose = () => { $('#newBox').innerHTML = ''; Adm.newT = null; };
 A.newLed = () => LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), q: $('#n_l').value.trim(), title: '새 초빙에 넣을 강사', via: '강사 초빙 포털', auto: true,
   onPick: p => { Adm.newT = { t: p.t, name: p.name }; $('#n_l').value = p.name; $('#n_o').value = p.org || ''; $('#n_p').value = p.pos || ''; if (p.email) $('#n_e').value = p.email; $('#n_t2').textContent = '강사 대장 ' + p.t + '와 연결돼요'; LedUI.close(); } });
 A.newGo = () => {
-  const p = { trainingName: $('#n_t').value, courseName: $('#n_c').value, lecName: $('#n_l').value, lecEmail: $('#n_e').value, lecOrg: $('#n_o').value };
+  const p = { trainingName: $('#n_t').value, courseName: $('#n_c').value, lecName: $('#n_l').value, lecEmail: $('#n_e').value.trim(), lecOrg: $('#n_o').value };
   if (Adm.newT && Adm.newT.name === p.lecName.trim()) p.lecT = Adm.newT.t;
   if ($('#n_p').value.trim()) p.fee = { pos: $('#n_p').value.trim() };
   ss.set('lastTraining', p.trainingName);
@@ -2846,11 +2849,11 @@ A.settings = () => call('adm_settings', Adm.tok).then(s => {
   $('#newBox').innerHTML = '<div class="card"><h2>내 설정</h2><div class="sub">강사의 새 메시지·수락·서류 제출을 어떻게 받을지 정합니다. 메일은 "새 소식이 있다"는 알림만 보냅니다.</div>' +
     '<div class="row" style="margin:8px 0">' + [['app', '앱(이 화면)만'], ['email', '이메일만'], ['both', '둘 다']].map(x => '<label><input type="radio" name="am" value="' + x[0] + '" style="width:auto"' + (s.adminNotify === x[0] ? ' checked' : '') + '> ' + x[1] + '</label>').join('') + '</div>' +
     '<label class="f">대화에 보일 내 이름 (예: 김율곡 주무관)<input id="a_n" value="' + esc(s.adminName || '') + '" placeholder="비우면 \'담당자\'로 보여요"></label>' +
-    '<label class="f">받을 이메일<input id="a_e" type="email" value="' + esc(s.adminEmail) + '"></label>' +
+    '<label class="f">받을 이메일<input id="a_e" type="' + tyIn('email') + '" value="' + esc(s.adminEmail) + '"></label>' +
     (isSuper() ? '<label class="f">강사카드 파일 보관 기간(마지막 강의일부터, 일)<input id="a_rd" type="number" min="1" max="365" value="' + esc(s.retainDays || 30) + '" style="max-width:120px"></label><div class="sub">지나면 강사카드 파일(주민번호·계좌 포함)을 서버에서 자동 삭제해요. 7일 전에 담당자 메일로 알려 드려요.</div>' : '<div class="sub" style="margin-top:8px">강사카드 파일은 마지막 강의일부터 ' + esc(s.retainDays || 30) + '일 뒤 자동 삭제돼요(총괄 관리자가 정함).</div>') +
     '<div class="row" style="margin-top:8px"><button class="pri" data-act="saveSettings">저장</button><button data-act="newClose">닫기</button><span class="saved" id="aSaved"></span></div><div style="margin-top:8px">' + notifyBtn() + '</div></div>';
 }).catch(admErr);
-A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('input[name=am]:checked') || {}).value, adminEmail: $('#a_e').value, adminName: $('#a_n').value, retainDays: ($('#a_rd') || {}).value }).then(() => { $('#aSaved').textContent = '저장됨'; }).catch(fail);
+A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('input[name=am]:checked') || {}).value, adminEmail: $('#a_e').value.trim(), adminName: $('#a_n').value, retainDays: ($('#a_rd') || {}).value }).then(() => { $('#aSaved').textContent = '저장됨'; }).catch(fail);
 
 function admDetail() {
   const r = Adm.cur; Adm.sig = ''; Adm.dirty = {}; Adm.tell = '';
@@ -2942,7 +2945,7 @@ A.confirm = b => arm(b, '한 번 더 누르면 확정', () => call('adm_setStatu
 A.cancel = b => arm(b, '한 번 더 누르면 취소', () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'cancelled').then(r => { Adm.cur = r; admRenderLive(true); }).catch(admErr));
 A.reopen = () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'proposed').then(r => { Adm.cur = r; admRenderLive(true); toast('다시 제안했어요'); }).catch(admErr);
 A.cloneOpen = () => {
-  $('#subBox').innerHTML = '<div style="margin-top:12px"><label class="f">새 강사 이름<input id="c_l"></label><label class="f">이메일 (선택)<input id="c_e" type="email"></label><div class="row" style="margin-top:8px"><button class="pri" data-act="cloneGo">만들기</button></div></div>';
+  $('#subBox').innerHTML = '<div style="margin-top:12px"><label class="f">새 강사 이름<input id="c_l"></label><label class="f">이메일 (선택)<input id="c_e" type="' + tyIn('email') + '"></label><div class="row" style="margin-top:8px"><button class="pri" data-act="cloneGo">만들기</button></div></div>';
   $('#c_l').focus();
 };
 // (12.25) 문자·메일로 보내기: 화면에 문구 상자를 띄우지 않고, 지금 단계에 맞는 안내 문구+강사 주소를 채운 채 문자·메일 앱을 바로 연다.
@@ -3005,7 +3008,7 @@ A.pvClose = () => { const w = $('#pv'); if (w) w.remove(); document.body.classLi
 // 미리 보기 중에는 닫기 말고는 아무것도 눌리지 않게(강사 기능이 담당자 권한으로 돌지 않게)
 addEventListener('click', e => { if (!L.preview) return; const t = e.target.closest && e.target.closest('#pv [data-act],#dock [data-act],#pv a,#pv label'); if (t && t.dataset.act !== 'pvClose') { e.preventDefault(); e.stopPropagation(); toast('미리 보기라 누를 수 없어요'); } }, true);
 addEventListener('keydown', e => { if (L.preview && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); A.pvClose(); } }, true);
-A.cloneGo = () => call('adm_cloneRoom', Adm.tok, Adm.cur.id, $('#c_l').value, $('#c_e').value).then(r => { Adm.cur = r; admDetail(); toast('새 초빙을 만들었어요'); }).catch(admErr);
+A.cloneGo = () => call('adm_cloneRoom', Adm.tok, Adm.cur.id, $('#c_l').value, $('#c_e').value.trim()).then(r => { Adm.cur = r; admDetail(); toast('새 초빙을 만들었어요'); }).catch(admErr);
 const DOC_PRESET = [['card', '강사카드', true], ['manuscript', '원고(강의자료)', true], ['photo', '사진', false]];   // 원고 = 강의자료(같은 것)
 A.docsOpen = () => {
   const cur = Adm.cur.docs, has = k => cur.find(d => d.key === k);
