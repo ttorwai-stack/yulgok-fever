@@ -3092,7 +3092,7 @@ function admDetail() {
   F.addEventListener('keydown', e => { const el = e.target; if (e.isComposing || !/^(INPUT|SELECT)$/.test(el.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') { e.preventDefault(); ivNext(el); }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el.tagName === 'INPUT' && !el.list && !/date|time|checkbox/.test(el.type)) { e.preventDefault(); cfArrow(el, e.key === 'ArrowDown' ? 1 : -1, ivFields()); } });
-  ivSheet(); admRenderLive(); stkOn(); scrollTo(0, 0); setTimeout(() => { if (Adm.cur) scrollTo(0, 0); }, 60);
+  ledGet(admView().lecT); ivSheet(); admRenderLive(); stkOn(); scrollTo(0, 0); setTimeout(() => { if (Adm.cur) scrollTo(0, 0); }, 60);
   ivTelGet(); if (Adm.cur.isNew && ivWide()) { const el = $('#iv_lecName'); if (el) el.focus({ preventScroll: true }); }
 }
 function ivTelGet() {   // 대장의 휴대폰이 오면 그 칸만 채운다
@@ -3333,7 +3333,7 @@ function ivPost(r, v) {
   return (nm.length ? '<div class="dty"><h2>저장 안 한 내용</h2><p>' + esc(nm.join(', ')) + '</p>' + (ml.length ? '<p class="sub">저장하면 바뀐 ' + esc(eul(ml.join('·'))) + ' 강사에게 메일로 알려요.</p>' : '') + '<div class="go"><button class="pri" data-act="ivSave">저장</button><button data-act="ivUndo">되돌리기</button></div></div>' : '') +
     '<h2>지금 어디까지</h2><ul class="tl">' + ivLine(r) + '</ul>' +
     (off ? '<div class="go"><button class="' + (nm.length ? '' : 'pri') + '" data-act="cloneOpen">다른 강사에게 초빙</button><button data-act="reopen">이 강사에게 다시 부탁하기</button></div>' :
-      '<div class="go"><button class="' + (nm.length || done ? '' : 'pri') + '" data-act="smsOpen">문자로 알리기</button><button data-act="ivMail">메일로 알리기</button></div><p class="ft1">' + (isMob() ? '문자 앱에 받는 번호와 글, 강사 주소가 채워진 채로 열려요.' : '문자는 글을 복사해 드려요. ' + (ph ? '<span class="nw">받는 번호 ' + esc(ph) + '</span>' : '받는 번호는 아직 안 적혀 있어요.')) + '</p>');
+      '<div class="go"><button class="' + (nm.length || done ? '' : 'pri') + '" data-act="smsOpen">문자로 알리기</button><button data-act="ivMail">메일로 알리기</button></div><p class="ft1">' + (isMob() ? '문자 앱에 받는 번호와 글, 강사 주소가 채워진 채로 열려요.' : '문자는 글을 복사해 드려요. ' + (ph ? '<span class="nw">받는 번호 ' + esc(ph) + '</span>' : v.lecT && ledOf(v.lecT).wait && !ledOf(v.lecT).ok ? '받는 번호를 불러오고 있어요.' : '받는 번호는 아직 안 적혀 있어요.')) + '</p>');
 }
 function ivLine(r) {   // 지난 일과 남은 일. 채운 동그라미 = 끝남, 금빛 = 지금 기다리는 것
   const out = [], ev = r.msgs || [], st = r.status, live = LIVE.indexOf(st) >= 0, sent = sentOf(r), l = sent[sent.length - 1], how = m => esc(String(m.text).replace(/^[^:]*:\s*/, '')); let now = 0;
