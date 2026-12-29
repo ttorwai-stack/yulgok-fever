@@ -300,7 +300,9 @@ function compose(g,ym,get,o){o=o||{};const X={rooms:o.rooms,ros:(get(`${g}||명�
   for(const x of D.lects){x.auto={y:x.y,t1:x.t1,t2:x.t2,method:x.method};const c=lc[x.id||x.title];if(!c)continue;for(const f of ['y','t1','t2','method'])if(c[f]){const T=v=>[].concat(v||'').join('\n'),tt=f==='t1'||f==='t2',v=tt&&full(T(c[f].x),T(x[f]))?x[f]:c[f].x;if(tt?moved(T(v),T(c[f].a),T(x[f])):!same(c[f].a,x[f]))old.push({w:'요목',k:(x.id||x.title)+'@'+f,now:x[f],x:v,t:x.title});x[f]=v}}
   F.보조={k:`${g}|${ym}|보조`,auto:D.assist,v:ac&&ac.x?ac.x:D.assist,from:ac&&ac.x?'mine':''};D.assist=F.보조.v;
   const memo=(get('공통||등급')||{}).x||{},prof=(get('공통||교수요원')||{}).x??3;let S=null;
-  for(const m of D.months){const ps=people(g,m.ym,memo,X),au=staff(ps,prof),v=get(`${g}|${m.ym}|강사수`);m.staff=v&&v.x?v.x:au.v;if(m.ym===ym)S={ps,auto:au.v,no:au.no,v:m.staff,from:v&&v.x?(v.d?'draft':'mine'):'',k:`${g}|${ym}|강사수`,old:!!(v&&v.a&&!same(v.a,au.v))}}
+  // 적은 뒤로 등급만 더 알게 된 것이면(전체 사람 수가 같고 어느 등급도 적은 수를 넘지 않으면) 강사가 바뀐 것이 아님
+  const fits=(x,au)=>{const n=v=>v.slice(0,7).reduce((a,b)=>a+(+b||0),0);return n(x)===n(au.v)+au.no&&au.v.every((c,i)=>c<=(+x[i]||0))};
+  for(const m of D.months){const ps=people(g,m.ym,memo,X),au=staff(ps,prof),v=get(`${g}|${m.ym}|강사수`);m.staff=v&&v.x?v.x:au.v;if(m.ym===ym)S={ps,auto:au.v,no:au.no,v:m.staff,from:v&&v.x?(v.d?'draft':'mine'):'',k:`${g}|${ym}|강사수`,old:!!(v&&v.x&&v.a&&!same(v.a,au.v)&&!fits(v.x,au))}}
   const B=boxes(g,ym,get,o.HW,n,X);for(const b of B)if(b.on&&b.from==='mine')for(const [i,a] of Object.entries(b.v.ra||{}))if(b.v.r&&b.v.r[i]&&!same(a,b.auto.rows[i][1]))old.push({w:'행사',k:b.id+'@'+i,now:b.auto.rows[i][1],x:b.v.r[i],t:b.title});D.p3=B.filter(b=>b.on).map(b=>b.box);
   return {D,F,B,S,X,old,n,n0:!get(`${g}||인원`)}}
 // 결재 본문(내부결재): 14기 월별 계획 결재 글과 같은 짜임. 근거 마지막 두 줄(운영계획 수립, 심의위원회 결과)을 관련 문서로
