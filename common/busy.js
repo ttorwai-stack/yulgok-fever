@@ -12,6 +12,8 @@
    흑백·잠금은 시간이 걸리는 일만: 저장·지우기·옮기기·복사·올리기·보내기 같은 쓰기 요청, 화면을 처음 여는 첫 불러오기, YBusy.track.
    읽기는 1초가 넘을 때만 아래 '불러오는 중…' 알림만 띄움. 요청마다 직접 정하려면 fetch 옵션 yheavy:true(흑백) / ylight:true(가볍게). */
 (function () {
+  /* (12.29) PC FEVER! 탭 안에서 열렸으면 바깥 창(common/tabs.js)에 알려, 뒤로 가기·링크·새로고침 키가 이 탭에만 듣게 앱 코드보다 먼저 걸게 함 */
+  try { if (window.parent !== window && window.parent.YTabs) window.parent.YTabs.hook(window); } catch (e) { }
   if (window.YBusy) return;
   var css =
     '#ypill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#16213d;color:#fff;font:600 13px/1 Pretendard,system-ui,sans-serif;padding:9px 14px 9px 12px;border-radius:999px;display:none;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
@@ -61,7 +63,7 @@
     } else { root.classList.remove('ylock', 'ygray'); }
   }
   function eat(e) {
-    if (!lk) return;
+    if (!lk || (e.target && e.target.closest && e.target.closest('[data-yfree]'))) return; /* 포털이 처리 중이어도 위쪽 탭 줄로는 다른 앱에 갈 수 있음 */
     if (e.type === 'keydown' && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && /^[rR]$/.test(e.key)))) return; /* 새로고침은 둠 */
     e.preventDefault(); e.stopImmediatePropagation();
   }

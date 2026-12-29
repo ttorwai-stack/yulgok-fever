@@ -2,8 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="common/busy.js?v=12"></script>
+<script src="common/busy.js?v=13"></script>
 <script src="common/nav.js?v=3"></script>
+<script src="common/tabs.js?v=1"></script>
 <script src="common/inbox.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>율곡FEVER!</title>
@@ -339,6 +340,7 @@ function needLogin(){
 }
 function gsiReady(){return new Promise(r=>{(function t(){window.google&&google.accounts&&google.accounts.id?r():setTimeout(t,100)})()})}
 async function loginScreen(done){
+  YTabs.login();
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,cancel_on_tap_outside:false,
     callback:async r=>{TOK=r.credential;try{sessionStorage.setItem('yf_tok',TOK)}catch(e){}
@@ -352,7 +354,7 @@ async function loginScreen(done){
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko'});
   google.accounts.id.prompt();
 }
-function logout(){try{localStorage.removeItem('yf_last')}catch(e){}if(SESS){try{fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:SESS,fn:'endSess'}),keepalive:true})}catch(e){}}dropSess();try{sessionStorage.removeItem('yf_tok')}catch(e){};TOK=null;try{google.accounts.id.disableAutoSelect()}catch(e){};location.reload()}
+function logout(){if(!YTabs.bye())return;try{localStorage.removeItem('yf_last')}catch(e){}if(SESS){try{fetch(BACKEND,{method:'POST',body:JSON.stringify({tok:SESS,fn:'endSess'}),keepalive:true})}catch(e){}}dropSess();try{sessionStorage.removeItem('yf_tok')}catch(e){};TOK=null;try{google.accounts.id.disableAutoSelect()}catch(e){};location.reload()}
 async function api(fn,...args){return call_(false,fn,args)}
 /* 배경 갱신용: 처리 중 표시·잠금 없이 부름(지난 자료를 먼저 그려 둔 뒤 새 자료로 바꿀 때) */
 async function apiBg(fn,...args){return call_(true,fn,args)}
@@ -387,9 +389,25 @@ const SL={'모두':'모두','편집 이상':RL['편집']+' 이상','관리자만
 const sl=s=>SL[s]||s;
 /* 율곡FEVER!에 등재된 자작 앱(앱스크립트·GitHub Pages)은 통행증을 붙여 열어 등급 그대로 들어가게 함 */
 addEventListener('pageshow',()=>document.querySelectorAll('.tile.ybusy,a.ybusy').forEach(x=>x.classList.remove('ybusy')));
+function winWait(w,name){try{w.document.title=name||'여는 중…';w.document.body.style.cssText='background:#16213d;color:#c9a227;font:15px Pretendard,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0';w.document.body.textContent='여는 중…'}catch(e){}}
+/* (12.29) 탭 [새 창으로 빼기]: 나란히 보려는 것이라 화면 절반(앱이 폰 화면으로 바뀌지 않게 1000px 이상), FEVER! 창이 없는 쪽에 */
+function tabWin(name){
+  const X=screen.availLeft||0,W=screen.availWidth||1400,H=screen.availHeight||900,ww=Math.min(W,Math.max(1000,Math.round(W/2))),left=screenX+outerWidth/2>X+W/2+40?X:X+W-ww;
+  const w=window.open('about:blank','_blank',`popup,width=${ww},height=${H},left=${left},top=${screen.availTop||0}`);if(w)winWait(w,name);return w;
+}
+async function tabSend(id,w){
+  let u=(S.data.apps.find(x=>x.id===id)||{}).url;
+  try{const p=await tabPass(id);u=(S.data.apps.find(x=>x.id===id)||{}).url||u;u+=(u.includes('?')?'&':'?')+'yp='+p}catch(e){}
+  w.location.href=u;
+}
+async function tabPass(id){const p=await apiBg('apiPass',id).catch(e=>{if(/로그인/.test(errMsg(e)))return apiBg('apiPass',id);throw e}); /* 로그인이 끝났으면 포털에서 다시 받고 이어서 엶 */if(Date.now()-(S.at||0)>60000)reload(true).catch(()=>{});return p}
+/* 포털 탭에서 F5: 열어 둔 앱 탭은 그대로 두고 포털만 새로 */
+function tabFresh(){S.hi='';S.mr=null;S.eq=null;render();reload(true).then(()=>{if(S.me.status!=='승인')return location.reload();start2()}).catch(()=>{})}
 async function openApp(ev,el){
   if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return true;
   if(el.dataset.app===EQUIP){ev.preventDefault();go('equip');return false}
+  /* (12.29) PC: 새 창 대신 FEVER! 창 안 탭으로(common/tabs.js). 탭으로 못 여는 앱(누구어디·다른 주소)과 폰은 아래 예전 방식 그대로 */
+  if(YTabs.can(el.dataset.app)){ev.preventDefault();YTabs.open(el.dataset.app);return false}
   let url=el.getAttribute('href');
   if(!/^https:\/\/(script\.google\.com|ttorwai-stack\.github\.io)\//.test(url))return true;
   ev.preventDefault();
@@ -400,7 +418,7 @@ async function openApp(ev,el){
   let w=null;
   if(!sa)w=window.open('about:blank','_blank');
   else if(pc){const W=screen.availWidth||1400,H=screen.availHeight||900,ww=Math.round(W*.9),hh=Math.round(H*.9);w=window.open('about:blank','_blank',`popup,width=${ww},height=${hh},left=${Math.round((W-ww)/2)+(screen.availLeft||0)},top=${Math.round((H-hh)/2)+(screen.availTop||0)}`);if(!w)w=window.open('about:blank','_blank')}
-  if(w)try{w.document.title=((S.data&&S.data.apps||[]).find(x=>x.id===el.dataset.app)||{}).name||'여는 중…';w.document.body.style.cssText='background:#16213d;color:#c9a227;font:15px Pretendard,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0';w.document.body.textContent='여는 중…'}catch(e){}
+  if(w)winWait(w,((S.data&&S.data.apps||[]).find(x=>x.id===el.dataset.app)||{}).name);
   if(!w)el.classList.add('ybusy');
   try{const p=await api('apiPass',el.dataset.app);if(Date.now()-(S.at||0)>60000)reload(true).catch(()=>{});const cur=((S.data&&S.data.apps)||[]).find(x=>x.id===el.dataset.app);if(cur&&cur.url)url=cur.url;const u=url+(url.includes('?')?'&':'?')+'yp='+p;if(w)w.location.href=u;else location.href=u}
   catch(e){if(w)w.location.href=url;else location.href=url}
@@ -425,12 +443,17 @@ const LAST_KEY='yf_last';
 function lastLoad(){try{const o=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(o&&o.data&&o.data.me&&o.data.me.status==='승인'&&Date.now()-o.at<14*864e5)return o}catch(e){}return null}
 function lastSave(){try{localStorage.setItem(LAST_KEY,JSON.stringify({at:Date.now(),data:S.data}))}catch(e){}}
 async function boot(){
-  const go=new URLSearchParams(location.search).get('go');
+  const q=new URLSearchParams(location.search),go=q.get('go');
+  /* (12.29) 앱 탭 안에서 도구함으로 돌아온 경우: 도구함을 또 그리지 않고 바깥 포털 탭으로 */
+  if((!go||go===EQUIP)&&window.parent!==window){try{if(parent.YTabs.home(window,go?'equip':''))return}catch(e){}}
+  /* PC 알림에서 연 경우(sw.js가 in=tab을 붙임): 그 앱만 띄우지 않고 FEVER! 탭으로 */
+  const tab=go&&go!==EQUIP&&q.get('in')==='tab'&&YTabs.pc()?{open:go,hash:location.hash}:null;
+  if(tab)history.replaceState(null,'',location.pathname);
   const last=(SESS||(TOK&&tokLeft()>60000))?lastLoad():null;
   if(last){
     S.data=last.data;S.me=last.data.me;S.at=0;
-    if(go)return goApp(go,true);
-    start();
+    if(go&&!tab)return goApp(go,true);
+    start(tab);
     reload(true).then(()=>{if(S.me.status!=='승인')return location.reload();start2()}).catch(e=>{if(/승인|권한|로그인/.test(errMsg(e))){try{localStorage.removeItem(LAST_KEY)}catch(x){}location.reload()}});
     return;
   }
@@ -441,8 +464,8 @@ async function boot(){
       if(S.me.status!=='승인')return gate();
       await reload();
     }
-    if(go)return goApp(go);
-    start();
+    if(go&&!tab)return goApp(go);
+    start(tab);
   }catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>접속하지 못했습니다</h2><p class="lead">${esc(errMsg(e))}</p><button class="btn pri" onclick="location.reload()">다시 시도</button></div>`}
 }
 async function goApp(id,cached){
@@ -460,7 +483,9 @@ async function reload(bg){S.data=await (bg?apiBg:api)('apiGetAll');S.me=S.data.m
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.data||!S.at||Date.now()-S.at<60000)return;reload(true).then(()=>{S.hi='';if(S.tab==='home'&&!$('#modal-root').innerHTML)vHome()}).catch(()=>{})});
 /* 새 자료가 오면 지금 보고 있는 화면만 조용히 다시 그림(창이 열려 있거나 미래인재·설비 화면이면 그대로 둠) */
 function start2(){$('#tab-admin').classList.toggle('hidden',!isEd());$('#tab-mirae').classList.toggle('hidden',!canMirae());if($('#modal-root').innerHTML||!['home','files','board'].includes(S.tab)){who();return}const y=scrollY;render(S.tab);scrollTo(0,y)}
-function start(){
+function start(tab){
+  YTabs.init({apps:()=>(S.data&&S.data.apps)||[],equip:EQUIP,who:()=>(S.me&&S.me.email)||'',pass:tabPass,win:tabWin,send:tabSend,refresh:tabFresh,say:m=>toast(m,true),
+    go:t=>{if(['home','mirae','files','board','admin','equip'].includes(t))go(t)}},tab);
   $('#tabs').classList.remove('hidden');
   $('#tab-admin').classList.toggle('hidden',!isEd());
   $('#tab-mirae').classList.toggle('hidden',!canMirae());
@@ -577,8 +602,9 @@ const WD='일월화수목금토';
 async function vEquip(){
   if(!S.eq){
     $('#app').innerHTML='<div class="gate"><div class="spin"></div><p class="lead">공유설비 예약 현황을 불러오는 중…</p></div>';
-    try{S.eq=await api('apiEquip')}catch(e){$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
+    try{S.eq=await api('apiEquip')}catch(e){if(S.tab!=='equip')return;$('#app').innerHTML=`<div class="gate"><div class="seal"><img src="icons/fever-192.png" alt=""></div><h2>열 수 없습니다</h2><p class="lead">${esc(errMsg(e))}</p><a class="btn pri" onclick="go('home')">도구함으로</a></div>`;return}
     const t=new Date();S.eqM=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');S.eqR='';S.eqQ='';S.eqMine=false;
+    if(S.tab!=='equip')return; /* 불러오는 사이 다른 화면으로 갔으면 덮어쓰지 않음 */
   }
   const E=S.eq,months=[...new Set(E.rows.map(r=>r[0].slice(0,7)))].sort(),rooms=[...new Set(E.rows.map(r=>r[1]))].filter(Boolean).sort();
   if(months.length&&!months.includes(S.eqM))S.eqM=months.find(m=>m>=S.eqM)||months[months.length-1];
@@ -755,6 +781,7 @@ function ibShow(h){
 }
 function ibOpen(x){
   if(!x||!x.url)return;closeM();
+  if(YTabs.route(x.app==='m15'&&!/[?&]stu=/.test(x.url)?x.url+(x.url.includes('?')?'&':'?')+'stu=1':x.url))return; /* (12.29) PC는 탭으로. 연수생 화면 알림은 운영 탭을 바꾸지 말고 연수생 페이지 탭으로 */
   if(matchMedia('(max-width:720px)').matches||isStandalone()&&isIOS())location.href=x.url;else window.open(x.url,'_blank');
 }
 function ibCount(){
