@@ -7,7 +7,7 @@
 <script src="../common/busy.js?v=14"></script><script src="../common/brand.js?v=5" data-app="예산 집행 관리"></script>
 <title>율곡 예산추적</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💰%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" media="screen and (min-width:701px) and (pointer:fine)" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" media="screen" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
   --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --sub:#5f6878; --line:#e3e6eb; --soft:#f0f2f5;
@@ -84,6 +84,9 @@ tr.dirty td{background:#fff8e1}
 #clsT select.biz{width:190px;max-width:190px}
 #clsT input.memo{width:110px}
 #clsT .no{font-size:12px;color:var(--sub)}
+/* 사업 표: 한 화면에 [삭제]까지 다 보이게 */
+#budT th,#budT td{padding-left:6px;padding-right:6px}
+#budT .f-name{width:210px;min-width:0!important}#budT .f-team{width:104px!important}#budT .f-owner{width:116px!important}#budT input.num{width:118px}#budT .f-card,#budT .f-memo{width:118px;min-width:0!important}
 @media (max-width:1100px){#clsT .hn{display:none}}
 @media (max-width:700px){#clsT td.wrap{min-width:130px}#clsT select.biz{width:150px}#clsT input.memo{width:80px}}
 .pr-only{display:none}
@@ -109,6 +112,21 @@ tr.dirty td{background:#fff8e1}
   #prHead h1{font-size:16px;margin:0}
 }
 @media (max-width:700px){main{padding:14px}header,nav{padding-left:14px;padding-right:14px}nav{top:0;position:static}header{position:static}}
+/* 폰 화면(renderM): 남은 예산만 한 줄 목록으로. 고치기·분류·인쇄는 PC에만 */
+#mApp{display:none}
+body.mm{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body.mm>header,body.mm>nav,body.mm main>section,body.mm #prHead{display:none!important}body.mm #mApp{display:block}body.mm main{padding:0;max-width:none}
+.mnote{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--sub)}.mnote button{flex:none;padding:6px 12px}
+.mc{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:8px;padding:12px 16px}
+.mc h2{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;margin:0 0 6px}.mc h2 span{font-size:13px;font-weight:500;color:var(--sub)}
+.mroom{display:flex;align-items:baseline;gap:6px;white-space:nowrap}.mroom span{color:var(--sub);font-size:14px;margin-right:auto}.mroom b{font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mgz{position:relative;height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 10px}.mgz i,.mgz u{position:absolute;left:0;top:0;bottom:0;display:block}.mgz i{background:#1f3a68;opacity:.35}.mgz u{background:#1f3a68}.mgz i.over{background:#b4541a;opacity:.6}.mgz i.over+u{background:#b4541a}
+.mc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:14.5px;margin:0}.mc dt{color:var(--sub)}.mc dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ml{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:11px 0 9px;font-size:15px}.ml:hover{background:none}.ml:active{background:#eef1f7}.mc h2+.ml{border-top:0;padding-top:4px}
+.ml .t{display:flex;align-items:baseline;gap:10px}.ml .t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ml .t span{margin-left:auto;flex:none;font-weight:700;font-variant-numeric:tabular-nums}.ml .mgz{height:5px;margin:7px 0 4px}
+.ml .s{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.msub{border-left:2px solid var(--line);margin:0 0 8px;padding-left:12px}.msub .ml:first-child{border-top:0}
+.mp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.mp:first-child{border-top:0}.mp span{font-variant-numeric:tabular-nums;white-space:nowrap}.mp i{font-style:normal;font-size:12.5px;color:var(--sub)}.mp span,.mp i:last-child{text-align:right}
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
 </head>
@@ -135,6 +153,8 @@ tr.dirty td{background:#fff8e1}
   <div id="prHead" class="pr-only"></div>
   <div id="login" style="display:none"></div>
   <div id="loading" class="loading">데이터를 불러오는 중…</div>
+
+  <div id="mApp"></div>
 
   <section id="dash" class="hide">
     <div id="unWarn"></div>
@@ -223,7 +243,7 @@ tr.dirty td{background:#fff8e1}
       <p class="muted" style="font-size:12px;margin:8px 0 0">사업관리카드(장부)와 실적조회 합계는 같은 에듀파인 장부라 같아야 정상이에요(다르면 빨간색). '품의에 연결'은 이 시스템이 원인행위 상세로 어느 품의에서 나왔는지 확인한 금액이고, 연결률이 낮으면 아직 원인행위 상세를 다 못 읽은 거예요. 출장여비처럼 실적조회에 줄이 없는 카드는 따로 확인이 필요해요.</p>
     </div>
     <div class="box pr-d">
-      <h2>원인행위 한 건씩: 어느 품의로 이어졌나 <span class="r"><select id="lkF"><option value="un">미연결만</option><option value="gs">추정 연결(담당자 확인)</option><option value="rep">대표 품의로 연결(확인 필요)</option><option value="">전체</option></select></span></h2>
+      <h2>원인행위 한 건씩: 어느 품의로 이어졌나 <span class="r"><select id="lkF"><option value="un">미연결만</option><option value="gs">추정 연결(담당자 확인)</option><option value="rep">대표 품의로 연결(확인 필요)</option><option value="no">품의 미확인(원인행위만 있음)</option><option value="">전체</option></select></span></h2>
       <div id="lkSum"></div>
       <div class="tw"><table id="lkT"></table></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0">금액은 실적조회(=사업관리카드) 값 그대로예요. 원인행위가 줄어들거나 바뀌면(변경 차수) 자동으로 반영돼요. '미연결'은 그 원인행위의 상세를 아직 못 읽은 것이고, '대표 품의'는 원인행위에 적힌 통합품의번호로만 이은 것이라 여러 품의를 묶은 원인행위면 나눔이 다를 수 있어요. '추정'은 에듀파인 원인행위에 품의번호가 아예 없는 건(강사수당 등)을 제목·월·기수·남은 품의액으로 맞춘 것이에요. 틀렸으면 시트 '연결_수동'에 원인행위번호·품의번호를 적으면 그게 우선해요.</p>
@@ -246,7 +266,8 @@ const $ = (id) => document.getElementById(id);
 const won = (n) => (Math.round(n) || 0).toLocaleString('ko-KR');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = (a, b) => (b ? (Math.round(a / b * 1000) / 10) + '%' : '-');
-const toast = (t) => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (e.style.display = 'none'), 2200); };
+const toast = (t, ms) => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (e.style.display = 'none'), ms || 2200); };
+const day = (d) => (/^\d{8}$/.test(d || '') ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : d || '');
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let me = store.get('yb_me');
 const LINK_KEY = true;  // 로그아웃 버튼 없음 (율곡FEVER!에서 들어옴)
@@ -268,17 +289,27 @@ const toHub = () => location.replace(HUB_GO);
 
 async function load() {
   $('meta').textContent = '불러오는 중…';
+  // 실패: 보고 있던 화면이 있으면 그대로 두고 알리기만, 처음이면 까닭과 [다시 불러오기]
+  const fail = (m) => {
+    if (D) { metaText(); return toast('새로 불러오지 못했어요. ' + m, 5000); }
+    $('meta').textContent = '불러오지 못함';
+    $('loading').innerHTML = `불러오지 못했어요: ${esc(m)}<div style="margin-top:14px"><button class="pri" data-re>다시 불러오기</button></div>`;
+    $('loading').querySelector('[data-re]').onclick = () => { $('loading').textContent = '데이터를 불러오는 중…'; load(); };
+  };
   if (YP && !KEY) {
     try { KEY = (await post({ fn: 'pass', yp: YP })).k; store.set('yb_key', KEY); }
-    catch (e) { HUB_MSG = String(e.message || e); return showLogin(); }
+    catch (e) { const m = String(e.message || e); if (NETERR.test(m)) return fail(m); HUB_MSG = m; return showLogin(); }
   }
   if (!KEY) return toHub();
-  run('apiData').then((d) => { D = d; render(); }).catch((e) => {
+  let d; try { d = await run('apiData'); } catch (e) {
     const m = String(e.message || e);
     if (/접근 키/.test(m)) { store.del('yb_key'); KEY = ''; return toHub(); }
-    $('loading').textContent = '불러오지 못했어요: ' + m;
-  });
+    return fail(m);
+  }
+  D = d; render();
 }
+const NETERR = /연결하지 못했|읽지 못했/;
+const metaText = () => { $('meta').textContent = '화면 갱신 ' + D.now.slice(5, 16) + (D.last ? ' · 에듀파인 마지막 수집 ' + String(D.last).slice(5, 16) : ''); };
 // ---- v31 로그인 (공용 주소 + 이름·비밀번호) ----
 function lgShow() {
   $('login').style.display = ''; $('loading').classList.add('hide');
@@ -357,9 +388,14 @@ function bmTable(m, bud) {
     + tr('합계', { b: S.b + adj, c: S.c, x: S.x }, 'tot') + '</table>';
 }
 
+const PHONE = matchMedia('(max-width:700px)');
+PHONE.addEventListener('change', () => { if (D) render(); });
 function render() {
   $('loading').classList.add('hide');
-  $('meta').textContent = '화면 갱신 ' + D.now.slice(5, 16) + (D.last ? ' · 에듀파인 마지막 수집 ' + String(D.last).slice(5, 16) : '');
+  metaText();
+  if (D.me.master && !me && D.me.name) { me = D.me.name; store.set('yb_me', me); }  // 통행증에 이름이 있으면 다시 묻지 않음
+  document.body.classList.toggle('mm', PHONE.matches);
+  if (PHONE.matches) return renderM();
   $('me').textContent = D.me.master ? (me ? '👤 ' + me + ' · 총괄' : '이름 정하기') : '👤 ' + D.me.name + ' · ' + D.me.role + (D.me.team ? ' (' + D.me.team + ')' : '');
   $('me').disabled = !D.me.master;
   $('pwBtn').style.display = 'none'; $('logout').style.display = 'none';
@@ -368,6 +404,29 @@ function render() {
   if (D.me.lead && !store.get('yb_team_set')) { team = D.me.team; store.set('yb_team_set', '1'); }
   renderDash(); renderBx(); renderCls(); renderBud(); renderCard();
   showTab(store.get('yb_tab') || 'dash');
+}
+
+// ---- 폰 화면: 전체 → 팀(누르면 사업, 한 번 더 누르면 품의) → 사업관리카드 ----
+const mOpen = {};
+function renderM() {
+  const by = aggregate(), un = by['(미분류)'], groups = Object.values(by).filter((g) => g.name !== '(미분류)'), tg = teamAgg(groups), CT = cardTot();
+  const act = D.cards.length > 0, A = groups.concat(un ? [un] : []).reduce((s, g) => { s.c += g.c; s.x += g.x; return s; }, { c: 0, x: 0 });
+  const bud = act ? CT.cur : Object.values(tg).reduce((s, t) => s + t.bud, 0), c0 = act ? CT.caat : A.c, x0 = act ? CT.exp : A.x;
+  const gz = (b, c, x) => { const w = (v) => (b > 0 ? Math.max(0, Math.min(100, v / b * 100)) : 0); return `<div class="mgz"><i class="${c > b ? 'over' : ''}" style="width:${c > b ? 100 : w(c)}%"></i><u style="width:${w(x)}%"></u></div>`; };
+  const head = (k, nm, val, more, rest) => `<button class="ml"${more ? ` data-k="${esc(k)}" aria-expanded="${!!mOpen[k]}"` : ' disabled style="color:inherit"'}><span class="t"><b>${more ? (mOpen[k] ? '▾ ' : '▸ ') : ''}${esc(nm)}</b>${val == null ? '' : `<span class="${val < 0 ? 'neg' : ''}">${won(val)}</span>`}</span>${rest}</button>`;
+  const line = (k, nm, b, c, x, more) => head(k, nm, b - c, more, `${gz(b, c, x)}<span class="s"><span>예산 ${won(b)}</span><span>원인행위 ${won(c)}</span></span>`);
+  const pum = (g) => { const L = g.rows.slice().sort((a, b) => String(b.d || b.no).localeCompare(String(a.d || a.no))), n = mOpen['+' + g.name] ? L.length : 20;
+    return L.slice(0, n).map((r) => `<div class="mp"><b style="font-weight:500">${esc(r.sj)}</b><span>${won(r.c || r.a)}</span><i>${esc([day(r.d), r.man].filter(Boolean).join(' · '))}</i><i>${esc(r.c ? stepOf(r) : '품의액')}</i></div>`).join('') + (L.length > n ? `<button class="ml" data-k="${esc('+' + g.name)}">품의 ${L.length - n}건 더 보기</button>` : ''); };
+  const biz = (t) => groups.filter((g) => (g.team || '(팀 미지정)') === t).sort((a, b) => b.bud - a.bud || b.c - a.c).map((g) => line('G:' + g.name, g.name + (g.b && g.b.status === '종료' ? ' (종료)' : ''), g.bud, g.c, g.x, g.rows.length) + (mOpen['G:' + g.name] ? `<div class="msub">${pum(g)}</div>` : '')).join('');
+  const mine = D.me.master ? '' : D.me.team, teams = Object.keys(tg).sort((a, b) => (b === mine) - (a === mine) || a.localeCompare(b));
+  if (mine && !('T:' + mine in mOpen)) mOpen['T:' + mine] = true;
+  $('mApp').innerHTML = `<p class="mnote" style="margin:0"><span>에듀파인 ${esc(D.last ? String(D.last).slice(5, 16) : '-')} 기준</span><button id="mRe">새로고침</button></p>
+    <section class="mc"><h2>전체<span>집행률 ${pct(x0, bud)}</span></h2><div class="mroom"><span>남은 예산</span><b class="${bud - c0 < 0 ? 'neg' : ''}">${won(bud - c0)}</b>원</div>${gz(bud, c0, x0)}
+      <dl><dt>${act ? '가용재원' : '총예산'}</dt><dd>${won(bud)}</dd><dt>원인행위</dt><dd>${won(c0)}</dd><dt>지출</dt><dd>${won(x0)}</dd></dl></section>
+    ${teams.length ? `<section class="mc"><h2>팀별<span>남은 예산</span></h2>${teams.map((t) => line('T:' + t, t, tg[t].bud, tg[t].c, tg[t].x, tg[t].s) + (mOpen['T:' + t] ? `<div class="msub">${biz(t)}</div>` : '')).join('')}${un ? head('G:(미분류)', `사업이 정해지지 않은 품의 ${un.n}건`, null, 1, `<span class="s" style="margin-top:4px"><span></span><span>원인행위 ${won(un.c)}</span></span>`) + (mOpen['G:(미분류)'] ? `<div class="msub">${pum(un)}</div>` : '') : ''}</section>` : ''}
+    ${D.recon && D.recon.length ? `<section class="mc"><h2>사업관리카드별<span>남은 예산</span></h2>${D.recon.map((r) => line('', r.nm, r.cur, r.cc, r.cx, 0)).join('')}</section>` : ''}`;
+  $('mRe').onclick = load;
+  $('mApp').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { mOpen[b.dataset.k] = !mOpen[b.dataset.k]; renderM(); }));
 }
 
 function bar(g) {
@@ -491,7 +550,7 @@ const stepCls = (s) => ({ '지출품의': 's1', '원인행위': 's2', '지출결
 const stepOf = (r) => r.step || r.st || '';
 function miniList(rows) {
   return `<table><tr><th>품의번호</th><th>품의일</th><th>건명</th><th>기안자</th><th>진행</th><th class="n">품의액</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n">원인행위 후 미지출</th></tr>`
-    + rows.slice().sort((a, b) => String(b.d || b.no).localeCompare(String(a.d || a.no))).map((r) => `<tr><td>${esc(r.no.slice(-6))}</td><td>${esc(r.d || '')}</td><td class="wrap">${esc(r.sj)}</td><td>${esc(r.man || '')}</td><td><span class="step ${stepCls(stepOf(r))}">${esc(stepOf(r))}</span></td><td class="n">${won(r.a)}</td><td class="n">${won(r.c)}</td><td class="n">${won(r.x)}</td><td class="n">${won(r.c - r.x)}</td></tr>`).join('') + '</table>';
+    + rows.slice().sort((a, b) => String(b.d || b.no).localeCompare(String(a.d || a.no))).map((r) => `<tr><td>${esc(r.no.slice(-6))}</td><td>${esc(day(r.d))}</td><td class="wrap">${esc(r.sj)}</td><td>${esc(r.man || '')}</td><td><span class="step ${stepCls(stepOf(r))}">${esc(stepOf(r))}</span></td><td class="n">${won(r.a)}</td><td class="n">${won(r.c)}</td><td class="n">${won(r.x)}</td><td class="n">${won(r.c - r.x)}</td></tr>`).join('') + '</table>';
 }
 
 // ---- 품의 분류 ----
@@ -517,7 +576,7 @@ function renderClsRows() {
   const opts = (sel) => `<option value="">(미분류)</option>` + names.concat(sel && names.indexOf(sel) < 0 ? [sel] : []).map((n) => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
   const shown = prAll ? rows : rows.slice(0, 300);
   $('clsT').innerHTML = `<tr><th>품의일</th><th>품의번호</th><th>건명</th><th>사업</th><th class="n">원인행위액</th><th class="n">지출액</th><th class="n hn">품의액</th><th class="hn">진행</th><th class="hn">기안자</th><th class="hn">에듀파인 카드</th><th>메모</th><th title="더 쓸 계획이 없는 품의 표시(메모용). 예산 잔액은 원인행위 기준이라 영향 없음">종결</th><th></th></tr>`
-    + shown.map((r) => `<tr data-no="${esc(r.no)}"><td>${esc(r.d || '')}</td><td class="no" title="${esc(r.no)}">${esc(/^\d{4}[A-Z]\d{10}/.test(r.no) ? r.no.slice(-6) : r.no)}</td><td class="wrap">${esc(r.sj)}</td><td><select class="biz" title="${esc(r.biz || '(미분류)')}">${opts(r.biz)}</select></td><td class="n">${won(r.c)}</td><td class="n">${won(r.x)}</td><td class="n hn">${won(r.a)}</td><td class="hn"><span class="step ${stepCls(stepOf(r))}">${esc(stepOf(r))}</span></td><td class="hn">${esc(r.man || '')}</td><td class="muted cardc hn">${esc(r.card)}</td><td><input class="memo" value="${esc(r.memo)}" placeholder="메모"></td><td style="text-align:center"><input type="checkbox" class="end"${r.end ? ' checked' : ''}${cand(r) ? ' title="종결 후보"' : ''}>${cand(r) ? ' <span class="err" style="font-size:11px">후보</span>' : ''}</td><td class="st"></td></tr>`).join('')
+    + shown.map((r) => `<tr data-no="${esc(r.no)}"><td>${esc(day(r.d))}</td><td class="no" title="${esc(r.no)}">${esc(/^\d{4}[A-Z]\d{10}/.test(r.no) ? r.no.slice(-6) : r.no)}</td><td class="wrap">${esc(r.sj)}</td><td><select class="biz" title="${esc(r.biz || '(미분류)')}">${opts(r.biz)}</select></td><td class="n">${won(r.c)}</td><td class="n">${won(r.x)}</td><td class="n hn">${won(r.a)}</td><td class="hn"><span class="step ${stepCls(stepOf(r))}">${esc(stepOf(r))}</span></td><td class="hn">${esc(r.man || '')}</td><td class="muted cardc hn">${esc(r.card)}</td><td><input class="memo" value="${esc(r.memo)}" placeholder="메모"></td><td style="text-align:center"><input type="checkbox" class="end"${r.end ? ' checked' : ''}${cand(r) ? ' title="종결 후보"' : ''}>${cand(r) ? ' <span class="err" style="font-size:11px">후보</span>' : ''}</td><td class="st"></td></tr>`).join('')
     + (!prAll && rows.length > 300 ? `<tr><td colspan="13" class="muted">앞 300건만 보여요. 검색으로 좁혀 주세요.</td></tr>` : '');
   if (!names.length) $('clsT').insertAdjacentHTML('beforebegin', '');
   $('clsT').querySelectorAll('tr[data-no]').forEach((tr) => {
@@ -527,7 +586,7 @@ function renderClsRows() {
       if (r.biz === biz && r.memo === memo && !!r.end === !!end) return;
       st.innerHTML = '<span class="muted">저장 중…</span>';
       run('apiSetBiz', r.no, biz, memo, end).then(() => { r.biz = biz; r.memo = memo; r.end = end; st.innerHTML = '<span class="saved">저장됨</span>'; const un = D.cls.filter((x) => !x.biz).length; $('unN').textContent = un || ''; $('unN').style.display = un ? '' : 'none'; renderDash(); })
-        .catch((e) => { st.innerHTML = `<span class="err">실패</span>`; toast('저장 실패: ' + (e.message || e)); });
+        .catch((e) => { tr.querySelector('.biz').value = r.biz; tr.querySelector('.end').checked = !!r.end; st.innerHTML = `<span class="err">실패</span>`; toast('저장 실패: ' + (e.message || e), 5000); });
     };
     tr.querySelector('.biz').onchange = save;
     tr.querySelector('.memo').onchange = save;
@@ -562,8 +621,16 @@ function saveAll() {
     $('saveAll').disabled = false; $('saveSt').innerHTML = '';
     if (r.errs.length) { toast(`${r.ok}줄 저장, ${r.errs.length}줄 실패`); alert('저장 못 한 줄\n\n' + r.errs.map((e) => `· ${e[0]} ${e[1]}: ${e[2]}`).join('\n')); }
     else toast(`${r.ok}줄 저장했어요`);
-    load();
+    const K = { '팀': 'teams', '사람': 'users', '사업': 'biz' }, left = r.errs.map(([k, n]) => { const x = (P[K[k]] || []).find(([o, v]) => (v.name || o || '(새 줄)') === n); return x && [K[k], x[0], x[1]]; }).filter(Boolean);
+    load().then(() => left.forEach(refill));
   }).catch((e) => { $('saveAll').disabled = false; $('saveSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
+}
+function refill([kind, orig, v]) {
+  const [tb, add] = { teams: ['teamSetT', 'addTeam'], users: ['userT', 'addUser'], biz: ['budT', 'addBud'] }[kind], rows = () => [...$(tb).querySelectorAll('tr[data-orig]')];
+  if (!orig) $(add).click();
+  const tr = orig ? rows().find((x) => x.dataset.orig === orig) : rows().filter((x) => !x.dataset.orig).pop(); if (!tr) return;
+  const set = (c, x) => { const e = tr.querySelector(c); if (e && x != null) e.value = x; };
+  set('.f-name', v.name); set('.f-team', v.team); set('.f-owner', v.owner); set('.f-card', v.card); set('.f-memo', v.memo); set('.f-amt', v.amt ? won(v.amt) : ''); set('.f-free', v.free ? won(v.free) : ''); markDirty(tr);
 }
 // 만든 주소는 바로 클립보드로 (막히면 복사 창)
 const copyLink = (name, link) => { const ask = () => prompt(name + ' 주소예요. Ctrl+C로 복사해서 보내 주세요', link); try { navigator.clipboard.writeText(link).then(() => toast(name + ' 주소를 복사했어요. 붙여넣기로 보내 주세요'), ask); } catch (e) { ask(); } };
@@ -726,12 +793,12 @@ function renderCard() {
 function renderLinks() {
   const L = D.links || [], f = $('lkF').value;
   if (!L.length) { $('lkSum').innerHTML = ''; $('lkT').innerHTML = `<tr><td class="muted">아직 실적조회 자료가 없어요. 에듀파인 지출원인행위실적조회에서 [조회]하면 확장이 읽어 와요.</td></tr>`; return; }
-  const kind = (r) => /^(지출 )?미연결/.test(r.src) ? 'un' : /^대표/.test(r.src) ? 'rep' : /^추정/.test(r.src) ? 'gs' : 'ok';
-  const g = { ok: [0, 0], rep: [0, 0], gs: [0, 0], un: [0, 0] };
+  const kind = (r) => /^(지출 )?미연결/.test(r.src) ? 'un' : /^대표/.test(r.src) ? 'rep' : /^추정/.test(r.src) ? 'gs' : /^품의 미확인/.test(r.src) ? 'no' : 'ok';
+  const g = { ok: [0, 0], rep: [0, 0], gs: [0, 0], no: [0, 0], un: [0, 0] };
   L.forEach((r) => { const k = kind(r); g[k][0]++; g[k][1] += r.c; });
-  const all = g.ok[1] + g.rep[1] + g.gs[1] + g.un[1];
+  const all = g.ok[1] + g.rep[1] + g.gs[1] + g.no[1] + g.un[1];
   $('lkSum').innerHTML = `<div class="tw"><table><tr><th>연결 상태</th><th class="n">원인행위 건수</th><th class="n">금액</th><th class="n">비율</th></tr>`
-    + [['품의 줄까지 확인', 'ok'], ['대표 품의로 연결 (확인 필요)', 'rep'], ['추정 연결: 품의번호 없는 강사수당 등, 제목·월·기수·금액으로 (담당자 확인)', 'gs'], ['미연결', 'un']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${g[k][0]}건</td><td class="n">${won(g[k][1])}</td><td class="n">${pct(g[k][1], all)}</td></tr>`).join('')
+    + [['품의 줄까지 확인', 'ok'], ['대표 품의로 연결 (확인 필요)', 'rep'], ['추정 연결: 품의번호 없는 강사수당 등, 제목·월·기수·금액으로 (담당자 확인)', 'gs'], ['품의 미확인: 원인행위만 있고 이어질 품의를 못 찾음 (담당자 확인)', 'no'], ['미연결', 'un']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${g[k][0]}건</td><td class="n">${won(g[k][1])}</td><td class="n">${pct(g[k][1], all)}</td></tr>`).join('')
     + `<tr class="tot"><td>실적조회 합계</td><td class="n">${L.length}건</td><td class="n">${won(all)}</td><td class="n">100%</td></tr></table></div>`;
   const R = L.filter((r) => !f || kind(r) === f).sort((a, b) => b.c - a.c);
   $('lkT').innerHTML = `<tr><th>원인행위번호</th><th>제목</th><th class="n">원인행위액</th><th class="n">지출액</th><th>연결 품의</th><th>근거</th><th>단위과제카드</th></tr>`
@@ -779,7 +846,7 @@ function renderBx() {
       + `<td class="n ${t.amt - t.c < 0 ? 'neg' : ''}">${t.team === '(팀 미지정)' ? '-' : won(t.amt - t.c)}</td><td class="n">${pct(t.x, t.amt)}</td><td class="n">${t.rows.length}건</td>`
       + `<td>${ed ? `<input class="bxM" value="${esc(t.memo)}" placeholder="메모">` : esc(t.memo)}</td></tr>`;
     if (o && t.rows.length) h += `<tr class="sub"><td colspan="8"><div style="padding:6px 14px 10px"><table><tr><th>품의일</th><th>품의번호</th><th>건명</th><th>기안자</th><th>사업</th><th class="n">사업추진경비 원인행위</th><th class="n">지출</th></tr>`
-      + t.rows.slice().sort((a, b) => String(b.r.d || b.r.no).localeCompare(String(a.r.d || a.r.no))).map(({ r, c, x }) => `<tr><td>${esc(r.d || '')}</td><td>${esc(r.no.slice(-6))}</td><td class="wrap">${esc(r.sj)}</td><td>${esc(r.man || '')}</td><td>${esc(r.biz || '(미분류)')}</td><td class="n">${won(c)}</td><td class="n">${won(x)}</td></tr>`).join('')
+      + t.rows.slice().sort((a, b) => String(b.r.d || b.r.no).localeCompare(String(a.r.d || a.r.no))).map(({ r, c, x }) => `<tr><td>${esc(day(r.d))}</td><td>${esc(r.no.slice(-6))}</td><td class="wrap">${esc(r.sj)}</td><td>${esc(r.man || '')}</td><td>${esc(r.biz || '(미분류)')}</td><td class="n">${won(c)}</td><td class="n">${won(x)}</td></tr>`).join('')
       + `</table></div></td></tr>`;
     return h;
   };
