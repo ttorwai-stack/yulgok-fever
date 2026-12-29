@@ -53,38 +53,16 @@ label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--ink);fo
 .a-head{overflow-anchor:none;position:sticky;top:var(--ybh,0px);z-index:20;background:var(--bg);margin:-16px -16px 0;padding:8px 16px 8px;transition:box-shadow .2s;border-bottom:1px solid transparent}
 .a-head.stuck{box-shadow:0 2px 8px rgba(0,0,0,.10);border-bottom-color:var(--line)}
 @media(max-width:560px){.a-head{margin:-12px -12px 0;padding:8px 12px 6px}}
-/* 진행 단계: 동그라미와 선 */
-.steps{display:flex;margin:8px 0 2px}
-.steps div{flex:1;position:relative;text-align:center;font-size:11.5px;line-height:1.2;color:var(--sub);padding-top:21px}
-.steps div::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;box-sizing:border-box;background:var(--card);border:2px solid var(--line);z-index:1;font-size:10px;line-height:12px;color:#fff;font-weight:700;text-align:center}
-.steps div::after{content:'';position:absolute;top:7px;right:50%;width:100%;height:2px;background:var(--line)}
-.steps div:first-child::after{display:none}
-.steps div.done{color:var(--ok)} .steps div.done::before{content:'✓';background:var(--ok);border-color:var(--ok)} .steps div.done::after,.steps div.now::after{background:var(--ok)}
-.steps div.now{color:var(--pri);font-weight:700} .steps div.now::before{background:var(--pri);border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 22%,transparent)}
-.steps.x div.now{color:var(--bad)} .steps.x div.now::before{background:var(--bad);border-color:var(--bad)}
 dl.info{display:grid;grid-template-columns:90px 1fr;gap:8px 12px;margin:0}
 dl.info dt{color:var(--sub);font-size:13px} dl.info dd{margin:0;white-space:pre-wrap;word-break:break-word}
 .list .item{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
 .list .item:last-child{border:0} .list .item:hover{background:var(--bg)}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:12px 0}
-.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 14px}
-.tabs button.on{border-color:var(--pri);color:var(--pri);font-weight:600}
-.panel{display:none} .panel.on{display:block}
-.chat{max-height:55vh;min-height:140px;overflow-y:auto;padding:4px 2px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:84%;padding:8px 12px;border-radius:12px;background:var(--other);border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}
-.msg.me{align-self:flex-end;background:var(--me);border-color:transparent}
-.msg .t{display:block;font-size:11px;color:var(--sub);margin-top:2px}
-.msg .tag{display:inline-block;font-size:11px;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:0 6px;margin-bottom:2px}
-.ev{align-self:center;font-size:12px;color:var(--sub);background:var(--line);border-radius:99px;padding:2px 12px}
-.composer{margin-top:10px}
 .file{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .file:last-child{border:0}
 .slot{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
 .due{font-size:13px;color:var(--sub);margin-top:4px} .due b{color:var(--ink)} .due.late,.due.late b{color:var(--bad)} .due a{margin-left:6px;white-space:nowrap;color:var(--pri)}
 .slot.done{border-color:var(--ok)}
-.sess{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1.2fr) auto;gap:6px;margin:6px 0 12px;align-items:center}
-.sess input[data-k=note]{grid-column:1/-1;grid-row:2}.sess input[data-k=hrs]{text-align:center}.sessh{margin:6px 0 0;font-size:12.5px;color:var(--sub)}.sessh span{padding-left:4px}.sess>button{grid-column:5;grid-row:1}
-@media(max-width:560px){.sess{grid-template-columns:1fr 1fr}.sessh{display:none}.sess input[data-k=note]{grid-column:1/3;grid-row:auto}.sess>button{grid-column:auto;grid-row:auto}.wrap{padding:12px}dl.info{grid-template-columns:86px 1fr}}
+@media(max-width:560px){.wrap{padding:12px}dl.info{grid-template-columns:86px 1fr}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;z-index:9}
 #toast.on{opacity:1}
 .saved{font-size:12px;color:var(--ok);min-height:18px}
@@ -147,8 +125,7 @@ label.f>input.pin,label.f>#g_code{display:block;margin-top:6px}
 @media (prefers-color-scheme:dark){:root{--bg:#10141d;--card:#181d28;--ink:#e6e9ef;--sub:#9aa3b5;--line:#2c3342;--pri:#9fb4dc;--pri-ink:#10182a;--acc-t:#222c40;--me:#222c40;--other:#222836;--ok:#6cc391;--okbg:#1c3326;--warn:#e2b54f;--warnbg:#3a2f14;--bad:#ff8a80;--badbg:#3d1f1c}}
 body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.65;word-break:keep-all;-webkit-font-smoothing:antialiased}
 .wrap{max-width:720px}
-@media(min-width:900px){body.adm .wrap{max-width:1120px}body.adm #dock .dk-in{max-width:1120px}body.adm #d-fee .grid2{grid-template-columns:repeat(4,1fr)}body.adm #d-form .grid2{grid-template-columns:repeat(3,1fr)}}
-.ft.fd td,.ft.fd th{text-align:left;padding:6px 8px}.ft.fd input{width:96px;text-align:center}
+@media(min-width:900px){body.adm .wrap{max-width:1120px}body.adm #dock .dk-in{max-width:1120px}}
 .card{border:1px solid var(--line);border-radius:10px;padding:20px 20px 18px;margin:14px 0;box-shadow:none}
 h1{font-weight:700;letter-spacing:-.01em} h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0 0 12px;display:flex;align-items:center;gap:8px} h2 .ic{font-size:18px;line-height:1}
 .sub{color:var(--sub)}
@@ -160,22 +137,12 @@ input,select,textarea{border-radius:6px;border-color:var(--line);padding:9px 11p
 /* 위 제목칸: 노션 페이지 머리처럼 */
 .a-head{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);padding:10px 16px 10px}
 .a-head.stuck{box-shadow:none;border-bottom-color:var(--line)}
-.a-head .row{margin-bottom:0} .a-head .tabs{margin:8px 0 0} .a-head #d-steps:empty{display:none}
-/* 진행 단계: 동그라미+선, 한 가지 색 */
-.steps{margin:10px 4px 0}
-.steps div{font-size:12px;padding-top:19px;color:var(--sub);font-weight:500}
-.steps div::before{width:12px;height:12px;border:1.5px solid color-mix(in srgb,var(--sub) 55%,transparent);background:var(--bg);font-size:8px;line-height:9px;top:1px}
-.steps div::after{top:6.5px;height:1.5px;background:var(--line)}
-.steps div.done{color:var(--ink)} .steps div.done::before{content:'✓';background:var(--pri);border-color:var(--pri);color:var(--pri-ink)} .steps div.done::after,.steps div.now::after{background:var(--pri)}
-.steps div.now{color:var(--pri);font-weight:700} .steps div.now::before{width:14px;height:14px;top:0;background:var(--card);border:4px solid var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 16%,transparent)}
+.a-head .row{margin-bottom:0}
 /* 안내 표: 노션 속성 목록처럼 */
 dl.info{gap:0;grid-template-columns:100px 1fr}
 dl.info dt,dl.info dd{padding:8px 0;border-bottom:1px solid var(--line)}
 dl.info dt{font-size:13.5px;color:var(--sub)} dl.info dd{padding-left:4px}
 dl.info dt:nth-last-of-type(1),dl.info dd:last-of-type{border-bottom:0}
-/* 대화 */
-.msg{border-radius:10px;border-color:var(--line);background:var(--other)} .msg.me{background:var(--me)}
-.ev{background:none;border:1px solid var(--line)}
 .ncur{background:var(--okbg)}
 .hint{border-radius:6px} .okbox{border-radius:6px}
 #toast{border-radius:8px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
@@ -244,28 +211,12 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
   body.adm .rl li.c .tags .chip:nth-child(n+2):not(.warn):not(.ms){display:none}
   body.adm .rl li.gh{grid-template-columns:1fr}
   body.adm .rl li.c .dd{min-width:66px}
-  /* 방 상세: 보내기 단추는 두 칸씩 같은 폭, 강사 대장·더보기는 PC에서만 */
-  body.adm .lk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  body.adm .lk .st{grid-column:1/3}
-  body.adm .lk>button,body.adm .lk>a.btn{width:100%;margin:0;text-align:center;white-space:nowrap;padding:10px 4px;font-size:14px}
-  body.adm .lk [data-act=ledOpen],body.adm .lk [data-act=moreTog],body.adm .lk .sp{display:none}
 }
 .empty{padding:36px 16px;text-align:center;color:var(--sub)}
 /* 상세 머리 */
 .dhead{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
 .dhead .tt{min-width:0} .dhead .c{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dhead .l{font-size:13px;color:var(--sub)}
-.a-head .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:8px -4px 0}
-.a-head .tabs button{padding:9px 0;font-size:14.5px;white-space:nowrap}
-/* 상세: 강사 주소·상태 줄(한 줄) */
-#d-actions{padding:10px 12px}
-.lk{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.lk .st{flex:1 1 100%;font-size:13px;color:var(--sub);margin-bottom:2px}
-.lk .st .chip{margin-left:4px}
-.lk .sp{flex:1}
-.more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
-.more .url{word-break:break-all;color:var(--sub);font-size:12.5px;margin:2px 0 8px}
-.more .row{margin-top:8px}
-/* (12.29) 강의 날짜별 원고: 강사 화면 줄(.mr)·고르는 창(#msModal)·담당자 서류 탭(.am)·원고 안내 명단·강의자료 */
+/* (12.29) 강의 날짜별 원고: 강사 화면 줄(.mr)·고르는 창(#msModal)·담당자 받은 것(.am)·원고 안내 명단·강의자료 */
 label.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600} label.btn.pri:hover{background:color-mix(in srgb,var(--pri) 88%,#000)}
 label.btn{white-space:nowrap;display:inline-block;text-align:center}
 label.link{color:var(--pri);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--pri) 40%,transparent)}
@@ -283,8 +234,6 @@ label.link{color:var(--pri);cursor:pointer;text-decoration:underline;text-underl
 .ln .bs{display:flex;gap:4px 8px;align-items:center;flex:none} .ln .bs .pri{min-width:86px}
 .mi{display:grid;grid-template-columns:46px minmax(0,1fr) 76px minmax(0,1.5fr) minmax(222px,auto);gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px} .mi .fn{word-break:break-all} .mi .fa{justify-content:flex-end} .mday{margin:18px 0 4px;font-size:15px;color:var(--ink)}
 @media(max-width:700px){.ln li{align-items:flex-start} .ln .bs{flex-direction:column;align-items:stretch} .mi{display:block} .mi .tm{display:none} .mi .c,.mi .l{color:var(--sub);font-size:13.5px} .mi .c::after{content:' · '} .mi .fn{display:block;margin:2px 0} .mi .fa{margin-top:6px;justify-content:flex-start}}
-/* 같은 저장 단추가 위·아래 두 번 나오지 않게: 하단 고정 줄 하나만 */
-#d-form [data-act=formSave],#d-fee [data-act=feeSave]{display:none}
 
 /* ===== (12.29 사용자) 강사 화면: 단계로 나누지 않고, 강의 안내를 보면서 강사카드를 적어 한 번에 낸다(내면 수락까지 함께).
    PC = 왼쪽 강의 안내 + 오른쪽 서식 칸에 바로 입력, 폰 = 한 줄로 이름표 위·칸 아래. 서식 모양 .cf-* 는 담당자 화면도 같이 쓴다 ===== */
@@ -362,6 +311,57 @@ body.lec a.link{color:var(--pri);text-underline-offset:3px;white-space:nowrap}
 @media(min-width:1000px){body.lec .modal{display:flex;padding:24px} body.lec .modal>.sheet{margin:auto}}
 body.lec .pevh{background:#14213d;color:#fff;border-bottom:0} body.lec .pevh button{background:transparent;border-color:rgba(255,255,255,.38);color:#fff} body.lec .pevh button.link{color:#fff;border:0;text-decoration-color:rgba(255,255,255,.5)}
 @media(min-width:1000px){.pev .cvpg.pnotes{max-width:880px;padding:26px 44px 20px}}
+
+/* ===== (12.29 사용자) 담당자 화면: 탭 없이 한 장. 왼쪽 = 받은 것과 초빙 내용(서식 칸에 바로 입력), 오른쪽 = 보내기 전 확인 또는 지금 어디까지.
+   서식 모양(.cf-*)은 강사 화면의 강사카드와 같다 ===== */
+.iv .gh{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0 0 10px;min-height:34px} .iv .gh h2{margin:0;font-size:17px} .iv .gh .sub{font-size:13.5px} .iv .gh>button:not(.link){margin-left:auto;padding:5px 12px;font-size:14px}
+.iv button:not(.pri):not(.link):not(.armed),.iv label.btn:not(.pri),.iv a.btn{border-color:var(--line2)} .iv button.link{padding:2px 0}
+.iv .cf-m::after{content:none!important} .iv .fmsg:empty{display:none}
+.cf-v:has(>#iv-msd:not([hidden]),>.cf-n:not([hidden]))>.cf-c{flex:1 1 40%} .nw{white-space:nowrap}
+.cf-c.ta>textarea{display:block;width:100%;resize:none;overflow-y:auto;line-height:1.6} .cf-n{flex:0 0 100%;font-size:13px;line-height:1.45;color:var(--sub);overflow-wrap:anywhere} .cf-x{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;flex:1;min-width:0} .cf-x .fmsg{flex:0 0 100%} .cf-x b{font-weight:700} .cf-x .ms1{flex:0 0 100%;line-height:1.45}
+.iv input::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer} .iv input[list]::-webkit-calendar-picker-indicator{display:none!important}
+@media(prefers-color-scheme:dark){.iv input,.modal input[type=date]{color-scheme:dark}}
+.sx{display:flex;align-items:center;position:relative} .sx .wd,.sx .ti,.sx .un{flex:none;color:var(--sub);font-size:14px} .sx .xb{flex:none;width:30px;height:30px;padding:0;border:0;background:none;color:var(--sub);font-size:19px;line-height:1} .sx .xb:hover{color:var(--bad)} .sx input::placeholder{color:var(--ph)}
+.sxa{display:flex;align-items:center;gap:6px} .md1{display:flex;align-items:center;gap:6px 12px} .md1 .dy{font-weight:600;white-space:nowrap} .md1 label{display:flex;align-items:center;gap:5px;white-space:nowrap} .md1 input{text-align:right} .md1 .pa{margin-left:auto;font-weight:600;white-space:nowrap} .mda{display:flex;gap:16px}
+label.fk{display:inline-flex;align-items:center;gap:7px;cursor:pointer} label.fk input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--pri)} label.fx{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px} label.fx select{width:auto}
+.gt,.lgb,.lgl{background:var(--card)} .gi{border-top:1px solid var(--line)} .gi:first-child{border-top:0} .gi>h3{margin:0;color:var(--ink);font-weight:700} .g1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px} .g1 .s{flex:1 1 180px;min-width:0} .g1 .due{margin:0} .gv p.sub{margin:3px 0 0;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere} .gv .file{flex-wrap:wrap;padding:6px 0} .gv .file .grow{overflow-wrap:anywhere;flex:1 1 260px} .gv .am:first-of-type{margin-top:6px} .gv .am .ah>.fa{margin-left:auto} .iv section{scroll-margin-top:72px} .cdm{margin-top:8px;padding-top:4px;border-top:1px dashed var(--line)} .cdm>.row{margin-top:8px} .cdm .row button,.cdm .row .btn{padding:5px 10px;font-size:13.5px}
+.lgb{display:block;width:100%;text-align:left;border:0;border-radius:0;font-weight:700} .lgl{list-style:none;margin:0;font-size:14.5px} .lgl li{display:grid;gap:0 14px;padding:8px 0;border-top:1px solid var(--line)} .lgl li:first-child{border-top:0} .lgl time{color:var(--sub);font-size:13.5px;line-height:1.8;white-space:nowrap} .lgl div{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0} .lgl .fa{display:inline-flex;margin-left:6px} .lgl .fa button,.lgl .fa .btn{padding:2px 8px}
+/* 오른쪽 */
+#d-side h2{font-size:17px;margin:0} ul.tl{list-style:none;margin:14px 0 0;padding:0} ul.tl li{position:relative;padding:0 0 15px 25px;line-height:1.5} ul.tl li:last-child{padding-bottom:2px}
+ul.tl li::before{content:'';position:absolute;left:2px;top:6px;width:11px;height:11px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line2);background:var(--card);z-index:1} ul.tl li::after{content:'';position:absolute;left:7px;top:17px;bottom:-6px;width:1px;background:var(--line2);opacity:.6} ul.tl li:last-child::after{display:none}
+ul.tl li.ok::before{background:var(--ok);border-color:var(--ok)} ul.tl li.now::before{border-color:var(--gk);border-width:3px} ul.tl li:is(.bad,.no)::before{border-color:var(--bad)} ul.tl li.bad::before{background:var(--bad)}
+ul.tl b{display:block;font-weight:600;font-size:15px} ul.tl span{display:block;font-size:13.5px;color:var(--sub);overflow-wrap:anywhere} ul.tl li:not(.ok,.now,.bad,.no) b{font-weight:500;color:var(--sub)} ul.tl em{font-style:normal;color:var(--bad)} ul.tl button.link{font-size:13.5px;padding:0}
+ul.ck li{padding:0 0 0 23px!important} ul.ck li::before{top:11px;left:0} ul.ck li::after{display:none} ul.ck button{display:grid;grid-template-columns:60px minmax(0,1fr);width:100%;text-align:left;border:0;border-radius:0;background:none;padding:4px 0;font-size:14.5px;line-height:1.7} ul.ck button b{font-size:14px;font-weight:500;color:var(--sub);line-height:inherit} ul.ck button span{font-size:14.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} ul.ck li.no span{color:var(--bad)} ul.ck li:not(.ok,.no) span{color:var(--ph)} ul.ck button:hover span{text-decoration:underline;text-underline-offset:3px}
+.chs{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px} .chs h3{margin:0 0 4px;font-size:14px;color:var(--ink);font-weight:700} .chs .ch{display:flex;gap:8px;padding:3px 0;cursor:pointer} .chs .ch input{width:17px;height:17px;margin:3px 0 0;flex:none;accent-color:var(--pri)} .chs .ch b{font-weight:600;flex:none} .chs .ch span{min-width:0;color:var(--sub);overflow-wrap:anywhere} .chs .ch small{display:block;font-size:12.5px;line-height:1.4} .chs>button.link{margin-top:4px;font-size:14px}
+#d-side .go,.ipop .go{display:grid;gap:8px;margin-top:14px} #d-side .go button,.ipop .go button{width:100%;min-height:45px;padding:8px 12px;font-size:15.5px;line-height:1.35} #d-side .ft1{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--sub)} #d-side .ft1 button{font-size:13px}
+.dty{background:var(--now);border-bottom:1px solid var(--line)} .dty p{margin:6px 0 0;overflow-wrap:anywhere}
+/* 더 보기 */
+#d-top{display:flex;gap:6px} #d-more{position:absolute;right:16px;top:calc(100% - 2px);width:310px;max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);overflow-y:auto;z-index:30;padding:6px 0;background:var(--card);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 30px rgba(10,20,45,.2)} #d-more>button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;text-align:left;border:0;border-radius:0;background:none;color:var(--ink);padding:8px 16px;font-size:14.5px} #d-more>button:hover{background:color-mix(in srgb,var(--pri) 8%,transparent)} #d-more>button.bad{color:var(--bad)} #d-more>button.armed{background:var(--bad);color:#fff} #d-more small{font-size:12.5px;color:var(--sub);text-align:right} #d-more .mi0{margin:6px 0;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--sub)}
+/* 창 안 */
+.dcl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 0;border-bottom:1px solid var(--line)} .dcl>:first-child{flex:1 1 120px;font-weight:600} .dcl input[type=date]{width:auto;margin-left:4px;padding:5px 8px} .frm{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)} .frm:first-child{border-top:0} .frm b,.frm .sub{display:block;overflow-wrap:anywhere} .frm button{flex:none;padding:5px 10px;font-size:13.5px} #iv-fl{max-height:min(420px,50vh);overflow-y:auto;margin-top:10px}
+@media(min-width:1000px){
+  body.adm .wrap,body.adm #dock .dk-in{max-width:1376px} #d-more .mo{display:none}
+  .iv{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start;padding-top:20px} #d-main>section:not([hidden])~section:not([hidden]){margin-top:30px} #d-side{position:sticky;top:72px;background:var(--card);border:1px solid var(--line);padding:20px 22px 22px;max-height:calc(100vh - 88px);overflow-y:auto} .dty{margin:-20px -22px 18px;padding:18px 22px 20px}
+  .cf-c.ta>textarea{min-height:42px;height:42px;border:0;border-radius:0;background:transparent;padding:9px 12px;font-size:15px;box-shadow:none} .cf-c.ta>textarea:focus{box-shadow:none;border:0} .cf-n{padding:0 12px 9px} .cf-x{padding:6px 12px;font-size:14.5px;min-height:42px} .cf-v>.cf-c.h2{flex:0 0 38%!important}
+  .cf-v.mul>#iv-ses{width:100%} .sx{min-height:42px;padding-right:6px;flex-wrap:wrap} .sx+.sx{border-top:1px dashed var(--line)} .sx input{height:42px;width:auto;border:0;border-radius:0;background:transparent;padding:0 6px;font-size:15px;box-shadow:none} .sx input[data-k=date]{width:140px;padding-left:12px} .sx input[type=time]{width:122px} .sx .hr{width:54px;text-align:right;margin-left:6px} .sx .nt{flex:1 1 150px;min-width:0;margin-left:14px} .sx input:focus{background:var(--now);box-shadow:inset 0 0 0 2px var(--gk);border:0} .sx .fmsg{flex:0 0 100%;margin:0} .sx .fmsg:not(:empty){padding:0 12px 8px} .sx.bad{background:var(--badbg)} .sxa{padding:4px 12px 9px;font-size:14px} .sx+.sxa{border-top:1px dashed var(--line)}
+  #iv-msd{flex:0 0 100%;border-top:1px dashed var(--line);font-size:14.5px} .md1{min-height:40px;padding:4px 12px} .md1+.md1{border-top:1px dashed var(--line)} .md1 .dy{min-width:88px} .md1 input{width:60px;height:30px;padding:0 8px;border:1px solid var(--line2);border-radius:4px;background-color:var(--card);font-size:14.5px} .md1 .mx{min-width:70px} .md1 select{width:auto;height:30px;padding:0 28px 0 9px;border:1px solid var(--line2);border-radius:4px;font-size:14px} .mda{padding:2px 12px 9px;font-size:14px} label.fx select{height:30px;padding:0 28px 0 9px;border:1px solid var(--line2);border-radius:4px;font-size:14px} .cf-x:has(.fx){gap:8px 20px;padding:8px 12px}
+  .gt{border-top:2px solid var(--frm);border-bottom:1px solid var(--frm)} .gi{display:grid;grid-template-columns:132px minmax(0,1fr)} .gi>h3{padding:14px 0 14px 16px;font-size:14.5px;line-height:1.5} .gv{padding:9px 14px 9px 0} .g1{min-height:33px} .g1 .s{font-size:15px}
+  .lgb{border-top:2px solid var(--frm);border-bottom:1px solid var(--frm);padding:13px 16px;font-size:14.5px} .lgl{padding:4px 16px;border-bottom:1px solid var(--frm)} .lgl li{grid-template-columns:112px minmax(0,1fr)}
+  .ivb{display:flex;justify-content:flex-end;gap:8px;margin-top:14px} .ivb button{min-width:96px;height:40px}
+}
+@media(min-width:1000px) and (max-width:1199.98px){.iv{grid-template-columns:minmax(0,1fr) 270px;gap:22px} #d-side{padding:18px 18px 20px} .dty{margin:-18px -18px 16px;padding:16px 18px 18px} .iv .cf-r{grid-template-columns:86px minmax(0,1fr) 72px minmax(0,1fr)} .iv .cf-g{grid-template-columns:62px minmax(0,1fr)} .sx .nt{flex-basis:calc(100% - 60px);margin-left:6px} .gi{grid-template-columns:96px minmax(0,1fr)}}
+@media(min-width:1600px){body.adm .wrap,body.adm #dock .dk-in{max-width:1736px} .iv{grid-template-columns:minmax(0,1fr) 380px;gap:44px;padding-top:26px} #d-side{padding:26px 28px 28px} .dty{margin:-26px -28px 22px;padding:22px 28px 24px} .cf-c.ta>textarea{min-height:46px;font-size:16px;padding:10px 14px} .sx input{height:46px;font-size:16px} .sx input[data-k=date]{width:152px;padding-left:14px} .sx input[type=time]{width:132px} .cf-x{min-height:46px;padding:6px 14px;font-size:15.5px} .gi{grid-template-columns:150px minmax(0,1fr)} .gi>h3{font-size:15.5px} ul.tl b{font-size:16px} ul.ck button{grid-template-columns:70px minmax(0,1fr)} ul.ck button b,ul.ck button span{font-size:15.5px}}
+@media(max-width:999.98px){
+  #toast{width:max-content;max-width:calc(100vw - 24px)} .iv section,.iv aside{scroll-margin-top:112px} .iv{display:flex;flex-direction:column} #d-main{display:contents} #d-side,#d-got,#cpx,#d-sheet,#d-log{background:var(--card);margin:0 -16px;padding:18px 16px 20px;border-bottom:8px solid var(--bg)} #d-side{order:1} #d-got{order:2} #cpx{order:3} #d-sheet{order:4} #d-log{order:6;padding:4px 16px} #d-side.pre{order:5} #d-top>[data-act=pvOpen]{display:none}
+  #d-sheet:not(.rd),#cpx{padding-left:0;padding-right:0} #d-sheet:not(.rd)>.gh,#cpx>.gh,#cpx>p{padding:0 16px} .iv .cf-g:first-child{border-top:0;padding-top:4px} .dty{margin:-18px -16px 18px;padding:18px 16px 20px}
+  .cf-c.ta>textarea{min-height:47px;border:1px solid var(--line2);border-radius:6px;padding:10px 12px;font-size:16px} .cf-n{margin-top:5px} .cf-x{font-size:15px} .cf-v>.cf-c.h2{grid-column:span 6} .cf-c.a{grid-column:span 6!important}
+  .sx{flex-wrap:wrap;gap:8px;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line)} .sx input{height:47px;border:1px solid var(--line2);border-radius:6px;font-size:16px;padding:0 10px} .sx input[data-k=date]{flex:1 1 calc(100% - 84px);width:auto;min-width:0} .sx .wd{width:20px;text-align:center} .sx .xb{order:1;height:40px} .sx input[type=time],.sx .ti{order:2} .sx input[type=time]{flex:1 1 40%;width:auto;min-width:0} .sx .hr,.sx .un,.sx .nt{order:3} .sx .hr{flex:0 0 64px;width:64px;text-align:right} .sx .nt{flex:1 1 50%;width:auto;min-width:0} .sx .fmsg{order:4;flex:0 0 100%} .iv .cf-f:has(>.cf-v.sg)>.cf-l{display:none} .sxa button{padding:6px 0}
+  #iv-mr{margin-top:8px} .md1{flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)} .md1:first-child{border-top:0} .md1 .dy{flex:0 0 100%} .md1 input{width:84px;height:44px;border:1px solid var(--line2);border-radius:6px;font-size:16px} .md1 select{height:44px;border:1px solid var(--line2);border-radius:6px;font-size:16px;order:5;flex:1 1 100%} .mda button{padding:8px 0} label.fx{width:100%;justify-content:space-between;padding:4px 0} label.fx select{height:44px;border:1px solid var(--line2);border-radius:6px;font-size:16px} label.fk{padding:8px 0}
+  .ivx{display:grid;grid-template-columns:84px minmax(0,1fr);margin:0;font-size:15px} .ivx dt,.ivx dd{margin:0;padding:8px 0;border-top:1px solid var(--line)} .ivx dt{color:var(--sub);font-size:14px} .ivx dd{white-space:pre-wrap;overflow-wrap:anywhere} .ivx a{color:var(--pri);font-weight:600;text-underline-offset:3px} .ivb{display:flex;gap:8px;padding:16px 16px 0} .ivb button{flex:1;height:50px;font-size:16px}
+  .gi{padding:12px 0} .gi>h3{font-size:15px;margin-bottom:4px} .fa button,.fa .btn,.cdm .row button,.cdm .row .btn{padding:8px 12px!important;font-size:14px} .fa button.link{padding:8px 4px!important} .lgb{padding:14px 0} .lgl li{display:block}
+  #d-side .go button{min-height:50px;font-size:16px} #d-more{right:8px} #d-more>button{padding:11px 16px;font-size:15.5px}
+}
+@media(max-width:560px){#d-side,#d-got,#cpx,#d-sheet,#d-log{margin-left:-12px;margin-right:-12px}}
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
 </head>
@@ -404,8 +404,6 @@ function dueHtml(r, d, done, adm) {
 }
 const fat = iso => { const d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const fsize = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
-const ST = { proposed: '제안함', accepted: '수락', docs_requested: '서류 요청', docs_submitted: '서류 제출', confirmed: '확정', declined: '불가', cancelled: '취소' };
-const CHIP = { proposed: '', accepted: 'pri', docs_requested: 'warn', docs_submitted: 'pri', confirmed: 'ok', declined: 'bad', cancelled: 'bad' };
 const isConf = st => ['confirmed', 'docs_requested', 'docs_submitted'].indexOf(st) >= 0;
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } }, del(k) { try { sessionStorage.removeItem(k); } catch (e) { } } };
 
@@ -427,19 +425,12 @@ function call0(fn, a) {
   const ld = QUIET.test(fn) ? () => { } : load;
   ld(1);
   if (IN_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(r => { ld(-1); res(r); }).withFailureHandler(e => { ld(-1); rej(e); })[fn](...a));
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^adm_(mat(Pub|Cfg|Open)|uploadDoc|bigDone)$/.test(fn), keepalive: fn === 'adm_msAsk' })
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^adm_(mat(Pub|Cfg|Open)|uploadDoc|bigDone|requestDocs|keepExtend)$/.test(fn) || (fn === 'adm_tell' && !!(a[2] || {}).mail), ybg: !!Adm.bg, keepalive: /^adm_(msAsk|tell)$/.test(fn) })
     .then(r => r.json()).then(j => { ld(-1); if (j.error) throw new Error(j.error); return j.result; })
     .catch(e => { ld(-1); throw (e instanceof Error && e.message === 'Failed to fetch' ? new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.') : e); });
 }
-function toast(m, keep) { const t = $('#toast'); clearTimeout(toastT); if (!m) return t.classList.remove('on'); t.textContent = m; t.classList.add('on'); if (!keep) toastT = setTimeout(() => t.classList.remove('on'), 3200); }   // keep: 다음 알림이 올 때까지 그대로(큰 파일 올리는 중)
+function toast(m, keep) { const t = $('#toast'); clearTimeout(toastT); if (!m) return t.classList.remove('on'); t.textContent = m; t.classList.add('on'); if (keep !== true) toastT = setTimeout(() => t.classList.remove('on'), keep || 3200); }   // keep: true = 다음 알림이 올 때까지 그대로(큰 파일 올리는 중), 숫자 = 그만큼(ms)
 const fail = e => toast((e && e.message) || String(e));
-// 담당자 화면의 진행 단계. 강사카드를 내면 수락까지 함께 끝나므로 수락 단계는 따로 두지 않는다
-function steps(r) {
-  const ms = msCare(r), NM = ['초빙 보냄', '강사카드'].concat(ms ? ['원고'] : [], ['끝']), off = r.status === 'declined' || r.status === 'cancelled';
-  const n = r.status !== 'docs_submitted' ? 1 : ms && msLeft(r).length ? 2 : NM.length;
-  if (off) return '<div class="steps x">' + NM.map((x, i) => '<div class="' + (i === 0 ? 'done' : '') + '">' + x + '</div>').join('') + '</div><div class="sub" style="margin-top:6px">' + ST[r.status] + ' 상태입니다.</div>';
-  return '<div class="steps">' + NM.map((x, i) => '<div class="' + (i < n ? 'done' : i === n ? 'now' : '') + '">' + x + '</div>').join('') + '</div>';
-}
 function download(f, getter) {
   getter(f.id).then(r => {
     const bin = atob(r.b64), u = new Uint8Array(bin.length);
@@ -459,34 +450,6 @@ function readFiles(input, cb) {
       try { await cb(f, b64); toast(f.name + ' 올렸어요'); } catch (e) { fail(e); }
     }
   })();
-}
-// ── 공통: 대화 목록·파일 목록 ──
-function chatHtml(msgs, me, files, names) {
-  names = names || {};
-  const who = f => f === 'admin' ? (names.admin ? names.admin + ' (담당자)' : '담당자') : (names.lecturer ? names.lecturer + ' 강사' : '강사');
-  if (!msgs.length) return '<div class="sub" style="text-align:center">아직 대화가 없어요.</div>';
-  return msgs.map(m => {
-    if (m.kind === 'event') return '<div class="ev">' + esc(m.text) + ' · ' + fat(m.at) + '</div>';
-    const mine = m.from === me;
-    const f = m.fileId ? files.find(x => x.id === m.fileId) : null;
-    return '<div class="msg ' + (mine ? 'me' : '') + '">' + (m.tag === 'syllabus' ? '<span class="tag">교수요목 의견</span><br>' : '') + esc(m.text) +
-      (f ? '<br>' + (f.big && !BOOT.admin ? '📎 ' + esc(f.name) + ' (' + fsize(f.size) + ', 담당자 드라이브에 저장됨)' : f.url && (!f.size || f.big) ? '<a class="link" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">' + (f.size ? '⬇ ' + esc(f.name) + ' (' + fsize(f.size) + ', 드라이브)' : '🔗 ' + esc(f.name)) + '</a>' : '<button class="link" data-act="dl" data-id="' + f.id + '">⬇ ' + esc(f.name) + ' (' + fsize(f.size) + ')</button>') : '') +
-      '<span class="t">' + esc(who(m.from)) + ' · ' + fat(m.at) + '</span></div>';
-  }).join('');
-}
-function setChat(el, html) {
-  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  el.innerHTML = html;
-  if (near || !el.dataset.init) { el.scrollTop = el.scrollHeight; el.dataset.init = 1; }
-}
-function composer(withTag) {
-  return '<div class="composer"><textarea id="msgText" rows="2" placeholder="' + (matchMedia('(max-width:700px)').matches ? '메시지' : '메시지 (Enter 전송, Shift+Enter 줄바꿈)') + '"></textarea>' +
-    '<div class="row" style="margin-top:6px">' + '<span class="grow"></span>' +
-    '<button class="pri" data-act="send">보내기</button></div></div>';
-}
-function bindComposer() {
-  const t = $('#msgText'); if (!t) return;
-  t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); A.send(); } if (e.key === 'Escape') t.value = ''; });
 }
 // 안 읽은 표시(제목)와 브라우저 알림
 let lastUnread = 0;
@@ -793,9 +756,9 @@ document.addEventListener('click', e => {
 }, true);
 A.askNotif = b => { Notification.requestPermission().then(() => { b.outerHTML = notifyBtn(); }); };
 function arm(b, label, go) {   // 두 번 눌러야 실행되는 버튼
-  if (b.dataset.armed) { clearTimeout(+b.dataset.armed); go(); return; }
-  const old = b.textContent; b.textContent = label; b.classList.add('armed');
-  b.dataset.armed = setTimeout(() => { b.textContent = old; b.classList.remove('armed'); delete b.dataset.armed; }, 3500);
+  if (b.dataset.armed) { clearTimeout(+b.dataset.armed); b.__un(); go(); return; }
+  const old = b.innerHTML; b.__un = () => { b.innerHTML = old; b.classList.remove('armed'); delete b.dataset.armed; };
+  b.textContent = label; b.classList.add('armed'); b.dataset.armed = setTimeout(b.__un, 3500);
 }
 
 // ════════════════ 강사 화면 ════════════════
@@ -1015,32 +978,6 @@ function dock(html, msg, bad) {
   if (d.__h !== h) { d.__h = h; d.innerHTML = h; }   // 같으면 다시 그리지 않는다(누르는 중에 단추가 바뀌면 클릭이 사라짐)
   document.body.classList.toggle('hasdock', !!html);
 }
-// 글자를 치는 순간 '저장 안 됨'으로 바꿔 둔다(칸을 벗어날 때 바꾸면 하단 단추를 누르는 순간 단추가 다시 그려져 클릭이 사라짐)
-document.addEventListener('input', e => {
-  const t = e.target; if (!t || !t.closest || !BOOT.admin) return;
-  if (t.closest('#d-form')) { if (!(Adm.dirty || {}).form) formDirty(true); }
-  else if (t.closest('#d-fee') && t.dataset.chg !== 'pumuiOne') { if (!(Adm.dirty || {}).fee) markDirty('fee', true, '#f-saved'); }
-});
-function dockAdm() {
-  const r = Adm.cur; if (!r) return Adm.list && $('.rl') ? dockList() : dock('');
-  const st = r.status, dt = Adm.dirty || {}, b = [];
-  let msg = '', bad = false;
-  if ($('#subBox [data-act=docsGo]')) { msg = '요청할 서류·기한을 확인하세요'; b.push('<button class="pri" data-act="docsGo">서류 요청 보내기</button>'); return dock(b.join(''), msg); }
-  const dn = [dt.form && '초빙 내용', dt.fee && '강사료', dt.pumui && '품의'].filter(Boolean); // (12.17) 저장은 한 번에
-  if (Adm.tab === 'fee') b.push('<button data-act="feeXlsxOne">품의 엑셀</button>');
-  if (Adm.tab === 'info' || Adm.tab === 'fee' || dn.length) b.push('<button class="' + (dn.length ? 'pri' : '') + '" data-act="saveAll">' + (dn.length ? '모두 저장' : '저장') + '</button>');
-  if (dn.length) { msg = dn.join('·') + '에 저장 안 된 변경이 있어요'; bad = true; }
-  if (Adm.tell && Adm.tell === st) {   // (12.25) 강사가 할 일이 생긴 때만 알린다: 메일은 서버가 자동, 문자는 담당자 폰으로
-    const auto = r.notifyLec !== 'app' && /@/.test(r.lecEmail || '');
-    b.push('<button data-act="tellOff">닫기</button><button data-act="mailOpen">✉️ 메일</button><button class="pri" data-act="smsOpen">📱 문자로 알리기</button>');
-    msg = msg || (auto ? '강사에게 메일은 자동으로 갔어요. 문자로도 알릴까요?' : '강사에게 다음 할 일을 알려 주세요');
-  }
-  if (st === 'accepted') { b.push('<button class="pri" data-act="confirm">강의 확정</button>'); msg = msg || '강사가 수락했어요'; }
-  if (st === 'confirmed') { b.push('<button class="pri" data-act="dockDocs">서류 요청하기</button>'); msg = msg || '확정됐어요. 서류를 요청하세요'; }
-  dock(b.join(''), msg, bad);
-}
-A.tellOff = () => { Adm.tell = ''; dockAdm(); };
-A.dockDocs = () => { A.docsOpen(); const s = $('#subBox'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); dockAdm(); };
 // (12.25 사용자 "안내가 너무 자세하다") 화면엔 짧게, 자세한 내용은 ⓘ 팝업으로. 바깥 클릭·Esc로 닫힘.
 const INFO = {
   pinWarn: ['번호를 처음 묻는다면', '처음 들어오셨는데 번호를 묻는다면 다른 분의 주소일 수 있어요. 담당자에게 받은 주소가 맞는지 확인해 주세요. 남의 주소에서 번호를 5번 틀리면 그 방이 잠깁니다.'],
@@ -1056,7 +993,7 @@ A.info = b => { const k = b.dataset.k, x = k === 'fee' ? ['예상 강사료', L.
 A.infoClose = b => { const m = b.closest('.ipop'); if (m) m.remove(); };
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; const ms = $$('.ipop'); if (ms.length) { e.preventDefault(); e.stopImmediatePropagation(); ms[ms.length - 1].remove(); } }, true);
 // ── 오른쪽 맨 위: 지금 어떤 상태이고 무엇을 하면 되는지 한 줄 ──
-const LIVE = ['accepted', 'docs_requested', 'docs_submitted', 'confirmed'];   // 강의를 맡은 뒤(파일을 올릴 수 있음)
+const LIVE = ['accepted', 'docs_requested', 'docs_submitted', 'confirmed'], ACC = ['accepted', 'docs_requested', 'confirmed'];   // LIVE = 강의를 맡은 뒤(파일을 올릴 수 있음), ACC = 맡았지만 서류를 아직 다 안 냄
 const cardDue = r => { const d = (r.docs || []).find(x => x.key === 'card'); return d && isYmd(d.due) && d.due >= today() ? dueText(d.due) + '까지 ' : ''; };
 const docNeed = r => (r.docs || []).filter(d => d.required && d.key !== 'manuscript' && !docDone(r, d.key) && !(d.key === 'card' && r.cardPurged));   // 꼭 내야 하는데 아직 없는 서류
 function lecAsk(r, m) {
@@ -1118,10 +1055,10 @@ A.prevSubmit = () => {
     let r = L.room;
     if (canEdit(r)) L.room = r = await call('pub_respond', BOOT.r, true);
     if (!r.preAck) L.room = r = await call('pub_ackPreEdu', BOOT.r);
-    if (r.status === 'docs_requested' && !docNeed(r).length) L.room = r = await call('pub_submitDocs', BOOT.r);
+    if (ACC.indexOf(r.status) >= 0 && !docNeed(r).length) L.room = r = await call('pub_submitDocs', BOOT.r);
     return r;
   };
-  YBusy.track(go(), '제출하는 중…').then(r => { L.hold = 0; lecRender(); scrollTo(0, 0); toast(r.status === 'docs_requested' ? '받았습니다. 남은 서류도 올려 주세요.' : '잘 받았습니다. 고맙습니다.'); }).catch(e => { L.hold = 0; lecRender(); fail(e); });
+  YBusy.track(go(), '제출하는 중…').then(r => { L.hold = 0; lecRender(); scrollTo(0, 0); toast(ACC.indexOf(r.status) >= 0 ? '받았습니다. 남은 서류도 올려 주세요.' : '잘 받았습니다. 고맙습니다.'); }).catch(e => { L.hold = 0; lecRender(); fail(e); });
 };
 // 낸 강사카드: 가장 새 한글·PDF 하나씩. 고쳐서 다시 내면 예전 것은 접어 둔다
 const extOf = n => (/\.([a-z0-9]+)$/i.exec(n || '') || ['', ''])[1].toLowerCase();
@@ -1167,7 +1104,7 @@ A.docLink = b => {
   $('#dl_u').focus();
 };
 // 꼭 낼 서류가 다 모이면 저절로 제출까지 마친다(따로 누를 단추 없이)
-async function lecFinish() { const r = L.room; if (r.status === 'docs_requested' && r.preAck && !docNeed(r).length) { try { L.room = await call('pub_submitDocs', BOOT.r); } catch (e) { } } }
+async function lecFinish() { const r = L.room; if (ACC.indexOf(r.status) >= 0 && r.preAck && !docNeed(r).length) { try { L.room = await call('pub_submitDocs', BOOT.r); } catch (e) { } } }
 A.submitDocs = () => { const go = async () => { if (!L.room.preAck) L.room = await call('pub_ackPreEdu', BOOT.r); L.room = await call('pub_submitDocs', BOOT.r); };
   if (!L.room.preAck && !L.ack) return A.ntPrev();
   go().then(() => { lecRender(); scrollTo(0, 0); toast('잘 받았습니다. 고맙습니다.'); }).catch(fail); };
@@ -1347,13 +1284,7 @@ async function lecUpRun(slot, key, items, opt) {
   }
 }
 A.dl = b => download({ id: b.dataset.id }, id => (BOOT.admin ? call('adm_getFile', Adm.tok, Adm.cur.id, id) : call('pub_getFile', BOOT.r, id)));
-A.delf = b => arm(b, '한 번 더 누르면 지워요', () => (BOOT.admin ? call('adm_deleteFile', Adm.tok, Adm.cur.id, b.dataset.id).then(r => { Adm.cur = r; admRenderLive(true); }).catch(admErr) : call('pub_deleteFile', BOOT.r, b.dataset.id).then(r => lecGot(r, '지웠어요')).catch(fail)));
-A.send = () => {   // 담당자 화면의 대화
-  const t = $('#msgText'), v = t.value.trim(); if (!v) return;
-  t.disabled = true;
-  call('adm_send', Adm.tok, Adm.cur.id, v, '').then(r => { t.value = ''; t.disabled = false; t.focus(); Adm.cur = r; admRenderLive(true); }).catch(e => { t.disabled = false; fail(e); });
-};
-
+A.delf = b => arm(b, '한 번 더 누르면 지워요', () => (BOOT.admin ? call('adm_deleteFile', Adm.tok, Adm.cur.id, b.dataset.id).then(r => { admKeep(r); admRenderLive(true); }).catch(admErr) : call('pub_deleteFile', BOOT.r, b.dataset.id).then(r => lecGot(r, '지웠어요')).catch(fail)));
 /* CARDGEN-START — 강사카드 hwpx 채우기(화면·시험 공용, DOM 안 씀) */
 const CardGen = (() => {
   const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1980,9 +1911,9 @@ function cfView(el, far) {
   if (r.top < vh * 0.15 || r.top > vh * 0.55) scrollBy({ top: r.top - vh * 0.3, behavior: 'smooth' });
 }
 // 화살표 ↑↓: 화면에서 바로 위·아래에 있는 칸으로(서식 표처럼)
-function cfArrow(el, dir) {
+function cfArrow(el, dir, list) {   // list: 강사카드가 아닌 다른 서식의 칸들
   const a = el.getBoundingClientRect(), x = a.left + Math.min(a.width / 2, 60); let best = null, bs = 1e9;
-  cfFields().forEach(f => { if (f === el) return; const b = f.getBoundingClientRect(), dy = dir > 0 ? b.top - a.bottom : a.top - b.bottom; if (dy < -8) return; const dx = x < b.left ? b.left - x : x > b.right ? x - b.right : 0, s = Math.max(0, dy) * 3 + dx; if (s < bs) { bs = s; best = f; } });
+  (list || cfFields()).forEach(f => { if (f === el) return; const b = f.getBoundingClientRect(), dy = dir > 0 ? b.top - a.bottom : a.top - b.bottom; if (dy < -8) return; const dx = x < b.left ? b.left - x : x > b.right ? x - b.right : 0, s = Math.max(0, dy) * 3 + dx; if (s < bs) { bs = s; best = f; } });
   if (best) { best.focus({ preventScroll: true }); cfView(best); }
 }
 function cardOpen(host) {
@@ -2423,17 +2354,17 @@ async function cardSend() {
 }
 
 // ════════════════ 관리자 화면 ════════════════
-const Adm = { picked: new Set(), tok: ss.get('admTok') || '', list: [], cur: null, tab: 'chat', filter: 'all', sig: '', timer: null, settings: null };
+const Adm = { picked: new Set(), tok: ss.get('admTok') || '', list: [], cur: null, filter: 'all', sig: '', timer: null, settings: null };
 function admStart() {
   $('#app').innerHTML = '<div class="center sub">불러오는 중…</div>';
   { const h = new URLSearchParams(location.hash.slice(1)), t = h.get('t') || '', room = h.get('room') || '';   // 미래인재 일정 앱에서 연 '초빙 포털에서 열기'(12.16)
     if (/^t_[0-9a-f]{40}$/.test(t)) { Adm.tok = t; ss.set('admTok', t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
     if (room === 'mslist' && Adm.tok) return msPage();
-    if (room && Adm.tok) { admList(); return call('adm_room', Adm.tok, room).then(r => { admSaved(r); Adm.cur = r; Adm.tab = 'info'; admDetail(); }).catch(admErr); } }
+    if (room && Adm.tok) { admList(); return call('adm_room', Adm.tok, room).then(r => admShow(r)).catch(admErr); } }
   if (Adm.tok) return admList();
   if (BOOT.yp) { const yp = BOOT.yp, room = new URLSearchParams(location.hash.slice(1)).get('room') || ''; BOOT.yp = ''; return call('adm_pass', yp).then(r => { Adm.tok = r.token; Adm.me = r.me || null; ss.set('admTok', r.token); admList();
     if (room === 'mslist') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } return msPage(); }
-    if (room) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } call('adm_room', Adm.tok, room).then(x => { admSaved(x); Adm.cur = x; Adm.tab = 'chat'; admDetail(); }).catch(admErr); } }).catch(e => admLogin(e.message)); }   // 폰 알림에서 연 방(#room=, 12.18)
+    if (room) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } call('adm_room', Adm.tok, room).then(x => admShow(x)).catch(admErr); } }).catch(e => admLogin(e.message)); }   // 폰 알림에서 연 방(#room=, 12.18)
   admLogin();
 }
 // 관리자는 율곡FEVER!(구글 로그인)에서만 들어온다. 앱 자체 비밀번호는 없다.
@@ -2458,17 +2389,17 @@ if (window.YNav && !BOOT.pv) YNav.on(k => {
   if (Adm.doc && Adm.doc.page && Adm.tok) return void admList();   // 원고 안내 명단·강의자료 창
   if (!Adm.cur || !Adm.tok) return;
   if (anyDirty() && !confirm('저장 안 한 내용이 있어요. 그냥 나갈까요?')) { YNav.go('r'); return; }
-  Adm.dirty = {}; admList();
+  Adm.ed = {}; admList();
 });
 function admList() {
   clearInterval(Adm.timer); Adm.cur = null; Adm.doc = null; dock(''); if (window.YNav) YNav.done('r');
   if (!IN_GAS && !Adm.siteSent) { Adm.siteSent = 1; call('adm_setSite', Adm.tok, location.origin + location.pathname).catch(() => { }); }
   document.onkeydown = null;
-  call('adm_settings', Adm.tok).then(s => { Adm.feeStd = s.feeStd || null; const was = isSuper(), had = !!Adm.me; Adm.me = s.me || null; if ((was !== isSuper() || !had) && Adm.list.length) admListRender(); }).catch(() => { });
+  call('adm_settings', Adm.tok).then(s => { Adm.settings = s; Adm.feeStd = s.feeStd || null; const was = isSuper(), had = !!Adm.me; Adm.me = s.me || null; if ((was !== isSuper() || !had) && Adm.list.length) admListRender(); }).catch(() => { });
   const draw = () => Promise.all([call('adm_rooms', Adm.tok), call('adm_alerts', Adm.tok).catch(() => Adm.alerts || [])]).then(([rs, al]) => {
     Adm.list = rs; Adm.alerts = al || [];   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
     const n = rs.reduce((a, r) => a + r.unread, 0);
-    badgeTitle(n, '강사 초빙 포털'); browserNotify(n, '강사의 새 메시지가 있어요');
+    badgeTitle(n, '강사 초빙 포털'); browserNotify(n, '강사의 새 소식이 있어요');
     admListRender();
   }).catch(admErr);
   draw(); Adm.timer = setInterval(() => { if (!document.hidden && !Adm.cur) draw(); }, 20000);
@@ -2516,7 +2447,7 @@ function admListRender() {
   const perSel = '<select data-chg="perSet" aria-label="한 쪽에 보일 개수">' + [[10, '10개씩'], [20, '20개씩'], [30, '30개씩'], [50, '50개씩'], [100, '100개씩'], [0, '모두 보기']].map(o => '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
   const pager = pages > 1 ? '<button data-act="pageGo" data-v="-1"' + (Adm.page ? '' : ' disabled') + ' aria-label="앞쪽">‹</button><span>' + (Adm.page + 1) + ' / ' + pages + '</span><button data-act="pageGo" data-v="1"' + (Adm.page < pages - 1 ? '' : ' disabled') + ' aria-label="다음 쪽">›</button>' : '';
   $('#app').innerHTML = '<div class="a-head"><div class="row"><h1 class="grow">강사 초빙' + (Adm.me && !sup ? '<span class="who">' + esc(Adm.me.name || Adm.me.email) + ' 담당</span>' : '') + '</h1>' +
-    '<button class="iconbtn bell" data-act="alerts" title="알림함: 수락·거절, 서류 제출, 강사 채팅" aria-label="알림함">🔔' + ((Adm.alerts || []).length ? '<b>' + Math.min(99, Adm.alerts.length) + '</b>' : '') + '</button>' +
+    '<button class="iconbtn bell" data-act="alerts" title="알림함: 강사카드 제출, 어렵다는 회신, 강좌명·교수요목 고침" aria-label="알림함">🔔' + ((Adm.alerts || []).length ? '<b>' + Math.min(99, Adm.alerts.length) + '</b>' : '') + '</button>' +
     '<button class="iconbtn" data-act="settings" title="내 설정" aria-label="내 설정">⚙</button><button class="pri" data-act="newOpen">+ 새 초빙</button></div>' + alertPanel() +
     '<div class="fbar">' + [['all', '전체'], ['open', '진행 중'], ['done', '확정'], ['closed', '불가·취소']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="filter" data-k="' + x[0] + '">' + x[1] + '<b>' + cnt(x[0]) + '</b></button>').join('') +
     '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 늦은 순']]) +
@@ -2534,14 +2465,21 @@ function dateTile(d) {
   const n = dDay(d), cls = n < 0 ? ' past' : n <= 7 ? ' soon' : '';
   return '<div class="dt' + cls + '"><div class="m">' + Number(d.slice(5, 7)) + '월</div><div class="d">' + Number(d.slice(8)) + '</div><div class="w">' + W[new Date(d + 'T00:00:00').getDay()] + '요일</div></div>';
 }
+// 지금 상태: 단계 이름이 아니라 무엇을 기다리는지로. [글, 색, 마우스를 올리면 보이는 때]
+function rowSt(r) {
+  const st = r.status, dp = r.docProgress || {};
+  if (st === 'proposed') return unsent(r) ? ['보내기 전', 'warn'] : r.opened ? ['강사가 열어 봄', 'pri', fatK(r.opened)] : r.sent ? ['보냄', '', fatK(r.sent)] : ['제안함', ''];
+  if (st === 'docs_submitted') return ['강사카드 받음', 'ok']; if (st === 'declined') return ['어렵다고 함', 'bad']; if (st === 'cancelled') return ['취소', 'bad'];
+  return [dp.total > 1 && dp.done ? '서류 기다림' : '강사카드 기다림', 'warn'];
+}
 function roomRow(r, multi, byDay) {
-  const on = Adm.picked.has(r.id), tags = ['<span class="chip ' + CHIP[r.status] + '">' + r.statusLabel + '</span>'];
-  if (r.docProgress) tags.push('<span class="chip' + (r.docProgress.done >= r.docProgress.total ? ' ok' : '') + '">서류 ' + r.docProgress.done + '/' + r.docProgress.total + '</span>');
+  const on = Adm.picked.has(r.id), S0 = rowSt(r), tags = ['<span class="chip ' + S0[1] + '"' + (S0[2] ? ' title="' + S0[2] + '"' : '') + '>' + S0[0] + '</span>'];
+  if (r.docProgress && r.docProgress.total > 1) tags.push('<span class="chip' + (r.docProgress.done >= r.docProgress.total ? ' ok' : '') + '">서류 ' + r.docProgress.done + '/' + r.docProgress.total + '</span>');
   const ma = msCare(r) ? msAll(r) : [], mk = ma.filter(l => l.ok).length;   // (12.29) 강의 날짜별 원고: 원고료를 책정했거나 기한·안내·접수가 있는 강의만
   if (ma.length) tags.push('<span class="chip ms' + (mk === ma.length ? ' ok' : ma.some(l => !l.ok && l.d >= today() && l.due < today()) ? ' warn' : '') + '" title="' + esc(ma.map(l => InvDocLite.fmt(l.d) + ' ' + (l.ok ? '받음' : '기한 ' + InvDocLite.fmt(l.due))).join('\n')) + '">원고 ' + mk + '/' + ma.length + '</span>');
   if (r.purgeSoon) tags.push('<span class="chip warn" title="강사카드·지급 정보 자동 삭제 예정">카드 삭제 ' + Number(r.purgeSoon.slice(5, 7)) + '/' + Number(r.purgeSoon.slice(8, 10)) + '</span>');
   if (multi) tags.push('<span class="chip">' + esc(r.ownerName || '총괄') + '</span>');
-  if (r.unread) tags.push('<span class="badge" title="새 메시지">' + r.unread + '</span>');
+  if (r.unread) tags.push('<span class="badge" title="새 소식">' + r.unread + '</span>');
   const d = r.firstDate, dd = byDay ? '' : '<span class="dd">' + (/^\d{4}-\d\d-\d\d$/.test(d || '') ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.(' + W[new Date(d + 'T00:00:00').getDay()] + ')' : '미정') + '</span>';
   const sub = [r.courseName, r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
   return '<li class="c' + (on ? ' sel' : '') + '" data-act="open" data-id="' + r.id + '"' + (r.lastText ? ' title="' + esc(r.lastText) + '"' : '') + '><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' +
@@ -2821,107 +2759,6 @@ async function feeXlsx(rooms, range) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast(nm + '명 · ' + L.length + '줄 · 합계 ' + FeeCalc.won(L.reduce((x, l) => x + l.U, 0)) + '원' + (lacks.length ? ' · 주민번호·계좌 없음: ' + lacks.join(', ') : '') + (yrs.length > 1 ? ' · ' + yrs.join('·') + '년 강의가 섞여 있어요(기준 단가가 해마다 달라요)' : ''));
 }
-function admFee() {
-  const r = Adm.cur, f = r.fee || {}, S = FeeCalc.stdRoom(r), p = r.pumui || {}, yrs = FeeCalc.calc(r, r.feeStd).years || [];
-  const opt = (k, list, cur) => '<select data-chg="feeF" data-k="' + k + '">' + list.map(o => '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
-  $('#d-fee').innerHTML = '<div class="row"><h2 class="grow">강사료 산출</h2><span class="saved" id="f-saved"></span><button class="pri" data-act="feeSave">저장</button></div>' +
-    '<div class="sub">고친 뒤 아래 [강사료 저장]을 눌러야 반영돼요(강사 화면·품의 엑셀 포함). 아래 계산은 미리보기입니다.</div>' +
-    '<div class="sub">기준: ' + esc(yrs.join('·') || S.year) + '년도 예산편성 기본지침 강사수당·원고료(강의하는 해의 기준으로 계산해요. 단가는 목록 화면 "강사료 기준"에서 고칠 수 있어요). 일정의 시간으로 계산하고, 초과 시간은 30분 미만 버림·30분 이상 1시간입니다.</div>' +
-    '<div class="grid2">' +
-    '<label class="f">강사 구분' + opt('grade', [['', '선택']].concat(Object.keys(S.grade).map(k => [k, k + ' (기본 ' + FeeCalc.won(S.grade[k][0]) + ' / 초과 ' + FeeCalc.won(S.grade[k][1]) + ')'])), f.grade || '') + '</label>' +
-    '<label class="f">청탁금지법 적용' + opt('graft', Object.keys(S.graft).map(k => [k, S.graft[k][0]]), f.graft || 'N') + '</label>' +
-    '<label class="f">연수 인원(명)<input id="f-people" type="number" min="0" inputmode="numeric" data-chg="feePeople" value="' + (FeeCalc.peopleOf(r) || '') + '" placeholder="숫자"><span class="sub">초빙 내용 탭의 \'예상 수강생\'과 서로 연동돼요.</span></label>' +
-    '<label class="f">소득 구분' + opt('income', [['기타소득', '기타소득(8.8%)'], ['사업소득', '사업소득(3.3%)']], f.income || '기타소득') + '</label>' +
-    '<label class="f">원고 구분' + opt('msType', [['', '원고 없음']].concat(Object.keys(S.ms).map(k => [k, k + ' (' + FeeCalc.won(S.ms[k][0]) + '원/' + S.ms[k][2] + ')'])), f.msType || '') + '</label>' +
-    '<label class="f">원고 지급비율' + opt('msRate', [[100, S.msRateLabel[100]], [50, S.msRateLabel[50]], [0, S.msRateLabel[0]]], f.msRate === undefined ? 100 : f.msRate) + '</label>' +
-    '<label class="f">직(직위)<input data-chg="feeF" data-k="pos" value="' + esc(f.pos || '') + '" placeholder="예: 교수, 대표"></label></div>' +
-    '<div id="f-days"></div>' +
-    '<label style="display:block;margin:8px 0"><input type="checkbox" data-chg="feeF" data-k="rec" style="width:auto"' + (f.rec ? ' checked' : '') + '> 강의 녹화(시간당 ' + FeeCalc.won(S.rec || 0) + '원 가산)</label>' +
-    '<label style="display:block;margin:8px 0"><input type="checkbox" data-chg="feeF" data-k="show" style="width:auto"' + (f.show !== false ? ' checked' : '') + '> 강사 화면에 예상 강사료와 산출식 보여 주기 (기본: 보임)</label>' +
-    '<div id="f-res"></div>' +
-    '<h2 style="margin-top:18px">품의</h2><div class="row"><button data-act="feeXlsxOne">이 강사 품의 서식(엑셀)</button><span class="sub">여러 강사·기간으로 묶을 때는 목록 화면의 [기간별 품의]를 쓰세요.</span></div>';
-  admFeeRes();
-}
-// (12.17) 강의일별 표: 그날 강의 시간과 원고 매수를 날짜마다 고친다. 폰(좁은 화면)에서는 보기만.
-function admFeeDays(c, force) {
-  const el = $('#f-days'); if (!el) return;
-  const ae = document.activeElement; if (!force && ae && ae.tagName === 'INPUT' && el.contains(ae)) return;   // 칸에 입력 중일 때만 다시 그리지 않는다(단추를 누른 뒤에는 반드시 다시 그림)
-  const r = Adm.cur, f = r.fee || {}, ms = FeeCalc.stdRoom(r).ms[f.msType], ro = matchMedia('(max-width:560px)').matches;
-  const ss = (r.sessions || []).map((x, i) => ({ x, i })).filter(o => o.x.date || o.x.start);
-  if (!ss.length) { el.innerHTML = ''; return; }
-  // (12.29) 원고 지급비율: 비워 두면 강사가 고른 원고 구분(없으면 위 '원고 지급비율')대로, 고르면 그 날만 그 비율
-  const rateSel = (d, n) => { const v = Array.isArray(f.msRateDay) ? f.msRateDay[n] : null, set = v !== null && v !== undefined && v !== '', k = (r.msKind || {})[d], base = f.msRate === undefined ? 100 : +f.msRate, au = base !== 100 ? base : k === undefined ? 100 : [100, 100, 50, 0][k], why = k === undefined ? '' : ' (강사 선택: ' + ['새 원고', '70% 이상 수정', '30~70% 수정', '30% 미만 수정'][k] + ')';
-    return ro ? (set ? v : au) + '%' : '<select data-chg="msRateDay" data-i="' + n + '" style="width:auto;max-width:260px"><option value="">' + esc('자동 ' + au + '%' + why) + '</option>' + [100, 50, 0].map(x => '<option value="' + x + '"' + (set && +v === x ? ' selected' : '') + '>' + x + '%</option>').join('') + '</select>'; };
-  const cell = (k, i, v, ph) => ro ? esc(v === '' || v == null ? ph : v) : '<input type="text" inputmode="decimal" maxlength="5" data-chg="' + k + '" data-i="' + i + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph) + '" oninput="this.value=this.value.replace(/[^0-9.]/g,String())">';
-  el.innerHTML = '<div class="row" style="margin-top:10px"><h3 class="grow" style="margin:0">강의일별 시간·원고</h3>' + (ms && !ro ? '<button type="button" data-act="msMax">원고 매수 날마다 최대로</button><button type="button" data-act="msZero">원고 매수 비우기</button>' : '') + '</div>' +
-    '<table class="ft fd"><tr><th>강의일</th><th>시작~끝</th><th>강의 시간(h)</th>' + (ms ? '<th>원고 매수(' + esc(ms[2]) + ')</th><th>기준</th><th>원고 지급비율</th>' : '') + '</tr>' +
-    ss.map((o, n) => '<tr><td style="white-space:nowrap">' + esc(FeeCalc.mmdd(o.x.date) || '날짜 미정') + (o.x.note ? ' <span class="sub">' + esc(o.x.note) + '</span>' : '') + '</td><td>' + esc((o.x.start || '') + '~' + (o.x.end || '')) + '</td><td>' + cell('feeHrs', o.i, o.x.hrs || '', String(lecAuto(o.x) || '-')) + '</td>' +
-      (ms ? '<td>' + cell('msDay', n, c.msDay[n] || '', '0') + '</td><td class="sub">' + (!c.ok ? '' : c.msCap[n] == null ? '상한 없음' : '시간당 ' + c.msStd[n][1] + esc(ms[2]) + '(최대 ' + c.msCap[n] + esc(ms[2]) + ')') + '</td><td>' + rateSel(o.x.date, n) + '</td>' : '') + '</tr>').join('') + '</table>' +
-    '<div class="sub">강의 시간의 회색 숫자는 자동 계산(점심 12~13시 제외)이에요. 직접 쓰면 그 값으로 계산합니다.' + (ms ? ' 원고료는 날짜마다 따로 계산돼요.' : ' 원고 구분을 고르면 날짜별 원고 매수 칸이 생겨요.') + (ro ? ' 날짜별 값은 PC 화면에서 고칠 수 있어요.' : '') + '</div>';
-}
-// 날짜별 원고 매수: 표의 칸을 일정 순서 배열(fee.msDay)로 모으고 총 매수(msPages)도 맞춘다
-function msDayPut(arr) {
-  const f = Object.assign({}, Adm.cur.fee || {}); f.msDay = arr.map(v => Math.max(0, parseFloat(v) || 0)); f.msPages = f.msDay.reduce((a, b) => a + b, 0);
-  Adm.cur.fee = f; markDirty('fee', true, '#f-saved');
-}
-A.msDay = () => { msDayPut($$('#f-days input[data-chg=msDay]').map(e => e.value)); admFeeRes(); };
-A.msRateDay = el => { const f = Object.assign({}, Adm.cur.fee || {}), n = FeeCalc.calc(Adm.cur, Adm.cur.feeStd).msDay.length, a = Array.from({ length: n }, (_, i) => Array.isArray(f.msRateDay) && f.msRateDay[i] !== undefined ? f.msRateDay[i] : null); a[+el.dataset.i] = el.value === '' ? null : +el.value; if (a.every(x => x === null)) delete f.msRateDay; else f.msRateDay = a; Adm.cur.fee = f; markDirty('fee', true, '#f-saved'); admFeeRes(true); };
-A.msZero = () => { const c = FeeCalc.calc(Adm.cur, Adm.cur.feeStd); msDayPut(c.msDay.map(() => 0)); admFeeRes(true); toast('원고 매수를 모두 비웠어요'); };
-// 강사료 탭에서 그날 강의 시간을 고치면 초빙 내용 탭의 일정 줄에도 같이 들어간다(저장은 한 번에)
-A.feeHrs = el => {
-  const i = +el.dataset.i, ss = Adm.cur.sessions || []; if (!ss[i]) return;
-  ss[i].hrs = el.value; const q = $$('#d-sess .sess[data-i]')[i], h = q && $('input[data-k=hrs]', q); if (h) h.value = el.value;
-  formDirty(true); markDirty('fee', true, '#f-saved'); admFeeRes();
-};
-function admFeeRes(force) {
-  const c = FeeCalc.calc(Adm.cur, Adm.cur.feeStd), W = FeeCalc.won, el = $('#f-res'); admFeeDays(c, force === true); if (!el) return;
-  el.innerHTML = (c.warn.length ? '<div class="sub" style="color:var(--bad,#c0392b)">' + c.warn.map(esc).join('<br>') + '</div>' : '') +
-    (c.rows.length ? '<table class="ft"><tr><th>강의일</th><th>시간</th><th>세전</th><th>세금</th><th>실지급</th></tr>' + c.rows.map(x => '<tr><td>' + esc(FeeCalc.mmdd(x.date)) + '</td><td>' + x.hours + '</td><td>' + W(x.pay) + '</td><td>' + W(x.it + x.lt) + '</td><td>' + W(x.net) + '</td></tr><tr><td colspan="5" class="sub">' + esc(x.formula) + ' = ' + W(x.pay) + '원<br>' + esc(x.taxText) + '</td></tr>').join('') +
-      '<tr><th colspan="2">합계</th><th>' + W(c.total.pay) + '</th><th>' + W(c.total.it + c.total.lt) + '</th><th>' + W(c.total.net) + '</th></tr></table>' : '');
-}
-// 저장은 [저장] 단추로만 한다(어느 단추든 바뀐 것 모두 저장). 고치면 '저장 안 됨' 표시, 저장하면 시각과 함께 '저장됨'.
-const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-function markDirty(k, on, el) {
-  Adm.dirty = Adm.dirty || {}; Adm.dirty[k] = on; dockAdm();
-  const s = $(el); if (!s) return;
-  s.textContent = on ? '저장 안 됨 · [저장]을 누르면 모두 저장' : '저장됨 ✓ ' + hhmm();
-  s.style.color = on ? 'var(--bad)' : '';
-}
-const anyDirty = () => Adm.dirty && Object.values(Adm.dirty).some(Boolean);
-window.addEventListener('beforeunload', e => { if (BOOT.admin && anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
-A.feeF = el => {
-  const f = Object.assign({}, Adm.cur.fee || {}), k = el.dataset.k;
-  f[k] = el.type === 'checkbox' ? el.checked : el.value;
-  if (k === 'msType' && !el.value) { delete f.msDay; f.msPages = 0; }
-  Adm.cur.fee = f; admFeeRes(); markDirty('fee', true, '#f-saved');
-  if (k === 'pos') { Adm.cur.lecPos = el.value; const q = $('#d-form [data-f=lecPos]'); if (q) q.value = el.value; }
-};
-// 연수 인원: 강사료 탭에서 고치면 초빙 내용의 '예상 수강생' 글 속 숫자를 바꾼다(글이 없으면 "N명")
-function expectedWith(txt, n) {
-  txt = String(txt || ''); n = String(n || '').replace(/\D/g, '');
-  const re = /\d[\d,]*/;
-  if (!n) return txt.replace(re, '').replace(/\s+/g, ' ').trim();
-  return re.test(txt) ? txt.replace(re, n) : n + '명' + (txt.trim() ? ' ' + txt.trim() : '');
-}
-A.feePeople = el => {
-  Adm.cur.expected = expectedWith(Adm.cur.expected, el.value);
-  const fe = $('#d-form [data-f=expected]'); if (fe) fe.value = Adm.cur.expected;
-  admFeeRes(); markDirty('fee', true, '#f-saved');
-};
-// 원고 매수를 기준표 상한(시간당 최대 × 강의 시간)으로 채운다.
-A.msMax = () => {
-  const r = Adm.cur, f = r.fee || {}, c = FeeCalc.calc(r, r.feeStd);
-  if (!f.msType) return toast('원고 구분을 먼저 고르세요');
-  if (!c.msCap.length) return toast('일정(시간)을 넣어야 상한을 계산할 수 있어요');
-  if (c.msCap.every(x => x == null)) return toast(f.msType + '는 매수 상한이 없어요. 날짜별 칸에 직접 넣어 주세요.');
-  msDayPut(c.msCap.map((x, i) => x == null ? (c.msDay[i] || 0) : x)); admFeeRes(true);
-  toast('원고 매수를 날짜마다 최대로 넣었어요');
-};
-A.pumuiOne = () => {
-  if ($('#pm_done').checked && !$('#pm_date').value) $('#pm_date').value = new Date().toISOString().slice(0, 10);
-  markDirty('pumui', true, '#pm-saved');
-};
-A.feeXlsxOne = () => feeXlsx([Adm.cur]);
 // 강사료 기준 단가 설정(관리자). 저장한 기준은 '기준 연도'의 강의부터 쓰고, 그전 해 강의는 그해 기준으로 계산한다.
 A.stdOpen = () => {
   const S = FeeCalc.stdOf(Adm.feeStd);
@@ -2951,179 +2788,23 @@ A.stdSave = () => {
   call('adm_saveFeeStd', Adm.tok, o).then(s => { Adm.feeStd = s; toast(+y < +FeeCalc.STD.year ? y + '년 강의에 쓰는 기준으로 저장했어요' : '저장했어요. ' + y + '년 강의부터 이 기준으로 계산해요'); A.stdOpen(); }).catch(admErr);
 };
 A.stdReset = b => arm(b, '한 번 더 누르면 기본값으로', () => call('adm_saveFeeStd', Adm.tok, null).then(() => { Adm.feeStd = null; toast(FeeCalc.STD.year + ' 지침 기본값으로 되돌렸어요'); A.stdOpen(); }).catch(admErr));
-A.newOpen = () => {
-  $('#newBox').innerHTML = '<div class="card"><h2>새 초빙</h2><div class="sub">나머지 항목(일정·강사료·교수요목 등)은 만든 뒤 상세 화면에서 바로 입력합니다.</div>' +
-    '<label class="f">연수명<input id="n_t" placeholder="예: 2026 승진자 과정" value="' + esc(ss.get('lastTraining') || '') + '"></label>' +
-    '<label class="f">강좌명 *<input id="n_c"></label><label class="f">강사 이름 *<span class="row" style="gap:6px"><input id="n_l" style="flex:1"><button type="button" data-act="newLed">👤 강사 대장에서 찾기</button></span><span class="sub" id="n_t2"></span></label><div class="grid2"><label class="f">강사 소속 (선택)<input id="n_o"></label><label class="f">강사 직(직위) (선택)<input id="n_p" placeholder="예: 교수, 대표"></label></div><label class="f">강사 이메일 (선택 — 메일 알림용)<input id="n_e" type="' + tyIn('email') + '"></label>' +
-    '<div class="row" style="margin-top:12px"><button class="pri" data-act="newGo">만들기</button><button data-act="newClose">닫기</button></div></div>';
-  $('#n_c').focus();
-};
-A.newClose = () => { $('#newBox').innerHTML = ''; Adm.newT = null; };
-// 강사 정보는 「강좌·강사 대장」이 기준(12.16): 새 초빙도 대장에서 골라 채운다
-A.newLed = () => LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), q: $('#n_l').value.trim(), title: '새 초빙에 넣을 강사', via: '강사 초빙 포털', auto: true,
-  onPick: p => { Adm.newT = { t: p.t, name: p.name }; $('#n_l').value = p.name; $('#n_o').value = p.org || ''; $('#n_p').value = p.pos || ''; if (p.email) $('#n_e').value = p.email; $('#n_t2').textContent = '강사 대장 ' + p.t + '와 연결돼요'; LedUI.close(); } });
-A.newGo = () => {
-  const p = { trainingName: $('#n_t').value, courseName: $('#n_c').value, lecName: $('#n_l').value, lecEmail: $('#n_e').value.trim(), lecOrg: $('#n_o').value };
-  if (Adm.newT && Adm.newT.name === p.lecName.trim()) p.lecT = Adm.newT.t;
-  if ($('#n_p').value.trim()) p.fee = { pos: $('#n_p').value.trim() };
-  ss.set('lastTraining', p.trainingName);
-  call('adm_saveRoom', Adm.tok, p).then(r => { admSaved(r); Adm.cur = r; admDetail(); }).catch(admErr);
-};
-A.open = b => call('adm_room', Adm.tok, b.dataset.id).then(r => { admSaved(r); Adm.cur = r; Adm.tab = 'chat'; admDetail(); }).catch(admErr);
+A.newClose = () => { $('#newBox').innerHTML = ''; };
 A.settings = () => call('adm_settings', Adm.tok).then(s => {
   Adm.settings = s; if (s.me) Adm.me = s.me;
-  $('#newBox').innerHTML = '<div class="card"><h2>내 설정</h2><div class="sub">강사의 새 메시지·수락·서류 제출을 어떻게 받을지 정합니다. 메일은 "새 소식이 있다"는 알림만 보냅니다.</div>' +
+  $('#newBox').innerHTML = '<div class="card"><h2>내 설정</h2><div class="sub">강사가 강사카드를 내거나, 어렵다고 알려 오거나, 강좌명·교수요목을 고치면 어떻게 알려 드릴지 정해요.</div>' +
     '<div class="row" style="margin:8px 0">' + [['app', '앱(이 화면)만'], ['email', '이메일만'], ['both', '둘 다']].map(x => '<label><input type="radio" name="am" value="' + x[0] + '" style="width:auto"' + (s.adminNotify === x[0] ? ' checked' : '') + '> ' + x[1] + '</label>').join('') + '</div>' +
-    '<label class="f">대화에 보일 내 이름 (예: 김율곡 주무관)<input id="a_n" value="' + esc(s.adminName || '') + '" placeholder="비우면 \'담당자\'로 보여요"></label>' +
-    '<label class="f">받을 이메일<input id="a_e" type="' + tyIn('email') + '" value="' + esc(s.adminEmail) + '"></label>' +
+    '<label class="f">강사에게 보일 내 이름(예: 김율곡 주무관)<input id="a_n" value="' + esc(s.adminName || '') + '" placeholder="비우면 \'연수 담당자\'로 보여요"></label>' +
+    '<label class="f">내 메일(알림을 받고, 강사가 메일에 답장하면 이리로 와요)<input id="a_e" type="' + tyIn('email') + '" value="' + esc(s.adminEmail) + '"></label>' +
     (isSuper() ? '<label class="f">강사카드 파일 보관 기간(마지막 강의일부터, 일)<input id="a_rd" type="number" min="1" max="365" value="' + esc(s.retainDays || 30) + '" style="max-width:120px"></label><div class="sub">지나면 강사카드 파일(주민번호·계좌 포함)을 서버에서 자동 삭제해요. 7일 전에 담당자 메일로 알려 드려요.</div>' : '<div class="sub" style="margin-top:8px">강사카드 파일은 마지막 강의일부터 ' + esc(s.retainDays || 30) + '일 뒤 자동 삭제돼요(총괄 관리자가 정함).</div>') +
     '<div class="row" style="margin-top:8px"><button class="pri" data-act="saveSettings">저장</button><button data-act="newClose">닫기</button><span class="saved" id="aSaved"></span></div><div style="margin-top:8px">' + notifyBtn() + '</div></div>';
 }).catch(admErr);
 A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('input[name=am]:checked') || {}).value, adminEmail: $('#a_e').value.trim(), adminName: $('#a_n').value, retainDays: ($('#a_rd') || {}).value }).then(() => { $('#aSaved').textContent = '저장됨'; }).catch(fail);
 
-function admDetail() {
-  const r = Adm.cur; Adm.sig = ''; Adm.dirty = {}; Adm.tell = ''; Adm.msEd = ''; Adm.doc = null; Adm.mi = {};
-  if (r) tellContact(r);
-  if (!IN_GAS && window.YNav) YNav.go('r');
-  clearInterval(Adm.timer);
-  Adm.timer = setInterval(() => { if (!document.hidden) admPoll(); }, 8000);
-  document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) admList(); };
-  $('#app').innerHTML = '<div class="a-head"><div class="dhead"><button class="iconbtn" data-act="back" title="목록으로" aria-label="목록으로">←</button><div class="tt" id="d-title"></div><span id="d-chip"></span></div><div id="d-steps"></div>' +
-    '<div class="tabs"><button data-act="tab" data-k="chat">기록</button><button data-act="tab" data-k="info">내용</button><button data-act="tab" data-k="files">서류</button><button data-act="tab" data-k="fee">강사료</button></div></div>' +
-    '<div class="card" id="d-actions" style="margin-top:10px"></div>' +
-    '<div class="panel" id="p-chat"><div class="card"><div class="sub" style="margin-bottom:8px">진행 기록(수락·강좌명·교수요목 고침·강사카드 제출 등)과 예전 대화예요. 강사에게 알릴 일은 위 📱 문자·✉️ 메일 단추로 보내세요.</div><div class="chat" id="d-chat"></div></div></div>' +
-    '<div class="panel" id="p-info"><div class="card" id="d-form"></div></div>' +
-    '<div class="panel" id="p-files"><div class="card" id="d-files"></div></div>' +
-    '<div class="panel" id="p-fee"><div class="card" id="d-fee"></div></div>';
-  bindComposer(); admForm(); admFee(); admRenderLive(true); admTab(Adm.tab); stkOn();
-}
-function admTab(k) { Adm.tab = k; setTimeout(dockAdm, 0); $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + k)); if (k === 'chat') { const c = $('#d-chat'); if (c) c.scrollTop = c.scrollHeight; } }
-A.tab = b => admTab(b.dataset.k);
-A.back = b => anyDirty() ? arm(b, '저장 안 한 내용이 있어요. 한 번 더 누르면 나가기', () => { Adm.dirty = {}; admList(); }) : admList();
-// 서버에 저장된 마지막 강사료 조건(초빙 내용 저장 때 직위만 바꿔 보내려고 기억)
-function admSaved(r) { Adm.saved = { fee: Object.assign({}, r.fee || {}), pos: (r.fee || {}).pos || '' }; return r; }
-function admPoll() {
-  if (!Adm.cur) return;
-  const id = Adm.cur.id;
-  call('adm_room', Adm.tok, id).then(r => {
-    if (!Adm.cur || Adm.cur.id !== r.id) return;
-    const d = Adm.dirty || {}, old = Adm.cur;
-    if (d.form) { FIELDS.forEach(f => { r[f[0]] = old[f[0]]; }); r.sessions = old.sessions; }
-    if (d.fee) { r.fee = old.fee; r.expected = old.expected; }
-    if (d.pumui) r.pumui = old.pumui;
-    admSaved(r); r.lecPos = d.form ? old.lecPos : (r.fee || {}).pos || '';
-    Adm.cur = r; admRenderLive(false);
-  }).catch(e => { if (Adm.cur && Adm.cur.id === id && Adm.del !== id) admErr(e); });
-}
-// 폼(입력 중인 칸)은 건드리지 않고, 상태·대화·파일만 다시 그린다
-function admRenderLive(force) {
-  const r = Adm.cur; if (!r) return;
-  const sig = JSON.stringify([r.status, r.msgs.length, r.files.map(f => [f.id, f.days, f.mat]), r.ms, r.msKind, r.docs, r.lecName, r.adminName, (r.links || []).length, r.preAck]);
-  if (!force && sig === Adm.sig) return;
-  Adm.sig = sig;
-  $('#d-title').innerHTML = '<div class="c">' + esc(r.courseName) + '</div><div class="l">' + esc(r.lecName) + ' 강사' + (r.trainingName ? ' · ' + esc(r.trainingName) : '') + '</div>';
-  $('#d-chip').innerHTML = '<span class="chip ' + CHIP[r.status] + '">' + ST[r.status] + '</span>';
-  $('#d-steps').innerHTML = steps(r);
-  // 자동 새로고침(force 아님) 때는 펼쳐 둔 서류 요청·복제 칸을 그대로 둔다.
-  const keep = !force && $('#subBox') && $('#subBox').innerHTML ? $('#subBox') : null;
-  $('#d-actions').innerHTML = admActions(r); dockAdm();
-  if (keep) $('#subBox').replaceWith(keep);
-  setChat($('#d-chat'), chatHtml(r.msgs, 'admin', r.files, { admin: r.adminName, lecturer: r.lecName }));
-  if (force || !Adm.msEd) $('#d-files').innerHTML = admFiles(r);   // 원고 기한을 고치는 중이면 자동 새로고침이 지우지 않게
-  if (!force) admFeeRes();
-  msInfoGet(r);
-  const hasSyl = r.msgs.filter(m => m.tag === 'syllabus' && m.from === 'lecturer').length;
-  const tb = $('.tabs button[data-k=chat]'); if (tb) tb.innerHTML = '기록' + (hasSyl ? ' <span class="chip warn">교수요목 의견 ' + hasSyl + '</span>' : '');
-}
-function admActions(r) {
-  const st = r.status, link = r.link;
-  const say = { proposed: '강사카드를 기다리는 중이에요. 강사카드를 내면 맡아 주시는 것으로 처리돼요.', accepted: '강사가 맡아 주시기로 했어요. 강사카드를 기다리는 중이에요.', confirmed: '강의를 확정했어요. 강사카드를 기다리는 중이에요.', docs_requested: '강사가 맡아 주시기로 했어요. 강사카드를 기다리는 중이에요(안 오면 문자로 연락).', docs_submitted: (() => { const m = msCare(r) ? msLeft(r) : []; return m.length ? '강사카드는 받았어요. 남은 원고 ' + m.length + '건, 다음 기한은 ' + dueText(m[0].due) + '이에요(서류 탭).' : '강사카드까지 다 받았어요. 끝났어요.'; })(), declined: '강사가 어렵다고 회신했어요.' + (r.declineReason ? ' 사유: ' + r.declineReason : ''), cancelled: '취소한 초빙이에요.' }[st] || '';
-  let h = '<div class="lk"><div class="st">' + esc(say) + (r.pinSet ? '' : ' <span class="chip warn" title="강사가 처음 열 때 정해요">인증번호 아직 없음</span>') + '</div>' +
-    '<button data-act="copyLink">🔗 주소 복사</button><button data-act="smsOpen" title="폰에서 누르면 문자 앱이 강사 번호·지금 단계 안내 문구·주소가 채워진 채로 열려요(PC는 문구만 복사)">📱 문자로 보내기</button><button data-act="mailOpen" title="메일 앱이 강사 메일·지금 단계 안내 문구·주소가 채워진 채로 열려요">✉️ 메일로 보내기</button><button data-act="pvOpen" title="강사에게 보이는 화면을 그대로 봅니다(누르는 것은 안 됨)">👀 강사 화면 보기</button>' +
-    '<button data-act="ledOpen" title="강사 정보의 기준인 「강좌·강사 대장」에서 이 강사를 보고 고칩니다">👤 강사 대장' + (r.lecT ? ' ' + esc(r.lecT) : ' (연결 안 됨)') + '</button>';
-  if (st === 'accepted') h += '<button class="pri" data-act="confirm">확정</button>';
-  if (isConf(st)) h += '<button class="' + (st === 'confirmed' ? 'pri' : '') + '" data-act="docsOpen">' + (st === 'confirmed' ? '서류 요청하기' : '서류 요청 변경') + '</button>';
-  if (st === 'declined' || st === 'cancelled') h += '<button data-act="reopen">다시 제안</button><button class="pri" data-act="cloneOpen">다른 강사에게</button>';
-  h += '<span class="sp"></span><button class="iconbtn" data-act="moreTog" title="더보기" aria-label="더보기" aria-expanded="' + (Adm.more ? 'true' : 'false') + '">⋯</button></div>' +
-    '<div class="more" id="d-more"' + (Adm.more ? '' : ' hidden') + '><div class="sub">강사 전용 주소 (다른 분께 전달하지 않게 안내해 주세요)</div><div class="url">' + esc(link) + '</div>' +
-    '<div>인증번호: ' + (r.pinSet ? '강사가 정함' + (r.privAck ? ' · 개인정보 안내 동의 ' + fat(r.privAck) : '') : '<span style="color:var(--bad)">아직 없음. 이 주소를 담당자가 먼저 열면 담당자가 번호를 정하게 되니, 강사가 먼저 열게 해 주세요.</span>') + '</div>' +
-    '<div class="row">' + (r.pinSet ? '<button data-act="pinReset">인증번호 초기화</button>' : '') + '<span class="grow"></span>' +
-    (st !== 'cancelled' && st !== 'declined' ? '<button class="bad" data-act="cancel">초빙 취소</button>' : '') + (isSuper() ? '<button class="bad" data-act="delRoom">초빙 삭제</button>' : '') + '</div></div>' +
-    '<div id="subBox"></div>';
-  return h;
-}
-A.ledOpen = () => {
-  const r = Adm.cur; if (!r) return;
-  LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), t: r.lecT || '', q: r.lecName, title: r.courseName + ' · ' + r.lecName + ' 강사', via: '강사 초빙 포털',
-    pickLabel: r.lecT ? '이 정보로 초빙 내용 맞추기' : '이 초빙과 연결',
-    onPick: async p => {
-      if (anyDirty()) throw new Error('초빙 내용에 저장 안 한 칸이 있어요. 먼저 저장해 주세요.');
-      let x = Adm.cur;
-      if (x.lecT !== p.t) x = await call('adm_linkLedger', Adm.tok, x.id, p.t);
-      const q = { id: x.id }; if (p.name && p.name !== x.lecName) q.lecName = p.name; if (p.email && p.email !== x.lecEmail) q.lecEmail = p.email; if (p.org && p.org !== x.lecOrg) q.lecOrg = p.org;
-      if (p.pos && p.pos !== ((x.fee || {}).pos || '')) q.fee = Object.assign({}, x.fee || {}, { pos: p.pos });
-      if (Object.keys(q).length > 1) x = await call('adm_saveRoom', Adm.tok, q);
-      admSaved(x); Adm.cur = x; LedUI.close(); admDetail(); toast('강사 대장(' + p.t + ')과 맞췄어요');
-    } });
-};
-A.moreTog = b => { Adm.more = !Adm.more; const m = $('#d-more'); if (m) m.hidden = !Adm.more; b.setAttribute('aria-expanded', Adm.more ? 'true' : 'false'); };
-A.purgeCard = b => arm(b, '한 번 더 누르면 강사카드 파일을 지워요(되돌릴 수 없음)', () => call('adm_purgeCard', Adm.tok, Adm.cur.id).then(r => { Adm.cur = r; admRenderLive(true); toast('강사카드 파일을 서버에서 지웠어요'); }).catch(admErr));
-A.pinReset = b => arm(b, '한 번 더 누르면 초기화돼요', () => call('adm_pinReset', Adm.tok, Adm.cur.id).then(r => { Adm.cur = r; admRenderLive(true); toast('인증번호를 초기화했어요. 강사가 다음에 들어올 때 새로 정합니다.'); }).catch(admErr));
-A.copyLink = () => { const l = Adm.cur.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('주소를 복사했어요'), () => { prompt('주소를 복사하세요', l); }); };
-A.confirm = b => arm(b, '한 번 더 누르면 확정', () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'confirmed').then(r => { Adm.cur = r; Adm.tell = r.status; admRenderLive(true); toast('확정했어요'); }).catch(admErr));
-A.cancel = b => arm(b, '한 번 더 누르면 취소', () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'cancelled').then(r => { Adm.cur = r; admRenderLive(true); }).catch(admErr));
-A.reopen = () => call('adm_setStatus', Adm.tok, Adm.cur.id, 'proposed').then(r => { Adm.cur = r; admRenderLive(true); toast('다시 제안했어요'); }).catch(admErr);
-A.cloneOpen = () => {
-  $('#subBox').innerHTML = '<div style="margin-top:12px"><label class="f">새 강사 이름<input id="c_l"></label><label class="f">이메일 (선택)<input id="c_e" type="' + tyIn('email') + '"></label><div class="row" style="margin-top:8px"><button class="pri" data-act="cloneGo">만들기</button></div></div>';
-  $('#c_l').focus();
-};
-// (12.25) 문자·메일로 보내기: 화면에 문구 상자를 띄우지 않고, 지금 단계에 맞는 안내 문구+강사 주소를 채운 채 문자·메일 앱을 바로 연다.
-// 번호·메일은 강사 대장(없으면 초빙의 메일)에서. 고칠 곳이 있으면 문자·메일 앱에서 고쳐 보내면 된다(발송은 담당자 폰·메일, 비용 없음).
-const TELL_SUBJ = { proposed: '강의 초빙 안내', declined: '강의 초빙 안내', accepted: '강사카드 제출 부탁', confirmed: '강사카드 제출 부탁', docs_requested: '강사카드 제출 부탁', docs_submitted: '서류 접수 안내' };
-// (12.29 사용자) 원고는 누구에게나 같은 말: 있으면 언제까지, 제출 여부는 따로 협의
-const msTell = r => { const by = msBy(r); return by ? '\n강의 원고는 있으시면 ' + by + ' 같은 페이지에 올려 주시면 됩니다(제출 여부는 따로 협의).' : ''; };
-function tellText(r) {
-  const st = r.status, ss = (r.sessions || []).filter(s => s && s.date), cn = (r.trainingName ? r.trainingName + ' ' : '') + '「' + r.courseName + '」';
-  const when = ss.length ? '\n[일정]\n' + ss.slice(0, 4).map(s => '- ' + sessText(s)).join('\n') + (ss.length > 4 ? '\n- 외 ' + (ss.length - 4) + '회' : '') + '\n' : '';
-  let body, after = '';
-  if (st === 'docs_submitted') body = cn + ' 강사카드를 잘 받았습니다. 감사합니다.\n' + when + msTell(r) + '\n강의 당일 뵙겠습니다.';
-  else if (LIVE.indexOf(st) >= 0) {
-    const ds = docNeed(r), etc = ds.filter(d => d.key !== 'card');
-    body = cn + ' 강의를 맡아 주셔서 감사합니다.\n' + (ds.some(d => d.key === 'card') ? '\n아래 페이지에서 강사카드를 ' + cardDue(r) + '적어 제출해 주시면 됩니다.' : '') + (etc.length ? '\n함께 내 주실 서류: ' + etc.map(d => d.label + (d.due ? '(' + dueText(d.due) + '까지)' : '')).join(', ') : '') + msTell(r);
-  } else {
-    body = cn + ' 강의를 부탁드리고 싶어 연락드립니다.\n' + when + '\n아래 페이지에서 내용을 확인하시고 강사카드를 적어 제출해 주시면, 맡아 주시는 것으로 알고 준비하겠습니다. 어려우시면 같은 페이지의 [어렵습니다]를 눌러 알려 주세요.' + msTell(r);
-    after = '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.';
-  }
-  return r.lecName + ' 강사님, 안녕하세요.\n율곡연수원 ' + (r.adminName || '연수 담당자') + '입니다.\n' + body + '\n\n▶ 강사 전용 페이지\n' + r.link + after;
-}
-// 강사 연락처(대장 우선). 상세 화면을 열 때 미리 받아 두어 단추를 누르면 바로 열린다.
-Adm.ct = {};
-function tellContact(r) {
-  const k = r.id;
-  if (!Adm.ct[k]) Adm.ct[k] = (r.lecT ? call('led_get', Adm.tok, r.lecT).catch(() => null) : Promise.resolve(null)).then(p => ({ phone: (p && p.phone) || '', email: r.lecEmail || (p && p.email) || '' }));
-  return Adm.ct[k];
-}
-const isMob = () => BOOT.pv ? innerWidth < 1000 : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-const copyText = (t, ok) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok), () => prompt('복사해서 쓰세요', t));
-A.smsOpen = async () => {
-  const r = Adm.cur; if (!r) return; Adm.tell = ''; dockAdm();
-  const t = tellText(r);
-  if (!isMob()) return copyText(t, 'PC에는 문자 앱이 없어 안내 문구를 복사했어요. 폰 문자에 붙여 넣어 보내세요.');
-  const c = await tellContact(r), d = (c.phone || '').replace(/\D/g, '');
-  location.href = 'sms:' + d + '?&body=' + encodeURIComponent(t);   // ?& = 아이폰·안드로이드 모두
-  if (!d) toast('강사 대장에 휴대폰 번호가 없어요. 문자 앱에서 받는 사람을 골라 주세요.');
-};
-A.mailOpen = async () => {
-  const r = Adm.cur; if (!r) return; Adm.tell = ''; dockAdm();
-  const c = await tellContact(r);
-  location.href = 'mailto:' + encodeURIComponent(c.email || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent('[율곡연수원] ' + r.courseName + ' · ' + (TELL_SUBJ[r.status] || '안내')) + '&body=' + encodeURIComponent(tellText(r));
-  if (!c.email) toast('강사 메일 주소가 없어요. 메일 앱에서 받는 사람을 적어 주세요.');
-};
 // (12.29 사용자 "강사용은 폰 기준 화면만 나가나봐?") 강사 화면 미리 보기: 진짜 강사 화면을 창 안에 띄워 PC 폭·폰 폭으로 바꿔 본다
 A.pvOpen = () => {
-  const r = Adm.cur; if (!r || $('#pv')) return; window.__pv = Object.assign({}, r, { selfUrl: r.link, unread: 0 }); window.__pvClose = A.pvClose;
+  if (!Adm.cur || $('#pv')) return; if (Adm.more) A.moreTog(); const r = admView(); window.__pv = Object.assign({}, r, { selfUrl: r.link, unread: 0 }); window.__pvClose = A.pvClose;
   const w = document.createElement('div'); w.id = 'pv'; const s = (v, t) => '<button data-act="pvSize" data-w="' + v + '" aria-pressed="false">' + t + '</button>';
-  w.innerHTML = '<div class="pv-bar"><b>강사 화면 미리 보기</b><span class="sub">' + esc(r.lecName) + ' 강사에게 지금 이렇게 보여요. 누르거나 적을 수는 없어요.</span><span class="grow"></span>' + (innerWidth < 760 ? '' : s(1280, 'PC 화면') + s(390, '폰 화면')) + '<button data-act="pvClose">닫기</button></div><div class="pv-body"><iframe title="강사 화면" src="?pv=1"></iframe></div>';
+  w.innerHTML = '<div class="pv-bar"><b>강사 화면 미리 보기</b><span class="sub">' + (edOn() || !r.id ? '저장하면 ' : '') + (r.lecName ? esc(r.lecName) + ' ' : '') + '강사에게 이렇게 보여요. 누르거나 적을 수는 없어요.</span><span class="grow"></span>' + (innerWidth < 760 ? '' : s(1280, 'PC 화면') + s(390, '폰 화면')) + '<button data-act="pvClose">닫기</button></div><div class="pv-body"><iframe title="강사 화면" src="?pv=1"></iframe></div>';
   document.body.appendChild(w); document.body.classList.add('pvon'); Adm.pvW = innerWidth < 760 ? 390 : 1280; pvFit();
 };
 A.pvSize = b => { Adm.pvW = +b.dataset.w; pvFit(); };
@@ -3148,64 +2829,31 @@ function pvStart() {
     e.preventDefault(); e.stopImmediatePropagation(); if (n === 'click') toast('미리 보기라 누를 수 없어요');
   }, { capture: true, passive: false }));
 }
-A.cloneGo = () => call('adm_cloneRoom', Adm.tok, Adm.cur.id, $('#c_l').value, $('#c_e').value.trim()).then(r => { Adm.cur = r; admDetail(); toast('새 초빙을 만들었어요'); }).catch(admErr);
-const DOC_PRESET = [['card', '강사카드', true], ['manuscript', '원고(강의자료)', true], ['photo', '사진', false]];   // 원고 = 강의자료(같은 것)
-A.docsOpen = () => {
-  const cur = Adm.cur.docs, has = k => cur.find(d => d.key === k);
-  const custom = cur.filter(d => !DOC_PRESET.some(p => p[0] === d.key));
-  const defDue = (() => { const t = new Date(today() + 'T00:00:00'); t.setDate(t.getDate() + 7); return ymd(t); })();   // 기본: 보내는 날부터 일주일(12.18 사용자 지시, 고칠 수 있음)
-  $('#subBox').innerHTML = '<div style="margin-top:12px"><b>요청할 서류</b>' + DOC_PRESET.map(p => '<div class="row" style="margin:4px 0"><label class="grow"><input type="checkbox" class="dk" data-k="' + p[0] + '" data-l="' + p[1] + '" style="width:auto"' + (has(p[0]) || (!cur.length && p[2]) ? ' checked' : '') + '> ' + p[1] + '</label><label class="sub"><input type="checkbox" class="dr" data-k="' + p[0] + '" style="width:auto"' + ((has(p[0]) ? has(p[0]).required : p[2]) ? ' checked' : '') + '> 필수</label>' + (p[0] === 'manuscript' ? '<span class="sub">기한은 강의 날짜마다(서류 탭)</span>' : '<label class="sub">기한<input type="date" class="dd" data-k="' + p[0] + '" value="' + esc((has(p[0]) && has(p[0]).due) || defDue) + '" style="width:auto;margin-left:4px"></label>') + '</div>').join('') +
-    '<label class="f">그 밖의 서류 (쉼표로 구분)<input id="d_more" value="' + esc(custom.map(d => d.label).join(', ')) + '"></label>' +
-    '<label class="f">강사에게 보낼 안내 (선택)<textarea id="d_msg" rows="3" placeholder="예: 강사카드와 원고 양식은 공유 자료에 올려 두었습니다."></textarea></label>' +
-    '<div class="row" style="margin-top:8px"><button class="pri" data-act="docsGo">요청 보내기</button></div></div>';
-};
-{ const o = A.docsOpen; A.docsOpen = () => { o(); dockAdm(); }; }
-A.docsGo = () => {
-  const docs = $$('.dk').filter(c => c.checked).map(c => ({ key: c.dataset.k, label: c.dataset.l, required: $('.dr[data-k=' + c.dataset.k + ']').checked, due: c.dataset.k === 'manuscript' ? (Adm.cur.docs.find(d => d.key === 'manuscript') || {}).due || '' : $('.dd[data-k=' + c.dataset.k + ']').value }));
-  const noDue = docs.filter(d => d.key === 'card' && !d.due);
-  if (noDue.length) return toast(noDue.map(d => d.label).join('·') + ' 제출 기한을 정해 주세요.');
-  ($('#d_more').value || '').split(',').map(s => s.trim()).filter(Boolean).forEach((l, i) => docs.push({ key: 'x' + (i + 1), label: l, required: true }));
-  call('adm_requestDocs', Adm.tok, Adm.cur.id, docs, $('#d_msg').value).then(r => { Adm.cur = r; Adm.tell = r.status; admRenderLive(true); toast('서류를 요청했어요'); }).catch(admErr);
-};
-// ── (12.29) 담당자: 강의 날짜별 원고(서류 탭). 기한은 강의일 7일 전이 기본, [기한 고치기]로 한 번에 고침 ──
+// ── (12.29) 담당자: 강의 날짜별 원고(받은 것). 기한은 강의일 7일 전이 기본, [기한 고치기]로 한 번에 고침 ──
 const MS_HOLD = { name: '파일 이름이 강사카드·통장 같은 개인 서류로 보여 공개를 미뤘어요.', img: '사진 파일이라 공개를 미뤘어요.', text: '주민등록번호나 계좌가 든 서류로 보여 공개를 미뤘어요.' };
 const mdw = d => InvDocLite.fmt(d);
 const dLeft = d => { const n = dDay(d); return n > 0 ? ' D-' + n : n === 0 ? ' 오늘까지' : ' ' + -n + '일 지남'; };
 const matBtns = (rid, f, st, op) => st === 'on' ? '<button data-act="matOff" data-rid="' + rid + '" data-id="' + f + '">' + (op ? '내리기' : '공개 안 함') + '</button>' : '<button class="pri" data-act="matOn" data-rid="' + rid + '" data-id="' + f + '" data-st="' + st + '">' + (st === 'hold' ? '원고가 맞아요' : op ? '다시 공개' : '공개하기') + '</button>';
 function admMsFile(r, f, d) {
   const isLink = !!f.url && !f.size, m = f.mat || {}, c = (m.n || {})[d], wh = d && msWhen(r, [d]), many = (r.ms || []).length > 1;
-  return '<div class="file"><span class="grow" style="flex:1 1 260px"><span style="word-break:break-all">' + (isLink ? '🔗 ' : '📄 ') + esc(f.name) + '</span> <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + ' · ' + fat(f.at) + (f.by === 'admin' ? ' · 담당자 등록' : '') + '</span><br><span class="sub">' +
+  return '<div class="file"><span class="grow" style="flex:1 1 260px"><span style="word-break:break-all">' + esc(f.name) + '</span> <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + ', ' + fatK(f.at) + (f.by === 'admin' ? ', 담당자가 올림' : '') + '</span><br><span class="sub">' +
     (!d ? '일정에서 빠진 날의 원고라 연수생에게 보이지 않아요.' : m.st === 'on' ? (wh ? wh + ' 연수생에게 공개돼요' + (c ? ' · <span style="word-break:break-all">' + esc(c.n) + '</span>' : '') : c ? '연수생에게 공개됨 · <a href="' + esc(safeUrl(c.u)) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(c.n) + '</a>' : '강의자료로 정리하는 중이에요.') : m.st === 'hold' ? '<span class="chip warn">확인 필요</span> ' + (MS_HOLD[m.hold] || MS_HOLD.text) : '<span class="chip">내림</span> 연수생에게 보이지 않아요.') + '</span></span>' +
     '<span class="fa">' + (isLink || f.big ? '<a class="btn" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : '<button data-act="dl" data-id="' + f.id + '">내려받기</button>') + (d ? matBtns(r.id, f.id, m.st, !wh) : '') + (many || !d ? '<button class="link" data-act="admMsDay" data-id="' + f.id + '">날짜</button>' : '') + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
 }
-function admMs(r) {
-  const all = r.ms || [], t = today(), ed = Adm.msEd === r.id, live = msAll(r), ok = live.filter(l => l.ok).length, go = isConf(r.status), days = all.map(l => l.d);
-  const gone = r.files.filter(f => f.slot === 'manuscript' && (f.days || []).length && !f.days.some(d => days.indexOf(d) >= 0));
-  return '<div class="slot ' + (live.length && ok === live.length ? 'done' : '') + '"><div class="row"><b class="grow">강의 원고 <span class="chip' + (live.length && ok === live.length ? ' ok' : '') + '">' + ok + '/' + live.length + '</span></b>' +
-    (ed ? '<button data-act="msDueX">취소</button><button class="pri" data-act="msDueSave">저장</button>' : '<button class="link" data-act="msDueEd">기한 고치기</button>') + '</div>' +
-    '<div class="sub">올라온 원고는 날짜별 강의자료 폴더에 「' + esc(days[0] ? days[0].slice(5, 7) + days[0].slice(8) : '0114') + '_강좌명_강사명」으로 정리되고, 강의 전 주 금요일에 한 주 치가 함께 연수생에게 공개돼요. 그 뒤에 온 원고는 바로 공개돼요.</div>' +
-    all.map(l => {
-      const st = l.no ? '<span class="chip">원고 받지 않음</span>' : l.ok ? '<span class="chip ok">제출됨</span>' : l.d < t ? '<span class="chip">강의 지남</span>' : l.due < t ? '<span class="chip warn">기한 지남</span>' : '<span class="chip">아직</span>';
-      const due = ed ? '<label class="sub">기한 <input type="date" data-k="due" value="' + l.due + '" max="' + l.d + '"></label><label class="sub"><input type="checkbox" data-k="no"' + (l.no ? ' checked' : '') + '> 원고 받지 않음</label>' : l.no ? '' : '<span class="sub">기한 ' + mdw(l.due) + (l.ok || l.d < t ? '' : dLeft(l.due)) + '</span>';
-      return '<div class="am" data-d="' + l.d + '"><div class="ah"><b class="d">' + mdw(l.d) + '</b>' + (l.s ? '<span class="sub">' + msTime(l).trim() + '</span>' : '') + due + st + (l.ask && !l.ok && !ed ? '<span class="sub">' + fat(l.ask) + ' 안내함</span>' : '') + '<span class="grow"></span>' +
-        (ed || !go ? '' : '<span class="fa">' + (!l.ok && !l.no && l.d >= t ? '<button data-act="msReq" data-d="' + l.d + '" title="폰에서는 문자 앱이 강사 번호·문구·전용 링크가 채워진 채로 열리고, PC에서는 문구를 복사해요">' + (isMob() ? '📱 원고 요청' : '원고 요청') + '</button>' : '') +
-          '<label class="btn" title="메일 등으로 받은 원고를 담당자가 대신 올려요">' + (l.ok ? '더 올리기' : '받은 원고 올리기') + '<input type="file" multiple hidden data-chg="admMsUp" data-d="' + l.d + '"></label></span>') + '</div>' + msOn(r, l.d).map(f => admMsFile(r, f, l.d)).join('') + '</div>';
-    }).join('') + (gone.length ? '<div class="am"><b>일정에서 빠진 날</b>' + gone.map(f => admMsFile(r, f, '')).join('') + '</div>' : '') + '</div>';
-}
-A.msDueEd = () => { Adm.msEd = Adm.cur.id; admRenderLive(true); const i = $('#d-files .am input'); if (i) i.focus(); };
+A.msDueEd = () => { Adm.msEd = Adm.cur.id; admRenderLive(); const i = $('#d-got .am input'); if (i) i.focus(); };
 A.msDueX = () => { Adm.msEd = ''; admRenderLive(true); };
 A.msDueSave = () => {
   const r = Adm.cur, ch = [];
-  $$('#d-files .am[data-d]').forEach(el => { const l = r.ms.find(x => x.d === el.dataset.d), a = $('[data-k=due]', el), b = $('[data-k=no]', el), o = {}; if (!l || !a) return; if (a.value !== l.due) o.due = a.value; if (b.checked !== !!l.no) o.no = b.checked; if (Object.keys(o).length) ch.push(Object.assign({ d: l.d }, o)); });
+  $$('#d-got .am[data-d]').forEach(el => { const l = r.ms.find(x => x.d === el.dataset.d), a = $('[data-k=due]', el), b = $('[data-k=no]', el), o = {}; if (!l || !a) return; if (a.value !== l.due) o.due = a.value; if (b.checked !== !!l.no) o.no = b.checked; if (Object.keys(o).length) ch.push(Object.assign({ d: l.d }, o)); });
   if (!ch.length) return A.msDueX();
-  call('adm_msSet', Adm.tok, r.id, ch).then(x => { Adm.msEd = ''; admSaved(x); Adm.cur = x; Adm.mi = {}; admRenderLive(true); toast('저장했어요'); }).catch(admErr);
+  call('adm_msSet', Adm.tok, r.id, ch).then(x => { Adm.msEd = ''; admKeep(x); Adm.mi = {}; admRenderLive(true); toast('저장했어요'); }).catch(admErr);
 };
 // 문구와 번호를 미리 받아 둔다(누르면 문자 앱이 바로 열리게)
 function msInfoGet(r) {
   Adm.mi = Adm.mi || {}; const k = JSON.stringify([r.id, r.lecName, r.courseName, r.lecT, r.ms]); if (Adm.mi.k === k || !msLeft(r).length || !isConf(r.status)) return;
-  Adm.mi = { k }; call('adm_msInfo', Adm.tok, [{ id: r.id }]).then(x => { if (Adm.mi.k === k) Adm.mi.x = x[r.id]; }).catch(() => { if (Adm.mi.k === k) Adm.mi = {}; });
+  Adm.mi = { k }; bg('adm_msInfo', Adm.tok, [{ id: r.id }]).then(x => { if (Adm.mi.k === k) Adm.mi.x = x[r.id]; }).catch(() => { if (Adm.mi.k === k) Adm.mi = {}; });
 }
-// 문자 보내기 공통: 폰은 문자 앱(받는 번호·문구·전용 링크 채움), PC는 문구 복사. 안내한 때를 적어 둔다
+// 원고 안내 문자: 폰은 문자 앱(받는 번호·문구·전용 링크 채움), PC는 문구 복사. 안내한 때를 적어 둔다
 function msSend(id, info, text, days) {
   const no = (info.phone || '').replace(/\D/g, ''), mob = isMob();
   call('adm_msAsk', Adm.tok, [{ id, days, how: mob ? 'sms' : 'copy' }]).catch(admErr);
@@ -3215,8 +2863,8 @@ function msSend(id, info, text, days) {
 A.msReq = async b => {
   const r = Adm.cur, d = b.dataset.d; let x = Adm.mi && Adm.mi.x;
   try { if (!x) x = (await call('adm_msInfo', Adm.tok, [{ id: r.id }]))[r.id]; } catch (e) { return admErr(e); }
-  const t = x && (x.each || {})[d]; if (!t) return toast('이 날짜는 안내할 원고가 없어요.');
-  msSend(r.id, x, t, [d]);
+  const t = x && (d ? (x.each || {})[d] : x.text); if (!t) return toast(d ? '이 날짜는 안내할 원고가 없어요.' : '안내할 원고가 없어요.');
+  msSend(r.id, x, t, d ? [d] : x.days);
   setTimeout(() => admPoll(), 1500);
 };
 A.matOff = b => matSet(b, false); A.matOn = b => b.dataset.st === 'hold' ? arm(b, '한 번 더 누르면 원고로 넘겨요', () => matSet(b, true)) : matSet(b, true);
@@ -3224,17 +2872,8 @@ function matSet(b, on) {
   const rid = b.dataset.rid, id = b.dataset.id, pg = Adm.doc && Adm.doc.page === 'mat', ds = pg ? Adm.doc.x.items.filter(i => i.f === id).map(i => i.d) : (Adm.cur.files.find(f => f.id === id) || {}).days;
   call('adm_matPub', Adm.tok, [{ rid, f: id }], on).then(x => { const wh = msWhen(x, ds); toast(on ? (wh ? '확인했어요. ' + wh + ' 연수생에게 공개돼요' : '연수생에게 공개했어요') : wh ? '연수생에게 공개하지 않을게요' : '연수생에게 보이지 않게 내렸어요'); if (Adm.doc && Adm.doc.page === 'mat') return matLoad(); return call('adm_room', Adm.tok, rid).then(r => { if (Adm.cur && Adm.cur.id === rid) { admKeep(r); admRenderLive(true); } }); }).catch(admErr);
 }
-// 새로 받은 방 자료에, 아직 저장 안 한 입력(초빙 내용·강사료)은 그대로 얹는다
-function admKeep(r) {
-  const d = Adm.dirty || {}, old = Adm.cur;
-  if (d.form) { FIELDS.forEach(f => { r[f[0]] = old[f[0]]; }); r.sessions = old.sessions; }
-  if (d.fee) { r.fee = old.fee; r.expected = old.expected; }
-  if (d.pumui) r.pumui = old.pumui;
-  admSaved(r); r.lecPos = d.form ? old.lecPos : (r.fee || {}).pos || '';
-  Adm.cur = r; return r;
-}
 A.admMsDay = b => { const r = Adm.cur, f = r.files.find(x => x.id === b.dataset.id); if (!f) return; const all = r.ms.map(l => l.d);
-  msModal({ r, title: '이 원고를 쓰는 날', sub: f.name, days: (f.days || []).length ? f.days.filter(d => all.indexOf(d) >= 0) : all, btn: '저장', go: o => call('adm_fileSet', Adm.tok, r.id, f.id, o).then(x => { admKeep(x); admRenderLive(true); admFeeRes(); toast('고쳤어요'); }).catch(admErr) }); };
+  msModal({ r, title: '이 원고를 쓰는 날', sub: f.name, days: (f.days || []).length ? f.days.filter(d => all.indexOf(d) >= 0) : all, btn: '저장', go: o => call('adm_fileSet', Adm.tok, r.id, f.id, o).then(x => { admKeep(x); admRenderLive(true); toast('고쳤어요'); }).catch(admErr) }); };
 A.admMsUp = inp => {
   const r = Adm.cur, d = inp.dataset.d, list = Array.from(inp.files || []); inp.value = ''; if (!list.length) return;
   msGuard(list, items => { const go = o => admMsRun(r.id, items, o); if ((r.ms || []).length < 2) return go({}); msModal({ r, title: '어느 날 강의에 쓰는 원고인가요?', sub: list.map(f => f.name).join(', '), days: [d], btn: '올리기', note: '연수생에게는 강의 전 주 금요일에 공개돼요.', go }); });
@@ -3332,121 +2971,635 @@ A.matShare = b => { const on = !!b.dataset.v, go = () => call('adm_matCfg', Adm.
 A.matRoot = () => { const T = Adm.doc.x.trains.find(t => t.t === Adm.doc.t), el = $('#matRootBox'); if (el.innerHTML) return void (el.innerHTML = '');
   el.innerHTML = '<label class="f">강의자료를 모을 구글 드라이브 폴더 주소' + (T.custom ? ' (비우면 기본 폴더로 돌아가요)' : '') + '<input id="mrU" type="' + tyIn('url') + '" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(T.custom ? T.url : '') + '" autocomplete="off"></label><div class="row" style="margin-top:8px"><span class="sub grow">이미 정리한 파일도 새 폴더로 옮겨요. 폴더는 이 앱을 만든 구글 계정이 고칠 수 있는 곳이어야 해요.</span><button class="pri" data-act="matRootGo">옮기기</button></div>'; $('#mrU').focus(); };
 A.matRootGo = () => call('adm_matCfg', Adm.tok, Adm.doc.t, { root: $('#mrU').value.trim() }).then(x => matSyncRun(x.rooms || [])).then(() => toast('강의자료 폴더를 바꿨어요')).catch(admErr);
-function admFiles(r) {
-  const ls = r.files.filter(f => f.by === 'lecturer' || (f.by === 'admin' && f.slot !== 'share')), sh = r.files.filter(f => f.by === 'admin' && f.slot === 'share');
-  const row = f => { const isLink = !!f.url && !f.size; return '<div class="file"><span class="grow">' + (isLink ? '🔗 ' : '') + esc(f.name) + ' <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + ' · ' + fat(f.at) + (f.by === 'admin' && f.slot !== 'share' ? ' · 담당자 등록' : '') + '</span>' + (isLink ? '<br><a href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(f.url) + '</a>' : '') + '</span>' +
-    (isLink || f.big ? '<a class="btn" style="text-decoration:none" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">' + (isLink ? '열기' : '드라이브에서 열기') + '</a>' : '<button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>') + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></div>'; };
-  return '<h2>강사 제출 서류</h2>' + '<div class="slot ' + (r.preAck ? 'done' : '') + '"><div class="row"><b class="grow">강사 사전 교육자료 확인</b><span class="chip ' + (r.preAck ? 'ok' : 'warn') + '">' + (r.preAck ? fat(r.preAck) + ' 확인' : '아직') + '</span><button class="link" data-act="preDl">자료 보기</button></div></div>' + (r.docs.length && ['accepted', 'proposed'].indexOf(r.status) < 0 ? r.docs.filter(d => !(d.key === 'manuscript' && (r.ms || []).length)).map(d => { const m = ls.filter(f => f.slot === d.key), other = d.key === 'card' && !m.length && r.cardOnFile, purged = d.key === 'card' && r.cardPurged && !m.length && !other, done = m.length || purged || other; return '<div class="slot ' + (done ? 'done' : '') + '"><div class="row"><b class="grow">' + esc(d.label) + '</b><span class="chip ' + (done ? 'ok' : d.required ? 'warn' : '') + '">' + (done ? '제출됨' : d.required ? '미제출' : '선택') + '</span></div>' + (done ? '' : dueHtml(r, d, false, true)) + m.map(row).join('') +
-      (other ? '<div class="sub" style="margin-top:4px">같은 강사가 ' + (other.course ? '「' + esc(other.course) + '」에 ' : '') + fat(other.at).split(' ')[0] + ' 낸 강사카드' + (other.info ? '·지급 정보' : '') + '가 있어 제출로 봅니다.</div>' : '') +
-      admDocTools(d.key) +
-      (d.key === 'card' && (m.length || other) ? '<div class="row" style="margin-top:6px">' + (m.length ? '<button class="bad" data-act="purgeCard">내려받았어요 → 서버에서 삭제</button>' : '') + '<span class="sub grow">자동 삭제 예정: ' + (r.purgeDue ? fat(r.purgeDue).split(' ')[0] : '날짜 미정 강의가 있어 보류') + ' (이 강사의 마지막 강의일 + ' + r.retainDays + '일' + (r.keepUntil ? ', ' + String(r.keepUntil).slice(0, 10) + '까지 연장' : '') + ')</span><button data-act="keepExt">60일 보관 연장</button></div>' : '') +
-      (purged ? '<div class="sub" style="margin-top:4px">강사카드 파일은 ' + fat(r.cardPurged) + '에 서버에서 삭제했어요(기록은 대화에 남음).</div>' : '') + '</div>'; }).join('') + ((r.ms || []).length ? admMs(r) : '') : '<div class="sub">서류를 요청하면 제출 현황이 여기 표시됩니다.</div>' + (isConf(r.status) ? '<div class="slot"><b>메일로 먼저 받은 서류가 있으면</b><div class="sub">요청하지 않았어도 여기서 등록할 수 있어요.</div>' + admDocTools('card') + admDocTools('manuscript') + '</div>' : '')) + '<div id="cpx"></div>' +
-    (ls.filter(f => f.slot === 'etc').length ? '<div class="slot"><b>기타</b>' + ls.filter(f => f.slot === 'etc').map(row).join('') + '</div>' : '') +
-    '';   // (12.25 사용자) 강사에게 자료·링크 공유하는 칸은 없앰(강사 화면에 안 보임). 예전에 올린 자료는 그대로 둠
+// ════════ 초빙 한 장 ════════
+// (12.29 사용자) 탭으로 나누지 않고, 꼭 필요한 것을 한 화면에서 확인하고 한 번에 보낸다. 서식 모양(.cf-*)은 강사 화면의 강사카드와 같다.
+// Adm.cur = 서버에 있는 그대로, Adm.ed = 이 화면에서 고친 것만(원래대로 돌리면 저절로 빠짐). 화면에 보이는 값은 언제나 admView()
+const SENT_FROM = '2026-12-29T13:40:00.000Z';   // 보낸 기록이 남기 시작한 때. 그전에 만든 초빙은 보냈는지 알 수 없다
+const FEE0 = { grade: '', graft: 'N', msType: '', msPages: 0, msRate: 100, income: '기타소득', pos: '', show: true, rec: false };
+const IV_TXT = ['trainingName', 'courseName', 'lecName', 'lecOrg', 'lecEmail', 'method', 'place', 'expected', 'feeText', 'syllabus', 'extra', 'adminMemo'];
+const IV_NM = { lecName: '강사 이름', lecT: '강사 대장 연결', lecOrg: '소속', lecPhone: '휴대폰', lecEmail: '메일', trainingName: '연수명', courseName: '강좌명', sessions: '일정', place: '장소', method: '방법', expected: '수강생', syllabus: '교수요목', feeText: '예전 강사료 안내', extra: '강사에게 알릴 말', adminMemo: '내 메모' };
+const IV_FNM = { pos: '직위', grade: '강사 구분', graft: '청탁금지법', income: '소득 구분', rec: '녹화 가산', show: '강사료 보이기' };   // 나머지 강사료 조건은 '원고료'
+Object.assign(Adm, { ed: {}, led: {}, lk: {}, ses: [], tx: null });
+const lkOf = (t, n) => ({ t: t || '', n: n || '', a: [String(n || '').trim()] });   // 이어진 강사 대장 번호와 그 이름(a = 같은 분으로 보기로 한 이름들)
+const eqv = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const feeV = (f, k) => { const v = (f || {})[k]; if (Array.isArray(v)) return v.some(x => x !== null && x !== '' && (k !== 'msDay' || +x)) ? v : null; return v === undefined || v === null || v === '' ? (FEE0[k] === undefined ? null : FEE0[k]) : k === 'msRate' || k === 'msPages' ? +v : v; };
+const sesFull = s => !!(s && (s.date || s.start)), sesNorm = a => (a || []).filter(s => s && (s.date || s.start || s.end || String(s.note || '').trim())).map(s => [s.date || '', s.start || '', s.end || '', String(s.hrs || ''), s.note || '']);
+const sesSort = a => (a || []).filter(s => s && s.date).sort((x, y) => (x.date + (x.start || '')).localeCompare(y.date + (y.start || '')));
+const edOn = () => Object.keys(Adm.ed).length > 0;
+const anyDirty = () => !!(Adm.cur && edOn() && !(Adm.cur.isNew && !Adm.cur.from));   // 새 초빙은 적던 내용이 이 기기에 남으므로 나가도 잃지 않는다
+addEventListener('beforeunload', e => { if (BOOT.admin && anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+// 뒤에서 조용히 부르기(누른 것이 아니므로 '불러오는 중' 표시도 띄우지 않음)
+const bg = (fn, ...a) => { Adm.bg = 1; try { return call(fn, ...a); } finally { Adm.bg = 0; } };
+// 연결된 강사의 휴대폰·메일은 강사 대장에 있다(방 자료에는 없음)
+const ledOf = t => (t && Adm.led[t]) || {};
+function ledGet(t) {
+  if (!t) return Promise.resolve({});
+  if (!Adm.led[t]) Adm.led[t] = { wait: bg('led_get', Adm.tok, t).then(p => (Adm.led[t] = { ok: 1, phone: p.phone || '', email: p.email || '', name: p.name || '' })).catch(() => { delete Adm.led[t]; return {}; }) };
+  return Adm.led[t].wait || Promise.resolve(Adm.led[t]);
 }
-A.addLink = () => call('adm_addLink', Adm.tok, Adm.cur.id, $('#lk_t').value, $('#lk_u').value, $('#lk_all').checked).then(r => { Adm.cur = r; admRenderLive(true); toast('링크를 공유했어요'); }).catch(admErr);
-A.delLink = b => arm(b, '지울까요?', () => call('adm_delLink', Adm.tok, Adm.cur.id, b.dataset.id).then(r => { Adm.cur = r; admRenderLive(true); }).catch(admErr));
-// (12.18) 메일로 받은 서류를 담당자가 서류 칸에 등록, 강사카드는 정보 대신 입력
-function admDocTools(k) {
-  const lab = k === 'card' ? '강사카드' : k === 'manuscript' ? '원고' : '';
-  return '<div class="row" style="margin-top:6px"><label class="btn">메일로 받은 ' + lab + ' 파일 올리기<input type="file" multiple hidden data-chg="admDocUp" data-slot="' + esc(k) + '"></label>' +
-    (k === 'card' ? '<button data-act="cardProxyOpen">강사카드 정보 대신 입력</button>' : '') + '</div>';
+function admView() {
+  const r = Adm.cur, e = Adm.ed, v = Object.assign({}, r, e);
+  v.fee = Object.assign({}, r.fee || {}, e.fee || {}); Object.keys(v.fee).forEach(k => { if (v.fee[k] === null) delete v.fee[k]; });
+  v.sessions = e.sessions || r.sessions || [];
+  if (e.sessions || r.isNew) v.ms = ivMs(r, v.sessions, v.fee.grade);
+  if (v.lecPhone === undefined) v.lecPhone = ledOf(v.lecT).phone || '';
+  return v;
 }
-A.admDocUp = inp => readFiles(inp, (f, b64) => call('adm_uploadDoc', Adm.tok, Adm.cur.id, inp.dataset.slot, f.name, f.type, b64).then(r => { Adm.cur = r; admRenderLive(true); }));
-A.keepExt = () => call('adm_keepExtend', Adm.tok, Adm.cur.id, 60).then(r => { Adm.cur = r; admRenderLive(true); toast('이 강사의 강사카드·지급 정보 보관을 오늘부터 60일 늘렸어요'); }).catch(admErr);
-A.cardProxyOpen = () => {
-  const r = Adm.cur, f = (k, l, v, ph, extra) => '<label class="f">' + l + '<input id="cp_' + k + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '"' + (extra || '') + ' autocomplete="off"></label>';
-  $('#cpx').innerHTML = '<div class="slot" style="margin-top:12px"><div class="row"><b class="grow">강사카드 정보 대신 입력</b><button data-act="cardProxyClose">닫기 ✕</button></div>' +
-    '<div class="sub">메일로 받은 강사카드를 보고 옮겨 적어 주세요. 연락처·소속·계좌는 강사 대장에, 주민번호는 암호화해 보관되고 품의 엑셀에 자동으로 들어가요. 원본 파일은 위 [메일로 받은 강사카드 파일 올리기]로 따로 올려 주세요.</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 12px">' + f('name', '성명 *', r.lecName) + f('phone', '휴대폰', '', '숫자만', ' inputmode="numeric"') + f('email', '이메일', r.lecEmail) + f('org', '소속', r.lecOrg) + f('rank', '직위', (r.fee && r.fee.pos) || '') +
-    f('rrn', '주민등록번호(재출강이면 생년월일)', '', '000000-0000000', ' inputmode="numeric"') + f('bank', '은행', '', '예: 국민') + f('account', '계좌번호', '', '숫자만', ' inputmode="numeric"') + f('holder', '예금주', r.lecName) + '</div>' +
-    '<label class="f">주요경력 (한 줄에 하나, 연수생 대표가 강사 소개 때 읽어요)<textarea id="cp_career" rows="3" placeholder="예: 현) ○○대학교 교수"></textarea></label>' + f('intro', '소개 때 원하는 멘트', '', '선택') +
-    '<div class="row" style="margin-top:8px"><button class="pri" data-act="cardProxySave">저장</button></div></div>';
-  const ph = $('#cp_phone'); ph.addEventListener('input', () => { const v = telFmt(ph.value); if (v !== ph.value) ph.value = v; });
-  const rn = $('#cp_rrn'); rn.addEventListener('input', () => { const d = rn.value.replace(/[^0-9*]/g, '').slice(0, 13); rn.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; });
-  $('#cpx').scrollIntoView({ block: 'nearest' });
+// 일정을 고치는 동안의 날짜별 원고 줄(서버와 같은 셈: 강의 7일 전까지). 있던 날짜는 정해 둔 기한과 받은 표시를 그대로 둔다
+function ivMs(r, ses, grade) {
+  if (!(r.docs || []).some(d => d.key === 'manuscript')) return [];
+  const old = {}, by = {}; (r.ms || []).forEach(l => { old[l.d] = l; }); ses.forEach(s => { if (isYmd(s.date)) (by[s.date] = by[s.date] || []).push(s); });
+  return Object.keys(by).sort().map((d, i) => { const t = by[d], s = t.map(x => x.start || '').filter(String).sort()[0] || '', e = t.map(x => x.end || '').filter(String).sort().pop() || '';
+    return Object.assign({ d, due: dayAdd(d, -7), ok: false, no: grade === '보조' || grade === '진행' }, old[d], { n: i + 1, s, e }); });
+}
+function edSet(k, v) {
+  const r = Adm.cur, e = Adm.ed, o = k === 'lecPhone' ? ledOf(e.lecT === undefined ? r.lecT : e.lecT).phone || '' : r[k];
+  if (k === 'sessions' ? eqv(sesNorm(v), sesNorm(o)) : String(v === undefined || v === null ? '' : v) === String(o === undefined || o === null ? '' : o)) delete e[k]; else e[k] = v;
+}
+function edFee(o) {
+  const f = Object.assign({}, Adm.ed.fee);
+  Object.keys(o).forEach(k => { const v = feeV(o, k); if (eqv(v, feeV(Adm.cur.fee, k))) delete f[k]; else f[k] = v; });
+  if (Object.keys(f).length) Adm.ed.fee = f; else delete Adm.ed.fee;
+}
+// 원고 매수 계산은 강사 구분을 아직 안 골랐어도 된다(단가·상한은 강사 구분과 상관없음)
+const feeC = v => FeeCalc.calc(v.fee.grade ? v : Object.assign({}, v, { fee: Object.assign({}, v.fee, { grade: '일반Ⅱ' }) }), v.feeStd);
+const msFull = c => c.msDay.every((n, i) => c.msCap[i] !== null && n >= c.msCap[i]);   // 날짜마다 최대로 들어 있나
+function msPut(a) {   // 날짜별 원고 매수(일정 순서). 서버에 있는 것과 같으면 고친 것으로 치지 않는다
+  a = a.map(x => Math.max(0, parseFloat(x) || 0));
+  const s = admView(), o = Adm.ed.sessions ? null : FeeCalc.calc(Object.assign({}, Adm.cur, { fee: Object.assign({ grade: '일반Ⅱ' }, Adm.cur.fee, (Adm.cur.fee || {}).grade ? {} : { grade: '일반Ⅱ' }) }), Adm.cur.feeStd);
+  if (o && (Adm.cur.fee || {}).msType === s.fee.msType && eqv(o.msDay.map(x => x || 0), a)) return edFee({ msDay: (Adm.cur.fee || {}).msDay, msPages: (Adm.cur.fee || {}).msPages });
+  edFee({ msDay: a, msPages: a.reduce((x, y) => x + y, 0) });
+}
+function msFill() { const c = feeC(admView()); msPut(c.msCap.map((x, i) => x === null ? c.msDay[i] || 0 : x)); }
+// 일정 줄을 바꾼다. from[i] = 새 목록의 i번째 줄이 예전에 몇 번째였나(새 줄이면 -1). 날짜별 원고 매수도 줄을 따라간다
+function sesSet(next, from) {
+  const v = admView(), had = v.fee.msType, c = had ? feeC(v) : null, full = had && msFull(c); let n = 0; const op = Adm.ses.map(s => sesFull(s) ? n++ : -1);
+  Adm.ses = next; edSet('sessions', next);
+  if (!had) return;
+  const ix = next.map((s, i) => ({ s, k: from[i] < 0 ? -1 : op[from[i]] })).filter(x => sesFull(x.s)).map(x => x.k), rd = v.fee.msRateDay;
+  if (Array.isArray(rd)) edFee({ msRateDay: ix.map(k => k < 0 || rd[k] === undefined ? null : rd[k]) });
+  if (full) msFill(); else msPut(ix.map(k => (k < 0 ? 0 : c.msDay[k]) || 0));
+}
+const sesDom = () => $$('#d-sheet .sx').map(d => { const o = {}; $$('input', d).forEach(i => { o[i.dataset.k] = i.value; }); return o; });
+// 고친 것 이름(저장 상자에 보임)
+function edNames() {
+  const e = Adm.ed, a = Object.keys(IV_NM).filter(k => e[k] !== undefined && !(k === 'lecT' && (e.lecName !== undefined || e.lecPhone !== undefined))).map(k => IV_NM[k]);
+  Object.keys(e.fee || {}).forEach(k => a.push(IV_FNM[k] || '원고료'));
+  return [...new Set(a)];
+}
+// 저장하면 서버가 강사에게 메일로 알리는 것(맡기로 한 뒤에만)
+function edMailed(v) {
+  const e = Adm.ed, r = Adm.cur; if (!r.id || LIVE.indexOf(r.status) < 0 || !emailOk(v.lecEmail) || (r.lecEmail && (r.notifyLec || 'app') === 'app')) return [];   // 메일을 처음 적는 저장이면 그 저장부터 알린다
+  const a = ['sessions', 'method', 'place', 'expected', 'syllabus', 'feeText'].filter(k => e[k] !== undefined).map(k => k === 'feeText' ? '강사료' : IV_NM[k]);
+  if (v.fee.show !== false && v.fee.grade && Object.keys(e.fee || {}).some(k => k !== 'pos' && k !== 'show')) a.push('강사료');
+  return [...new Set(a)];
+}
+function ivPatch(v) {
+  const r = Adm.cur, e = Adm.ed, all = !r.id, p = all ? {} : { id: r.id }, fee = Object.assign({}, v.fee);
+  IV_TXT.forEach(k => { if (all || e[k] !== undefined) p[k] = /syllabus|extra|adminMemo/.test(k) ? String(v[k] || '') : String(v[k] || '').trim(); });
+  if (all || e.sessions) {   // 빈 줄은 빼고 날짜 순서로. 날짜별 원고 매수·지급비율도 같은 순서로 옮긴다
+    const a = v.sessions.filter(s => s.date || s.start || s.end || String(s.note || '').trim()), c = v.fee.msType ? feeC(v) : null; let n = 0;
+    const b = a.map(s => ({ s, k: sesFull(s) ? n++ : -1 })).sort((x, y) => String(x.s.date || '9').localeCompare(String(y.s.date || '9')) || String(x.s.start || '').localeCompare(String(y.s.start || ''))), ix = b.filter(x => x.k >= 0).map(x => x.k);
+    p.sessions = b.map(x => x.s);
+    if (c && ix.some((k, i) => k !== i)) { fee.msDay = ix.map(k => c.msDay[k] || 0); if (Array.isArray(fee.msRateDay)) fee.msRateDay = ix.map(k => fee.msRateDay[k] === undefined ? null : fee.msRateDay[k]); }
+  }
+  if (all || e.fee || !eqv(fee, v.fee)) p.fee = fee;
+  if (e.lecT !== undefined || (all && v.lecT)) p.lecT = v.lecT || '';
+  if (String(v.lecPhone || '').trim() !== (ledOf(v.lecT).phone || '')) p.lecPhone = String(v.lecPhone || '').trim();
+  return p;
+}
+// ── 열기 ──
+const ivBlank = o => Object.assign({ id: '', isNew: 1, status: 'proposed', trainingName: '', courseName: '', lecName: '', lecEmail: '', lecOrg: '', lecT: '', method: '', place: '', feeText: '', expected: '', syllabus: '', extra: '', adminMemo: '', sessions: [], fee: null, feeStd: Adm.feeStd,
+  docs: [{ key: 'card', label: '강사카드', required: true, due: '' }, { key: 'manuscript', label: '원고(강의자료)', required: true, due: '' }], ms: [], msgs: [], files: [], links: [], adminName: (Adm.settings || {}).adminName || '', link: '' }, o);
+const ivWide = () => matchMedia('(min-width:1000px)').matches;
+const IV_DR = 'admNewIv';   // 적다 만 새 초빙(이 기기에만, 만들면 지움)
+function admShow(r, d) {
+  Object.assign(Adm, { cur: r, ed: (d && d.ed) || {}, lk: (d && d.lk) || lkOf(r.lecT, r.lecName), tx: null, msEd: '', doc: null, mi: {}, more: 0, gotOn: 0, cardOn: 0, logOn: 0, fx: 0, form: r.isNew ? 1 : 0, hit: null, im: null, dr: !!d });
+  admDetail();
+}
+A.open = b => call('adm_room', Adm.tok, b.dataset.id).then(r => admShow(r)).catch(admErr);
+A.newOpen = () => { let d = null; try { d = JSON.parse(lstore.get(IV_DR) || 'null'); } catch (e) { } admShow(ivBlank({ trainingName: lstore.get('admTr') || ss.get('lastTraining') || '' }), d && d.ed && Object.keys(d.ed).length ? d : null); };
+A.ivFresh = b => arm(b, '한 번 더 누르면 비워요', () => { lstore.del(IV_DR); A.newOpen(); });
+function ivDraft() { if (!Adm.cur.isNew || Adm.cur.from) return; if (edOn()) lstore.set(IV_DR, JSON.stringify({ ed: Adm.ed, lk: Adm.lk })); else lstore.del(IV_DR); }
+function admDetail() {
+  if (!IN_GAS && window.YNav) YNav.go('r');
+  clearInterval(Adm.timer); Adm.timer = setInterval(() => { if (!document.hidden) admPoll(); }, 8000);
+  document.onkeydown = ivKey; dock('');
+  $('#app').innerHTML = '<div class="a-head"><div class="dhead"><button class="iconbtn" data-act="back" title="목록으로" aria-label="목록으로">←</button><div class="tt" id="d-title"></div><div id="d-top"></div></div><div id="d-more" hidden></div></div>' +
+    '<div class="iv"><div id="d-main"><section id="d-got"></section><section id="cpx" hidden></section><section id="d-sheet"></section><section id="d-log"></section></div><aside id="d-side"></aside></div>';
+  const F = $('#d-sheet');
+  F.addEventListener('input', e => { if (!e.isComposing) ivIn(e.target); }); F.addEventListener('compositionend', e => ivIn(e.target)); F.addEventListener('focusout', e => ivOut(e.target));
+  F.addEventListener('keydown', e => { const el = e.target; if (e.isComposing || !/^(INPUT|SELECT)$/.test(el.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter') { e.preventDefault(); ivNext(el); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el.tagName === 'INPUT' && !el.list && !/date|time|checkbox/.test(el.type)) { e.preventDefault(); cfArrow(el, e.key === 'ArrowDown' ? 1 : -1, ivFields()); } });
+  ivSheet(); admRenderLive(); stkOn(); scrollTo(0, 0); setTimeout(() => { if (Adm.cur) scrollTo(0, 0); }, 60);
+  ivTelGet(); if (Adm.cur.isNew && ivWide()) { const el = $('#iv_lecName'); if (el) el.focus({ preventScroll: true }); }
+}
+function ivTelGet() {   // 대장의 휴대폰이 오면 그 칸만 채운다
+  const t = admView().lecT; if (!t || ledOf(t).ok) return;
+  ledGet(t).then(() => { if (!Adm.cur || admView().lecT !== t) return; const el = $('#iv_lecPhone'), v = admView(); if (el && el !== document.activeElement) el.value = v.lecPhone; if (!el && $('.ivx')) ivSheet(); ivMailHint(); ivSide(); });
+}
+A.back = b => anyDirty() ? arm(b, '←', () => { Adm.ed = {}; admList(); }) || toast('저장 안 한 내용이 있어요. 한 번 더 누르면 그냥 나가요.') : admList();
+function ivKey(e) {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyS') { e.preventDefault(); if (!$('.modal,#pv') && (edOn() || !Adm.cur.id)) A.ivSave(); return; }
+  if (e.key !== 'Escape' || e.defaultPrevented || $('.modal,#pv,.pev')) return;
+  if (Adm.more) return A.moreTog();
+  if (e.target.closest && e.target.closest('textarea,input,select')) return e.target.blur();   // 적던 칸에서 Esc는 칸만 벗어난다
+  if (anyDirty()) return toast('저장 안 한 내용이 있어요. 저장하거나 되돌린 뒤 나가 주세요.');
+  admList();
+}
+document.addEventListener('pointerdown', e => { if (Adm.more && !(e.target.closest && e.target.closest('#d-more,[data-act=moreTog]'))) A.moreTog(); }, true);
+// ── 새로 받은 자료 얹기 ──
+const ivSig = r => JSON.stringify([IV_TXT.map(k => r[k] || ''), sesNorm(r.sessions), r.fee, r.lecT, r.status, r.ms, r.msKind]);
+function admKeep(r) { const e = Adm.ed; Adm.cur = r; if (e.lecT === undefined && (e.lecName === undefined || (r.lecT || '') !== Adm.lk.t)) Adm.lk = lkOf(r.lecT, r.lecName); return r; }
+function admPoll() {
+  const id = Adm.cur && Adm.cur.id; if (!id) return;
+  call('adm_room', Adm.tok, id).then(r => {
+    if (!Adm.cur || Adm.cur.id !== r.id) return;
+    const o = Adm.cur, e = Adm.ed, hit = ['courseName', 'syllabus'].filter(k => e[k] !== undefined && r[k] !== o[k]);
+    admKeep(r); if (hit.length) toast('강사가 ' + hit.map(k => IV_NM[k]).join('·') + '을 고쳤어요. 이대로 저장하면 지금 적은 내용으로 바뀌어요.', 6000);
+    if (Adm.sig !== ivSig(r) && !$('#d-sheet').contains(document.activeElement)) ivSheet();   // 적는 중이면 다 적고 나서
+    admRenderLive(true);
+  }).catch(e => { if (Adm.cur && Adm.cur.id === id && Adm.del !== id) admErr(e); });
+}
+// 적는 칸은 건드리지 않고 나머지(받은 것·오른쪽·기록)만 다시 그린다
+function admRenderLive(auto) {
+  const r = Adm.cur; if (!r || !$('#d-side')) return;
+  put('#d-title', ivTitle(admView())); put('#d-top', (r.id || r.isNew ? '<button data-act="pvOpen" title="강사에게 보이는 화면을 그대로 봅니다(누르는 것은 안 됨)">강사 화면 보기</button>' : '') + (r.id ? '<button class="iconbtn" data-act="moreTog" title="더 보기" aria-label="더 보기" aria-expanded="' + !!Adm.more + '">⋯</button>' : ''));
+  put('#d-more', Adm.more ? ivMenu(r) : '');
+  if (!auto || !Adm.msEd) put('#d-got', ivGot(r));   // 원고 기한을 고치는 중이면 자동 새로고침이 지우지 않게
+  put('#d-log', ivLog(r)); ivFee(); ivSide(); msInfoGet(r);
+}
+const ivTitle = v => '<div class="c">' + esc(v.courseName || (Adm.cur.from ? '다른 강사에게 초빙' : '새 초빙')) + '</div><div class="l">' + esc([v.lecName && v.lecName + ' 강사', v.trainingName].filter(Boolean).join(' · ')) + '</div>';
+A.moreTog = () => { Adm.more = Adm.more ? 0 : 1; admRenderLive(true); };
+function ivMenu(r) {
+  const st = r.status, it = (act, t, sub, cls) => '<button data-act="' + act + '"' + (cls ? ' class="' + cls + '"' : '') + '><span>' + t + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+  return it('pvOpen', '강사 화면 보기', '', 'mo') + it('copyLink', '강사 전용 주소 복사') + it('ivLed', '강사 대장에서 보기', r.lecT ? esc(r.lecT) : '연결 안 됨') + it('mailOpen', '메일 앱으로 보내기') +
+    (unsent(r) && !Adm.gotOn ? it('ivGotOn', '받은 서류 올리기', '메일 등으로 먼저 받았을 때') : '') +
+    (isConf(st) ? it('docsOpen', '받을 서류와 기한 고치기') : '') + (st === 'accepted' ? it('confirm', '강의 확정') : '') + it('cloneOpen', '다른 강사에게 초빙', '강의 내용은 그대로') +
+    '<div class="mi0">인증번호 ' + (r.pinSet ? '강사가 정함' : '아직 없음. 강사 주소는 강사가 먼저 열게 해 주세요(먼저 연 사람이 번호를 정해요).') + (r.privAck ? '<br>개인정보 안내 동의 ' + fatK(r.privAck) : '') + '</div>' + (r.pinSet ? it('pinReset', '인증번호 초기화', '강사가 번호를 잊었을 때') : '') +
+    (st !== 'cancelled' && st !== 'declined' ? it('cancel', '초빙 취소', told(r) && mailOn(r) ? '강사에게 메일로 알려요' : '', 'bad') : '') + (isSuper() ? it('delRoom', '초빙 삭제', '', 'bad') : '');
+}
+const fatK = iso => { const d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const dayK = iso => fatK(iso).split(' ').slice(0, 2).join(' ');
+// ── 왼쪽 서식: 초빙 내용(PC는 칸에 바로 적고, 폰은 보기부터) ──
+const ivOpt = (a, cur) => a.map(o => '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+const wdK = d => isYmd(d) ? W[new Date(d + 'T00:00:00').getDay()] : '';
+const ivFld = (t, id, body, cls, vc) => '<div class="cf-f' + (cls ? ' ' + cls : '') + '"><label class="cf-l"' + (id ? ' for="' + id + '"' : '') + '>' + t + '</label><div class="cf-v' + (vc ? ' ' + vc : '') + '">' + body + '</div></div>';
+const ivRow = (...x) => '<div class="cf-r">' + x.join('') + '</div>', ivGrp = (t, body) => '<section class="cf-g"><h3>' + t + '</h3><div class="cf-b">' + body + '</div></section>';
+const msRateTxt = { 100: '전부 지급(100%)', 50: '절반 지급(50%)', 0: '지급 안 함' };
+function ivSheet() {
+  const F = $('#d-sheet'), r = Adm.cur, v = admView(); if (!F) return;
+  const ae = document.activeElement, at = F.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) ? ivFields().indexOf(ae) : -1;   // 적던 칸(다시 그린 뒤 그 칸으로 돌아간다)
+  Adm.sig = ivSig(r); Adm.ses = (v.sessions.length ? v.sessions : [{}]).map(s => ({ date: s.date || '', start: s.start || '', end: s.end || '', hrs: s.hrs || '', note: s.note || '' }));
+  F.classList.toggle('rd', !ivWide() && !Adm.form); if (!ivWide() && !Adm.form) { F.innerHTML = ivRead(v); return; }
+  const S = FeeCalc.stdRoom(v), f = v.fee, won = FeeCalc.won, uniq = k => [...new Set(Adm.list.map(x => String(x[k] || '').trim()).filter(Boolean))].sort().map(x => '<option value="' + esc(x) + '">').join('');
+  const box = (k, ph, o) => { o = o || {}; return '<div class="cf-c' + (o.c ? ' ' + o.c : '') + '">' + (o.m ? '<label class="cf-m" for="iv_' + k + '">' + o.m + '</label>' : '') + '<input id="iv_' + k + '" data-' + (o.f ? 'f' : 'k') + '="' + k + '" value="' + esc(o.f ? feeV(f, k) || '' : v[k]) + '" placeholder="' + esc(ph || '') + '" autocomplete="off"' + (o.at || '') + '><div class="fmsg"></div></div>'; };
+  const sel = (k, a, cur, nk) => '<select id="iv_' + k + '" data-' + (nk ? 'k' : 'f') + '="' + k + '">' + ivOpt(a, cur) + '</select>', c1 = x => '<div class="cf-c">' + x + '</div>';
+  const area = (k, ph) => '<div class="cf-c ta"><textarea id="iv_' + k + '" data-k="' + k + '" rows="1" placeholder="' + esc(ph) + '">' + esc(v[k]) + '</textarea></div>';
+  const fld = (t, k, ...x) => ivFld(t, k && 'iv_' + k, ...x), row = ivRow, grp = ivGrp, req = '<i>*</i>';
+  F.innerHTML = '<div class="gh"><h2>초빙 내용</h2>' + (r.from ? '<span class="sub">강의 내용은 지난 초빙에서 그대로 가져왔어요. 강사만 새로 적어 주세요.</span>' : r.isNew ? (Adm.dr ? '<span class="sub">적다 만 내용이 남아 있어요.</span><button class="link" data-act="ivFresh">처음부터 새로</button>' : '') + '<button data-act="ivFrom">지난 초빙에서 가져오기</button>' : '') + '</div>' +
+    '<datalist id="iv-dt">' + uniq('trainingName') + '</datalist><datalist id="iv-dp">' + uniq('place') + '</datalist><div class="cf-t">' +
+    grp('강사', row(fld('성명' + req, 'lecName', box('lecName') + '<button type="button" class="link" data-act="ivLed">' + (v.lecT ? esc(v.lecT) : '대장에서 찾기') + '</button><div class="cf-n" id="iv-nh"></div>'), fld('소속·직위', 'lecOrg', box('lecOrg', '소속', { m: '소속', c: 'a' }) + box('pos', '직위', { m: '직위', c: 'h2', f: 1 }), '', 'sg')) +
+      row(fld('휴대폰', 'lecPhone', box('lecPhone', '숫자만 적어 주세요', { at: ' inputmode="tel"' })), fld('메일', 'lecEmail', box('lecEmail', '', { at: ' inputmode="email"' }) + '<div class="cf-n" id="iv-mh"></div>'))) +
+    grp('강의', row(fld('연수명', 'trainingName', box('trainingName', '예: 2027 미래인재 15기', { at: ' list="iv-dt"' })), fld('수강생', 'expected', box('expected', '예: 40명'))) + row(fld('강좌명' + req, 'courseName', box('courseName'), 'w')) +
+      row(fld('일정', '', '<div id="iv-ses"></div>', 'w', 'mul')) +
+      row(fld('장소', 'place', box('place', '예: 율곡연수원 배움누리', { at: ' list="iv-dp"' })), fld('방법', 'method', c1(sel('method', [['', '고르기'], ['대면', '대면'], ['비대면', '비대면'], ['혼합(대면+비대면)', '대면과 비대면 혼합']].concat(v.method && ['대면', '비대면', '혼합(대면+비대면)'].indexOf(v.method) < 0 ? [[v.method, v.method]] : []), v.method, 1)))) +
+      row(fld('교수요목', 'syllabus', area('syllabus', '강의에서 다룰 내용'), 'w'))) +
+    grp('강사료', row(fld('강사 구분', 'grade', c1(sel('grade', [['', '고르기']].concat(Object.keys(S.grade).map(k => [k, k + ' (첫 1시간 ' + won(S.grade[k][0]) + '원, 초과 ' + won(S.grade[k][1]) + '원)'])), f.grade || ''))), fld('예상 강사료', '', '<div class="cf-x" id="iv-fee"></div>')) +
+      row(fld('원고료', 'msType', c1(sel('msType', [['', '책정 안 함']].concat(Object.keys(S.ms).map(k => [k, k + ' (' + won(S.ms[k][0]) + '원/' + S.ms[k][2] + ')'])), f.msType || '')) + '<div class="cf-c" id="iv-mr"' + (f.msType ? '' : ' hidden') + '>' + sel('msRate', [100, 50, 0].map(x => [x, S.msRateLabel[x]]), feeV(f, 'msRate')) + '</div><div id="iv-msd"></div>', 'w')) +
+      row(fld('세부 조건', '', '<div class="cf-x" id="iv-fx"></div>', 'w')) + (String(v.feeText || '').trim() || Adm.cur.feeText ? row(fld('예전 안내 문구', 'feeText', box('feeText'), 'w')) : '')) +
+    grp('알릴 말', row(fld('강사에게', 'extra', area('extra', '준비물이나 주차처럼 강사가 알아 둘 것(강사 화면에 보여요)'), 'w')) + row(fld('내 메모', 'adminMemo', area('adminMemo', '나만 봐요. 강사에게는 안 보여요'), 'w'))) + '</div>' +
+    (ivWide() ? '' : '<div class="ivb">' + (r.isNew ? '' : '<button data-act="ivReadGo">취소</button>') + '<button class="pri" data-act="ivSave">저장</button></div>');
+  ivSes(); ivFee(1); ivNameHint(); ivMailHint(); $$('textarea', F).forEach(ivGrow);
+  if (at >= 0) { const el = ivFields()[at]; if (el) el.focus({ preventScroll: true }); }
+}
+const ivGrow = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 420) + 'px'; };
+addEventListener('resize', () => { if (Adm.cur) $$('#d-sheet textarea').forEach(ivGrow); });
+matchMedia('(min-width:1000px)').addEventListener('change', () => { if (Adm.cur && $('#d-sheet')) { ivSheet(); admRenderLive(true); } });
+// 폰: 먼저 보기만. [고치기]를 누르면 같은 서식이 폰 칸으로 열린다
+function ivRead(v) {
+  const c = v.fee.grade ? FeeCalc.calc(v) : null, won = FeeCalc.won, tel = String(v.lecPhone || '').replace(/\D/g, ''), row = (k, x) => x ? '<dt>' + k + '</dt><dd>' + x + '</dd>' : '';
+  return '<div class="gh"><h2>초빙 내용</h2><button data-act="ivEdit">고치기</button></div><dl class="ivx">' + row('강사', esc([v.lecName, [v.lecOrg, v.fee.pos].filter(Boolean).join(' ')].filter(Boolean).join(', '))) + row('휴대폰', tel && '<a href="tel:' + tel + '">' + esc(v.lecPhone) + '</a>') + row('메일', esc(v.lecEmail)) + row('연수명', esc(v.trainingName)) +
+    row('일정', v.sessions.map(s => esc(sessText(s))).join('\n')) + row('장소', esc([v.place, v.method].filter(Boolean).join(', '))) + row('수강생', esc(v.expected)) + row('예상 강사료', c && c.rows.length ? '<b>' + won(c.total.pay) + '원</b> <button class="link" data-act="ivCalc">계산 보기</button>' : '') + row('교수요목', esc(v.syllabus)) + row('강사에게', esc(v.extra)) + row('내 메모', esc(v.adminMemo)) + '</dl>';
+}
+A.ivEdit = () => { Adm.form = 1; ivSheet(); scrollTo(0, $('#d-sheet').getBoundingClientRect().top + scrollY - 60); };
+A.ivReadGo = () => { Adm.ed = {}; Adm.form = 0; ivSheet(); admRenderLive(true); };
+// 일정 줄
+function ivSes() {
+  const el = $('#iv-ses'); if (!el) return; const a = Adm.ses;
+  el.innerHTML = a.map((s, i) => '<div class="sx" data-i="' + i + '"><input type="date" data-k="date" aria-label="날짜" value="' + esc(s.date) + '"><span class="wd">' + wdK(s.date) + '</span><input type="time" data-k="start" aria-label="시작 시각" value="' + esc(s.start) + '"><span class="ti">~</span><input type="time" data-k="end" aria-label="끝 시각" value="' + esc(s.end) + '"><input data-k="hrs" class="hr" inputmode="decimal" maxlength="4" autocomplete="off" aria-label="강의 시간" placeholder="' + (lecAuto(s) || '') + '" value="' + esc(s.hrs) + '"><span class="un">시간</span><input data-k="note" class="nt" autocomplete="off" aria-label="메모" placeholder="차시 내용이나 메모" value="' + esc(s.note) + '">' +
+    (a.length > 1 || sesFull(s) ? '<button type="button" class="xb" data-act="ivSesDel" data-i="' + i + '" aria-label="이 날짜 빼기" title="이 날짜 빼기">×</button>' : '') + '<div class="fmsg"></div></div>').join('') + '<div class="sxa"><button type="button" class="link" data-act="ivSesAdd">날짜 더하기</button>' + ib('hrs') + '</div>';
+}
+A.ivSesAdd = () => { const a = sesDom(), l = a[a.length - 1] || {}, n = a.length; sesSet(a.concat({ date: l.date || '', start: l.start || '', end: l.end || '', hrs: '', note: '' }), a.map((x, i) => i).concat(-1)); ivSes(); ivAfter(); const el = $('#iv-ses .sx[data-i="' + n + '"] input'); if (el) el.focus(); };
+A.ivSesDel = b => { const a = sesDom(), i = +b.dataset.i, ix = a.map((x, n) => n).filter(n => n !== i); sesSet(ix.length ? ix.map(n => a[n]) : [{ date: '', start: '', end: '', hrs: '', note: '' }], ix.length ? ix : [-1]); ivSes(); ivAfter(); };
+function sesBad(a) {   // 줄마다 이상한 곳: 끝이 시작보다 빠름(막음), 같은 날짜·시각이 두 번(알리기만)
+  return a.map((s, i) => s.start && s.end && s.end <= s.start ? ['끝 시각이 시작보다 빨라요. 다시 확인해 주세요.', 1] : s.date && a.some((x, n) => n < i && x.date === s.date && x.start === s.start) ? ['위와 날짜·시각이 같아요.', 0] : null);
+}
+const ivSesChk = () => { const b = sesBad(sesDom()); $$('#iv-ses .sx').forEach((d, i) => { $('.fmsg', d).textContent = b[i] ? b[i][0] : ''; d.classList.toggle('bad', !!(b[i] && b[i][1])); }); };
+// ── 강사료: 적는 대로 다시 계산 ──
+function ivFee(all) {
+  const el = $('#iv-fee'); if (!el) return; const v = admView(), f = v.fee, S = FeeCalc.stdRoom(v), won = FeeCalc.won, c = FeeCalc.calc(v, v.feeStd), ok = c.ok && c.rows.length, ms = c.rows.reduce((a, x) => a + x.ms, 0), w = c.warn.filter(x => !/^(강사 구분을|일정\()/.test(x));
+  put('#iv-fee', ok ? '<b>' + won(c.total.pay) + '원</b>' + (ms ? '' : '<span class="sub">세금 빼고 ' + won(c.total.net) + '원</span>') + '<button type="button" class="link" data-act="ivCalc">계산 보기</button>' + (ms ? '<span class="sub ms1">원고료 ' + won(ms) + '원 포함, 세금 빼고 ' + won(c.total.net) + '원</span>' : '') + (w.length ? '<div class="fmsg">' + esc(w[0]) + '</div>' : '') : '<span class="sub">' + (f.grade ? '일정을 넣으면 계산돼요' : '강사 구분을 고르면 계산돼요') + '</span>');
+  { const m = $('#iv-mr'); if (m) m.hidden = !f.msType; }
+  const box = $('#iv-msd'), ae = document.activeElement, F = f.msType ? feeC(v) : null, ss = v.sessions.filter(sesFull), unit = f.msType ? (S.ms[f.msType] || [])[2] || '매' : '', kd = v.msKind || {}, rd = Array.isArray(f.msRateDay) ? f.msRateDay : [], rates = ss.length > 1 || rd.some(x => x !== null && x !== undefined) || Object.keys(kd).length;
+  const amt = n => { const x = F.rows[n]; return x ? won(x.ms) + '원' : ''; };
+  if (box && !all && box.contains(ae) && ae.dataset.md !== undefined) $$('.pa', box).forEach((e, n) => { e.textContent = amt(n); });   // 매수를 적는 동안에는 금액만 바꾼다
+  else if (!F) put('#iv-msd', '');
+  else if (!ss.length) put('#iv-msd', '<div class="cf-n">일정을 넣으면 날짜마다 매수를 적을 수 있어요.</div>');
+  else put('#iv-msd', ss.map((s, n) => { const auto = +feeV(f, 'msRate') !== 100 ? +feeV(f, 'msRate') : kd[s.date] === undefined ? 100 : [100, 100, 50, 0][kd[s.date]], set = rd[n] !== null && rd[n] !== undefined && rd[n] !== '';
+    return '<div class="md1"><span class="dy">' + (isYmd(s.date) ? dueText(s.date) : '날짜 미정') + '</span><label><input data-md="' + n + '" inputmode="decimal" maxlength="5" autocomplete="off" value="' + (F.msDay[n] || '') + '" placeholder="0">' + esc(unit) + '</label><span class="sub mx">' + (F.msCap[n] === null ? '' : '최대 ' + F.msCap[n] + esc(unit)) + '</span>' +
+      (rates ? '<select data-mr="' + n + '" aria-label="지급비율"><option value="">' + (kd[s.date] === undefined ? '위와 같이(' + auto + '%)' : '강사가 고른 대로(' + auto + '%)') + '</option>' + [100, 50, 0].map(x => '<option value="' + x + '"' + (set && +rd[n] === x ? ' selected' : '') + '>' + msRateTxt[x] + '</option>').join('') + '</select>' : '') + '<span class="pa">' + amt(n) + '</span></div>'; }).join('') +
+    '<div class="mda">' + (F.msCap.some(x => x !== null) ? '<button type="button" class="link" data-act="ivMax">날마다 최대로</button>' : '') + '<button type="button" class="link" data-act="ivZero">비우기</button></div>');
+  const g = S.graft[f.graft || 'N'] || S.graft.N, inc = f.income || '기타소득';
+  put('#iv-fx', Adm.fx ? '<label class="fx">청탁금지법<select data-f="graft">' + ivOpt(Object.keys(S.graft).map(k => [k, k === 'N' ? '대상 아님' : S.graft[k][0].replace(/^Y\((.*)\)$/, '$1')]), f.graft || 'N') + '</select></label><label class="fx">소득 구분<select data-f="income">' + ivOpt([['기타소득', '기타소득(8.8%)'], ['사업소득', '사업소득(3.3%)']], inc) + '</select></label>' +
+    '<label class="fk"><input type="checkbox" data-f="rec"' + (f.rec ? ' checked' : '') + '>강의 녹화(시간당 ' + won(S.rec || 0) + '원 더함)</label><label class="fk"><input type="checkbox" data-f="show"' + (f.show !== false ? ' checked' : '') + '>강사에게 예상 강사료 보이기</label><button type="button" class="link" data-act="ivFx">접기</button>' :
+    '<span>' + [(f.graft || 'N') === 'N' ? '청탁금지법 대상 아님' : '청탁금지법 ' + esc(g[0].replace(/^Y\((.*)\)$/, '$1')), esc(inc) + (inc === '사업소득' ? '(3.3%)' : '(8.8%)'), f.rec ? '강의 녹화' : '녹화 없음', f.show !== false ? '강사에게 예상 강사료를 보여 줌' : '<b>강사에게 강사료를 안 보여 줌</b>'].join(', ') + '</span><button type="button" class="link" data-act="ivFx">고치기</button>');
+}
+A.ivFx = () => { Adm.fx = Adm.fx ? 0 : 1; ivFee(); const s = Adm.fx && $('#iv-fx select'); if (s) s.focus(); };
+A.ivMax = () => { msFill(); ivFee(1); ivAfter(); toast('원고 매수를 날마다 최대로 넣었어요'); };
+A.ivZero = () => { msPut(feeC(admView()).msDay.map(() => 0)); ivFee(1); ivAfter(); };
+A.ivCalc = () => {   // 계산 내역 창: 날짜별 표, 산출식, 쓴 기준, 품의 엑셀
+  const v = admView(), c = FeeCalc.calc(v, v.feeStd), won = FeeCalc.won; if (!c.ok || !c.rows.length) return toast('강사 구분과 일정을 먼저 넣어 주세요.');
+  pop('예상 강사료', (c.warn.length ? '<p class="fmsg">' + c.warn.map(esc).join('<br>') + '</p>' : '') + '<table class="ft"><tr><th>강의일</th><th>시간</th><th>세금 떼기 전</th><th>세금</th><th>실제 지급</th></tr>' + c.rows.map(x => '<tr><td>' + esc(FeeCalc.mmdd(x.date) || '날짜 미정') + '</td><td>' + x.hours + '</td><td>' + won(x.pay) + '</td><td>' + won(x.it + x.lt) + '</td><td>' + won(x.net) + '</td></tr><tr><td colspan="5" class="sub">' + esc(x.formula) + ' = ' + won(x.pay) + '원<br>' + esc(x.taxText) + '</td></tr>').join('') +
+    '<tr><th colspan="2">합계</th><th>' + won(c.total.pay) + '</th><th>' + won(c.total.it + c.total.lt) + '</th><th>' + won(c.total.net) + '</th></tr></table><p class="sub" style="margin:12px 0 0">' + esc(c.years.join('·')) + '년도 예산편성 기본지침으로 계산했어요(강의하는 해의 기준). 첫 1시간을 넘는 시간은 30분 미만은 버리고 30분 이상은 1시간으로 셉니다.</p>' +
+    (Adm.cur.id && !isMob() ? '<div class="row mgo"><span class="sub grow">여러 강사를 묶을 때는 목록의 [기간별 품의]를 쓰세요.</span><button data-act="feeXlsxOne">품의 엑셀 받기</button></div>' : ''), 640, 'calcM');
 };
-A.cardProxyClose = () => { $('#cpx').innerHTML = ''; };
+A.feeXlsxOne = () => edOn() ? toast('저장 안 한 내용이 있어요. 저장한 뒤에 받아 주세요.') : feeXlsx([Adm.cur]);
+// ── 적는 대로 받기 ──
+function ivAfter() { ivDraft(); ivFee(); ivSide(); put('#d-title', ivTitle(admView())); }
+function ivIn(el) {
+  if (!Adm.cur || !el || !el.dataset) return; const D = el.dataset, bad = el.closest('.cf-c,.sx'), num = x => { const n = x.replace(/[^0-9.]/g, ''); if (n !== x) el.value = n; };
+  if (bad && bad.classList.contains('bad')) { bad.classList.remove('bad'); const m = $('.fmsg', bad); if (m) m.textContent = ''; }
+  if (el.closest('.sx')) {
+    if (D.k === 'hrs') num(el.value); const a = sesDom(), d = el.closest('.sx'), s = a[+d.dataset.i]; sesSet(a, a.map((x, i) => i));
+    $('.wd', d).textContent = wdK(s.date); $('.hr', d).placeholder = String(lecAuto(s) || '');
+  } else if (D.md !== undefined) { num(el.value); msPut($$('#iv-msd [data-md]').map(x => x.value)); }
+  else if (D.mr !== undefined) { const n = feeC(admView()).msDay.length, o = admView().fee.msRateDay, a = Array.from({ length: n }, (x, i) => Array.isArray(o) && o[i] !== undefined ? o[i] : null); a[+D.mr] = el.value === '' ? null : +el.value; edFee({ msRateDay: a }); }
+  else if (D.f === 'msType') {
+    const v = admView(), c = v.fee.msType ? feeC(v) : null, fill = !c || msFull(c) || !c.msDay.some(Boolean);
+    if (!el.value) edFee({ msType: '', msDay: null, msPages: 0, msRateDay: null });
+    else { edFee({ msType: el.value }); const n = feeC(admView()); if (n.msCap.some(x => x === null)) { if (fill) msPut(n.msDay.map(() => 0)); toast('원고 분량을 날짜 옆에 적어 주세요.'); } else if (fill) { msFill(); if (n.msCap.length) toast('원고 매수를 날마다 최대로 넣었어요. 다르면 날짜 옆에서 고쳐 주세요.', 4500); } }
+    ivFee(1);
+  } else if (D.f) edFee({ [D.f]: el.type === 'checkbox' ? el.checked : D.f === 'msRate' ? +el.value : el.value });
+  else if (D.k) {
+    if (D.k === 'lecPhone') fmtKeep(el, telFmt);
+    if (D.k === 'lecName') ivName(el.value); else edSet(D.k, el.value);
+    if (el.tagName === 'TEXTAREA') ivGrow(el);
+    if (D.k === 'lecEmail') ivMailHint();
+  } else return;
+  ivAfter();
+}
+function ivOut(el) {   // 칸을 벗어날 때만 알려 준다(적는 도중에 빨갛게 바뀌지 않게)
+  if (!Adm.cur || !el.dataset) return; const k = el.dataset.k, v = admView(), say = m => { const c = el.closest('.cf-c'), f = c && $('.fmsg', c); if (f) { f.textContent = m; c.classList.toggle('bad', !!m); } };
+  if (el.closest('.sx')) return ivSesChk();
+  if (k === 'lecPhone') say(v.lecPhone && !telOk(v.lecPhone) ? '번호가 덜 적혔어요.' : '');
+  if (k === 'lecEmail') say(String(v.lecEmail || '').trim() && !emailOk(v.lecEmail) ? '메일 주소를 다시 확인해 주세요.' : '');
+  if (k === 'lecName') ivFind();
+  if (k === 'expected' && /^\d+$/.test(el.value.trim())) { el.value = el.value.trim() + '명'; edSet(k, el.value); ivAfter(); }
+  if (el.dataset.md !== undefined) setTimeout(() => { if (Adm.cur && !($('#iv-msd') || el).contains(document.activeElement)) ivFee(1); }, 0);
+}
+// ── 강사 대장과 잇기: 이어진 강사의 이름을 다른 이름으로 바꾸면 연결을 푼다(다른 분을 적은 것일 때 원래 강사의 대장 정보가 덮어써지지 않게) ──
+function ivName(n) {
+  const lk = Adm.lk, v = admView(); edSet('lecName', n);
+  if (!lk.t) return ivNameHint();
+  if (lk.a.indexOf(n.trim()) >= 0) { if (v.lecT !== lk.t) { edSet('lecT', lk.t); if (v.lecPhone === ledOf(lk.t).phone) delete Adm.ed.lecPhone; } }
+  else if (v.lecT) { const ph = v.lecPhone; edSet('lecT', ''); if (ph) Adm.ed.lecPhone = ph; }
+  ivNameHint();
+}
+function ivNameHint() {
+  const el = $('#iv-nh'); if (!el) return; const v = admView(), lk = Adm.lk, n = String(v.lecName || '').trim(), h = !v.lecT && Adm.hit && Adm.hit.q === n ? Adm.hit.a : [];
+  { const b = el.parentNode.querySelector('[data-act=ivLed]'); if (b) b.textContent = v.lecT || '대장에서 찾기'; }
+  put('#iv-nh', h.length === 1 ? '강사 대장에 ' + esc([h[0].name, h[0].org].filter(Boolean).join(', ')) + ' <button type="button" class="link" data-act="ivPick" data-t="' + esc(h[0].t) + '">이 분으로 채우기</button>' : h.length ? '강사 대장에 같은 이름이 ' + h.length + '명 있어요. <button type="button" class="link" data-act="ivLed">골라 넣기</button>' :
+    lk.t && !v.lecT && n ? '강사 대장(' + esc(lk.n) + ')과 이어진 것을 풀었어요. 같은 분이면 <button type="button" class="link" data-act="ivRelink">다시 잇기</button>' : '');
+}
+function ivMailHint() { const el = $('#iv-mh'); if (!el) return; const v = admView(), m = ledOf(v.lecT).email; put('#iv-mh', m && !String(v.lecEmail || '').trim() ? '강사 대장에 ' + esc(m) + ' <button type="button" class="link" data-act="ivMailIn">넣기</button>' : ''); }
+A.ivMailIn = () => { const m = ledOf(admView().lecT).email, el = $('#iv_lecEmail'); if (!m || !el) return; el.value = m; edSet('lecEmail', m); ivMailHint(); ivAfter(); };
+A.ivRelink = () => { const v = admView(); Adm.lk.a.push(String(v.lecName || '').trim()); edSet('lecT', Adm.lk.t); if (v.lecPhone === ledOf(Adm.lk.t).phone) delete Adm.ed.lecPhone; ivNameHint(); ivTelGet(); ivAfter(); };
+function ivFind() {   // 이름을 적고 칸을 벗어나면 대장에 있는 분인지 조용히 찾아본다
+  const v = admView(), n = String(v.lecName || '').trim(); if (!n || v.lecT || (Adm.hit && Adm.hit.q === n)) return;
+  bg('led_find', Adm.tok, n).then(a => { if (!Adm.cur || String(admView().lecName || '').trim() !== n) return; Adm.hit = { q: n, a: (a || []).filter(p => String(p.name || '').trim() === n && !/통합|파기/.test(p.st || '')) }; ivNameHint(); }).catch(() => { });
+}
+A.ivPick = b => call('led_get', Adm.tok, b.dataset.t).then(p => { ivFill(p); toast('강사 대장에서 채웠어요'); }).catch(admErr);
+function ivFill(p) {   // 고른 강사로 채운다(아직 저장 전). 다른 분이면 앞 사람의 소속·직위·메일은 남기지 않는다
+  const v = admView(), other = v.lecT !== p.t && String(v.lecName || '').trim() !== String(p.name || '').trim(), set = (k, x) => { if (x || other) edSet(k, x || ''); };
+  Adm.lk = lkOf(p.t, p.name); Adm.led[p.t] = { ok: 1, phone: p.phone || '', email: p.email || '', name: p.name || '' };
+  edSet('lecT', p.t); edSet('lecName', p.name || ''); set('lecOrg', p.org); set('lecEmail', p.email); delete Adm.ed.lecPhone; if (p.pos || other) edFee({ pos: p.pos || '' });
+  ivDraft(); if (Adm.form || ivWide()) ivSheet(); admRenderLive(true);
+}
+A.ivLed = () => {
+  const v = admView(); if (Adm.more) A.moreTog();
+  LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), t: v.lecT || '', q: v.lecName, title: v.lecT ? v.lecName + ' 강사' : '초빙할 강사', via: '강사 초빙 포털', auto: !v.lecT, pickLabel: v.lecT ? '이 정보로 초빙 내용 맞추기' : undefined,
+    onPick: p => { LedUI.close(); ivFill(p); toast(edOn() ? '강사 대장에서 채웠어요. 저장하면 반영돼요.' : '초빙 내용과 같아요'); } });
+};
+// ── 칸 옮겨 다니기 ──
+const ivFields = () => $$('#d-sheet input:not([type=file]),#d-sheet select,#d-sheet textarea').filter(x => !x.disabled && x.offsetParent);
+function ivNext(el) { const a = ivFields(), n = a[a.indexOf(el) + 1]; if (n) { n.focus({ preventScroll: true }); cfView(n); } }
+function ivTo(k) {   // 오른쪽에서 누른 칸으로
+  if (!ivWide() && !Adm.form) { Adm.form = 1; ivSheet(); }
+  const el = /^ses/.test(k) ? $('#iv-ses .sx[data-i="' + (k.slice(3) || 0) + '"] input') : $('#iv_' + k); if (!el) return;
+  el.focus({ preventScroll: true }); cfView(el, true);
+}
+A.ivGo = b => ivTo(b.dataset.k);
+INFO.hrs = ['강의 시간', '비워 두면 시작부터 끝까지에서 점심시간(12:00~13:00)을 뺀 시간으로 셉니다(회색 숫자).<br>실제 강의 시간이 다르면 숫자를 직접 적어 주세요. 이 시간으로 강사료를 계산해요.'];
+// ── 오른쪽: 보내기 전에는 확인과 보내기, 보낸 뒤에는 지금 어디까지 ──
+const sentOf = r => (r.msgs || []).filter(m => m.tag === 'sent');
+const unsent = r => !r.id || (r.status === 'proposed' && !(r.sent || sentOf(r).length) && !(r.privAck || r.opened) && String(r.createdAt || '') >= SENT_FROM);
+const told = r => !!(r.privAck || r.opened || r.sent || sentOf(r).length), mailOn = r => emailOk(r.lecEmail) && (r.notifyLec || 'app') !== 'app';   // 강사가 이 초빙을 아는가, 서버가 강사에게 메일을 보내는가
+const eul = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
+const hold = (p, t) => window.YBusy ? YBusy.track(p, t) : p;
+function ivCh(v) {   // 보낼 곳. 고른 것은 이 기기에 기억한다
+  if (!Adm.ch) { try { Adm.ch = JSON.parse(lstore.get('admCh') || '{}') || {}; } catch (e) { Adm.ch = {}; } }
+  const m = emailOk(v.lecEmail); return { m, mail: m && Adm.ch.mail !== false, sms: Adm.ch.sms !== false };
+}
+A.ivCh = el => { Adm.ch[el.dataset.k] = el.checked; lstore.set('admCh', JSON.stringify(Adm.ch)); ivSide(); };
+function ivSide() {
+  const el = $('#d-side'), r = Adm.cur; if (!el || !r) return; const v = admView(), pre = unsent(r);
+  el.classList.toggle('pre', pre); put('#d-side', pre ? ivPre(r, v) : ivPost(r, v));
+}
+function ivPre(r, v) {
+  const c = v.fee.grade ? FeeCalc.calc(v, v.feeStd) : null, ss = sesSort(v.sessions), ch = ivCh(v), sv = edOn() || !r.id, ex = String(v.expected || '').trim(), one = x => String(x || '').trim().split('\n')[0], ph = String(v.lecPhone || '').trim();
+  const li = (k, t, x, must) => '<li class="' + (x ? 'ok' : must ? 'no' : '') + '"><button data-act="ivGo" data-k="' + k + '"><b>' + t + '</b><span>' + (x ? esc(x) : must ? '적어 주세요' : '비어 있어요') + '</span></button></li>';
+  const cb = (k, on, dis, t, s) => '<label class="ch"><input type="checkbox" data-chg="ivCh" data-k="' + k + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '><b>' + t + '</b><span>' + s + '</span></label>';
+  return '<h2>보내기 전 확인</h2><ul class="tl ck">' + li('lecName', '강사', [one(v.lecName), one([v.lecOrg, v.fee.pos].filter(Boolean).join(' '))].filter(Boolean).join(', '), 1) + li(ph ? 'lecEmail' : 'lecPhone', '연락처', [ph, one(v.lecEmail)].filter(Boolean).join(', ')) + li('courseName', '강좌명', one(v.courseName), 1) +
+    li('ses0', '일정', ss.length > 1 ? dueText(ss[0].date) + '부터 ' + ss.length + '번' : ss.length ? sessText(Object.assign({}, ss[0], { note: '' })) : '') + li('place', '장소', [one(v.place), v.method].filter(Boolean).join(', ')) + li('expected', '수강생', /^\d+$/.test(ex) ? ex + '명' : ex) +
+    li('grade', '강사료', c && c.rows.length ? FeeCalc.won(c.total.pay) + '원' + (c.rows.some(x => x.ms) ? ' (원고료 포함)' : '') : c ? v.fee.grade : '') + li('syllabus', '교수요목', one(v.syllabus)) + '</ul>' +
+    '<div class="chs"><h3>보낼 곳</h3>' + cb('mail', ch.mail, !ch.m, '메일', ch.m ? esc(v.lecEmail) : '주소를 적으면 보낼 수 있어요') + cb('sms', ch.sms, 0, '문자', ph ? esc(ph) + (isMob() ? '' : '<small>글을 복사해 드려요</small>') : isMob() ? '받는 번호는 문자 앱에서' : '글을 복사해 드려요') + '<button class="link" data-act="ivTx">보낼 글 보기</button></div>' +
+    '<div class="go"><button class="pri" data-act="ivSend">' + (sv ? '저장하고 보내기' : '보내기') + '</button>' + (sv ? '<button data-act="ivSave">저장만 하기</button>' : '') + '</div>' +
+    (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p>' : '');
+}
+function ivPost(r, v) {
+  const nm = edNames(), ml = nm.length ? edMailed(v) : [], off = r.status === 'declined' || r.status === 'cancelled', done = r.status === 'docs_submitted' && !(msCare(r) && msLeft(r).length), ph = String(v.lecPhone || '').trim();
+  return (nm.length ? '<div class="dty"><h2>저장 안 한 내용</h2><p>' + esc(nm.join(', ')) + '</p>' + (ml.length ? '<p class="sub">저장하면 바뀐 ' + esc(eul(ml.join('·'))) + ' 강사에게 메일로 알려요.</p>' : '') + '<div class="go"><button class="pri" data-act="ivSave">저장</button><button data-act="ivUndo">되돌리기</button></div></div>' : '') +
+    '<h2>지금 어디까지</h2><ul class="tl">' + ivLine(r) + '</ul>' +
+    (off ? '<div class="go"><button class="' + (nm.length ? '' : 'pri') + '" data-act="cloneOpen">다른 강사에게 초빙</button><button data-act="reopen">이 강사에게 다시 부탁하기</button></div>' :
+      '<div class="go"><button class="' + (nm.length || done ? '' : 'pri') + '" data-act="smsOpen">문자로 알리기</button><button data-act="ivMail">메일로 알리기</button></div><p class="ft1">' + (isMob() ? '문자 앱에 받는 번호와 글, 강사 주소가 채워진 채로 열려요.' : '문자는 글을 복사해 드려요. ' + (ph ? '<span class="nw">받는 번호 ' + esc(ph) + '</span>' : '받는 번호는 아직 안 적혀 있어요.')) + '</p>');
+}
+function ivLine(r) {   // 지난 일과 남은 일. 채운 동그라미 = 끝남, 금빛 = 지금 기다리는 것
+  const out = [], ev = r.msgs || [], st = r.status, live = LIVE.indexOf(st) >= 0, sent = sentOf(r), l = sent[sent.length - 1], how = m => esc(String(m.text).replace(/^[^:]*:\s*/, '')); let now = 0;
+  const li = (ok, t, s, c) => out.push('<li class="' + (c || (ok ? 'ok' : now++ ? '' : 'now')) + '"><div><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</div></li>');
+  if (sent.length && (!r.privAck || sent[0].at <= r.privAck)) li(1, '초빙 보냄', fatK(sent[0].at) + ', ' + how(sent[0]) + (sent.length > 1 ? '<br>마지막 안내 ' + fatK(l.at) + ', ' + how(l) : ''));
+  else li(1, '초빙 만듦', fatK(r.createdAt) + (l ? '<br>마지막 안내 ' + fatK(l.at) + ', ' + how(l) : !r.privAck && st === 'proposed' ? '<br>보낸 기록은 ' + dayK(SENT_FROM) + '부터 남아요' : ''));
+  if (st === 'cancelled') { const m = ev.filter(x => /초빙을 취소했습니다/.test(x.text)).pop(); li(0, '초빙을 취소함', m ? fatK(m.at) : '', 'bad'); return out.join(''); }
+  if (st === 'declined') { const m = ev.filter(x => /어렵다고 회신/.test(x.text)).pop(); if (r.privAck) li(1, '강사가 열어 봄', fatK(r.privAck)); li(0, '강사가 어렵다고 함', (m ? fatK(m.at) : '') + (r.declineReason ? '<br>' + esc(r.declineReason) : ''), 'bad'); return out.join(''); }
+  if (r.privAck || !live) li(r.privAck, r.privAck ? '강사가 열어 봄' : '강사가 아직 안 열어 봄', r.privAck ? fatK(r.privAck) : '');
+  { const m = ev.filter(x => x.kind === 'event' && /^강사가 (강좌명: |교수요목을 고쳤)/.test(x.text)).pop(); if (m) li(1, '강사가 ' + [/강좌명: /.test(m.text) && '강좌명', /교수요목을 고쳤/.test(m.text) && '교수요목'].filter(Boolean).join('·') + ' 고침', fatK(m.at) + ' <button class="link" data-act="ivLogGo">보기</button>'); }
+  const dueS = d => d && isYmd(d.due) ? dueText(d.due) + '까지' + (dDay(d.due) < 0 ? ' <em>기한 지남</em>' : dDay(d.due) === 0 ? ' <em>오늘까지</em>' : '') : '';
+  const card = (r.docs || []).find(d => d.key === 'card'), cf = (r.files || []).filter(f => f.slot === 'card').map(f => f.at).sort().pop();
+  if (docDone(r, 'card') || r.cardPurged) li(1, '강사카드 받음', cf ? fatK(cf) : r.cardOnFile ? '다른 강좌에 낸 것이 있어요' : ''); else li(0, live ? '강사카드 기다림' : '강사카드', live ? dueS(card) : '제출하면 맡아 주시는 것으로 처리돼요');
+  (r.docs || []).filter(d => d.key !== 'card' && d.key !== 'manuscript' && (d.required || docDone(r, d.key))).forEach(d => li(docDone(r, d.key), esc(d.label) + (docDone(r, d.key) ? ' 받음' : ''), docDone(r, d.key) ? '' : dueS(d)));
+  if (msCare(r)) { const a = msAll(r), k = a.filter(x => x.ok).length, n = msLeft(r)[0]; li(k === a.length || !n, '원고 ' + k + '/' + a.length + (k === a.length ? ' 받음' : ''), n ? '다음 기한 ' + dueText(n.due) : ''); }
+  return out.join('');
+}
+// ── 받은 것 ──
+const upBtn = (t, attr, tip) => '<label class="btn"' + (tip ? ' title="' + tip + '"' : '') + '>' + t + '<input type="file" multiple hidden ' + attr + '></label>';
+const fOpen = (f, t) => f.url && (!f.size || f.big) ? '<a class="btn" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">' + (t || '열기') + '</a>' : '<button data-act="dl" data-id="' + f.id + '">' + (t || '내려받기') + '</button>';
+const fRow = f => '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">' + (f.size ? fsize(f.size) : '링크') + ', ' + fatK(f.at) + (f.by === 'admin' ? ', 담당자가 올림' : '') + '</span></span><span class="fa">' + fOpen(f) + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
+function ivGot(r) {
+  const fs = (r.files || []).filter(f => f.slot !== 'share').sort((a, b) => a.at < b.at ? 1 : -1);
+  if (!r.id || (unsent(r) && !Adm.gotOn && !fs.length && !r.cardOnFile) || (!fs.length && !Adm.gotOn && (r.status === 'declined' || r.status === 'cancelled'))) return '';
+  const live = LIVE.indexOf(r.status) >= 0, gr = (t, s, btn, sub) => '<div class="gi"><h3>' + t + '</h3><div class="gv"><div class="g1"><span class="s">' + s + '</span><span class="fa">' + btn + '</span></div>' + (sub || '') + '</div></div>', sub = a => a.filter(Boolean).map(x => '<p class="sub">' + x + '</p>').join('');
+  return '<div class="gh"><h2>받은 것</h2></div><div class="gt">' + ivCard(r, fs.filter(f => f.slot === 'card'), live, gr, sub) + ivMsRow(r, live, gr, sub) +
+    (r.docs || []).filter(d => d.key !== 'card' && d.key !== 'manuscript').map(d => { const m = fs.filter(f => f.slot === d.key); return gr(esc(d.label), m.length ? '<b class="okt">' + fatK(m[0].at) + ' 받음</b>' : d.required ? dueHtml(r, d, false, true) || '아직이에요' : '있으면 냄', upBtn(m.length ? '더 올리기' : '받은 파일 올리기', 'data-chg="admDocUp" data-slot="' + esc(d.key) + '"'), m.map(fRow).join('')); }).join('') +
+    (fs.some(f => f.slot === 'etc') ? gr('다른 파일', '강사가 따로 올린 파일이에요', '', fs.filter(f => f.slot === 'etc').map(fRow).join('')) : '') + '</div>';
+}
+function ivCard(r, fs, live, gr, sub) {
+  const d = (r.docs || []).find(x => x.key === 'card') || {}, hw = fs.find(f => /\.hwpx?$/i.test(f.name)), pd = fs.find(f => /\.pdf$/i.test(f.name)), oth = !fs.length && r.cardOnFile, prg = !fs.length && !oth && r.cardPurged, up = t => upBtn(t, 'data-chg="admDocUp" data-slot="card"', '메일 등으로 받은 강사카드를 담당자가 대신 올려요');
+  const note = (r.msgs || []).filter(m => m.from === 'lecturer' && /^\[강사카드 제출\]/.test(m.text)).map(m => m.text.replace(/^\[강사카드 제출\]\s*/, '').trim()).filter(Boolean).pop(), on = Adm.cardOn && (fs.length || oth);
+  return gr('강사카드', fs.length ? '<b class="okt">' + fatK(fs[0].at) + (fs[0].by === 'admin' ? ' 담당자가 올림' : ' 제출') + '</b>' : oth ? '<b class="okt">' + dayK(oth.at) + ' 받음</b>' : prg ? '받았어요. 파일은 ' + dayK(prg) + '에 지웠어요.' : live && dueHtml(r, d, false, true) || '아직이에요',
+    fs.length ? (hw ? fOpen(hw, '한글') : '') + (pd ? fOpen(pd, 'PDF') : '') + (!hw && !pd ? fOpen(fs[0]) : '') + '<button class="link" data-act="ivCardTog" aria-expanded="' + !!on + '">' + (on ? '접기' : '파일 관리') + '</button>' : oth ? '<button class="link" data-act="ivCardTog" aria-expanded="' + !!on + '">' + (on ? '접기' : '파일 관리') + '</button>' : prg ? '' : up('받은 카드 올리기') + '<button data-act="cardProxyOpen">대신 입력</button>',
+    sub([oth && '같은 강사가 ' + (oth.course ? '「' + esc(oth.course) + '」에 ' : '다른 강좌에 ') + '낸 강사카드' + (oth.info ? '와 지급 정보' : '') + '가 있어 받은 것으로 봐요.', note && '강사가 남긴 말: ' + esc(note), live && (r.preAck ? '유의사항과 사전 교육자료 확인 ' + fatK(r.preAck) : '유의사항과 사전 교육자료는 아직 확인하지 않으셨어요') + ' <button class="link" data-act="preDl">자료 보기</button>',
+      (fs.length || oth) && (r.purgeDue ? dayK(r.purgeDue) + '에 저절로 지워져요(이 강사의 마지막 강의일에서 ' + r.retainDays + '일 뒤' + (r.keepUntil ? ', ' + dueText(String(r.keepUntil).slice(0, 10)) + '까지 늘려 둠' : '') + ').' : '날짜가 안 정해진 강의가 있어 저절로 지우지 않고 있어요.')]) +
+    (on ? '<div class="cdm">' + fs.map(fRow).join('') + '<div class="row">' + up('카드 더 올리기') + '<button data-act="cardProxyOpen">대신 입력</button><button data-act="keepExt">보관 60일 늘리기</button>' + (fs.length ? '<button class="bad" data-act="purgeCard">내려받았으니 서버에서 지우기</button>' : '') + '</div></div>' : ''));
+}
+A.ivCardTog = () => { Adm.cardOn = Adm.cardOn ? 0 : 1; admRenderLive(true); };
+// 원고: 받기로 정한 것이 없으면 한 줄로만. 원고료를 책정했거나 기한을 고쳤거나 하나라도 받았으면 날짜마다
+function ivMsRow(r, live, gr, sub) {
+  const all = r.ms || [], ed = Adm.msEd === r.id, t = today(), days = all.map(l => l.d), gone = (r.files || []).filter(f => f.slot === 'manuscript' && (!all.length || ((f.days || []).length && !f.days.some(d => days.indexOf(d) >= 0))));
+  const goneH = gone.length ? gr('일정에서 빠진 날', '원고가 남아 있어요', '', gone.map(f => admMsFile(r, f, '')).join('')) : '';
+  if (!all.length) return goneH;
+  const left = msLeft(r), up = (d, x) => upBtn(x, 'data-chg="admMsUp" data-d="' + d + '"', '메일 등으로 받은 원고를 담당자가 대신 올려요');
+  if (!msCare(r) && !ed && !all.some(l => l.no)) {
+    const by = msBy(r); return gr('원고', by ? '있으면 ' + by + ' 받아요' : '강의가 끝났어요', (left.length ? up(left[0].d, '받은 원고 올리기') : '') + (live && left.length ? '<button data-act="msReq">문자로 요청</button>' : '') + '<button class="link" data-act="msDueEd">기한 고치기</button>', '') + goneH;
+  }
+  const a = msAll(r), ok = a.filter(l => l.ok).length;
+  return gr('원고', a.length ? (ok === a.length ? '<b class="okt">' + (a.length > 1 ? a.length + '일 치 ' : '') + '다 받음</b>' : ok + '/' + a.length + ' 받음') : '받지 않기로 했어요', ed ? '<button data-act="msDueX">취소</button><button class="pri" data-act="msDueSave">저장</button>' : '<button class="link" data-act="msDueEd">기한 고치기</button>',
+    all.map(l => '<div class="am" data-d="' + l.d + '"><div class="ah"><b class="d">' + dueText(l.d) + '</b>' + (ed ? '<label class="sub">기한 <input type="date" data-k="due" value="' + l.due + '" max="' + l.d + '"></label><label class="fk sub"><input type="checkbox" data-k="no"' + (l.no ? ' checked' : '') + '>원고 받지 않음</label>' :
+      '<span class="sub">' + (l.no ? '원고 받지 않음' : l.ok ? '받음' : l.d < t ? '강의 지남' : '기한 ' + dueText(l.due) + dLeft(l.due) + (l.ask ? ', ' + fatK(l.ask) + ' 안내함' : '')) + '</span><span class="fa">' + (!l.ok && !l.no && l.d >= t && live ? '<button data-act="msReq" data-d="' + l.d + '">문자로 요청</button>' : '') + (l.no ? '' : up(l.d, l.ok ? '더 올리기' : '받은 원고 올리기')) + '</span>') + '</div>' + msOn(r, l.d).map(f => admMsFile(r, f, l.d)).join('') + '</div>').join('') +
+    (ok ? sub(['받은 원고는 강의 전 주 금요일에 한 주 치가 함께 연수생에게 공개되고, 그 뒤에 온 원고는 바로 공개돼요.']) : '')) + goneH;
+}
+A.ivGotOn = () => { Adm.gotOn = 1; Adm.more = 0; admRenderLive(true); const s = $('#d-got'); if (s) s.scrollIntoView({ block: 'nearest' }); };
+// ── 기록 ──
+function ivLog(r) {
+  const a = (r.msgs || []).slice().reverse(); if (!r.id || !a.length) return '';
+  return '<button class="lgb" data-act="ivLogTog" aria-expanded="' + !!Adm.logOn + '">기록 ' + a.length + '건 ' + (Adm.logOn ? '접기' : '보기') + '</button>' + (Adm.logOn ? '<ul class="lgl">' + a.map(m => { const f = m.fileId && (r.files || []).find(x => x.id === m.fileId);
+    return '<li><time>' + fatK(m.at) + '</time><div>' + (m.kind === 'event' || m.kind === 'file' ? '' : '<b>' + (m.from === 'admin' ? esc(r.adminName || '담당자') : esc(r.lecName) + ' 강사') + '</b> ') + esc(m.text) + (f ? ' <span class="fa">' + fOpen(f) + '</span>' : '') + '</div></li>'; }).join('') + '</ul>' : '');
+}
+A.ivLogTog = () => { Adm.logOn = Adm.logOn ? 0 : 1; admRenderLive(true); };
+A.ivLogGo = () => { Adm.logOn = 1; admRenderLive(true); $('#d-log').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+// ── 저장·보내기 ──
+function ivBad(v) {   // 이대로는 저장할 수 없는 것
+  const a = [], e = Adm.ed, nw = !Adm.cur.id, ph = String(v.lecPhone || '').trim(), em = String(v.lecEmail || '').trim();
+  if (!String(v.lecName || '').trim()) a.push(['lecName', '강사 이름을 적어 주세요.']);
+  if (ph && (nw || e.lecPhone !== undefined) && (!telOk(ph) || !/^0/.test(ph))) a.push(['lecPhone', '휴대폰 번호를 다시 확인해 주세요.']);
+  if (em && (nw || e.lecEmail !== undefined) && !emailOk(em)) a.push(['lecEmail', '메일 주소를 다시 확인해 주세요.']);
+  if (!String(v.courseName || '').trim()) a.push(['courseName', '강좌명을 적어 주세요.']);
+  sesBad(v.sessions).forEach((x, i) => { if (x && x[1]) a.push(['ses' + i, x[0]]); });
+  return a;
+}
+function ivBadGo(a) {
+  ivTo(a[0][0]); toast(a[0][1]);
+  a.forEach(x => { const el = /^ses/.test(x[0]) ? $('#iv-ses .sx[data-i="' + x[0].slice(3) + '"] input') : $('#iv_' + x[0]), c = el && el.closest('.cf-c,.sx'); if (c) { c.classList.add('bad'); $('.fmsg', c).textContent = x[1]; } });
+}
+async function ivPut() {   // 서버에 저장하고 이 화면을 새 자료로 바꾼다
+  const v = admView(), c = Adm.cur, p = ivPatch(v);
+  if (c.from) {   // 다른 강사에게: 지난 초빙을 복제한 뒤 적은 내용을 얹는다. 두 번째가 실패해도 만든 초빙은 남고 [저장]으로 이어 간다
+    const x = await call('adm_cloneRoom', Adm.tok, c.from, p.lecName, p.lecEmail);
+    Adm.cur = x; Adm.ed = {}; IV_TXT.forEach(k => edSet(k, v[k] || '')); edSet('sessions', v.sessions); edFee(v.fee); if (v.lecT) edSet('lecT', v.lecT); if (p.lecPhone !== undefined) Adm.ed.lecPhone = p.lecPhone;
+    p.id = x.id;
+  }
+  const r = await call('adm_saveRoom', Adm.tok, p);
+  if (!c.id) { if (!c.from) lstore.del(IV_DR); if (r.trainingName) lstore.set('admTr', r.trainingName); }
+  if (r.lecT && p.lecPhone !== undefined) Adm.led[r.lecT] = { ok: 1, phone: p.lecPhone, email: ledOf(r.lecT).email || r.lecEmail || '', name: r.lecName };
+  Adm.ed = {}; Adm.lk = lkOf(r.lecT, r.lecName); Adm.hit = null; Adm.cur = r; Adm.dr = 0; if (!ivWide()) Adm.form = 0;
+  return r;
+}
+const ivDone = () => { if (Adm.cur && $('#d-sheet')) { ivSheet(); admRenderLive(true); ivTelGet(); } };
+A.ivSave = () => {
+  const v = admView(), bad = ivBad(v), nw = !Adm.cur.id; if (bad.length) return ivBadGo(bad);
+  if (!nw && !edOn()) return toast('이미 저장돼 있어요');
+  const ml = edMailed(v);
+  return hold(ivPut(), '저장 중…').then(() => { ivDone(); toast(nw ? '저장했어요. 강사에게는 아직 안 보냈어요.' : ml.length ? '저장했어요. 바뀐 ' + eul(ml.join('·')) + ' 강사에게 메일로 알렸어요.' : '저장했어요'); }).catch(e => { ivDone(); admErr(e); });
+};
+A.ivUndo = b => arm(b, '한 번 더 누르면 되돌려요', () => { const r = Adm.cur; Adm.ed = {}; Adm.lk = lkOf(r.lecT, r.lecName); Adm.hit = null; ivDone(); toast('저장돼 있던 내용으로 되돌렸어요'); });
+// 보낼 글: 지금 단계에 맞는 글을 저절로 만들고, 고치면 고친 글로 보낸다
+const LINK_PH = '(강사 전용 주소가 들어갈 자리)';
+function ivTxOf(v) {
+  const l = v.link || LINK_PH, s0 = tellSubj(v), t0 = tellText(Object.assign({}, v, { link: l })); if (!Adm.tx) return { s: s0, t: t0, s0, t0 };
+  let t = Adm.tx.t.split(LINK_PH).join(l); if (t.indexOf(l) < 0) t = t.replace(/\s+$/, '') + '\n\n▶ 강사 전용 페이지\n' + l;
+  return { s: Adm.tx.s, t, s0, t0, old: Adm.tx.base !== t0.split(l).join(LINK_PH) };
+}
+function txPop(title, top, foot) {
+  const m = ivTxOf(admView()), w = pop(title, top + (m.old ? '<p class="fmsg" style="margin:10px 0 0">글을 고친 뒤에 초빙 내용이 바뀌었어요. 날짜나 장소가 맞는지 봐 주세요.</p>' : '') + '<label class="f">제목(메일에만)<input id="tx_s" value="' + esc(m.s) + '" autocomplete="off"></label><label class="f">글<textarea id="tx_t" rows="' + (innerHeight < 800 ? 13 : 18) + '">' + esc(m.t) + '</textarea></label><div class="row mgo"><button class="link" data-act="ivTx0">고치기 전 글로</button><span class="grow"></span>' + foot + '</div>', 640, 'txM', !foot);
+  w.addEventListener('input', () => { const v = admView(), l = v.link || LINK_PH, s = $('#tx_s').value, t = $('#tx_t').value; Adm.tx = s === m.s0 && t === m.t0 ? null : { base: m.t0.split(l).join(LINK_PH), s, t: t.split(l).join(LINK_PH) }; });
+}
+A.ivTx = () => txPop('보낼 글', '', '<button class="pri" data-act="infoClose">닫기</button>');
+A.ivTx0 = () => { Adm.tx = null; const m = ivTxOf(admView()); $('#tx_s').value = m.s; $('#tx_t').value = m.t; };
+A.ivMail = () => {
+  const v = admView(); if (edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장해 주세요.');
+  if (!emailOk(v.lecEmail)) { toast('강사 메일 주소를 먼저 적어 주세요.'); return ivTo('lecEmail'); }
+  txPop('메일로 알리기', '<p style="margin:12px 0 0">받는 곳 <b>' + esc(v.lecEmail) + '</b></p>', '<button data-act="infoClose">닫기</button><button class="pri" data-act="ivMailGo">메일 보내기</button>');
+};
+A.ivMailGo = () => { const m = ivTxOf(admView()); if (!m.t.trim()) return toast('보낼 글이 비어 있어요.');
+  hold(call('adm_tell', Adm.tok, Adm.cur.id, { mail: 1, subject: m.s, text: m.t }), '보내는 중…').then(r => { ivTold(r); if (r.mailErr) return toast(r.mailErr, 7000); const w = $('#txM'); if (w) w.remove(); Adm.tx = null; toast(r.lecEmail + '로 보냈어요'); }).catch(admErr); };
+const ivTold = r => { if (Adm.cur && Adm.cur.id === r.id) { admKeep(r); admRenderLive(true); } };
+const ivMark = o => bg('adm_tell', Adm.tok, Adm.cur.id, o).then(ivTold).catch(admErr);
+// 복사: 서버를 기다린 뒤에는 브라우저가 복사를 막을 수 있어, 누른 순간에 자리를 잡아 두고 글은 나중에 채운다. 그래도 안 되면 글을 띄워 직접 복사하게 한다
+async function copyOf(p) {
+  const nc = navigator.clipboard;
+  try { if (nc && nc.write && window.ClipboardItem) { await nc.write([new ClipboardItem({ 'text/plain': p.then(t => new Blob([t], { type: 'text/plain' })) })]); return true; } } catch (e) { }
+  try { await nc.writeText(await p); return true; } catch (e) { return false; }
+}
+function copyBox(title, t) { pop(title, '<p class="sub" style="margin:10px 0 0">저절로 복사되지 않았어요. [복사하기]를 누르거나 글을 골라 복사해 주세요.</p><label class="f">보낼 글<textarea id="cb_t" rows="14" readonly>' + esc(t) + '</textarea></label><div class="row mgo"><span class="grow"></span><button class="pri" data-act="cbGo">복사하기</button></div>', 600, 'cbM'); }
+A.cbGo = () => { const el = $('#cb_t'), ok = () => { $('#cbM').remove(); toast('복사했어요'); }; (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(ok, () => { el.focus(); el.select(); try { if (document.execCommand('copy')) ok(); } catch (e) { } }); };
+const smsTo = ph => ph ? '받는 번호는 ' + ph + '이에요.' : '받는 번호는 아직 안 적혀 있어요.';
+A.ivSend = b => {
+  const v = admView(), bad = ivBad(v); if (bad.length) return ivBadGo(bad);
+  const ch = ivCh(v); if (!ch.mail && !ch.sms) return toast('메일과 문자 가운데 하나는 골라 주세요.');
+  const lack = [[v.sessions.some(s => s.date), '일정'], [v.place, '장소'], [v.expected, '수강생'], [v.fee.grade, '강사 구분'], [v.syllabus, '교수요목']].filter(x => !String(x[0] || '').trim()).map(x => x[1]);
+  if (!lack.length) return ivSendGo(v, ch);
+  if (!b.dataset.armed) toast(lack.join(', ') + ' 칸이 비어 있어요. 이대로 보내시려면 한 번 더 눌러 주세요.', 5000);
+  arm(b, '한 번 더 누르면 이대로 보내요', () => ivSendGo(admView(), ch));
+};
+function ivSendGo(v, ch) {
+  const mob = isMob(); let ready, copied = null; const txt = new Promise(ok => { ready = ok; }); if (ch.sms && !mob) copied = copyOf(txt);
+  const job = (async () => {
+    if (edOn() || !Adm.cur.id) await ivPut();
+    const m = ivTxOf(admView()); ready(m.t);
+    return { m, r: ch.mail || (ch.sms && !mob) ? await call('adm_tell', Adm.tok, Adm.cur.id, { mail: ch.mail ? 1 : 0, subject: m.s, text: m.t, sms: ch.sms && !mob ? 'copy' : '' }) : null };
+  })();
+  return hold(job, '보내는 중…').then(async x => {
+    const r = x.r || Adm.cur, ph = admView().lecPhone, ml = ch.mail && !r.mailErr; admKeep(r); if (!r.mailErr) Adm.tx = null; ivDone();
+    if (ch.sms && mob) { Adm.sms = x.m.t; pop('문자로 보내기', '<p style="margin:12px 0 0;line-height:1.6">' + (ml ? '메일은 보냈어요. ' : '') + '문자 앱에 받는 번호와 글이 채워져 열려요. 거기서 보내기만 누르시면 돼요.</p><div class="go" style="margin-top:16px"><button class="pri" data-act="ivSmsGo">문자 앱 열기</button></div>', 420, 'smsM'); }
+    const cp = copied ? await copied : null; if (copied && !cp) copyBox('문자로 보낼 글', x.m.t);
+    if (r.mailErr) return toast(r.mailErr, 7000);
+    if (!mob) toast((ml ? '메일을 보냈어요. ' : '') + (cp ? '문자 글도 복사했어요. ' + smsTo(ph) : ''), cp ? 7000 : 0);
+  }).catch(e => { ready(''); ivDone(); admErr(e); });
+}
+const smsGo = t => { const v = admView(), d = String(v.lecPhone || '').replace(/\D/g, ''); location.href = 'sms:' + d + '?&body=' + encodeURIComponent(t); if (!d) toast('강사 휴대폰 번호가 없어요. 문자 앱에서 받는 사람을 골라 주세요.'); ivMark({ sms: 'open' }); };   // ?& = 아이폰·안드로이드 모두
+A.ivSmsGo = () => { const w = $('#smsM'); if (w) w.remove(); smsGo(Adm.sms); };
+A.smsOpen = async () => {
+  if (edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장해 주세요.');
+  const v = admView(), t = ivTxOf(v).t; if (isMob()) return smsGo(t);
+  if (!await copyOf(Promise.resolve(t))) copyBox('문자로 보낼 글', t); else toast('문자 글을 복사했어요. ' + smsTo(v.lecPhone), 6000);
+  ivMark({ sms: 'copy' });
+};
+A.mailOpen = () => {   // 내 메일 앱으로(받는 곳·제목·글을 채워서)
+  const v = admView(), m = ivTxOf(v); if (Adm.more) A.moreTog();
+  location.href = 'mailto:' + encodeURIComponent(String(v.lecEmail || '').trim()).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(m.s) + '&body=' + encodeURIComponent(m.t);
+  if (!v.lecEmail) toast('강사 메일 주소가 없어요. 메일 앱에서 받는 사람을 적어 주세요.');
+  ivMark({ app: 1 });
+};
+A.ivSelf = b => arm(b, '한 번 더 누르면 표시해요', () => call('adm_tell', Adm.tok, Adm.cur.id, { self: 1 }).then(r => { ivTold(r); toast('보낸 것으로 표시했어요'); }).catch(admErr));
+A.copyLink = () => { const l = Adm.cur.link; if (Adm.more) A.moreTog(); copyOf(Promise.resolve(l)).then(ok => ok ? toast('강사 전용 주소를 복사했어요') : copyBox('강사 전용 주소', l)); };
+// 안내 글(문자·메일 공통)
+const TELL_SUBJ = { accepted: '강사카드 제출 부탁드립니다', confirmed: '강사카드 제출 부탁드립니다', docs_requested: '강사카드 제출 부탁드립니다', docs_submitted: '강사카드를 잘 받았습니다' };
+const tellSubj = v => '[율곡연수원] 「' + String(v.courseName || '').trim() + '」 ' + (TELL_SUBJ[v.status] || '강의 초빙 안내');
+// (12.29 사용자) 원고는 누구에게나 같은 말: 있으면 언제까지, 제출 여부는 따로 협의
+const msTell = r => { const by = msBy(r); return by ? '\n강의 원고는 있으시면 ' + by + ' 같은 페이지에 올려 주시면 됩니다(제출 여부는 따로 협의).' : ''; };
+function tellText(r) {
+  const st = r.status, ss = sesSort(r.sessions), cn = (r.trainingName ? String(r.trainingName).trim() + ' ' : '') + '「' + String(r.courseName || '').trim() + '」', pl = [String(r.place || '').trim(), r.method].filter(Boolean);
+  const when = (ss.length ? '\n[일정]\n' + ss.slice(0, 4).map(s => '- ' + sessText(s)).join('\n') + (ss.length > 4 ? '\n- 외 ' + (ss.length - 4) + '회' : '') + '\n' : '') + (pl.length ? (ss.length ? '' : '\n') + '[장소] ' + pl[0] + (pl[1] ? ' (' + pl[1] + ')' : '') + '\n' : '');
+  let body, after = '';
+  if (st === 'docs_submitted') body = cn + ' 강사카드를 잘 받았습니다. 감사합니다.\n' + when + msTell(r) + '\n강의 당일 뵙겠습니다.';
+  else if (LIVE.indexOf(st) >= 0) {
+    const ds = docNeed(r), etc = ds.filter(d => d.key !== 'card');
+    body = cn + ' 강의를 맡아 주셔서 감사합니다.\n' + (ds.some(d => d.key === 'card') ? '\n아래 페이지에서 강사카드를 ' + cardDue(r) + '적어 제출해 주시면 됩니다.' : '') + (etc.length ? '\n함께 내 주실 서류: ' + etc.map(d => d.label + (d.due ? '(' + dueText(d.due) + '까지)' : '')).join(', ') : '') + msTell(r);
+  } else {
+    body = cn + ' 강의를 부탁드리고 싶어 연락드립니다.\n' + when + '\n아래 페이지에서 내용을 확인하시고 강사카드를 적어 제출해 주시면, 맡아 주시는 것으로 알고 준비하겠습니다. 어려우시면 같은 페이지의 [이번에는 어렵습니다]를 눌러 알려 주세요.' + msTell(r);
+    after = '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.';
+  }
+  return String(r.lecName || '').trim() + ' 강사님, 안녕하세요.\n율곡연수원 ' + (r.adminName || '연수 담당자') + '입니다.\n' + body + '\n\n▶ 강사 전용 페이지\n' + r.link + after;
+}
+const isMob = () => BOOT.pv ? innerWidth < 1000 : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const copyText = (t, ok) => copyOf(Promise.resolve(t)).then(y => y ? toast(ok, 6000) : copyBox('보낼 글', t));
+// ── 더 보기·받은 서류 단추 ──
+const ivGo2 = (r, t) => { if (!Adm.cur || Adm.cur.id !== r.id) return; const s = Adm.cur.status !== r.status; admKeep(r); Adm.more = 0; if (s && !$('#d-sheet').contains(document.activeElement)) ivSheet(); admRenderLive(true); if (t) toast(t, 4500); };
+const ivCall = (fn, a, t) => call(fn, Adm.tok, Adm.cur.id, ...a).then(r => ivGo2(r, t)).catch(admErr);
+A.purgeCard = b => arm(b, '한 번 더 누르면 지워요(되돌릴 수 없음)', () => ivCall('adm_purgeCard', [], '강사카드 파일을 서버에서 지웠어요'));
+A.keepExt = () => ivCall('adm_keepExtend', [60], '이 강사의 강사카드와 지급 정보를 오늘부터 60일 더 보관해요');
+A.pinReset = b => arm(b, '한 번 더 누르면 초기화돼요', () => ivCall('adm_pinReset', [], '인증번호를 초기화했어요. 강사가 다음에 들어올 때 새로 정합니다.'));
+A.confirm = b => arm(b, '한 번 더 누르면 확정', () => ivCall('adm_setStatus', ['confirmed'], '확정했어요' + (mailOn(Adm.cur) ? '. 강사에게 메일로 알렸어요.' : '')));
+A.cancel = b => arm(b, '한 번 더 누르면 취소돼요', () => ivCall('adm_setStatus', ['cancelled'], '초빙을 취소했어요' + (!told(Adm.cur) ? '' : mailOn(Adm.cur) ? '. 강사에게 메일로 알렸어요.' : '. 강사에게는 전화나 문자로 알려 주세요.')));
+A.reopen = b => { const m = told(Adm.cur) && mailOn(Adm.cur), go = () => ivCall('adm_setStatus', ['proposed'], m ? '다시 부탁했어요. 강사에게 메일로 알렸어요.' : '다시 부탁할 수 있게 바꿨어요. 문자나 메일로 알려 주세요.'); return m ? arm(b, '한 번 더 누르면 메일로 부탁해요', go) : go(); };
+A.admDocUp = inp => { const was = Adm.cur.status; readFiles(inp, (f, b64) => call('adm_uploadDoc', Adm.tok, Adm.cur.id, inp.dataset.slot, f.name, f.type, b64).then(r => { ivGo2(r); if (LIVE.indexOf(was) < 0 && LIVE.indexOf(r.status) >= 0) setTimeout(() => toast('강사카드를 받아서, 강의를 맡으신 것으로 바꿨어요', 5000), 400); })); };
+// 다른 강사에게: 강의 내용은 그대로 두고 강사만 새로 적는다(저장할 때 새 초빙이 만들어짐)
+A.cloneOpen = () => {
+  if (edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장하거나 되돌려 주세요.');
+  const r = Adm.cur, f = r.fee || {}, fee = {}; ['msType', 'msDay', 'msPages', 'msRate', 'show', 'rec'].forEach(k => { if (f[k] !== undefined && f[k] !== null) fee[k] = f[k]; });
+  const o = { from: r.id, feeStd: r.feeStd, adminName: r.adminName, sessions: r.sessions.map(s => Object.assign({}, s)), fee }; ['trainingName', 'courseName', 'method', 'place', 'expected', 'feeText', 'syllabus', 'extra'].forEach(k => { o[k] = r[k]; });
+  admShow(ivBlank(o));
+};
+// 지난 초빙에서 가져오기: 비어 있거나 앞서 가져온 칸만 채운다(직접 적은 칸은 그대로). 날짜는 비우고 시각만
+A.ivFrom = () => {
+  const w = pop('지난 초빙에서 가져오기', '<label class="f">강좌명이나 강사 이름으로 찾기<input id="iv-fq" autocomplete="off"></label><div id="iv-fl"></div><p class="sub" style="margin:12px 0 0">직접 적은 칸은 그대로 두고 빈칸만 채워요. 날짜는 새로 골라 주세요.</p>', 700, 'fromM'), q = $('#iv-fq');
+  const draw = () => { const k = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), a = Adm.list.filter(r => { const t = [r.courseName, r.lecName, r.trainingName, r.lecOrg].join(' ').toLowerCase(); return k.every(x => t.indexOf(x) >= 0); }), n = r => (r.sessions || []).map(s => s.date).filter(Boolean).sort()[0] || '';
+    $('#iv-fl').innerHTML = a.length ? a.slice(0, 40).map(r => '<div class="frm"><div class="grow"><b>' + esc(r.courseName) + '</b><span class="sub">' + esc([r.lecName + ' 강사', n(r) && dueText(n(r)), r.trainingName].filter(Boolean).join(', ')) + '</span></div><button data-act="ivTake" data-id="' + r.id + '">강의 내용만</button><button data-act="ivTake" data-id="' + r.id + '" data-lec="1">강사까지</button></div>').join('') : '<p class="sub" style="margin:14px 0 0">찾는 초빙이 없어요.</p>'; };
+  q.addEventListener('input', draw); draw(); w.addEventListener('keydown', e => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const b = [q].concat($$('#iv-fl button', w)), i = b.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? i0(b) : -i0(b)), x = b[Math.max(0, Math.min(b.length - 1, i))]; if (x) { e.preventDefault(); x.focus(); } });
+  q.focus();
+};
+const i0 = b => document.activeElement === b[0] ? 1 : 2;   // 단추가 한 줄에 둘이라 위아래로는 두 칸씩
+A.ivTake = b => call('adm_room', Adm.tok, b.dataset.id, 1).then(r => {
+  if (!Adm.cur || !Adm.cur.isNew) return; const im = Adm.im || (Adm.im = {}), v = admView();
+  const put1 = (k, x) => { const c = String(v[k] || ''); if (!String(x || '').trim() || (c.trim() && c !== im[k])) return; edSet(k, x); im[k] = x; };
+  ['trainingName', 'courseName', 'method', 'place', 'expected', 'syllabus', 'extra'].forEach(k => put1(k, r[k]));
+  if (!sesNorm(v.sessions).length || eqv(sesNorm(v.sessions), im.ses)) { const s = r.sessions.map(x => ({ date: '', start: x.start || '', end: x.end || '', hrs: x.hrs || '', note: x.note || '' })).filter(x => x.start || x.note); if (s.length) { edSet('sessions', s); im.ses = sesNorm(s); } }
+  const f = r.fee || {}, o = {}, was = v.fee; ['msType', 'msDay', 'msPages', 'msRate', 'show', 'rec'].concat(b.dataset.lec ? ['grade', 'graft', 'income'] : []).forEach(k => { if (f[k] !== undefined && f[k] !== null && (was[k] === undefined || eqv(feeV(was, k), feeV({}, k)) || eqv(was[k], im['f_' + k]))) { o[k] = f[k]; im['f_' + k] = f[k]; } });
+  if (!o.msType) { delete o.msDay; delete o.msPages; } edFee(o);
+  $('#fromM').remove();
+  const fin = () => { ivDraft(); ivSheet(); admRenderLive(true); toast('가져왔어요. 날짜를 골라 주세요.'); };
+  if (!b.dataset.lec) return fin();
+  if (r.lecT) return call('led_get', Adm.tok, r.lecT).then(p => { ivFill(p); fin(); });
+  edSet('lecName', r.lecName); edSet('lecOrg', r.lecOrg || ''); edSet('lecEmail', r.lecEmail || ''); if (f.pos) edFee({ pos: f.pos }); fin();
+}).catch(admErr);
+// 받을 서류와 기한(강의를 맡은 뒤에만): 원고는 고르지 않는다. 누구에게나 같은 말로 안내된다
+A.docsOpen = () => {
+  if (Adm.more) A.moreTog();
+  const r = Adm.cur, cur = r.docs || [], has = k => cur.find(d => d.key === k), rest = cur.filter(d => ['card', 'manuscript', 'photo'].indexOf(d.key) < 0), def = dayAdd(today(), 7), mail = mailOn(r);
+  const line = (k, l, fix) => { const d = has(k); return '<div class="dcl"><label class="fk"><input type="checkbox" class="dk" data-k="' + k + '" data-l="' + l + '"' + (d || fix ? ' checked' : '') + (fix ? ' disabled' : '') + '>' + l + '</label>' + (fix ? '<span class="sub">꼭 내야 함</span>' : '<label class="fk"><input type="checkbox" class="dr" data-k="' + k + '"' + (d && d.required ? ' checked' : '') + '>꼭 내야 함</label>') + '<label class="sub">기한 <input type="date" class="dd" data-k="' + k + '" value="' + esc((d && d.due) || def) + '"></label></div>'; };
+  pop('받을 서류와 기한', line('card', '강사카드', 1) + line('photo', '사진') + '<label class="f">그 밖의 서류(쉼표로 나눠 적어요)<input id="d_more" autocomplete="off" value="' + esc(rest.map(d => d.label).join(', ')) + '"></label><label class="f">함께 보낼 말(선택)<textarea id="d_msg" rows="3"></textarea></label><p class="sub" style="margin:12px 0 0">원고는 여기서 고르지 않아요. 있으면 강의 7일 전까지 내 달라고 저절로 안내돼요.</p><div class="row mgo"><span class="sub grow">' + (mail ? '저장하면 강사에게 메일로 알려요.' : '') + '</span><button class="pri" data-act="docsGo">' + (mail ? '저장하고 알리기' : '저장') + '</button></div>', 560, 'docsM');
+};
+A.docsGo = () => {
+  const cur = Adm.cur.docs || [], M = $('#docsM'), docs = $$('.dk', M).filter(c => c.checked).map(c => { const k = c.dataset.k, q = $('.dr[data-k=' + k + ']', M); return { key: k, label: c.dataset.l, required: q ? q.checked : true, due: $('.dd[data-k=' + k + ']', M).value }; });
+  if (!docs[0].due) return toast('강사카드 기한을 정해 주세요.');
+  const ms = cur.find(d => d.key === 'manuscript'); if (ms) docs.splice(1, 0, ms);
+  $('#d_more').value.split(',').map(s => s.trim()).filter(Boolean).forEach((l, i) => { const o = cur.find(d => d.label === l && ['card', 'manuscript', 'photo'].indexOf(d.key) < 0); docs.push(o || { key: 'x' + Date.now().toString(36) + i, label: l, required: true }); });
+  call('adm_requestDocs', Adm.tok, Adm.cur.id, docs, $('#d_msg').value).then(r => { const w = $('#docsM'); if (w) w.remove(); ivGo2(r, '저장했어요' + (mailOn(r) ? '. 강사에게 메일로 알렸어요.' : '')); }).catch(admErr);
+};
+// 강사카드 대신 입력(메일 등으로 받은 강사카드를 보고 담당자가 옮겨 적음)
+A.cardProxyOpen = () => {
+  const v = admView(), X = $('#cpx'); if (!X) return;
+  const box = (k, ph, x, at) => '<div class="cf-c"><input id="cp_' + k + '" value="' + esc(x || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off"' + (at || '') + '><div class="fmsg"></div></div>', num = ' inputmode="numeric"';
+  X.innerHTML = '<div class="gh"><h2>강사카드 대신 입력</h2><button data-act="cardProxyClose">닫기</button></div><p class="sub" style="margin:0 0 10px">메일로 받은 강사카드를 보고 옮겨 적어 주세요. 연락처·소속·계좌는 강사 대장에, 주민등록번호는 암호화해 보관되고 품의 엑셀에 저절로 들어가요. 원본 파일은 [받은 카드 올리기]로 따로 올려 주세요.</p><div class="cf-t">' +
+    ivGrp('강사', ivRow(ivFld('성명<i>*</i>', 'cp_name', box('name', '', v.lecName)), ivFld('휴대폰', 'cp_phone', box('phone', '숫자만 적어 주세요', v.lecPhone, num))) + ivRow(ivFld('소속', 'cp_org', box('org', '', v.lecOrg)), ivFld('직위', 'cp_rank', box('rank', '', v.fee.pos))) + ivRow(ivFld('메일', 'cp_email', box('email', '', v.lecEmail)), ivFld('주민등록번호', 'cp_rrn', box('rrn', '다시 출강이면 생년월일만', '', num)))) +
+    ivGrp('계좌', ivRow(ivFld('은행', 'cp_bank', box('bank', '예: 국민')), ivFld('계좌번호', 'cp_account', box('account', '숫자만 적어 주세요', '', num))) + ivRow(ivFld('예금주', 'cp_holder', box('holder', '', v.lecName), 'w'))) +
+    ivGrp('소개', ivRow(ivFld('주요 경력', 'cp_career', '<div class="cf-c ta"><textarea id="cp_career" rows="2" placeholder="한 줄에 하나씩. 연수생 대표가 강사를 소개할 때 읽어요"></textarea></div>', 'w')) + ivRow(ivFld('소개 말', 'cp_intro', box('intro', '소개할 때 원하는 말(선택)'), 'w'))) + '</div><div class="ivb"><button class="pri" data-act="cardProxySave">저장</button></div>';
+  X.hidden = false;
+  const ph = $('#cp_phone'); ph.addEventListener('input', () => fmtKeep(ph, telFmt));
+  const rn = $('#cp_rrn'); rn.addEventListener('input', () => fmtKeep(rn, x => { const d = x.replace(/[^0-9*]/g, '').slice(0, 13); return d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; }));
+  $('#cp_career').addEventListener('input', e => ivGrow(e.target));
+  X.onkeydown = e => { const el = e.target; if (e.isComposing || el.tagName !== 'INPUT' || e.ctrlKey || e.altKey) return; const a = $$('input,textarea', X); if (e.key === 'Enter') { e.preventDefault(); const n = a[a.indexOf(el) + 1]; if (n) n.focus(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cfArrow(el, e.key === 'ArrowDown' ? 1 : -1, a); } };
+  X.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('#cp_name').focus({ preventScroll: true });
+};
+A.cardProxyClose = () => { const X = $('#cpx'); X.innerHTML = ''; X.hidden = true; };
 A.cardProxySave = b => {
   const v = k => ($('#cp_' + k).value || '').trim(), x = { name: v('name'), phone: v('phone'), email: v('email'), org: v('org'), rank: v('rank'), rrn: v('rrn'), bank: v('bank'), account: v('account'), holder: v('holder'), career: ($('#cp_career').value || '').split('\n').map(t => t.trim()).filter(Boolean), intro: v('intro') };
-  if (!x.name) return toast('성명을 적어 주세요.');
-  if (x.rrn && !/^\d{6}(-[\d*]{1,7})?$/.test(x.rrn)) return toast('주민등록번호는 숫자 13자리(또는 생년월일 6자리)로 적어 주세요.');
+  if (!x.name) { toast('성명을 적어 주세요.'); return $('#cp_name').focus(); }
+  if (x.rrn && !/^\d{6}(-[\d*]{1,7})?$/.test(x.rrn)) { toast('주민등록번호는 숫자 13자리(또는 생년월일 6자리)로 적어 주세요.'); return $('#cp_rrn').focus(); }
+  if (edOn()) return toast('초빙 내용에 저장 안 한 칸이 있어요. 먼저 저장해 주세요.');
   b.disabled = true;
-  call('adm_cardInfo', Adm.tok, Adm.cur.id, x).then(r => { Adm.cur = r; $('#cpx').innerHTML = ''; admRenderLive(true); toast('강사카드 정보를 저장했어요(대장 ' + (r.lecT || '') + ')'); }).catch(admErr).finally(() => { b.disabled = false; });
+  call('adm_cardInfo', Adm.tok, Adm.cur.id, x).then(r => { A.cardProxyClose(); if (r.lecT) delete Adm.led[r.lecT]; admKeep(r); Adm.lk = lkOf(r.lecT, r.lecName); ivDone(); toast('강사카드 정보를 저장했어요(강사 대장 ' + (r.lecT || '') + ')'); }).catch(admErr).finally(() => { b.disabled = false; });
 };
-A.admUp = inp => readFiles(inp, (f, b64) => call('adm_upload', Adm.tok, Adm.cur.id, 'share', f.name, f.type, b64).then(r => { Adm.cur = r; admRenderLive(true); }));
-
-// 초빙 내용 폼: 칸을 벗어나면 바로 저장("저장됨")
-const FIELDS = [['trainingName', '연수명', 'input'], ['courseName', '강좌명', 'input'], ['lecName', '강사 이름', 'input'], ['lecOrg', '강사 소속', 'input'], ['lecPos', '강사 직(직위)', 'input'], ['lecEmail', '강사 이메일', 'input'],
-  ['method', '강의 방법', 'select'], ['place', '강의 장소', 'input'], ['feeView', '강사료', 'view'], ['expected', '예상 수강생 (숫자는 강사료 인원가산에 연동)', 'input'],
-  ['syllabus', '교수요목 (강사가 수락 전에 고칠 수 있음 · 고치면 기록에 남고 메일로 알림)', 'textarea', 8], ['extra', '강사에게 알릴 안내사항', 'textarea'], ['adminMemo', '나만 보는 메모 (강사에게 안 보임)', 'textarea']];
-function admForm() {
-  const r = Adm.cur; r.lecPos = (r.fee || {}).pos || '';
-  $('#d-form').innerHTML = '<div class="row"><h2 class="grow">초빙 내용</h2><span class="saved" id="d-saved"></span><button class="pri" data-act="formSave">저장</button></div>' +
-    '<div class="sub">고친 뒤 아래 [초빙 내용 저장]을 눌러야 반영돼요(일정 포함). 일정·강사료·장소·교수요목을 바꾸면 강사에게 변경 알림이 갑니다(제안 단계 제외).</div>' +
-    FIELDS.map(f => f[2] === 'view' ? admFeeView(r) : '<label class="f">' + f[1] + (f[2] === 'select' ? '<select data-chg="fld" data-f="' + f[0] + '">' + ['', '대면', '비대면', '혼합(대면+비대면)'].map(o => '<option' + (r[f[0]] === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' :
-      f[2] === 'textarea' ? '<textarea data-chg="fld" data-f="' + f[0] + '" rows="' + (f[3] || 3) + '">' + esc(r[f[0]]) + '</textarea>' : '<input data-chg="fld" data-f="' + f[0] + '" value="' + esc(r[f[0]]) + '">') + '</label>').join('') +
-    '<h3>일정</h3><div id="d-sess"></div><button data-act="sessAdd">+ 일정 추가</button>' +
-    '<div class="row" style="margin-top:12px"><span class="grow"></span><span class="saved" id="d-saved2"></span><button class="pri" data-act="formSave">저장</button></div>';
-  admSess();
-}
-// 강사료는 여기서 고치지 않고 보여 주기만 한다(계산·수정은 강사료·품의 탭)
-function admFeeView(r) {
-  const c = r.fee && r.fee.grade ? FeeCalc.calc(r) : { ok: false, rows: [] }, W = FeeCalc.won;
-  const body = c.ok && c.rows.length
-    ? '<b>' + W(c.total.pay) + '원</b> <span class="sub">(세전)</span><div class="sub" style="white-space:pre-wrap;margin-top:2px">' + esc(c.rows.map(x => (c.rows.length > 1 ? FeeCalc.mmdd(x.date) + ': ' : '') + x.formula + ' = ' + W(x.pay) + '원').join('\n')) + '</div>'
-    : '<span class="sub">' + (r.fee && r.fee.grade ? '일정(시간)을 넣으면 자동으로 계산돼요.' : '아직 강사 구분을 정하지 않았어요.') + '</span>';
-  return '<div class="f" style="margin:10px 0 0"><div style="font-size:13px;color:var(--sub)">강사료 <span class="chip">보기 전용</span></div>' +
-    '<div class="ro" style="margin-top:3px">' + body + (r.feeText ? '<div class="sub" style="margin-top:6px">예전 안내 문구: ' + esc(r.feeText) + '</div>' : '') + '</div>' +
-    '<div class="hint" style="margin-top:6px">강사료는 여기서 고치지 않아요. <b>강사료</b> 탭에서 강사 구분·인원·원고를 정리해 주세요. <button class="link" data-act="tab" data-k="fee">강사료 탭으로 가기</button></div></div>';
-}
-function admSess() {
-  $('#d-sess').innerHTML = (Adm.cur.sessions.length ? '<div class="sess sessh"><span>날짜</span><span>시작</span><span>끝</span><span title="비우면 시작~끝에서 점심 12:00~13:00을 뺀 시간(회색 숫자)으로 계산해요">강의 시간(h)</span><span></span></div>' : '<div class="sub">일정이 없어요.</div>') + Adm.cur.sessions.map((s, i) => '<div class="sess" data-i="' + i + '"><input type="date" data-chg="sess" data-k="date" value="' + esc(s.date) + '"><input type="time" data-chg="sess" data-k="start" value="' + esc(s.start) + '"><input type="time" data-chg="sess" data-k="end" value="' + esc(s.end) + '"><input type="text" inputmode="decimal" maxlength="4" oninput="this.value=this.value.replace(/[^0-9.]/g,String())" data-chg="sess" data-k="hrs" title="실제 강의 시간(강사료 계산용). 비우면 시작~끝에서 점심 12:00~13:00을 뺀 시간으로 계산해요" placeholder="' + (lecAuto(s) || '-') + '" value="' + esc(s.hrs || '') + '"><input data-chg="sess" data-k="note" placeholder="차시 내용·메모(예: 1차시 액션러닝 이해)" value="' + esc(s.note) + '"><button class="link bad" data-act="sessDel" data-i="' + i + '">삭제</button></div>').join('');
-}
-function formDirty(on) { markDirty('form', on, '#d-saved'); const t = $('#d-saved2'); const s0 = $('#d-saved'); if (t && s0) { t.textContent = s0.textContent; t.style.color = s0.style.color; } }
-const sessRows = () => $$('#d-sess .sess[data-i]').map(d => { const o = {}; $$('input', d).forEach(i => { if (i.dataset.k) o[i.dataset.k] = i.value; }); return o; });
-A.fld = el => { Adm.cur[el.dataset.f] = el.value; formDirty(true); if (el.dataset.f === 'lecPos') { Adm.cur.fee = Object.assign({}, Adm.cur.fee || {}, { pos: el.value }); const q = $('#d-fee input[data-k=pos]'); if (q) q.value = el.value; } if (el.dataset.f === 'expected') { const p = $('#f-people'); if (p) p.value = FeeCalc.peopleOf(Adm.cur) || ''; admFeeRes(); } };
-A.sess = () => { Adm.cur.sessions = sessRows(); $$('#d-sess .sess[data-i]').forEach((d, i) => { const h = $('input[data-k=hrs]', d); if (h) h.placeholder = String(lecAuto(Adm.cur.sessions[i] || {}) || '-'); }); formDirty(true); admFeeRes(); };
-// (12.17) 저장은 한 번에: 초빙 내용·강사료·품의 가운데 바뀐 것을 모두 같이 저장한다(어느 저장 단추를 눌러도 같음).
-A.saveAll = async () => {
-  if (!Adm.cur) return;
-  const d = Adm.dirty || {}, doForm = !!(d.form && $('#d-form [data-chg=fld]')), doFee = !!(d.fee && $('#d-fee [data-chg=feeF]')), doPm = !!(d.pumui && $('#pm_done'));
-  if (!doForm && !doFee && !doPm) return toast('바뀐 내용이 없어요. 이미 저장돼 있어요.');
-  const btns = $$('[data-act=saveAll],[data-act=formSave],[data-act=feeSave],[data-act=pumuiSave]'); btns.forEach(x => x.disabled = true);
-  try {
-    if (doForm || doFee) {
-      const patch = { id: Adm.cur.id }; let fee = null;
-      if (doFee) { fee = Object.assign({}, Adm.cur.fee || {}); $$('#d-fee [data-chg=feeF]').forEach(el => { fee[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; }); const s0 = $('#f-saved'); if (s0) s0.textContent = '저장 중…'; }
-      if (doForm) {
-        patch.sessions = sessRows();
-        $$('#d-form [data-chg=fld]').forEach(el => { if (el.dataset.f !== 'lecPos') patch[el.dataset.f] = el.value; });
-        // 직(직위)은 강사료 조건(fee.pos)에 같이 저장한다.
-        const pos = ($('#d-form [data-f=lecPos]') || {}).value || '';
-        if (fee) fee.pos = pos; else if (String((Adm.saved && Adm.saved.pos) || '') !== pos) fee = Object.assign({}, (Adm.saved && Adm.saved.fee) || Adm.cur.fee || {}, { pos });
-      } else patch.expected = Adm.cur.expected || '';
-      if (fee) patch.fee = fee;
-      const r = await call('adm_saveRoom', Adm.tok, patch);
-      admSaved(r); Adm.cur = r; Adm.cur.lecPos = (r.fee || {}).pos || '';
-      if (doFee) markDirty('fee', false, '#f-saved');
-      if (doForm) { formDirty(false); admRenderLive(true); }
-      else { const fe = $('#d-form [data-f=expected]'); if (fe) fe.value = r.expected || ''; }
-      admFeeRes();
-    }
-    if (doPm) {
-      const done = $('#pm_done').checked, date = $('#pm_date').value, no = $('#pm_no').value;
-      await call('adm_setPumui', Adm.tok, [Adm.cur.id], { done, date, no });
-      Adm.cur.pumui = { done, date: done ? date : '', no: done ? no : '' };
-      if (!done) { $('#pm_date').value = ''; $('#pm_no').value = ''; }
-      markDirty('pumui', false, '#pm-saved');
-    }
-    toast('바뀐 내용을 모두 저장했어요');
-  } catch (e) { admErr(e); dockAdm(); }
-  finally { btns.forEach(x => { x.disabled = false; }); }
-};
-A.formSave = A.feeSave = A.pumuiSave = A.saveAll;
-A.sessAdd = () => { Adm.cur.sessions = sessRows(); const last = Adm.cur.sessions[Adm.cur.sessions.length - 1] || {}; Adm.cur.sessions.push({ date: last.date || '', start: last.start || '', end: last.end || '', hrs: '', note: '' }); admSess(); formDirty(true); };
-A.sessDel = b => { Adm.cur.sessions = sessRows(); { const f0 = Adm.cur.fee || {}, c0 = Array.isArray(f0.msDay) && f0.msDay.length ? FeeCalc.calc(Adm.cur, Adm.cur.feeStd) : null, n0 = c0 ? c0.idx.indexOf(+b.dataset.i) : -1; if (n0 >= 0) { const a0 = c0.msDay.slice(); a0.splice(n0, 1); msDayPut(a0); }
-  if (Array.isArray(f0.msRateDay)) { const ix = FeeCalc.calc(Adm.cur, Adm.cur.feeStd).idx || [], n1 = ix.indexOf(+b.dataset.i); if (n1 >= 0) { const a1 = f0.msRateDay.slice(); a1.splice(n1, 1); Adm.cur.fee = Object.assign({}, Adm.cur.fee, { msRateDay: a1 }); markDirty('fee', true, '#f-saved'); } } } Adm.cur.sessions.splice(+b.dataset.i, 1); admSess(); formDirty(true); admFeeRes(); };
 
 // ── 시작 ──
 if (BOOT.pv) pvStart();
