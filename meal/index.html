@@ -278,6 +278,8 @@ const aft=x=>{if(!x||!x.sent)return'';const t=[];if(x.aOn)t.push('+'+x.aOn);if(x
   return t.length?`<span class="aft${x.aOn||x.planAfter?' up':''}" title="급식실 통보 뒤 바뀜: 늘어남 ${x.aOn||0} · 빠짐 ${x.aOff||0}${x.planAfter?' · 식사 계획 바뀜':''}">${t.join(' ')}</span>`:''};
 function totals(){const s={won:{내부:0,외부:0},n:{내부:0,외부:0},t:{내부:0,외부:0}};
   B.days.forEach(d=>MEALS.forEach(m=>{const x=d.meals[m];if(!x||!x.k)return;s.won[x.k]+=x.won;s.n[x.k]+=x.now;s.t[x.k]++}));return s}
+/* (12.30) 저장한 뒤 새로 받기: 저장은 됐는데 숫자만 못 받은 때 '안 됐다'고 하거나 '불러오는 중…'에 멈추지 않고 까닭과 [다시 불러오기]가 보이게 */
+const reBoard=()=>{B=null;return vBoard()};
 async function vBoard(){
   try{await board()}catch(e){$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(TAB!=='board')return;
@@ -318,9 +320,9 @@ function planPop(td,key){
   const r=td.getBoundingClientRect();P.style.left=Math.min(r.left,innerWidth-320)+'px';P.style.top=Math.min(r.bottom+4,innerHeight-240)+'px';P.hidden=false;
   P.onclick=async e=>{const bk=e.target.closest('[data-back]');
     if(bk){const why=$('#pWhy').value.trim();if(!why){toast('되돌리는 사유를 적어 주세요');$('#pWhy').focus();return}bk.disabled=true;
-      try{await api('apiMealAdminSet',GEN,date,m,bk.dataset.back,true,why);hidePop();await board(true);vBoard();toast('먹음으로 되돌렸어요'+(d.locked?'. 급식실에 늘어난 인원을 알려 주세요':''),4000)}catch(err){toast(err.message);bk.disabled=false}return}
+      try{await api('apiMealAdminSet',GEN,date,m,bk.dataset.back,true,why);hidePop();toast('먹음으로 되돌렸어요'+(d.locked?'. 급식실에 늘어난 인원을 알려 주세요':''),4000);await reBoard()}catch(err){toast(err.message);bk.disabled=false}return}
     const b=e.target.closest('[data-k]');if(!b)return;b.disabled=true;
-    try{await api('apiMealPlanSet',GEN,date,m,b.dataset.k,$('#pMemo').value.trim());hidePop();await board(true);vBoard();toast('바꿨어요')}catch(err){toast(err.message);b.disabled=false}};
+    try{await api('apiMealPlanSet',GEN,date,m,b.dataset.k,$('#pMemo').value.trim());hidePop();toast('바꿨어요');await reBoard()}catch(err){toast(err.message);b.disabled=false}};
 }
 
 /* ---------- 급식실 통보 ---------- */

@@ -254,10 +254,12 @@
   function day(t) { const D = A.f.filter(x => x.t.startsWith(t)), y = D.every(x => SEL.has(x.id)); D.forEach(x => y ? SEL.delete(x.id) : SEL.add(x.id)); pickSync(); }
   async function del(C) {
     if (!C.length || !confirm(C.length > 1 ? `고른 사진 ${C.length}장을 지울까요?` : '이 사진을 지울까요?')) return false; const a = A;
-    try {
-      let n = 0; for (let i = 0; i < C.length; i += 100) { const done = await api('apiAlbPicDel', pick(), a.id, C.slice(i, i + 100).map(x => x.id)); done.forEach(id => { GONE.add(id); n++; }); }
-      a.f = a.f.filter(x => !GONE.has(x.id)); if (MEM[a.id]) MEM[a.id].f = MEM[a.id].f.filter(x => !GONE.has(x.id)); if (A && A.id === a.id) A.f = A.f.filter(x => !GONE.has(x.id)); saveA(a); LAT = 0; SEL = null; if (on() && A) { head(); layout(); } toast(n + '장을 지웠어요'); return true;
-    } catch (e) { toast(e.message, 4500); if (V) say(e.message); return false; }
+    let n = 0, bad = ''; try { for (let i = 0; i < C.length; i += 100) { const done = await api('apiAlbPicDel', pick(), a.id, C.slice(i, i + 100).map(x => x.id)); done.forEach(id => { GONE.add(id); n++; }); } } catch (e) { bad = e.message; }
+    /* (12.30) 100장씩 나눠 지우다 중간에 끊겨도, 이미 지워진 사진은 화면에서 빼고 못 지운 것만 고른 채로 남김 */
+    if (n) { a.f = a.f.filter(x => !GONE.has(x.id)); if (MEM[a.id]) MEM[a.id].f = MEM[a.id].f.filter(x => !GONE.has(x.id)); if (A && A.id === a.id) A.f = A.f.filter(x => !GONE.has(x.id)); saveA(a); LAT = 0; }
+    if (!bad) SEL = null; else if (SEL) GONE.forEach(id => SEL.delete(id));
+    if (on() && A && (n || !bad)) { head(); layout(); }
+    const m = bad ? (n ? `${n}장을 지웠고, 나머지는 지우지 못했어요. ${bad}` : bad) : n + '장을 지웠어요'; toast(m, bad ? 4500 : undefined); if (bad && V) say(m); return !bad;
   }
 
   /* ---------- 크게 보기 ---------- */
