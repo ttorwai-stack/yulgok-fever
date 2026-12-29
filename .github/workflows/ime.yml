@@ -1,0 +1,51 @@
+name: ime-test
+on:
+  push:
+    branches: [tmp-ime-test]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+      - name: env
+        shell: powershell
+        continue-on-error: true
+        run: |
+          (Get-CimInstance Win32_OperatingSystem | Select Caption,Version,BuildNumber,OSArchitecture | Format-List | Out-String).Trim()
+          "session: " + [Diagnostics.Process]::GetCurrentProcess().SessionId + " user: $env:USERNAME interactive: " + [Environment]::UserInteractive
+          "IMEKR: " + (Test-Path C:\Windows\System32\IME\IMEKR) ; Get-ChildItem C:\Windows\System32\IME -ErrorAction SilentlyContinue | % Name
+          Get-WinUserLanguageList | % { $_.LanguageTag + ' ' + ($_.InputMethodTips -join ',') }
+          (Get-Command Install-Language -ErrorAction SilentlyContinue | Out-String).Trim()
+          Get-ChildItem 'C:\Program Files\Google\Chrome\Application\chrome.exe','C:\Program Files (x86)\Google\Chrome\Application\chrome.exe','C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' -ErrorAction SilentlyContinue | % { $_.FullName + ' ' + $_.VersionInfo.ProductVersion }
+          python --version
+      - name: korean
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $t=Get-Date
+          if (-not (Test-Path C:\Windows\System32\IME\IMEKR\imkrtip.dll)) {
+            Set-Service wuauserv -StartupType Manual -ErrorAction SilentlyContinue; Start-Service wuauserv -ErrorAction SilentlyContinue
+            try { Get-WindowsCapability -Online -Name 'Language.*ko-KR*' | % { $_.Name + ' ' + $_.State } } catch { "cap: $_" }
+            try { Add-WindowsCapability -Online -Name 'Language.Basic~~~ko-KR~0.0.1.0' | Out-String } catch { "add: $_" }
+          }
+          "took " + ((Get-Date)-$t).TotalSeconds
+          "IMEKR: " + (Test-Path C:\Windows\System32\IME\IMEKR\imkrtip.dll); Get-ChildItem C:\Windows\System32\IME\IMEKR -ErrorAction SilentlyContinue | % Name
+          Set-WinUserLanguageList -LanguageList ko-KR -Force
+          Set-WinDefaultInputMethodOverride -InputTip '0412:{A028AE76-01B1-46C2-99C4-ACD9858AE02F}{B5FE1F02-D5F2-4445-9C03-C568F23C99A1}'
+          Get-WinUserLanguageList | % { $_.LanguageTag + ' ' + ($_.InputMethodTips -join ',') }
+          Get-Process ctfmon,TextInputHost,explorer -ErrorAction SilentlyContinue | % { $_.Name + ' ' + $_.SessionId }
+      - name: test
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Start-Process ctfmon.exe -ErrorAction SilentlyContinue
+          python -m pip install -q pillow 2>&1 | Select -Last 1; python -X utf8 -u test.py
