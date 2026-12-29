@@ -1042,7 +1042,7 @@ YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('
   if(!ME)return;NAVB=1;try{
     if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
     else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
-    else if(window.wrNav)wrNav(k); /* PC 담당자 화면 [공지]·[안내]: 글 보기 → 목록 */
+    else if(window.wrNav)wrNav(k); /* PC 담당자 화면 [공지]·[안내]·[자료]: 글 보기 → 목록 */
   }finally{NAVB=0}});
 function showAdminM(){
   if(ALBQ){location.replace('./?stu=1&t=album');return}
@@ -1108,7 +1108,7 @@ function admTab(t){
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();if(window.wrShut)wrShut();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),guide:()=>aGuide(),faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),guide:()=>aGuide(),faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:()=>aFile(),dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1232,7 +1232,7 @@ async function aRoster(){
       ROSTER=r.roster;PAY=r.pay;L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
   };draw();
 }
-/* (12.29) [공지]·[안내] = write.js: 목록 → 글 보기 → 글쓰기(화면 전체) */
+/* (12.29) [공지]·[안내]·[자료] = write.js: 목록 → 글 보기 → 글쓰기(화면 전체) */
 /* 주소 끝 ?hwed=과제ID = 그 과제 고치기 화면을 바로 엶. 폰은 과제 목록 탭이 없으니 only(과제ID)로 고치기 화면만 */
 async function aHw(only){
   const B=only?document.createElement('div'):$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
@@ -1327,26 +1327,6 @@ async function aHw(only){
     if(FM){W.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{const p=R.list.find(q=>q.no+'|'+q.name===b.dataset.fv);if(p)HWF.adminView(x,p)});$('#hwfAll').onclick=e=>HWF.adminPrintAll(x,R,e.currentTarget)}};
   draw();
   const go=only||HWED;HWED='';if(go){const x=L.find(y=>y.id===go);if(x)hwEdit(x);else toast('그 과제를 찾지 못했어요. 지웠을 수 있어요.',4000)}
-}
-async function aFile(){
-  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
-  try{L=await api('apiFiles','')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
-  const draw=()=>{B.innerHTML=`<div class="grid2"><div class="scroll"><table><thead><tr><th>기수</th><th>분류</th><th>제목</th><th>파일</th><th>올림</th><th></th></tr></thead><tbody>
-    ${L.length?L.map(f=>`<tr><td>${esc(f.gen)}</td><td class="small">${esc(f.cat)}</td><td><b>${esc(f.title)}</b>${f.desc?`<br><span class="small muted">${esc(f.desc)}</span>`:''}</td><td class="small">${esc(f.name)} · ${kb(f.size)}</td><td class="small">${esc(f.at)}<br>${esc(f.by)}</td>
-    <td style="white-space:nowrap"><button class="b2 mini" data-file="${esc(f.id)}">받기</button> <button class="b2 mini dang" data-del="${esc(f.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">올린 자료가 없습니다.</td></tr>'}
-    </tbody></table></div><div class="side"><div class="card"><b>자료 올리기</b>
-    <div class="tools" style="margin:8px 0"><select class="in" id="fGen">${['전체'].concat(ME.gens).map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
-    <select class="in" id="fCat">${['강의자료','서식','안내문','기타'].map(c=>`<option>${c}</option>`).join('')}</select></div>
-    <input type="file" class="fin" id="fFile"><input class="in" id="fTitle" placeholder="제목(비우면 파일 이름)" style="width:100%;margin-bottom:8px"><input class="in" id="fDesc" placeholder="설명(선택)" style="width:100%">
-    <div class="tools" style="margin-top:10px"><button class="b2 pri" id="fSave">올리기</button><span class="small muted">15MB까지</span></div></div>
-    <p class="small muted">연수생 앱 [안내·자료]에 뜨고, 연수생은 앱 안에서만 받을 수 있습니다(드라이브 공유 안 함).</p>
-    <p class="small muted">강사가 보낸 원고는 여기 올리지 않아도 날짜별 강의자료로 저절로 정리되어 금요일에 한 주 치씩 공개됩니다. 미리 공개하거나 내리기는 강사 초빙 포털의 [강의자료]에서 합니다.</p></div></div>`;
-    B.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>getFile(b.dataset.file,b));
-    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{try{L=await api('apiDelFile',b.dataset.del);draw();toast('지웠습니다')}catch(e){toast(e.message)}});
-    $('#fSave').onclick=async e=>{const f=$('#fFile').files[0];if(!f){toast('파일을 골라 주세요');return}if(f.size>MAXF){toast('15MB를 넘는 파일은 올릴 수 없어요');return}
-      const b=e.currentTarget;b.disabled=true;b.textContent='올리는 중…';
-      try{L=await api('apiSaveFile',{gen:$('#fGen').value,cat:$('#fCat').value,title:$('#fTitle').value,desc:$('#fDesc').value,name:f.name,mime:f.type},await toB64(f));draw();toast('올렸습니다')}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='올리기'}};
-  };draw();
 }
 async function aDev(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';

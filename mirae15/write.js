@@ -1,4 +1,4 @@
-/* 미래인재 운영 [공지]·[안내] 게시판과 담당자 글쓰기 화면(12.29)
+/* 미래인재 운영 [공지]·[안내]·[자료] 게시판과 담당자 글쓰기 화면(12.29)
    사용자 "게시글 스타일로 · 옆에 새 공지 칸은 뭐냐" → 목록 옆 좁은 입력칸을 없애고 목록(한 줄씩) → 글 보기 → 글쓰기(화면 전체).
    쓰던 글은 [임시 저장]으로 서버(시트 탭 '임시글')에 남겨 다른 PC에서도 이어 씀. 연수생에게는 [게시하기]를 눌러야 보임.
    $·esc·api·toast·sheet·noticeCard·symBar·gmark 등은 index.html 것을, 안내 본문 칸은 rich.js 것을 씀 */
@@ -6,22 +6,23 @@
 'use strict';
 const at=s=>String(s||'').replace(/^(\d{4})-0?(\d+)-0?(\d+)/,'$1. $2. $3.'),day=s=>at(s).split(' ').slice(0,3).join(' ');
 
-/* ===== 게시판: 목록 → 글 보기(두 탭이 같이 씀) =====
-   BX = {tab, kind, load(), list():보일 순서대로, head·row(x,i,L)·drow(임시본):표, act(단추,id), title·sub·meta·body·foot·btns(x):글 보기, shown(x):그린 뒤, write(x,임시본), del(id), ask(x):지울 때 물음} */
+/* ===== 게시판: 목록 → 글 보기(세 탭이 같이 씀) =====
+   BX = {tab, kind, load(), list():보일 순서대로, head·row(x,i,L)·drow(임시본):표, act(단추,id), title·sub·meta·body·foot·btns(x):글 보기, shown(x):그린 뒤, write(x,임시본), del(id), ask(x):지울 때 물음,
+         add:새로 만들기 단추 이름, only:true 면 임시 저장·고치기가 없음(파일 올리기)} */
 let BX=null,DR=[],CUR='',LAST='',LY=0; /* DR=임시본, CUR=보고 있는 글, LAST·LY=목록으로 돌아올 자리 */
 const draftOf=id=>DR.find(d=>d.ref===id);
 async function board(bx){
   const B=$('#aBody');shut();BX=bx;LAST='';LY=0;B.innerHTML='<p class="muted">불러오는 중…</p>';
-  try{const r=await Promise.all([bx.load(),api('apiDraftList',bx.kind).catch(()=>[])]);if(ADM_TAB!==bx.tab)return;DR=r[1];list()}
+  try{const r=await Promise.all([bx.load(),bx.only?[]:api('apiDraftList',bx.kind).catch(()=>[])]);if(ADM_TAB!==bx.tab)return;DR=r[1];list()}
   catch(e){if(ADM_TAB===bx.tab)B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`}
 }
 function shut(){if(CUR){CUR='';YNav.done('n')}}
 window.wrShut=shut; /* 글을 보다가 다른 탭으로 갈 때(admTab) */
 function list(){
   const B=$('#aBody'),L=BX.list(),W=DR.filter(d=>!d.ref||!L.some(x=>x.id===d.ref));shut();
-  B.innerHTML=`<div class="tools"><button class="b2 pri" id="naNew">＋ ${BX.kind} 작성</button></div>
+  B.innerHTML=`<div class="tools"><button class="b2 pri" id="naNew">＋ ${BX.add||BX.kind+' 작성'}</button></div>
    <div class="scroll"><table class="na-t"><thead><tr>${BX.head}</tr></thead><tbody>${W.map(d=>`<tr data-d="${esc(d.id)}">${BX.drow(d)}</tr>`).join('')}${L.map((x,i)=>BX.row(x,i,L)).join('')}
-   ${W.length||L.length?'':`<tr class="none"><td colspan="6" class="c muted">아직 올린 글이 없습니다.</td></tr>`}</tbody></table></div>`;
+   ${W.length||L.length?'':`<tr class="none"><td colspan="${BX.head.split('<th').length-1}" class="c muted">아직 올린 ${BX.only?BX.kind+'가':'글이'} 없습니다.</td></tr>`}</tbody></table></div>`;
   $('#naNew').onclick=()=>BX.write(null,null);
   B.querySelector('tbody').onclick=e=>{const r=e.target.closest('tr'),b=e.target.closest('[data-act]');if(!r)return;
     if(b)BX.act(b,r.dataset.n);else if(r.dataset.d)BX.write(null,DR.find(d=>d.id===r.dataset.d));else if(r.dataset.n){LY=scrollY;view(r.dataset.n)}};
@@ -30,12 +31,12 @@ function list(){
 function view(id){
   const B=$('#aBody'),L=BX.list(),i=L.findIndex(x=>x.id===id),x=L[i];if(!x){list();return}
   if(!CUR)YNav.go('n');CUR=LAST=id;const d=draftOf(id),near=[['윗글',L[i-1]],['아랫글',L[i+1]]].filter(p=>p[1]);
-  B.innerHTML=`<div class="tools"><button class="b2" id="naBk">‹ 목록</button><span class="wr-sp"></span>${BX.btns?BX.btns(x):''}<button class="b2" id="naEd">${d?'이어서 고치기':'고치기'}</button><button class="b2 dang" id="naDel">지우기</button></div>
+  B.innerHTML=`<div class="tools"><button class="b2" id="naBk">‹ 목록</button><span class="wr-sp"></span>${BX.btns?BX.btns(x):''}${BX.only?'':`<button class="b2" id="naEd">${d?'이어서 고치기':'고치기'}</button>`}<button class="b2 dang" id="naDel">지우기</button></div>
    <article class="scroll na-v" tabindex="-1"><header><h2>${BX.title(x)}</h2>${BX.sub&&BX.sub(x)?`<p>${esc(BX.sub(x))}</p>`:''}<p>${BX.meta(x).map(m=>`<span>${esc(m)}</span>`).join('')}${d?`<span class="hwhid">고치는 중 · ${esc(at(d.at))} 임시 저장</span>`:''}</p></header>
    <div class="na-b">${BX.body(x)}</div>${BX.foot?BX.foot(x):''}</article>
    ${near.length?`<div class="scroll na-pn">${near.map(p=>`<button type="button" data-n="${esc(p[1].id)}"><i>${p[0]}</i><b>${BX.title(p[1])}</b><i>${esc(day(p[1].at))}</i></button>`).join('')}</div>`:''}`;
   scrollTo(0,0);B.querySelector('.na-v').focus({preventScroll:true});
-  $('#naBk').onclick=list;$('#naEd').onclick=()=>BX.write(x,d);
+  $('#naBk').onclick=list;if(!BX.only)$('#naEd').onclick=()=>BX.write(x,d);
   $('#naDel').onclick=async()=>{if(!confirm(BX.ask(x)))return;try{await BX.del(id);DR=DR.filter(q=>q.ref!==id);LAST='';list();toast('지웠습니다')}catch(e){toast(e.message,4000)}};
   B.querySelectorAll('.na-pn button').forEach(b=>b.onclick=()=>view(b.dataset.n));
   if(BX.shown)BX.shown(x);
@@ -50,35 +51,36 @@ document.addEventListener('keydown',e=>{if(!BX||ADM_TAB!==BX.tab||e.isComposing|
 
 /* ===== 글쓰기 화면 틀 =====
    위 '‹ 목록', 아래 고정 줄(임시 저장·게시하기). 저장 안 한 글은 나갈 때 묻고, 창이 갑자기 닫혀도 이 PC에 남은 글을 다음에 되살림
-   o = {ref:고치는 글 ID, draft:임시본, base:처음 값, max:글자 한도, fields·opt:칸, init(창), fill(값), val():값, pv(값):미리보기, send(값,임시본ID), said(값):올린 뒤 알림} */
+   o = {ref:고치는 글 ID, draft:임시본, base:처음 값, max:글자 한도, fields·opt:칸, init(창), fill(값), val():값, pv(값):미리보기, send(값,임시본ID), said(값):올린 뒤 알림,
+        once:true 면 임시 저장 없이 한 번에 올림, head·go:화면 이름·단추 이름, need(값):[알림, 갈 칸], first:처음 커서} */
 let UNSAVED=()=>false;
 function wrOpen(o){
   const {kind,tab}=BX,bk=()=>'wr_'+kind+'_'+(o.ref||did||'new');let did=o.draft?o.draft.id:'',saved='',tm=0;
-  const s=sheet(`<div class="wr-top"><button type="button" class="b2" data-esc>‹ ${o.ref?'돌아가기':'목록'}</button><h1>${kind} ${o.ref?'고치기':'작성'}</h1><span class="wr-sp"></span><button type="button" class="b2" id="wrPv" aria-pressed="false">미리보기</button></div>
+  const s=sheet(`<div class="wr-top"><button type="button" class="b2" data-esc>‹ ${o.ref?'돌아가기':'목록'}</button><h1>${o.head||kind+(o.ref?' 고치기':' 작성')}</h1><span class="wr-sp"></span><button type="button" class="b2" id="wrPv" aria-pressed="false">미리보기</button></div>
     <div class="wr-f" id="wrF">${o.fields}</div><div class="wr-f wr-p" id="wrP" hidden></div>
-    <div class="wr-bar"><button type="button" class="b2 dang" id="wrDel">임시 저장 지우기</button><span class="small muted" id="wrMsg" role="status"></span><span class="wr-sp"></span>${o.opt||''}<button type="button" class="btn ghost" id="wrTmp">임시 저장</button><button type="button" class="btn" id="wrGo">게시하기</button></div>`),P=s.querySelector('.page');
+    <div class="wr-bar">${o.once?'':'<button type="button" class="b2 dang" id="wrDel">임시 저장 지우기</button>'}<span class="small muted" id="wrMsg" role="status"></span><span class="wr-sp"></span>${o.opt||''}${o.once?'':'<button type="button" class="btn ghost" id="wrTmp">임시 저장</button>'}<button type="button" class="btn" id="wrGo">${o.go||'게시하기'}</button></div>`),P=s.querySelector('.page');
   P.classList.add('wr');o.init(s);
-  const now=()=>JSON.stringify(o.val()),dirty=()=>now()!==saved,msg=t=>{$('#wrMsg').textContent=t},dels=()=>{$('#wrDel').hidden=!did};
-  const cnt=()=>{const n=o.val().body.length,c=$('#wrCnt');c.textContent=n.toLocaleString()+' / '+o.max.toLocaleString()+'자';c.classList.toggle('c-no',n>o.max)};
+  const now=()=>JSON.stringify(o.val()),dirty=()=>now()!==saved,msg=t=>{$('#wrMsg').textContent=t},dels=()=>{if(!o.once)$('#wrDel').hidden=!did};
+  const cnt=()=>{const c=$('#wrCnt');if(!c)return;const n=o.val().body.length;c.textContent=n.toLocaleString()+' / '+o.max.toLocaleString()+'자';c.classList.toggle('c-no',n>o.max)};
   const fill=v=>{o.fill(v);const G=$('#wrGen');if(!G.value)G.value=o.base.gen;cnt()}; /* 고를 수 없는 기수가 되살아나면 빈 값(=전체)으로 올라가지 않게 */
   const keep=()=>{clearTimeout(tm);LS.del(bk())}; /* 이 PC에 남겨 둔 글 치움 */
   fill(o.draft?o.draft.data:o.base);saved=now();dels();if(o.draft)msg(at(o.draft.at)+' 임시 저장'+(o.draft.by&&o.draft.by!==ME.name?' · '+o.draft.by:''));
-  try{const b=JSON.parse(LS.get(bk())||'null');if(b){fill(b);if(dirty())msg('저장하지 못하고 닫힌 글을 되살렸어요');else keep()}}catch(e){}
+  if(!o.once)try{const b=JSON.parse(LS.get(bk())||'null');if(b){fill(b);if(dirty())msg('저장하지 못하고 닫힌 글을 되살렸어요');else keep()}}catch(e){}
   UNSAVED=()=>!$('#sheet').hidden&&document.contains(P)&&dirty();
-  const typed=()=>{cnt();clearTimeout(tm);tm=setTimeout(()=>{if(!document.contains(P))return;if(dirty()){LS.set(bk(),now());msg('저장하지 않은 내용이 있어요')}else{LS.del(bk());msg('')}},300)};
+  const typed=()=>{cnt();if(o.once)return;clearTimeout(tm);tm=setTimeout(()=>{if(!document.contains(P))return;if(dirty()){LS.set(bk(),now());msg('저장하지 않은 내용이 있어요')}else{LS.del(bk());msg('')}},300)};
   P.addEventListener('input',typed);P.addEventListener('change',typed);
   const out=ok=>{keep();closeSheet();if(ADM_TAB!==tab)return;if(ok&&!o.ref){LAST='';LY=0}o.ref&&CUR?view(o.ref):list()};
-  s.querySelector('[data-esc]').onclick=()=>{if(dirty()&&!confirm('저장하지 않은 내용이 있어요. 그냥 나갈까요?'))return;out()};
+  s.querySelector('[data-esc]').onclick=()=>{if(dirty()&&!confirm(o.once?'아직 올리지 않았어요. 그냥 나갈까요?':'저장하지 않은 내용이 있어요. 그냥 나갈까요?'))return;out()};
   $('#wrPv').onclick=e=>{const p=$('#wrP').hidden,b=e.currentTarget;if(p){$('#wrP').innerHTML='<p class="small muted">연수생 폰에서 이렇게 보입니다.</p>'+o.pv(o.val());loadImgs($('#wrP'))}$('#wrP').hidden=!p;$('#wrF').hidden=p;b.textContent=p?'계속 작성':'미리보기';b.setAttribute('aria-pressed',p)};
-  $('#wrTmp').onclick=async()=>{const v=o.val();if(!v.title&&!v.body){toast('제목이나 내용을 먼저 적어 주세요');return}
+  if(!o.once)$('#wrTmp').onclick=async()=>{const v=o.val();if(!v.title&&!v.body){toast('제목이나 내용을 먼저 적어 주세요');return}
     try{const r=await api('apiDraftSave',kind,o.ref||'',v,did);keep();did=r.id;saved=JSON.stringify(v);DR=DR.filter(x=>x.id!==r.id);DR.unshift(r);dels();msg(r.at.slice(11)+' 임시 저장했어요')}catch(e){toast(e.message,4000)}};
-  $('#wrDel').onclick=async()=>{if(!confirm(o.ref?'임시 저장한 내용을 지우고, 지금 게시된 글로 되돌릴까요?':'임시 저장한 글을 지울까요?'))return;
+  if(!o.once)$('#wrDel').onclick=async()=>{if(!confirm(o.ref?'임시 저장한 내용을 지우고, 지금 게시된 글로 되돌릴까요?':'임시 저장한 글을 지울까요?'))return;
     try{await api('apiDraftDel',did);DR=DR.filter(x=>x.id!==did);if(!o.ref){out();toast('지웠습니다');return}keep();did='';fill(o.base);saved=now();dels();msg('게시된 글로 되돌렸어요')}catch(e){toast(e.message,4000)}};
-  $('#wrGo').onclick=async e=>{const v=o.val(),n=v.body.length-o.max,no=!v.title?['제목을 적어 주세요','#wrTitle']:n>0?[`내용이 ${o.max.toLocaleString()}자를 넘었어요. ${n.toLocaleString()}자를 줄여 주세요.`,'#wrBody']:null,b=e.currentTarget;
+  $('#wrGo').onclick=async e=>{const v=o.val(),n=v.body.length-o.max,no=o.need&&o.need(v)||(!v.title&&!o.need?['제목을 적어 주세요','#wrTitle']:n>0?[`내용이 ${o.max.toLocaleString()}자를 넘었어요. ${n.toLocaleString()}자를 줄여 주세요.`,'#wrBody']:null),b=e.currentTarget;
     if(no){if($('#wrF').hidden)$('#wrPv').click();toast(no[0],4000);$(no[1]).focus();return}
     b.disabled=true;try{await o.send(v,did||undefined);DR=DR.filter(x=>x.id!==did&&!(o.ref&&x.ref===o.ref));out(true);toast(o.said?o.said(v):'게시했습니다',4000)}catch(x){toast(x.message,4000);b.disabled=false}};
   $('#wrTitle').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#wrBody').focus()}};
-  setTimeout(()=>{const t=$(o.ref||o.draft?'#wrBody':'#wrTitle');if(t)t.focus()},50);
+  setTimeout(()=>{const t=$(o.first||(o.ref||o.draft?'#wrBody':'#wrTitle'));if(t)t.focus()},50);
 }
 addEventListener('beforeunload',e=>{if(UNSAVED()){e.preventDefault();e.returnValue=''}});
 const gens=(...g)=>{const G=['전체'].concat(ME.gens);g.forEach(x=>{if(x&&!G.includes(x))G.push(x)});return `<label class="f"><span>기수</span><select class="in" id="wrGen">${G.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`};
@@ -134,6 +136,34 @@ window.aGuide=()=>board({tab:'guide',kind:'안내',load:()=>gUp('apiGuidesAdmin'
       val:()=>({gen:$('#wrGen').value,icon:$('#wrIco').textContent,title:$('#wrTitle').value.trim(),sum:$('#wrSum').value.trim(),body:ED.get(),show:$('#wrShow').checked}),
       pv:v=>`<div class="gacc"><details class="gi" open><summary><i>${ico(v)}</i><span><b>${esc(v.title||'(제목 없음)')}</b>${v.sum?`<em>${esc(v.sum)}</em>`:''}</span></summary><div class="gbody">${gmark(v.body)}</div></details></div>`,
       send:(v,did)=>gUp('apiSaveGuide',{...v,id:x?x.id:undefined,draft:did}),said:v=>v.show?'게시했습니다':'저장했습니다. 연수생에게는 숨겨져 있습니다'})}});
+/* ===== [자료] ===== 파일 하나 = 줄 하나. 서버에는 올리기·지우기만 있음(고칠 것이 있으면 지우고 다시 올림) */
+let FL=[];
+window.aFile=()=>board({tab:'file',kind:'자료',add:'자료 올리기',only:true,load:async()=>{FL=await api('apiFiles','*')},list:()=>FL,
+  head:'<th>제목</th><th class="na-fn">파일</th>'+ths([['크기',88],['기수',84],['분류',104],['올린 사람',116],['올린 날',132],['받기',88]]),
+  row:x=>`<tr data-n="${esc(x.id)}"><td class="tt"><button type="button">${esc(x.title)}</button> <span class="small muted">${esc(x.desc)}</span></td><td class="na-fn small muted">${esc(x.name)}</td>${tds(kb(x.size),esc(x.gen),esc(x.cat),esc(x.by),esc(day(x.at)))}<td class="c mv"><button type="button" class="b2 mini" data-act="get">받기</button></td></tr>`,
+  act:(b,id)=>getFile(id,b),
+  title:x=>esc(x.title),meta:x=>[x.gen,x.cat,x.by,at(x.at)],
+  body:x=>`${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="na-f"><b>${esc(x.name)}</b><span class="muted">${kb(x.size)}</span><button type="button" class="b2 pri" id="naGet">받기</button></div>`,
+  shown:x=>{$('#naGet').onclick=e=>getFile(x.id,e.currentTarget)},
+  ask:x=>`「${x.title}」 자료를 지울까요?\n연수생 화면에서도 사라집니다. 파일은 드라이브 휴지통으로 갑니다.`,del:async id=>{FL=await api('apiDelFile',id)},
+  write:()=>{const base={gen:ME.gens.includes(ADM_GEN)?ADM_GEN:'전체',cat:CATS[0],title:'',body:'',file:''};let F=null;
+    const pick=L=>{const f=L[0];if(!f)return;if(L.length>1){toast('파일은 하나씩 올려 주세요',4000);return}if(f.size>MAXF){toast('15MB를 넘는 파일은 올릴 수 없어요',4000);return}
+      const t=$('#wrTitle'),nm=f=>f.name.replace(/\.[^.]+$/,'').slice(0,80);if(!t.value.trim()||(F&&t.value===nm(F)))t.value=nm(f);F=f;$('#wrPick').innerHTML=`<b>${esc(f.name)}</b><span class="muted">${kb(f.size)}</span><span class="small muted">다른 파일로 바꾸려면 누르세요</span>`;t.focus();t.select()};
+    wrOpen({base,max:300,once:true,head:'자료 올리기',go:'올리기',first:'#wrPick',
+      fields:`<div class="wr-r u">${gens(base.gen)}<label class="f"><span>분류</span><select class="in" id="wrCat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>${title(80)}<label class="f"><span>설명</span><input class="in" id="wrBody" maxlength="300" autocomplete="off"></label></div>
+       <div class="f grow"><span>파일</span><input type="file" id="wrFile" hidden><button type="button" class="in wr-dz" id="wrPick"><b>여기로 파일을 끌어다 놓거나 눌러서 고르세요</b><span class="small muted">하나씩, 15MB까지</span></button></div>
+       <p class="small muted wr-nt">연수생 앱 [안내·자료]에 뜨고, 연수생은 앱 안에서만 받을 수 있습니다(드라이브 공유 안 함).<br>강사가 보낸 원고는 여기 올리지 않아도 날짜별 강의자료로 저절로 정리되어 금요일에 한 주 치씩 공개됩니다. 미리 공개하거나 내리기는 강사 초빙 포털의 [강의자료]에서 합니다.</p>`,
+      init:s=>{const i=$('#wrFile'),z=$('#wrPick'),P=s.querySelector('.page');z.onclick=()=>i.click();i.onchange=()=>{const L=[...i.files];i.value='';pick(L)};
+        ['dragenter','dragover'].forEach(k=>P.addEventListener(k,e=>{e.preventDefault();z.classList.add('on')}));P.addEventListener('dragleave',e=>{if(!P.contains(e.relatedTarget))z.classList.remove('on')});
+        P.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('on');pick([...e.dataTransfer.files])});
+        $('#wrBody').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$(F?'#wrGo':'#wrPick').focus()}}},
+      fill:v=>{$('#wrGen').value=v.gen;$('#wrCat').value=v.cat;$('#wrTitle').value=v.title;$('#wrBody').value=v.body},
+      val:()=>({gen:$('#wrGen').value,cat:$('#wrCat').value,title:$('#wrTitle').value.trim(),body:$('#wrBody').value.trim(),file:F?F.name+F.size:''}),
+      need:()=>F?null:['파일을 골라 주세요','#wrPick'],
+      pv:v=>fileCard({id:'',title:v.title||(F?F.name:'(제목 없음)'),cat:v.cat,name:F?F.name:'(파일 없음)',size:F?F.size:0,at:todayStr(),desc:v.body}),
+      send:async v=>{FL=await api('apiSaveFile',{gen:v.gen,cat:v.cat,title:v.title,desc:v.body,name:F.name,mime:F.type},await toB64(F))},said:()=>'올렸습니다'})}});
+const CATS=['강의자료','서식','안내문','기타'];
+
 /* 아이콘 고르기: 누르면 펼침, 고르거나 바깥을 누르거나 Esc로 닫힘 */
 function icons(){
   const b=$('#wrIco'),p=$('#wrIcs'),x=$('#wrIcx'),w=b.parentNode,open=on=>{p.hidden=!on;b.setAttribute('aria-expanded',on)},set=t=>{b.textContent=t;b.dispatchEvent(new Event('input',{bubbles:true}))};
@@ -152,14 +182,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .na-v{outline:0}.na-v header{padding:18px 22px 14px;border-bottom:1px solid var(--line)}.na-v h2{font-size:1.35rem;margin:0 0 6px;overflow-wrap:anywhere}.na-v header p{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;color:var(--muted);font-size:.9rem}
 .na-b{padding:22px;min-height:240px;max-width:62rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;line-height:1.7}.na-b .gb{white-space:normal}.na-b .gb>:first-child{margin-top:0}.na-b .gb img{max-height:460px;width:auto}.na-b .gb .btn{width:fit-content;min-width:200px}
 .na-r{padding:14px 22px;border-top:1px solid var(--line);font-size:.92rem}.na-r p{display:flex;gap:14px;margin:0}.na-r ul{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:8px 0 0}.na-r li i{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.na-t .na-fn{width:22%}@media(max-width:1150px){.na-t .na-fn{display:none}}.na-b>p{margin:0 0 16px}.na-f{display:inline-flex;flex-wrap:wrap;gap:8px 16px;align-items:center;white-space:normal;padding:12px 16px;border:1px solid var(--line);border-radius:10px}
 .na-pn{margin-top:12px}.na-pn button{display:flex;gap:16px;width:100%;padding:10px 22px;border:0;background:none;text-align:left}.na-pn button+button{border-top:1px solid var(--line)}.na-pn button:hover{background:var(--acc-t)}.na-pn button:focus-visible{outline-offset:-3px}.na-pn i{flex:none;font-style:normal;color:var(--muted);font-size:.9rem}.na-pn i:first-child{width:3.4em}.na-pn b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .page.wr{max-width:1240px;min-height:100%;display:flex;flex-direction:column;padding:18px 28px 0}
 .wr-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}.wr-top h1{font-size:1.25rem;margin:0}
 .wr-f{flex:1;display:flex;flex-direction:column;gap:14px}.wr .f{display:flex;flex-direction:column;gap:6px;min-width:0}.wr .f>span{display:flex;gap:10px;align-items:baseline;font-weight:700;font-size:.92rem}.wr .f>span small{margin-left:auto;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}.wr .f>span small.c-no{color:var(--no);font-weight:700}
-.wr-r{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:end}.wr-r.g{grid-template-columns:120px 76px minmax(0,1fr) minmax(0,1fr)}.wr .ck{display:flex;gap:7px;align-items:center;min-height:42px;font-weight:600;white-space:nowrap}.wr .ck input{width:18px;height:18px;accent-color:var(--acc)}
+.wr-r{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:end}.wr-r.g{grid-template-columns:120px 76px minmax(0,1fr) minmax(0,1fr)}.wr-r.u{grid-template-columns:120px 130px minmax(0,1fr) minmax(0,1fr)}.wr .ck{display:flex;gap:7px;align-items:center;min-height:42px;font-weight:600;white-space:nowrap}.wr .ck input{width:18px;height:18px;accent-color:var(--acc)}
 .wr .in{width:100%;height:44px;background:var(--card)}.wr .in:focus-visible{outline-width:2px;outline-offset:-1px}.wr .grow{flex:1}.wr .dtb{display:flex;gap:6px;flex-wrap:wrap}.wr .dtb [aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
 .wr textarea.in,.wr .wr-e{flex:1 0 auto;height:auto;min-height:300px;padding:16px 18px;font-size:1rem;line-height:1.7;resize:none;field-sizing:content}
 .wr-ic{position:relative}#wrIco{font-size:1.3rem;padding:0;line-height:1}#wrIcs{position:absolute;z-index:5;top:calc(100% + 6px);left:0;width:348px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18)}#wrIcs button{border:0;background:none;border-radius:6px;font-size:1.3rem;height:38px;padding:0;line-height:1}#wrIcs button:hover{background:var(--acc-t)}#wrIcs label{grid-column:1/-1;display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:.88rem;margin-top:6px}
+.wr .wr-dz{flex:1;height:auto;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);font-size:1.05rem;overflow-wrap:anywhere;cursor:pointer}.wr .wr-dz:hover,.wr .wr-dz.on{border-color:var(--acc);background:var(--acc-t)}.wr-nt{margin:0;line-height:1.7}
 .wr-p{align-items:center;gap:8px}.wr-p>*{width:100%;max-width:390px;margin:0}.wr-p>p{text-align:center}.wr-p .ntb p{overflow-wrap:anywhere}
 .wr-bar{position:sticky;bottom:0;z-index:4;display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px 0;background:var(--paper);border-top:1px solid var(--line)}.wr-bar .btn{width:150px;min-height:46px;margin:0;padding:8px 12px;font-size:1rem}.wr-bar .ck{margin-right:4px}body:has(#sheet:not([hidden]) .wr-bar) .toast{bottom:88px}
 </style>`);
