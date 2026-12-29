@@ -265,7 +265,7 @@ async function load(quiet){
   if(!D&&!quiet&&!QB){try{const c=JSON.parse(LS.get('wk_last')||'null');if(c&&c.me&&(G==='__pref'?c.g===c.pref:c.g===G)){D=c;ME=c.me;G=c.g||'';CHN=c.chn||{};frame()}}catch(e){}}
   if(!D&&!quiet){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
   const my=++DSEQ;
-  try{const d=await api('apiAll',G);if(my===DSEQ||!D)gotD(d)}catch(e){if(!e.relogin&&(my===DSEQ||!D)){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}
+  try{const d=await api('apiAll',G);if(my===DSEQ||!D)gotD(d)}catch(e){if(!e.relogin&&(my===DSEQ||!D)){if(D){/* (12.30) 분류를 바꿨는데 못 받으면 고른 분류만 바뀌고 목록은 앞 분류 것이 남던 것: 고른 값을 되돌림 */if(G!==(D.g||'')||$('#app').hidden){G=D.g||'';frame()}toast(e.message,4000)}else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="btn" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load()}}}
   if(TDKEEP&&SESS&&D&&!quiet){const k=TDKEEP;TDKEEP=null;tdBack(k)}
 }
 function gotD(d){D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN()}
@@ -685,7 +685,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='lgb'){const v=$('#lgt').value.trim();if(v)await act('apiLog',(bOf(BID)||{}).g||gDef(),BID,v);return}
   if(t.id==='draft'){await copy(draftText(bOf(BID)));toast('기안 재료를 복사했습니다. Claude 채팅에 붙여 넣으세요',4000);return}
   if(t.id==='shc'){SHOWCLOSED=!SHOWCLOSED;frame();return}
-  if(t.id==='shd'){setDone(!SHOWDONE);frame();return}
+  if(t.id==='shd'||t.closest('.gr.sep>.gl')){setDone(!SHOWDONE);frame();return} /* (12.30) 손 모양이 나오는 줄 왼쪽 칸 아무 데나 눌러도 펼쳐지게 */
   if(Date.now()-GSKIP<350&&q('#gtw'))return;
   if(TDR!==null&&!q('#tdr')&&!q('[data-todo],[data-gt],[data-sub],[data-kid],dialog,.toast')){closeTodo();if(!q('button,a,select,input,label'))return}
   if(x=q('[data-sub]')){const o=D.todos.find(z=>z.id===x.dataset.sub);if(o)openTodo(o);return}

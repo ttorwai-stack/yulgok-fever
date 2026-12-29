@@ -476,7 +476,7 @@ function roomCheck(){const out=[];for(const [d,day] of allDays(G)){if(!day||day.
   for(const rm of new Set(mine.map(x=>x[0])))if(!need[rm])out.push({d,k:'남은예약',rm,i:null,t:'이날 이 실을 쓰는 교시 없음(장소 바뀜?)'})}
   return out}
 let G='15',V='tl',Q='',AUTO=false;
-let cfg=null,months={},pools={},logs=[],names={},lec={},LE=null,LDirty=false,LF='';
+let cfg=null,months={},pools={},logs=[],names={},lec={},LE=null,LBASE=null,LEG='',LDirty=false,LF='';
 let edit=null,drag=null,pendingRender=false,gotData=false;
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1021,7 +1021,11 @@ function renderPool(){
 function logLine(x){return `<li><b>${esc(md(x.date))}</b> ${esc(x.sum)} <span>· ${esc(x.by||'')} ${esc(new Date(x.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</span></li>`}
 function renderLog(){const l=logs.filter(x=>x.g===G).slice(0,15);$('#logl').innerHTML=l.length?l.map(logLine).join(''):'<li>아직 없음</li>'}
 let bulkArm=false;
-function renderCfg(){
+// 설정 칸에 적고 아직 저장하지 않은 것. 화면이 다시 그려져도 남기고, 저장 단추 옆에 알려 줌
+const cfgDirty=()=>[...document.querySelectorAll('#cfgV input[id^=c_]')].filter(x=>x.type!=='hidden'&&x.value!==(x.dataset.v0||''));
+function cfgNote(){const n=$('#c_note');if(n)n.textContent=cfgDirty().length?'아직 저장하지 않은 값이 있습니다':''}
+function renderCfg(fresh){
+  const kp=fresh===true?[]:cfgDirty().map(x=>[x.id,x.value]),fo=document.activeElement&&$('#cfgV').contains(document.activeElement)?document.activeElement.id:'';
   const t=cfg.times,ax=cfg.axis||{st:'08:00',en:'18:00'};
   let h=`<h2>화면</h2>
   <div class="row"><label>화면 색</label><div class="seg" id="thSeg">${[['','시스템 따라가기'],['light','밝게'],['dark','어둡게']].map(([k,t])=>`<button type="button" data-th="${k}"${(LAY.theme||'')===k?' class="on"':''}>${t}</button>`).join('')}</div>
@@ -1035,7 +1039,7 @@ function renderCfg(){
   <label>오후</label><input type="time" step="600" id="c_pmSt" value="${t.pmSt}">~<input type="time" step="600" id="c_pmEn" value="${t.pmEn}"></div>
   <div class="row"><label>월요일 시작</label><input type="time" step="600" id="c_monSt" value="${t.monSt}"><label>금요일 종료</label><input type="time" step="600" id="c_friEn" value="${t.friEn}"><label>기수별 목표</label><input type="number" id="c_target" value="${cfg.target}" style="width:80px"></div>
   <input type="hidden" id="c_axSt" value="08:00"><input type="hidden" id="c_axEn" value="22:00">
-  <div class="row"><button class="btn pri" id="cfgSave">기본값 저장</button><button class="btn danger" id="bulk">${bulkArm?'정말 적용 (한 번 더 누르기)':G+'기 전체에 기본 시간 일괄 적용'}</button></div>
+  <div class="row"><button class="btn pri" id="cfgSave">기본값 저장</button><button class="btn danger" id="bulk">${bulkArm===G?'정말 적용 (한 번 더 누르기)':G+'기 전체에 기본 시간 일괄 적용'}</button><span class="sub" id="c_note"></span></div>
   <div class="sub">일괄 적용은 교시가 2개인 날의 오전·오후 시간만 바꿉니다. 직접 쪼갠 날은 그대로 둡니다.</div>
   <h2 style="margin-top:18px">미래인재 성장과정 역량 체계</h2>
   <div class="sub" style="margin-bottom:6px">출처: 「2027년 상반기 미래인재 성장과정 교육훈련 운영계획(안)」(행정역량과-7393, 2026.10.13. / 율곡연수원 운영지원부-7136 접수) Ⅱ. 교육과정 편성 계획(안) — 교육과정 편성현황·주요 교과목 편성 개요</div>
@@ -1045,7 +1049,10 @@ function renderCfg(){
   h+='</tbody></table></div>';
   if(ME&&ME.role==='관리자'&&SHEET_URL)h+='<h2 style="margin-top:18px">원본 시트</h2><div class="row"><a href="#" id="csvBtn" class="sub" style="text-decoration:underline">구글 시트 원본 열기</a><span class="sub">일정이 저장되는 곳입니다. 시트에서 직접 고치면 줄이 어긋날 수 있으니 보기만 하세요.</span></div>';
   $('#cfgV').innerHTML=h;
+  $('#cfgV').querySelectorAll('input[id^=c_]').forEach(x=>{x.dataset.v0=x.value});kp.forEach(([k,v])=>{$('#'+k).value=v});cfgNote();
+  if(fo&&$('#'+fo))$('#'+fo).focus();
 }
+$('#cfgV').addEventListener('input',cfgNote);
 $('#cfgV').addEventListener('click',async e=>{
   const id=e.target.id;
   if(id==='holBtn'){openHol();return}
@@ -1056,9 +1063,11 @@ $('#cfgV').addEventListener('click',async e=>{
   if(id==='csvBtn'){e.preventDefault();if(SHEET_URL)window.open(SHEET_URL,'_blank');return}
   if(id==='cfgSave'){
     const t={};['amSt','amEn','pmSt','pmEn','monSt','friEn'].forEach(k=>t[k]=$('#c_'+k).value);
-    await call('apiSaveConfig',JSON.stringify({times:t,target:+$('#c_target').value||820,axis:{st:$('#c_axSt').value||'08:00',en:$('#c_axEn').value||'18:00'}}),me,'기본값 저장됨');
+    await call('apiSaveConfig',JSON.stringify({times:t,target:+$('#c_target').value||820,axis:{st:$('#c_axSt').value||'08:00',en:$('#c_axEn').value||'18:00'}}),me,'기본값 저장됨')&&V==='cfg'&&renderCfg(true);
   }else if(id==='bulk'){
-    if(!bulkArm){bulkArm=true;renderCfg();setTimeout(()=>{bulkArm=false;if(V==='cfg')renderCfg()},5000);return}
+    if(cfgDirty().length){setSt('바꾼 시간이 아직 저장되지 않았습니다. [기본값 저장]을 먼저 눌러 주세요',true);return}
+    const tx=()=>{const b=$('#bulk');if(b)b.textContent=bulkArm===G?'정말 적용 (한 번 더 누르기)':G+'기 전체에 기본 시간 일괄 적용'};
+    if(bulkArm!==G){bulkArm=G;tx();setTimeout(()=>{bulkArm=false;tx()},5000);return}
     bulkArm=false;await bulkDefault();renderCfg();
   }
 });
@@ -1077,7 +1086,7 @@ function lecHours(g){const h={};for(const [,d] of allDays(g))for(const s of d.s|
 function lecDates(g){const h={};for(const [date,d] of allDays(g))for(const s of d.s||[])if(s.id){(h[s.id]=h[s.id]||new Set()).add(date)}return h}
 function nextLecId(list){let n=0;for(const x of list){const m=/^L(\d+)$/.exec(x.id||'');if(m)n=Math.max(n,+m[1])}return 'L'+String(n+1).padStart(2,'0')}
 function renderLec(){
-  if(!LE)LE=clone(lec[G]||[]);
+  if(!LE){LE=clone(lec[G]||[]);LBASE=clone(LE);LEG=G}
   const hrs=lecHours(G),dts=lecDates(G);
   const meths=[...new Set(['강의','토의·실습','현장체험','자치기타',...LE.map(x=>x.m).filter(Boolean)])];
   const fopt=f=>fields().map(x=>`<option value="${esc(x.f)}"${x.f===f?' selected':''}>${esc(fLabel(x))}</option>`).join('');
@@ -1170,7 +1179,7 @@ async function saveLec(){
   const sum=[nAdd&&`추가 ${nAdd}`,nEdit&&`수정 ${nEdit}`,nDel&&`삭제 ${nDel}`].filter(Boolean).join(', ')+(Object.keys(patch).length?` · 교시 반영 ${Object.keys(patch).length}일`:'');
   const ok=await call('apiSaveMany',[['apiSaveLectures',[G,JSON.stringify(LE),Object.keys(patch).length?JSON.stringify(patch):'',sum||'수정',me]],
     ['apiSaveLectures',[g2,JSON.stringify(L2),Object.keys(patch2).length?JSON.stringify(patch2):'',`${G}기 목록과 같게 맞춤`+(Object.keys(patch2).length?` · 교시 반영 ${Object.keys(patch2).length}일`:''),me]]],`강의 목록 저장됨 (${g2}기에도 반영)`);
-  if(!ok)return;
+  if(!ok){if(call.clash)setSt(`저장하지 않았습니다. ${call.clash}. 적은 내용은 그대로 있으니, 이대로 바꾸려면 한 번 더 저장하세요`,true);return}
   LE=null;LDirty=false;render()
 }
 
@@ -1220,9 +1229,11 @@ async function post_(body,opt){const r=await fetch(API_URL,Object.assign({method
 function api(fn,...args){if(PUB){if(fn==='apiGetAll')return post_({fn:'apiPublic'});if(fn==='apiCmList'||fn==='apiCmAdd')return post_({fn,args});return Promise.reject(new Error('보기 전용'))}if(GAS)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(fn,JSON.stringify(args))});return post_({sess:SESS,fn,args})}
 const WRITES={apiSaveMany:1,apiSaveDays:1,apiSaveLectures:1,apiSaveConfig:1};
 function load(json){
-  const o=typeof json==='string'?JSON.parse(json):json;load.last=o;
+  const o=typeof json==='string'?JSON.parse(json):json;
+  if(!SNAPV&&json!==load.last){if(!SRV||SRV.raw!==json)srvSet(json,load.noCache?0:null);LOC=SRV}load.last=o; // 저장 시점 보기는 서버 자료가 아님
+  if(SELP.size&&JSON.stringify((o.pools||{})[G]||[])!==JSON.stringify(pools[G]||[]))SELP.clear();
   if(!load.noCache)try{localStorage.setItem(PUB?'mirae_pub':'mirae_all',typeof json==='string'?json:JSON.stringify(o))}catch(e){} // 다음에 열 때 바로 보여 주기용
-  cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.resvAt)RESVAT=o.resvAt;if(o.rooms)ROOMS=[...o.rooms.filter(x=>!/원격/.test(x)),...o.rooms.filter(x=>/원격/.test(x))]; // 실 목록: 강의실 먼저, 원격강의실은 맨 아래
+  cfg=o.cfg;pools=o.pools||{};lec=o.lec||{};for(const g of ['15','16'])if(!lec[g])lec[g]=[];if(!LDirty)LE=null;else if(LE&&LBASE){const n=lec[LEG]||[];LE=clone(lecMerge(LBASE,LE,n,true));LBASE=clone(n)}logs=o.logs||[];SHEET_URL=o.url||'';VER=o.ver||'';if(o.resv)RESV=o.resv;if(o.resvAt)RESVAT=o.resvAt;if(o.rooms)ROOMS=[...o.rooms.filter(x=>!/원격/.test(x)),...o.rooms.filter(x=>/원격/.test(x))]; // 실 목록: 강의실 먼저, 원격강의실은 맨 아래
   
   const m={};
   for(const g of ['15','16'])for(const ym of MONTHS[g])m[g+'-'+ym]={g,ym,days:{}};
@@ -1245,17 +1256,79 @@ function damBad(fn,args){const L=load.last||{},cur=L.days||{},key=a=>(a||[]).map
     if(fn==='apiSaveDays'){const w=dd(args[0]);if(w)return w;if(args[3]){const p=JSON.parse(args[3]),pk=a=>(a||[]).map(x=>(x.id||x.t||'')+'|'+(Number(x.h)||0)).sort().join('/');if(pk(p.items)!==pk((L.pools||{})[p.g]))return DAM_MSG}return ''}
     if(fn==='apiSaveLectures'){const ids=a=>(a||[]).map(x=>x.id||'').sort().join('/');if(ids((L.lec||{})[args[0]])!==ids(JSON.parse(args[1]||'[]')))return '담당 권한: 강좌 추가·삭제는 편집 권한이 필요합니다';return dd(args[2])}}catch(e){return ''}
   return ''}
+/* (12.30) 둘이 같이 쓸 때: 교시 창이나 강의 목록을 열어 둔 사이에 다른 사람이 저장한 내용이 내 저장으로 말없이 사라지던 것.
+   보내기 직전에 서버 판을 확인해(25초 안에 확인했으면 생략) 그사이 바뀌었으면 칸마다 합쳐서 보냄. 같은 칸을 서로 다르게 고쳤으면 보내지 않고 누가 먼저 고쳤는지 알림.
+   SRV = 서버에서 마지막으로 받은 자료 그대로, LOC = 지금 화면이 딛고 있는 자료. 합칠 때 b = 바탕(LOC), m = 내 것, t = 서버 것(SRV) */
+let SRV=null,LOC=null,SAVEN=0;
+function srvSet(r,at){const o=typeof r==='string'?JSON.parse(r):r;if(o&&o.days)SRV={raw:typeof r==='string'?r:JSON.stringify(r),ver:o.ver||'',at:at==null?Date.now():at}}
+const vS=(o,k)=>{const v=o&&o[k];return v==null||v===false||v===''||(Array.isArray(v)&&!v.length)?'':v===true?'Y':typeof v==='object'?JSON.stringify(v):String(v)};
+const SHARD=['id','y','m','ln','rm','rc','memo'],SFLD=['t','c','k','auto','f','sr',...SHARD]; // 앞의 여섯은 강좌 정보와 순서를 따라 저절로 정해지는 칸이라 겹쳐도 묻지 않음
+const DFLD={hol:'쉬는 날 이름을',mode:'방식을',nt:'이날 메모를',bus:'배차를'},LFLD={f:'교육분야를',a:'세부강좌명·강사를',t:'강좌명을',y:'교수요목을',tc:'추천강사를',m:'수업방법을',k:'역량을',memo:'메모를',inv:'초빙 표시를'};
+const sSame=(a,b)=>SFLD.every(k=>vS(a,k)===vS(b,k)),hSame=(a,b)=>SHARD.every(k=>vS(a,k)===vS(b,k)),lSame=(a,b)=>Object.keys(LFLD).every(k=>vS(a,k)===vS(b,k));
+const nmK=s=>s.id||s.t||'',clash=m=>Object.assign(new Error(m),{clash:true});
+/* 하루. force = 겹친 칸은 내 것으로(알린 뒤 한 번 더 저장할 때), mv = 내가 다른 날이나 바구니로 옮긴 교시들 */
+function dayMerge(b,m,t,date,force,mv){
+  b=b||{};m=m||{};t=t||{};
+  const ix=a=>{const o={};(a||[]).forEach(s=>{let k=[s.st||'',s.en||'',nmK(s)].join('|');while(o[k])k+='+';o[k]=s});return o},B=ix(b.s),M=ix(m.s),T=ix(t.s),kB=Object.keys(B),kM=Object.keys(M),kT=Object.keys(T);
+  if(Object.keys(DFLD).every(k=>vS(b,k)===vS(t,k))&&kB.length===kT.length&&kT.every(k=>B[k]&&sSame(B[k],T[k])))return m;
+  const no=w=>{if(!force)throw clash(`${md(date)} ${w} 그사이 ${t.by?t.by+' 님이':'다른 사람이'} 먼저 고쳤습니다`)},nm=s=>`'${short(s.t)||'제목 없는'}' 교시를`;
+  const out={...m},S=[],drop=new Set(),nA=(o,ks)=>ks.filter(k=>!B[k]).map(k=>nmK(o[k])).filter(Boolean),mA=new Set([...nA(M,kM),...(mv||[])]),tA=new Set(nA(T,kT));
+  for(const k in DFLD){const p=vS(b,k),q=vS(m,k),r=vS(t,k);if(r===p||r===q)continue;if(q!==p){no(DFLD[k]);continue}if(r)out[k]=t[k];else if(k==='hol'||k==='mode')out[k]='';else delete out[k]}
+  for(const k of kB)if(!M[k]){const n=nmK(B[k]);if(T[k]){if(!hSame(B[k],T[k]))no(nm(B[k]))}
+    else if(n&&(tA.has(n)||mA.has(n))&&!kM.some(q=>!B[q]&&T[q]&&nmK(M[q])===n)){no(nm(B[k]));drop.add(n)}} // 같은 교시를 둘 다 옮김
+  for(const k of kM){const x=M[k],o=B[k],y=T[k];
+    if(!o){if(y&&!hSame(x,y))no(nm(x));S.push([x,1]);continue}
+    if(!y){if(hSame(o,x))continue;no(nm(x));drop.add(nmK(x));S.push([x,1]);continue}
+    let z=x;for(const f of SFLD){const p=vS(o,f),q=vS(x,f),r=vS(y,f);if(r===p||r===q)continue;if(q===p){if(z===x)z={...x};if(r)z[f]=y[f];else if(f==='t'||f==='c'||f==='k')z[f]='';else delete z[f]}else if(SHARD.includes(f))no(nm(x))}
+    S.push([z,0])}
+  for(const k of kT)if(!B[k]&&!M[k]&&!drop.has(nmK(T[k])))S.push([T[k],2]);
+  const ov=(x,y)=>{const a=mins(x.st),c=mins(x.en),d=mins(y.st),e=mins(y.en);return a!=null&&c!=null&&d!=null&&e!=null&&a<e&&d<c};
+  for(const [x,w] of S)if(w===1)for(const [y,v] of S)if(v===2&&ov(x,y)){no(`${y.st}~${y.en} ${nm(y)}`);break}
+  if(out.hol&&out.hol!==vS(b,'hol')&&S.some(o=>o[1])){no(DFLD.hol);out.hol=m.hol||''}
+  out.s=S.map(o=>o[0]);return sortS(out)}
+/* 바구니·빠진 교시 */
+function poolMerge(b,m,t){
+  const sg=x=>['t','from','id','sr','y','m','ln','rm'].map(k=>vS(x,k)).join('¦')+'¦'+(fAuto({...x}).f||'')+'¦'+(+x.h||0),cnt=a=>{const o={};(a||[]).forEach(x=>{const k=sg(x);(o[k]=o[k]||[]).push(x)});return o},B=cnt(b),T=cnt(t),M=cnt(m),n=(o,k)=>(o[k]||[]).length;
+  const ks=[...new Set([...Object.keys(B),...Object.keys(T),...Object.keys(M)])];if(ks.every(k=>n(B,k)===n(T,k)))return m;
+  const out=(t||[]).slice();
+  for(const k of ks){let d=n(M,k)-n(B,k);for(;d>0;d--)out.push(M[k][0]);for(;d<0;d++){const i=out.findIndex(x=>sg(x)===k);if(i<0)throw clash(`바구니의 '${short(B[k][0].t)}' 교시를 그사이 다른 사람이 먼저 옮겼습니다`);out.splice(i,1)}}
+  return out}
+/* 강의 목록. re = 화면에 적어 둔 목록을 새 바탕에 맞출 때(겹친 칸은 내 것, 겹친 새 번호는 다시 매김) */
+function lecMerge(b,m,t,re){
+  b=b||[];m=m||[];t=t||[];const by=a=>Object.fromEntries(a.map(x=>[x.id,x])),B=by(b),M=by(m),T=by(t),out=[],re2=new Set();
+  if(b.length===t.length&&t.every(x=>B[x.id]&&lSame(B[x.id],x)))return m;
+  for(const x of m){const o=B[x.id],y=T[x.id];
+    if(!o){if(y&&!lSame(x,y)){if(!re)throw clash(`새 강좌 번호 ${x.id}를 그사이 다른 사람이 먼저 썼습니다`);re2.add(x.id);out.push({...x,id:''})}else out.push(x);continue}
+    if(!y){if(!lSame(o,x))out.push(x);continue}
+    let z=x;for(const k in LFLD){const p=vS(o,k),q=vS(x,k),r=vS(y,k);if(r===p||r===q)continue;if(q===p){if(z===x)z={...x};z[k]=y[k]||''}else if(!re)throw clash(`'${short(x.t)}' 강좌의 ${LFLD[k]} 그사이 다른 사람이 먼저 고쳤습니다(${r?`'${r.replace(/\s+/g,' ').slice(0,30)}'`:'지움'})`)}
+    out.push(z)}
+  for(const y of t)if(!M[y.id]||re2.has(y.id)){if(!B[y.id])out.push(y);else if(!re&&!lSame(B[y.id],y))throw clash(`지우려는 '${short(y.t)}' 강좌를 그사이 다른 사람이 고쳤습니다`)}
+  for(const x of out)if(!x.id)x.id=nextLecId(out.concat(t));
+  return out}
+async function rebase(fn,args,base){
+  if(!/^apiSave(Days|Lectures|Many)$/.test(fn)||!base||!SRV)return args;
+  if(Date.now()-SRV.at>25000)try{const ask=f=>GAS?api(f):post_({sess:SESS,fn:f,args:[]},{yheavy:true}),v=await ask('apiVer');if(v&&v!==SRV.ver)srvSet(await ask('apiGetAll'));else if(v)SRV.at=Date.now()}catch(e){} // 확인이 안 되면 그대로 보내 봄(그것도 안 되면 '저장 실패'로 알림)
+  if(SRV.ver===base.ver)return args;
+  const B=JSON.parse(base.raw),N=JSON.parse(SRV.raw),of=(o,g)=>(o||{})[g]||[],L=fn==='apiSaveMany'?args[0].map(([f,a])=>[f,a.slice()]):[[fn,args.slice()]],J=js=>js?JSON.parse(js):null;
+  const mv=new Set();for(const [f,a] of L)if(f==='apiSaveDays'){const c=J(a[0])||{},q=J(a[3]);for(const d in c){const k=s=>[s.st||'',s.en||'',nmK(s)].join('|'),h=new Set((((B.days||{})[d]||{}).s||[]).map(k));(c[d].s||[]).forEach(s=>{if(!h.has(k(s)))mv.add(nmK(s))})}if(q){const h=of(B.pools,q.g).map(x=>nmK(x)+'|'+(x.from||''));(q.items||[]).forEach(x=>{const i=h.indexOf(nmK(x)+'|'+(x.from||''));if(i<0)mv.add(nmK(x));else h.splice(i,1)})}}
+  mv.delete('');const days=js=>{const c=J(js);if(!c)return js;for(const d in c)c[d]=dayMerge((B.days||{})[d],c[d],(N.days||{})[d],d,false,mv);return JSON.stringify(c)};
+  for(const [f,a] of L){
+    if(f==='apiSaveDays'){a[0]=days(a[0]);const q=J(a[3]);if(q){q.items=poolMerge(of(B.pools,q.g),q.items,of(N.pools,q.g));a[3]=JSON.stringify(q)}}
+    else if(f==='apiSaveLectures'){a[1]=JSON.stringify(lecMerge(of(B.lec,a[0]),J(a[1]),of(N.lec,a[0])));a[2]=days(a[2])}}
+  return fn==='apiSaveMany'?[L]:L[0][1]}
 async function call(fn,...args){
-  const okMsg=args.pop();
+  const okMsg=args.pop(),base=call.base||LOC;call.base=null;call.clash='';
   if(RO&&WRITES[fn]){setSt('열람 권한이라 수정할 수 없습니다',true);await reload();return false}
   if(DAM&&WRITES[fn]){const why=damBad(fn,args);if(why){setSt(why,true);await reload();return false}}
-  SAVES++;setSt('저장 중…');
-  const job=SAVEQ.then(()=>api(fn,...args));SAVEQ=job.catch(()=>{});
-  try{const r=await job;SAVES--;if(!SAVES){load(r);if(okMsg)setSt(okMsg);render()}return true}
-  catch(e){SAVES--;const m='저장 실패: '+(e&&e.message||e);setSt(m,true);if(!SAVES&&await reload()===false)setSt(m,true);return false}
+  SAVES++;SAVEN++;setSt('저장 중…');
+  const job=SAVEQ.then(async()=>{const r=await api(fn,...await rebase(fn,args,base));srvSet(r);return r});SAVEQ=job.catch(()=>{});
+  try{const r=await job;SAVES--;if(!SAVES)try{load(r);if(okMsg)setSt(okMsg);render()}catch(e){console.error(e)}return true}
+  catch(e){SAVES--;
+    if(e&&e.clash){call.clash=e.message;if(!SAVES){load(SRV.raw);render()}setSt(`저장하지 않았습니다. ${e.message}. 새로 불러왔으니 확인하고 다시 해 주세요`,true);return false}
+    const m='저장 실패: '+(e&&e.message||e);setSt(m,true);if(!SAVES&&await reload()===false)setSt(m,true);return false}
 }
 let PRE=null; // 처음 열 때 로그인 확인과 동시에 미리 받아 두는 데이터
-async function reload(){if(SNAPV)return;try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES)return;load(r);render();markLoad();invLoad();if(!MCOK)mcLoad()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true);return false}}
+async function reload(){if(SNAPV)return;const n=SAVEN;try{let r=null;if(PRE){r=await PRE;PRE=null}if(!r)r=await api('apiGetAll');if(SAVES||n!==SAVEN||drag||SNAPV)return;load(r);render();markLoad();invLoad();if(!MCOK)mcLoad()}catch(e){setSt('불러오기 실패: '+(e&&e.message||e),true);return false}}
 // (12.2) 저장 직전 정리: ① 강의코드 없는 교시는 같은 이름 강좌에 잇고, 없으면 강의 목록에 새 강좌로 등록 ② 모든 교시의 강좌명·세부강좌명을
 // 강좌와 차시 순서(날짜·시간순)에 맞춤. 교시를 옮기거나 복사·삭제하면 차시가 다시 매겨지고 세부강좌명이 따라갑니다.
 let LECNEW=null;
@@ -1272,6 +1345,7 @@ function syncCourse(changes,pool,gg){
       if(!out[o.date])out[o.date]=clone(getDay(o.date));const tgt=out[o.date].s[o.i];if(!tgt)return;tgt.t=c.t;if(sr)tgt.sr=sr;else delete tgt.sr})}
   return out}
 async function commitDays(changes,sum,logDate,pool,isUndo,onLocal){
+  const base=LOC;
   if(SESS&&!INVFRESH&&!PUB)await invLoad(); // 지난번 자료로는 잠금 검사를 하지 않음
   {const v=lockViol(changes||{});if(v.length){
     const tx=v.map(o=>`· ${md(o.date)} ${o.s.st}~${o.s.en} '${short(o.s.t)}' — ${lkWho(o.s.id,o.g,o.date,o.s)}`).join('\n');
@@ -1281,6 +1355,7 @@ async function commitDays(changes,sum,logDate,pool,isUndo,onLocal){
   if(!isUndo){const prev={};for(const dt of Object.keys(changes))prev[dt]=clone(getDay(dt)||{hol:'',mode:'',s:[]});UNDO.push({days:prev,pool:pool?{g:pool.g,items:clone(pools[pool.g]||[])}:null,sum:sum||'',date:logDate});if(UNDO.length>50)UNDO.shift()} // Ctrl+Z 되돌리기용
   const un=isUndo?null:UNDO[UNDO.length-1],was={},wasP=pool&&pools[pool.g];for(const dt of Object.keys(changes))was[dt]=getDay(dt);
   for(const d of Object.values(changes))(d.s||[]).forEach(fAuto);if(pool)(pool.items||[]).forEach(fAuto);
+  if(un){un.after=clone(changes);un.poolAfter=pool?clone(pool.items||[]):null}
   for(const [date,d] of Object.entries(changes)){const g=cohortOf(date);const id=g+'-'+date.slice(0,7);if(months[id])months[id].days[date]=d}
   if(pool)pools[pool.g]=pool.items;
   if(!drag)render();
@@ -1289,7 +1364,7 @@ async function commitDays(changes,sum,logDate,pool,isUndo,onLocal){
   for(const g of lg){list.push(['apiSaveLectures',[g,JSON.stringify(lec[g]||[]),'','강좌 정보 반영',me]]);
     const g2=otherG(g);if(lg.includes(g2))continue;const L2=lecShare(g,lec[g]||[]),p2=lecPatch(g2,L2);
     list.push(['apiSaveLectures',[g2,JSON.stringify(L2),Object.keys(p2).length?JSON.stringify(p2):'',`${g}기 강좌 정보 같이 반영`,me]])}
-  const job=list.length>1?call('apiSaveMany',list,'저장됨'):call('apiSaveDays',...list[0][1],'저장됨');
+  call.base=base;const job=list.length>1?call('apiSaveMany',list,'저장됨'):call('apiSaveDays',...list[0][1],'저장됨');
   if(onLocal)onLocal();
   return job.then(ok=>{if(ok)return ok;
     {const i=un?UNDO.indexOf(un):-1;if(i>=0)UNDO.splice(i,1)}
@@ -1548,7 +1623,7 @@ function defBox(s){
 function openDay(date,focus=null,newAt=null){
   const g=cohortOf(date);const d=getDay(date);
   if(!d){setSt('이 날짜는 기수 기간 밖입니다',true);return}
-  edit={g,date,data:clone(d),focus};mkOpen='';$('#drM').textContent='';
+  edit={g,date,data:clone(d),base:clone(d),lb:clone(lec[g]||[]),focus};mkOpen='';$('#drM').textContent='';
   if(newAt!=null&&!d.hol){const st=Math.max(axis()[0],newAt);edit.data.s.unshift({st:hhmm(st),en:hhmm(Math.min(st+60,axis()[1])),t:'',c:'',k:''});edit.focus=0;edit.isNew=true}
   $('#drT').textContent=`${g}기 · ${md(date)}`+(edit.isNew?` · 새 교시 ${edit.data.s[0].st}~`:'');
   drawEditor();$('#ov').classList.add('on');$('#dr').classList.add('on');
@@ -1623,14 +1698,14 @@ function crsPull(){edit.subs=edit.subs||{};edit.ins=edit.ins||{};edit.tcs=edit.t
   edit.invs=edit.invs||{};document.querySelectorAll('#drB .cinv').forEach(x=>{edit.invs[x.dataset.id]=x.checked?'':'불필요'});
   edit.csOpen=open}
 // 저장할 때: 상세 창에서 고친 강좌 정보(이름·교수요목·추천강사·세부강좌명)를 강의 목록에 적용. 바뀐 것이 있으면 개수를 돌려줍니다.
-function crsApply(){const g=edit.g,Lg=lec[g]||[];let n=0;
-  const put=(id,f,v)=>{const L=Lg.find(l=>l.id===id);if(L&&(L[f]||'')!==v){L[f]=v;n++}};
-  for(const [id,a] of Object.entries(edit.subs||{})){const L=Lg.find(l=>l.id===id);if(!L)continue;const cur=subsOf(L),curI=insOf(L),v=a.slice(),p=((edit.ins&&edit.ins[id])||curI).slice();for(let k=v.length;k<cur.length;k++)v[k]=cur[k];for(let k=p.length;k<curI.length;k++)p[k]=curI[k];while(v.length&&!v[v.length-1]&&!p[v.length-1])v.pop();put(id,'a',v.map((x,k)=>subJoin(String(x||'').replace(/\|/g,' ').trim(),p[k]||'')).join('\n'))}
-  for(const [id,v] of Object.entries(edit.tcs||{}))put(id,'tc',linesOf(v).join('\n'));
-  for(const [id,v] of Object.entries(edit.mms||{}))put(id,'memo',String(v).trim());
-  for(const [id,v] of Object.entries(edit.invs||{}))put(id,'inv',v);
-  for(const [id,v] of Object.entries(edit.ys||{}))put(id,'y',linesOf(v).join('\n'));
-  for(const [id,v] of Object.entries(edit.ren||{}))if(v)put(id,'t',v);
+function crsApply(){const g=edit.g,Lg=lec[g]||[];let n=0;const LB={};(edit.lb||[]).forEach(o=>{const L=Lg.find(l=>l.id===o.id);if(L&&!lSame(o,L))LB[o.id]=o}); // 창을 연 뒤에 바뀐 강좌
+  const put=(id,f,v,v0)=>{const L=Lg.find(l=>l.id===id);if(!L||(L[f]||'')===v||(LB[id]&&v===v0(LB[id])))return;L[f]=v;n++};
+  for(const [id,a] of Object.entries(edit.subs||{})){const L=Lg.find(l=>l.id===id);if(!L)continue;const cur=subsOf(L),curI=insOf(L),v=a.slice(),p=((edit.ins&&edit.ins[id])||curI).slice();for(let k=v.length;k<cur.length;k++)v[k]=cur[k];for(let k=p.length;k<curI.length;k++)p[k]=curI[k];const jn=(v,p)=>{v=v.slice();while(v.length&&!v[v.length-1]&&!p[v.length-1])v.pop();return v.map((x,k)=>subJoin(String(x||'').replace(/\|/g,' ').trim(),p[k]||'')).join('\n')};put(id,'a',jn(v,p),o=>{const c=subsOf(o),d=insOf(o);return a.every((x,k)=>(x||'')===String(c[k]||'').trim())&&((edit.ins&&edit.ins[id])||d).every((x,k)=>(x||'')===String(d[k]||'').replace(/\|/g,' ').trim())?jn(v,p):null})}
+  for(const [id,v] of Object.entries(edit.tcs||{}))put(id,'tc',linesOf(v).join('\n'),o=>linesOf(o.tc).join('\n'));
+  for(const [id,v] of Object.entries(edit.mms||{}))put(id,'memo',String(v).trim(),o=>String(o.memo||'').trim());
+  for(const [id,v] of Object.entries(edit.invs||{}))put(id,'inv',v,o=>noInv(o)?'불필요':'');
+  for(const [id,v] of Object.entries(edit.ys||{}))put(id,'y',linesOf(v).join('\n'),o=>linesOf(o.y).join('\n'));
+  for(const [id,v] of Object.entries(edit.ren||{}))if(v)put(id,'t',v,o=>o.t||'');
   if(n)(LECNEW=LECNEW||{})[g]=1;return n}
 function drawEditor(){
   const d=edit.data,ss=d.s||[];
@@ -1722,14 +1797,17 @@ document.addEventListener('keydown',async e=>{
   if(RO||drag)return;e.preventDefault();
   if(edit)close();
   const u=UNDO.pop();if(!u){setSt('되돌릴 변경이 없습니다');return}
-  const ok=await commitDays(u.days,'되돌리기: '+u.sum,u.date,u.pool||undefined,true);
+  let ud=u.days,up=u.pool; // 그 뒤에 다른 사람이 같은 날을 고쳤으면 그 내용은 두고 내가 바꾼 것만 되돌림
+  if(u.after)try{const mv=new Set();for(const d in u.days){const h=new Set((u.after[d]&&u.after[d].s||[]).map(s=>s.st+s.en+nmK(s)));(u.days[d].s||[]).forEach(s=>{if(!h.has(s.st+s.en+nmK(s)))mv.add(nmK(s))})}mv.delete('');
+    ud={};for(const d in u.days)ud[d]=dayMerge(u.after[d],u.days[d],getDay(d),d,false,mv);if(up)up={g:up.g,items:poolMerge(u.poolAfter,up.items,pools[up.g])}}catch(er){setSt(`되돌리지 않았습니다. ${er.message}`,true);return}
+  const ok=await commitDays(ud,'되돌리기: '+u.sum,u.date,up||undefined,true);
   if(ok!==false){setSt('되돌림: '+u.sum);render()}else UNDO.push(u)
 });
 document.addEventListener('keydown',async e=>{
   if((e.key!=='Delete'&&e.key!=='Del'&&e.keyCode!==46)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target&&e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=hidden]),textarea,[contenteditable]'))return;
   if(!edit&&SELK.size){if(RO||DAM)return;e.preventDefault();await selToBask();return}
-  if(!edit){let hb=HOV&&HOV.bar;if(!hb&&MXY){const el=document.elementFromPoint(MXY[0],MXY[1]),b=el&&el.closest&&el.closest('#tl .bar');if(b)hb={date:b.dataset.d,i:+b.dataset.i}} // 끌기 직후처럼 마우스를 안 움직였어도 아래 교시를 찾음
+  if(!edit){const h=hovNow(),hb=h&&h.bar; // 끌기 직후처럼 마우스를 안 움직였어도 아래 교시를 찾음
     if(RO||DAM||!hb)return;e.preventDefault();openDay(hb.date,hb.i)} // 창을 안 열고 교시에 마우스를 올린 채 Del 해도 대기로
   const {date,focus,isNew}=edit;if(focus==null)return;
   e.preventDefault();
@@ -1742,11 +1820,13 @@ document.addEventListener('keydown',async e=>{
 // 복사·붙여넣기: 교시에 마우스를 올리거나(또는 눌러 창을 연 상태) Ctrl+C → 원하는 날짜 줄의 빈 시간에 마우스를 두고 Ctrl+V → 마우스 자리부터 시작(겹치면 바로 다음 빈 시간으로).
 // 교시 위에서 Ctrl+V 하면 그 교시 바로 뒤에 붙습니다. 글자 입력칸에서는 원래대로 글자 복사·붙여넣기.
 let CLIP=null,HOV=null,MXY=null;document.addEventListener('pointermove',e=>{MXY=[e.clientX,e.clientY]},true);
+function hovNow(){const el=MXY&&document.elementFromPoint(MXY[0],MXY[1]),bar=el&&el.closest&&el.closest('#tl .bar'),trk=el&&el.closest&&el.closest('#tl .trk');return bar?{bar:{date:bar.dataset.d,i:+bar.dataset.i}}:trk&&trk.dataset.d?{date:trk.dataset.d,trk,x:MXY[0]}:null} // 화면이 다시 그려진 뒤에도 지금 마우스 아래를 봄
 $('#tl').addEventListener('pointermove',e=>{const bar=e.target.closest('.bar'),trk=e.target.closest('.trk');HOV=bar?{bar:{date:bar.dataset.d,i:+bar.dataset.i}}:trk&&trk.dataset.d?{date:trk.dataset.d,trk,x:e.clientX}:null});
 $('#tl').addEventListener('pointerleave',()=>{HOV=null});
 document.addEventListener('keydown',async e=>{
   if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;const k=(e.key||'').toLowerCase();if(k!=='c'&&k!=='v'&&e.code!=='KeyC'&&e.code!=='KeyV')return;const isC=k==='c'||e.code==='KeyC';
   if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;
+  if(!edit&&HOV)HOV=hovNow();
   if(isC){const sel=getSelection();if(sel&&String(sel).trim())return;
     let src=null;if(edit&&edit.focus!=null&&!edit.isNew){pullEditor();src=(edit.data.s||[])[edit.focus]}else if(!edit&&HOV&&HOV.bar){const d=getDay(HOV.bar.date);src=d&&(d.s||[])[HOV.bar.i]}
     if(!src)return;e.preventDefault();CLIP=clone(src);setSt(`'${short(CLIP.t)||'교시'}' 복사함 · 붙일 날짜 줄의 빈 시간에 마우스를 두고 Ctrl+V`);return}
@@ -1807,8 +1887,9 @@ function openBus(date,i){const day=getDay(date);if(!day)return;if(RO){setSt('열
 function drawBus(fill){const {date,i}=BS,list=(getDay(date)||{}).bus||[];$('#bs_t').textContent=md(date);
   $('#bs_l').innerHTML=list.map((it,k)=>`<button class="btn${k===i?' on':''}" data-i="${k}" title="${esc(it.sj)}">${k+1}. ${esc(it.b)}~${esc(it.e)} · ${busState(date,it)}</button>`).join('')+`<button class="btn${i==null?' on':''}" data-i="">새 배차</button>`;
   $('#bs_del').style.display=i==null?'none':'';
-  if(fill){$('#bs_x').value=i==null?busGen(date,'trip',''):busText(list[i]);$('#bs_r').value='';$('#bs_msg').textContent=''}}
-async function saveBus(del){const {date,i}=BS,day=clone(getDay(date)),list=day.bus||[];let sum;
+  if(fill){BS.o=i==null?null:clone(list[i]);$('#bs_x').value=i==null?busGen(date,'trip',''):busText(list[i]);$('#bs_r').value='';$('#bs_msg').textContent=''}}
+async function saveBus(del){const {date}=BS,day=clone(getDay(date)),list=day.bus||[];let i=BS.i,sum;
+  if(i!=null&&JSON.stringify(list[i])!==JSON.stringify(BS.o)){i=list.findIndex(x=>JSON.stringify(x)===JSON.stringify(BS.o));if(i<0){$('#bs_msg').textContent='그사이 다른 사람이 이 배차를 고치거나 지웠습니다. 창을 닫고 다시 열어 확인해 주세요.';return}BS.i=i}
   if(del){if(i==null)return;sum='배차 삭제: '+short(list[i].sj);list.splice(i,1)}
   else{const {it,er}=busParse($('#bs_x').value,date);if(er.length){$('#bs_msg').textContent='확인: '+er.join(', ');return}
     if(list.some((x,k)=>k!==i&&x.sj.trim()===it.sj.trim())){$('#bs_msg').textContent='같은 제목의 배차가 이 날에 이미 있습니다. 제목을 다르게 해 주세요.';return}
@@ -1823,7 +1904,7 @@ async function saveBus(del){const {date,i}=BS,day=clone(getDay(date)),list=day.b
 function popBack(win,msg,st){if(st)st.at=Date.now();$(win).style.display='flex';$(msg).textContent=$('#st').textContent}
 // 실 고르기: 그 교시 시간에 비어 있는 실을 보여 주고, 체크한 실을 교시에 넣습니다(실제 예약은 확장의 예약 동기화가 합니다).
 let RP=null;
-function openRoomPick(date,i){const day=getDay(date),s=day&&day.s&&day.s[i];if(!s)return;RP={date,i,at:Date.now()};
+function openRoomPick(date,i){const day=getDay(date),s=day&&day.s&&day.s[i];if(!s)return;RP={date,i,s:clone(s),at:Date.now()};
   let m=$('#rpM');
   if(!m){m=document.createElement('div');m.id='rpM';m.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
     m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(520px,94vw);max-height:88vh;overflow:auto"><h2 style="margin:0 0 2px">실 고르기</h2><div class="sub" id="rp_t" style="margin-bottom:6px"></div><div id="rp_l"></div><h3>외부 장소</h3><div class="row" style="margin:0"><input type="text" id="rp_ext" placeholder="공유설비가 아닌 장소 (예: 국립현충원)" style="flex:1;min-width:0"><label style="white-space:nowrap"><input type="checkbox" id="rp_rc"> 장소 확정</label></div><div class="sub" style="margin-top:10px">빈 실은 확장이 마지막으로 가져온 예약 현황 기준입니다. 여기서 정한 실은 확장의 [예약 동기화]를 눌러야 실제로 예약됩니다.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><span class="sub" id="rp_msg" style="margin-right:auto;color:var(--bad)"></span><button class="btn" id="rp_x">닫기</button><button class="btn pri" id="rp_ok">정하기</button></div></div>';
@@ -1841,7 +1922,7 @@ function openRoomPick(date,i){const day=getDay(date),s=day&&day.s&&day.s[i];if(!
   $('#rp_l').innerHTML=(md_==='비대면'?[['비대면용',B],['대면용',A]]:[['대면용',A],['비대면용',B]]).map(([t,l])=>l.length?`<h3>${t}</h3>`+l.map(row).join(''):'').join('');
   $('#rp_ext').value=rmExt(s);$('#rp_rc').checked=!!s.rc;$('#rp_msg').textContent='';m.style.display='flex';
 }
-async function applyRoomPick(){if(!RP)return;const {date,i}=RP,day=clone(getDay(date)),s=day.s[i];if(!s)return;
+async function applyRoomPick(){if(!RP)return;const {date,i}=RP,day=clone(getDay(date)),is=x=>x&&x.st===RP.s.st&&x.en===RP.s.en&&nmK(x)===nmK(RP.s),s=is(day.s[i])?day.s[i]:day.s.find(is);if(!s){$('#rp_msg').textContent='그사이 이 교시가 옮겨졌거나 지워졌습니다. 창을 닫고 다시 골라 주세요.';return}
   const pick=[...document.querySelectorAll('#rp_l input:checked')].map(x=>x.value),ext=$('#rp_ext').value.split(/\s*[,·\/]\s*/).map(x=>x.trim()).filter(x=>x&&!ROOMS.includes(x));
   const rm=[...pick,...ext].join(', ');const t={...s,rm};const bad=rmBad(t,date);if(bad){$('#rp_msg').textContent=bad;return}
   if(rm)s.rm=rm;else delete s.rm;if(ext.length&&$('#rp_rc').checked)s.rc=true;else delete s.rc;
@@ -1881,6 +1962,9 @@ $('#save').onclick=()=>daySave();
 // keep = 강사 대장 창에서 부른 저장: 끝날 때까지 기다리고 교시 창은 보던 자리 그대로 다시 보여 줌. 저장됐으면 true, 못 했으면 이유(글)
 async function daySave(keep,noAdd){
   if(!edit)return '교시 창이 닫혔습니다';pullEditor();
+  /* (12.30) 창을 연 뒤에 이 날이 바뀌어 있으면(다른 사람 저장 등) 내가 적은 칸만 얹음 */
+  if(edit.base){const cur=getDay(edit.date),fo=edit.data.s[edit.focus];let dd;try{dd=dayMerge(edit.base,edit.data,cur,edit.date,edit.clash)}catch(e){edit.clash=true;const t=`저장하지 않았습니다. ${e.message}. 지금 적은 대로 바꾸려면 한 번 더 저장하세요`;setSt(t,true);return t}
+    if(dd!==edit.data){edit.data=dd;edit.base=clone(cur);if(fo){const k=s=>[s.st,s.en,nmK(s)].join('|'),i=dd.s.findIndex(s=>s===fo||k(s)===k(fo));edit.focus=i<0?null:i}}}
   const {date,data}=edit,raw=clone(data);const before=getDay(date);const fs=data.s[edit.focus],stop=t=>{drawEditor();setSt(t,true);return t},nmT=s=>`${short(s.t)||'제목 없는 교시'} ${s.st}~${s.en}`;
   {const b=data.s.map(x=>[x,rmBad(x,date)]).find(x=>x[1]);if(b)return stop(`저장하지 않았습니다 — '${short(b[0].t)}': ${b[1]}`)}
   sortS(data);const rk=rkPlan(),gp=grpPlan(noAdd);const nL=crsApply();
@@ -1901,9 +1985,9 @@ async function daySave(keep,noAdd){
   const mine=edit; // keep: 서버를 기다리지 않고 바뀐 내용으로 창을 바로 다시 그림(기다리는 동안 적은 글이 지워지지 않게 저장 뒤에는 다시 그리지 않음)
   const job=commitDays({[date]:data},sum+bumpMsg(o)+(hp.length?` · 교시 ${hp.length}개는 바구니로`:''),date,mv.length?{g:pg,items:(pools[pg]||[]).concat(mv)}:undefined,false,keep?()=>{if(edit!==mine)return;const o=edit,y=$('#drB').scrollTop,k=data.s.indexOf(fs);openDay(date,k<0?null:k);if(edit){edit.csOpen=o.csOpen;edit.mmOpen=o.mmOpen;edit.tg=o.tg;drawEditor();$('#drB').scrollTop=y}}:null);
   if(!keep){close();render()}
-  const ok=await job;if(!ok){if(edit&&edit.date===date)edit.failed=true;else if(!keep){const t=$('#st').textContent;
+  const ok=await job;if(!ok){const cl=call.clash;if(cl)mine.clash=true;if(edit&&edit.date===date){edit.failed=true;if(edit!==mine){edit.base=mine.base;edit.lb=mine.lb;if(cl)edit.clash=true}}else if(!keep){const t=cl?`저장하지 않았습니다. ${cl}`:$('#st').textContent;
       if(edit)setSt(`${md(date)} 교시를 저장하지 못했습니다. ${t}`,true);
-      else{mine.data=raw;mine.failed=true;edit=mine;drawEditor();$('#drT').textContent=`${mine.g}기 · ${md(date)}`;$('#ov').classList.add('on');$('#dr').classList.add('on');setSt(t+' · 적은 내용은 그대로 있습니다',true)}}
+      else{mine.data=raw;mine.failed=true;edit=mine;drawEditor();$('#drT').textContent=`${mine.g}기 · ${md(date)}`;$('#ov').classList.add('on');$('#dr').classList.add('on');setSt(t+(cl?'. 적은 내용은 그대로 있으니, 이대로 바꾸려면 한 번 더 저장하세요':' · 적은 내용은 그대로 있습니다'),true)}}
     return '일정에 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'}
   if(rk.length)await rkLink(rk);if(gp.length){const j=bgSave(grpLink(gp)).catch(()=>{});if(!keep||noAdd)await j}return true
 };
@@ -2029,8 +2113,8 @@ function snapDiff(A,Z,g){
 }
 let SNAPCMP=null;
 async function snapCmp(aId,zId){
-  $('#snapB').innerHTML='<p class="sub">비교하는 중…</p>';
-  try{const A=await snapGet(aId),Z=await snapGet(zId||'now');SNAPCMP={A,Z};snapCmpDraw()}catch(e){$('#snapB').innerHTML=`<p class="sub" style="color:#c62828">${esc(e&&e.message||e)}</p><button class="btn" data-sa="home">← 목록</button>`}
+  $('#snapB').innerHTML='<p class="sub">비교하는 중…</p>';const w=$('#snapB').firstChild; // 받는 사이에 창을 닫았다 다시 열었으면 그리지 않음
+  try{const A=await snapGet(aId),Z=await snapGet(zId||'now');if(!w.isConnected)return;SNAPCMP={A,Z};snapCmpDraw()}catch(e){if(!w.isConnected)return;$('#snapB').innerHTML=`<p class="sub" style="color:#c62828">${esc(e&&e.message||e)}</p><button class="btn" data-sa="home">← 목록</button>`}
 }
 function snapCmpDraw(extra){
   const {A,Z}=SNAPCMP,df=snapDiff(A.data,Z.data,G),cnt={};df.rows.forEach(r=>cnt[r.kind]=(cnt[r.kind]||0)+1);
@@ -2050,7 +2134,7 @@ async function snapView(id){
 }
 function snapExit(){if(!SNAPV)return;SNAPV=null;RO=SNAPRO;SNAPRO=null;document.body.classList.toggle('ro',RO);document.body.classList.remove('snapv');if(load.last){load.noCache=true;load(load.last);load.noCache=false}render();reload()}
 async function snapBack(id,note){
-  const x=SNAPS.find(s=>s.id===id);if(!x)return;await snapCmp(id,'now');
+  const x=SNAPS.find(s=>s.id===id);if(!x)return;SNAPCMP=null;await snapCmp(id,'now');if(!SNAPCMP)return;
   snapCmpDraw(`<button class="btn pri" data-sa="back15" data-id="${id}">${G}기만 이 시점으로 되돌리기</button><button class="btn" data-sa="backAll" data-id="${id}">15·16기 모두 되돌리기</button>`);
   $('#snapB').insertAdjacentHTML('afterbegin',`<div class="snapbox" style="border-color:#c62828"><div><b>되돌리기 전에 확인하세요</b><div class="sub">${esc(note||'')}아래 표의 '지금' 내용이 사라지고 '${esc(sAt(x.at))} ${esc(sTitle(x))}' 상태로 돌아갑니다. 일정·바구니·강의 목록이 함께 바뀝니다. 되돌리기 직전 상태도 자동으로 저장되므로 다시 돌아올 수 있습니다.</div></div></div>`);
 }
@@ -2131,11 +2215,12 @@ document.addEventListener('click',e=>{const old=$('#modMenu');const gear=e.targe
     layOpt(m);laySave();draw()}});
 // ---------- 사용자 관리(관리자) ----------
 const ROLES=['관리자','편집','열람'];
+let UROLE={}; // 골랐지만 아직 누르지 않은 권한
 async function renderUsr(){
   const el=$('#usrV');
   if(!ME||ME.role!=='관리자'){el.innerHTML='<p class="sub">관리자만 볼 수 있습니다.</p>';return}
   if(!USERS.length)el.innerHTML='<p class="sub">불러오는 중…</p>';
-  try{USERS=await api('apiUsers')}catch(e){el.innerHTML='<p class="sub">불러오기 실패: '+esc(e.message||e)+'</p>';return}
+  try{USERS=await api('apiUsers')}catch(e){const m='불러오기 실패: '+(e&&e.message||e);if(USERS.length){drawUsr();setSt(m,true)}else el.innerHTML='<p class="sub">'+esc(m)+'</p><button class="btn" id="usrRe">다시 불러오기</button>';return}
   drawUsr();
 }
 function drawUsr(){
@@ -2144,18 +2229,19 @@ function drawUsr(){
   const rows=USERS.slice().sort((a,b)=>(a.status==='대기'?0:1)-(b.status==='대기'?0:1)).map(u=>{
     const own=u.email===ME.email&&ME.role==='관리자'&&u.by==='설치';
     return `<tr data-e="${esc(u.email)}"><td><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div></td><td>${esc(u.memo)}</td><td>${pill(u.status)}</td>
-<td>${own?'관리자(소유자)':`<select data-k="role">${ROLES.map(r=>`<option${r===u.role?' selected':''}>${r}</option>`).join('')}</select>`}</td>
+<td>${own?'관리자(소유자)':`<select data-k="role">${ROLES.map(r=>`<option${r===(UROLE[u.email]||u.role)?' selected':''}>${r}</option>`).join('')}</select>`}</td>
 <td class="sub">요청 ${esc(u.req||'-')}${u.done?`<br>처리 ${esc(u.done)} ${esc(u.by)}`:''}</td>
 <td>${own?'':`<button class="btn sm${u.status!=='승인'?' pri':''}" data-a="승인">${u.status==='승인'?'권한 저장':'승인'}</button> <button class="btn sm" data-a="거절">${u.status==='승인'?'접근 차단':'거절'}</button> <button class="btn sm" data-a="del">삭제</button>`}</td></tr>`}).join('');
   $('#usrV').innerHTML=`<div class="row"><b>사용자 관리</b><span class="sub">승인 대기 ${wait}명 · 전체 ${USERS.length}명</span><div class="sp"></div><button class="btn" id="usrRe">새로고침</button></div>
 <p class="sub">처음 접속한 사람은 이름을 적어 승인을 요청합니다. 권한을 고르고 승인하세요. 관리자: 승인·권한 관리와 편집 / 편집: 일정·강의·설정 수정 / 열람: 보기만.</p>
 <div class="scroll"><table class="usr"><thead><tr><th>이름·계정</th><th>소속·메모</th><th>상태</th><th>권한</th><th>기록</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="sub">아직 요청이 없습니다</td></tr>'}</tbody></table></div>`;
 }
+$('#usrV').addEventListener('change',e=>{if(e.target.dataset.k==='role')UROLE[e.target.closest('tr').dataset.e]=e.target.value});
 $('#usrV').addEventListener('click',async e=>{
-  if(e.target.id==='usrRe'){renderUsr();return}
+  if(e.target.id==='usrRe'){UROLE={};renderUsr();return}
   const a=e.target.dataset.a;if(!a)return;const tr=e.target.closest('tr[data-e]');const em=tr.dataset.e;
   const role=(tr.querySelector('[data-k=role]')||{}).value||'열람';
-  try{setSt('저장 중…');USERS=a==='del'?await api('apiDelUser',em):await api('apiSetUser',em,role,a);drawUsr();setSt(a==='del'?'삭제했습니다':a==='승인'?`${em} → ${role} 승인`:`${em} 접근 차단`)}
+  try{setSt('저장 중…');USERS=a==='del'?await api('apiDelUser',em):await api('apiSetUser',em,role,a);delete UROLE[em];drawUsr();setSt(a==='del'?'삭제했습니다':a==='승인'?`${em} → ${role} 승인`:`${em} 접근 차단`)}
   catch(err){setSt('실패: '+(err.message||err),true)}
 });
 
@@ -2771,10 +2857,14 @@ async function mpOpen(ym){setSt('세부운영계획을 여는 중…');await mpL
   $('#invBtn').style.display=SESS&&!PUB?'':'none';$('#rvBtn').style.display=RO?'none':'';
   if(gotData)setSt('최신 상태');
   cmLoad();setInterval(()=>{if(!document.hidden&&!drag)cmLoad()},30000);
-  setInterval(async()=>{
-    if(drag||edit||LDirty||SAVES||document.hidden)return;
-    try{const v=await api('apiVer');if(v&&v!==VER){await reload();setSt('바뀐 내용을 새로 불러왔습니다')}}catch(e){}
-  },20000);
+  const quiet=f=>GAS?api(f):post_({sess:SESS,fn:f,args:[]},{ybg:true}),up=q=>{const m=$(q);return m&&m.style.display==='flex'},held=()=>drag||edit||LDirty||SAVES||SNAPV||up('#rpM')||up('#busM')||(V==='cfg'&&cfgDirty().length>0);
+  const pollV=async()=>{ // 고치는 중이면 받아만 두었다가 저장할 때 합침
+    if(drag||SAVES||SNAPV||document.hidden||!SRV)return;const n=SAVEN,old=()=>SAVES||n!==SAVEN;
+    try{const v=await quiet('apiVer');if(!v||old())return;
+      if(v===SRV.ver)SRV.at=Date.now();else{const r=await quiet('apiGetAll');if(old())return;srvSet(r)}
+      if(SRV.ver===VER||held())return;load(SRV.raw);render();markLoad();invLoad();setSt('바뀐 내용을 새로 불러왔습니다')}catch(e){}
+  };setInterval(pollV,20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SRV&&Date.now()-SRV.at>20000)pollV()});
 })();
 })();
 </script>
