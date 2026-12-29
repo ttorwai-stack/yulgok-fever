@@ -61,8 +61,8 @@ async function inboxSeen(){if(!PVGEN||!window.YInbox||!window.indexedDB||$('#stu
 wrap('loadHome',inboxSeen);document.addEventListener('visibilitychange',inboxSeen);
 wrap('renderHw',stuBadges);
 /* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴 */
-const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal'];
-function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden)return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t){showTab(t);loadHome(true)}}
+const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal','album'];
+function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden||(t==='album'&&!HOME.alb))return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t){showTab(t);loadHome(true)}}
 if(OK)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&!PVGEN)return;const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden)showTab(t);else if(!$('#stu').hidden)loadHome(true)});
 if(OK&&SESS)reg().then(()=>{if(bellOk())bellState()}).catch(()=>{});
 const st=document.createElement('style');st.textContent=`

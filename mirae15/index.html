@@ -390,7 +390,7 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
 .tbb b{font-family:var(--sans);font-size:1.2rem;font-weight:800;letter-spacing:-.02em;color:#fff}.tbb b em{font-style:normal;color:#e6c784;font-weight:900}
 .tbb small{font-size:.74rem;font-weight:500;color:#aab4cc;opacity:1}
 .tbm{gap:4px;margin-left:12px;overflow-x:auto;scrollbar-width:none}.tbm::-webkit-scrollbar{display:none}
-.tbm button{color:#aeb8cf;opacity:1;font-weight:600;font-size:.95rem;padding:0 14px;border-bottom:0}
+.tbm button{color:#aeb8cf;opacity:1;font-weight:600;font-size:.95rem;padding:0 11px;border-bottom:0}
 .tbm button:hover{color:#fff}
 .tbm button.on{color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
 #tbmore{display:none}#tbmore .ndot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-left:3px;vertical-align:top}
@@ -401,6 +401,8 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
 .bottom{display:none!important}
 .page{padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
 @media (min-width:761px){body{font-size:15px}.page{padding-top:28px}}
+@media (min-width:761px) and (max-width:1180px){.tbb small{display:none}.tbm button{padding:0 8px}}
+@media (min-width:761px) and (max-width:900px){.tbb span{display:none}.tbm button{padding:0 6px}}
 @media (max-width:760px){
   .tb{display:block}
   .tbw{height:auto;flex-wrap:wrap;gap:0 10px;padding:8px 12px 0}
@@ -435,7 +437,7 @@ h2{font-size:1.06rem;font-weight:800;letter-spacing:-.02em}
   <header class="tb"><div class="tbw">
     <div class="tbb"><img src="icon-192.png?v=2" alt=""><span><b>미래인재 <em>15기</em></b><small>율곡연수원 · 미래인재 성장과정</small></span></div>
     <nav class="tbm" id="tbm">
-      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="notice">공지</button><button data-t="duty">출결·복무</button><button data-t="meal">식사</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="board">게시판</button><button data-t="room" style="display:none">생활관</button><button data-t="lec" style="display:none">강사 안내</button><button data-t="guide">안내·자료</button>
+      <button data-t="home" class="on">홈</button><button data-t="sched">일정</button><button data-t="notice">공지</button><button data-t="duty">출결·복무</button><button data-t="meal">식사</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="board">게시판</button><button data-t="album" style="display:none">앨범</button><button data-t="room" style="display:none">생활관</button><button data-t="lec" style="display:none">강사 안내</button><button data-t="guide">안내·자료</button>
     </nav>
     <div class="tbu" id="tbu"></div>
   </div></header>
@@ -622,6 +624,7 @@ function renderHome(){
   <p class="stamp"><span class="mob">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br></span>${STAMP}</p>`;
   if(window.roomHome)roomHome();
   if(window.lecNavShow)lecNavShow();
+  if(window.albNavShow)albNavShow();
   api('apiBoard',ADM_GEN||'').then(B=>{BD=B;const L=$('#hbd');if(!L)return;const P=B.posts.filter(p=>!p.hid).slice(0,5);L.innerHTML=P.length?P.map(p=>`<li><span class="tag" style="margin:0 6px 0 0">${esc(p.cat)}</span>${esc(p.title)} <span class="small muted">· ${esc(p.by)}${p.cmts.length?' · 댓글 '+p.cmts.length:''}</span></li>`).join(''):'<li class="muted">첫 글을 남겨 보세요.</li>'}).catch(()=>{const L=$('#hbd');if(L)L.innerHTML='<li class="muted">게시판을 불러오지 못했어요.</li>'});
 }
 function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);return `<div class="card prev"><span class="small"><b>미리보기</b> · 연수생에게 보이는 화면이에요${ME.st?' (내 시험 계정)':' · 내기·바꾸기는 안 돼요'}</span><select class="in" id="pvGen" aria-label="볼 기수">${gs.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select></div>`}
@@ -847,7 +850,7 @@ function openBulk(date){
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
 function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const ob=document.querySelector('#tbm button.on'),nv=$('#tbm');if(ob&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:ob.offsetLeft-(nv.clientWidth-ob.offsetWidth)/2,behavior:'smooth'})}$('#pg').dataset.t=t;scrollTo(0,0);
-  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
+  if(t==='home')renderHome();else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='album')renderAlbum();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 /* (12.25) 폰 '더보기': 한 줄에 안 들어가는 메뉴(설문·출결·게시판 등)를 아래로 펼쳐 고름. 고른 메뉴 이름이 더보기 자리에 보임 */
@@ -865,7 +868,7 @@ $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 $('#tbu').addEventListener('click',e=>{if(e.target.id==='out2'){e.preventDefault();logout()}if(e.target.id==='toAdm2'){e.preventDefault();location.href='./'}});
 /* 옆으로 쓸어 넘기기: 하단 메뉴 순서대로 */
 (()=>{let x0=0,y0=0,t0=0,on=false;const pg=$('#pg');
-  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.scroll')){on=false;return}on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.scroll,[data-noswipe]')){on=false;return}on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   pg.addEventListener('touchend',e=>{if(!on||!$('#sheet').hidden)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-t0>800)return;
     const L=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.t),i=L.indexOf(TAB)+(dx<0?1:-1);
@@ -1022,20 +1025,21 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 
 /* ---------- 관리자 ---------- */
 /* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
-LS.del('stu_view');const TITLE0='미래인재 15기';let HWED=(/[?&]hwed=([\w-]+)/.exec(location.search)||[])[1]||'';let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy)\b)/.test(location.search),ADM_TAB=HWED?'hw':'day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+LS.del('stu_view');const TITLE0='미래인재 15기';let HWED=(/[?&]hwed=([\w-]+)/.exec(location.search)||[])[1]||'';const ALBQ=/[?&]alb\b/.test(location.search);let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy|album)\b)/.test(location.search),ADM_TAB=HWED?'hw':ALBQ?'album':'day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
 function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');document.title=TITLE0;if(window.YBrand)YBrand.hide()}
 /* ===== 폰 담당자 화면(12.19) =====
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
 let MTAB='chk';
 /* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
 let NAVB=0;YNav.swipe('#nav button,#mTabs button');
-YNav.on(k=>{const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh&&!escSheet()){YNav.go('s');return}if(pp)hidePop();
+YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh&&!escSheet()){YNav.go('s');return}if(pp)hidePop();
   if(k==='s'||k==='p'){if(!op)history.back();return}
   if(!ME)return;NAVB=1;try{
     if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
     else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
   }finally{NAVB=0}});
 function showAdminM(){
+  if(ALBQ){location.replace('./?stu=1&t=album');return}
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   document.body.classList.add('admv','admm');document.title='미래인재 운영';if(window.YBrand)YBrand.show('미래인재 운영');
   {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g} /* 99기 시험판은 고르는 목록에서 뺌 */
@@ -1078,11 +1082,11 @@ function showAdmin(){
   $('#stu').hidden=true;$('#gate').hidden=true;const a=$('#adm');a.hidden=false;
   /* (12.18) 담당자 화면은 율곡FEVER! 공통 톤(남색 머리 띠·회색 바탕·Pretendard). 연수생 화면은 보름달 디자인 그대로 */
   document.body.classList.add('admv');document.title='미래인재 운영';if(window.YBrand)YBrand.show('미래인재 운영');
-  ADM_GEN=ADM_GEN||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
+  ADM_GEN=ADM_GEN||(ALBQ&&ME.gens.find(g=>!/^99/.test(g)))||ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();ADM_YM=ADM_YM||ADM_DATE.slice(0,7);
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)}${ME.admin?' · <a href="./?stu=1">연수생 화면 보기</a>':''} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="album">앨범</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
   else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
@@ -1097,8 +1101,8 @@ function admTab(t){
   if(typeof FAQ_DIRTY!=='undefined'&&FAQ_DIRTY){if(!confirm('저장하지 않은 FAQ 변경이 있어요. 그냥 나갈까요?')){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}FAQ_DIRTY=false}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:aNotice,guide:aGuide,faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1527,9 +1531,10 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="lecmat.js?v=1"></script>
 <script src="faq.js?v=4"></script>
 <script src="../common/inbox.js?v=1"></script>
-<script src="push.js?v=7"></script>
+<script src="push.js?v=8"></script>
 <script src="survey.js?v=10"></script>
 <script src="menu.js?v=2"></script>
 <script src="hwform.js?v=9"></script>
+<script src="album.js?v=1"></script>
 </body>
 </html>
