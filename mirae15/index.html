@@ -810,7 +810,7 @@ function drawMeal(){
   const todo=(k,lbl,sub)=>{const x=T[k];if(!x.has)return'';
     const late=t>x.due&&!x.done;
     return `<div class="card mtodo"><div><b>${lbl}</b><br><span class="small ${late?'c-no':'muted'}">${sub} · ${fmtD(x.due)}까지${late?' · 마감 지남':''}</span></div>
-      ${x.done?`<span class="tag">✓ ${esc(x.done.slice(5,16).replace('-','.'))} 확인</span>`:`<button class="b2 pri" data-msub="${k}">확인 완료</button>`}</div>`};
+      ${x.done?`<span class="tag">✓ ${esc(x.done.slice(5,16).replace('-','.'))} 확인</span>`:`<button class="b2 pri" data-msub="${k}">확인하기</button>`}</div>`};
   const weeks={};M.days.forEach(d=>{(weeks[d.dues.mon]=weeks[d.dues.mon]||[]).push(d)});Object.keys(weeks).forEach(k=>{if(!weeks[k].some(d=>MEALS.some(m=>d.meals[m].k)))delete weeks[k]});
   const chip=(d,m)=>{const x=d.meals[m];if(!x.k)return`<span class="mchip none">${m}<small>없음</small></span>`;
     const key=d.date+'|'+m,eat=key in MEAL_CH?MEAL_CH[key]:x.eat,fix=!ME.admin&&d.locked&&!x.eat,lock=!ME.admin&&d.date<=t||fix;
