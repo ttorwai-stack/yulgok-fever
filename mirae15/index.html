@@ -244,12 +244,6 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .pn a{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:.9rem;cursor:pointer;background:var(--card)}
 .pn a.r{text-align:right;grid-column:2}
 .pn a small{display:block;color:var(--muted);font-size:.75rem}
-.gtab td{vertical-align:top}.gtab tr.hid td{opacity:.5}
-.gtab tr.on td{background:var(--acc-t)}
-.mk{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;line-height:1.6;min-height:300px}
-.gprev{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:14px 16px;font-size:16px;max-height:520px;overflow:auto}
-.gprev .gb img{max-height:240px}
-.gwide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}.adm{padding:16px}}
 /* ===== (12.14) PC 기본 화면: 위쪽 메뉴 + 넓은 2단. 폰(760px 아래)은 아래 메뉴·한 단 ===== */
 .tb{position:sticky;top:var(--ybh,0px);z-index:12;background:var(--acc);color:var(--on-acc)}
@@ -1048,7 +1042,7 @@ YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('
   if(!ME)return;NAVB=1;try{
     if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
     else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
-    else if(window.wrNav)wrNav(k); /* PC 담당자 화면 [공지]: 글 보기 → 목록 */
+    else if(window.wrNav)wrNav(k); /* PC 담당자 화면 [공지]·[안내]: 글 보기 → 목록 */
   }finally{NAVB=0}});
 function showAdminM(){
   if(ALBQ){location.replace('./?stu=1&t=album');return}
@@ -1114,7 +1108,7 @@ function admTab(t){
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();if(window.wrShut)wrShut();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),guide:aGuide,faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),guide:()=>aGuide(),faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:aFile,dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1238,47 +1232,7 @@ async function aRoster(){
       ROSTER=r.roster;PAY=r.pay;L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));draw();toast('저장했습니다')}catch(e){toast(e.message,5000)}};
   };draw();
 }
-/* (12.29) [공지] = write.js: 목록 → 글 보기 → 글쓰기(화면 전체) */
-async function aGuide(){
-  const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
-  try{L=await api('apiGuidesAdmin')}catch(e){B.innerHTML=`<p class="c-no">${esc(e.message)}</p>`;return}
-  let ed=null;
-  const blank=()=>({gen:'전체',icon:'',title:'',sum:'',body:'',show:true});
-  const draw=()=>{const g=ed||blank();
-    B.innerHTML=`<div class="grid2 gwide"><div><div class="scroll"><table class="gtab"><thead><tr><th style="width:70px">순서</th><th>항목</th><th>기수</th><th>보임</th><th></th></tr></thead><tbody>
-    ${L.length?L.map((x,i)=>`<tr class="${x.show?'':'hid'} ${ed&&ed.id===x.id?'on':''}"><td style="white-space:nowrap"><button class="b2 mini" data-up="${i}" ${i?'':'disabled'} title="위로">▲</button> <button class="b2 mini" data-dn="${i}" ${i<L.length-1?'':'disabled'} title="아래로">▼</button></td>
-     <td><b>${esc(x.icon||'📄')} ${esc(x.title)}</b>${x.sum?`<br><span class="small muted">${esc(x.sum)}</span>`:''}<br><span class="small muted">${esc(x.at)} ${esc(x.by)}</span></td><td class="small">${esc(x.gen)}</td>
-     <td><button class="b2 mini" data-sh="${esc(x.id)}">${x.show?'보임':'숨김'}</button></td><td style="white-space:nowrap"><button class="b2 mini" data-ed="${esc(x.id)}">고치기</button> <button class="b2 mini dang" data-del="${esc(x.id)}">지우기</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">안내 항목이 없습니다. 오른쪽에서 새 항목을 써 주세요.</td></tr>'}
-    </tbody></table></div><p class="small muted" style="margin-top:8px">연수생 앱 [안내·자료] 탭에 이 순서대로 칸이 뜹니다. 숨김은 연수생에게 안 보이고 내용은 남습니다.</p>
-    <p class="small"><b>쓰는 법</b> · <code>## 소제목</code> · <code>- 목록</code> · <code>**굵게**</code> · <code>[버튼: 이름](https://주소)</code> · 글 속 링크 <code>[이름](https://주소)</code> · 사진은 [사진 넣기] 단추로 · 빈 줄 = 문단 나눔</p></div>
-    <div class="side"><div class="card"><b>${ed?'안내 고치기':'새 안내 항목'}</b>
-    <div class="tools" style="margin:8px 0"><select class="in" id="gGen">${['전체'].concat(ME.gens).map(x=>`<option ${x===g.gen?'selected':''}>${esc(x)}</option>`).join('')}</select>
-     <input class="in" id="gIcon" placeholder="아이콘" style="width:80px;text-align:center" value="${esc(g.icon)}" title="이모지 하나(예: 🛏️)"><label class="small"><input type="checkbox" id="gShow" ${g.show?'checked':''}> 연수생에게 보임</label></div>
-    <input class="in" id="gTitle" placeholder="제목(예: 생활관)" style="width:100%;margin-bottom:8px" value="${esc(g.title)}">
-    <input class="in" id="gSum" placeholder="한 줄 요약(목차 칸에 작게 보임)" style="width:100%;margin-bottom:8px" value="${esc(g.sum)}">
-    <textarea class="in mk" id="gBody" placeholder="본문">${esc(g.body)}</textarea>
-    <div class="tools" style="margin-top:8px"><button class="b2" id="gImg">🖼️ 사진 넣기</button><input type="file" accept="image/*" id="gImgF" hidden><span class="small muted" id="gImgS"></span>
-     <span style="flex:1"></span>${ed?'<button class="b2" id="gCancel">취소</button>':''}<button class="b2 pri" id="gSave">저장</button></div>
-    <p class="small muted" style="margin:10px 0 4px">미리보기(연수생 화면)</p><div class="gprev" id="gPrev"></div></div></div></div>`;
-    const prev=()=>{$('#gPrev').innerHTML=`<h1 style="font-size:1.5rem">${esc($('#gIcon').value)} ${esc($('#gTitle').value||'제목')}</h1>`+gmark($('#gBody').value);loadImgs($('#gPrev'))};
-    let pt=0;['gIcon','gTitle','gBody'].forEach(id=>$('#'+id).oninput=()=>{clearTimeout(pt);pt=setTimeout(prev,250)});prev();
-    const move=async(i,d)=>{const ids=L.map(x=>x.id),t=ids[i];ids[i]=ids[i+d];ids[i+d]=t;try{L=await api('apiMoveGuide',ids);draw()}catch(e){toast(e.message)}};
-    B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
-    B.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>move(+b.dataset.dn,1));
-    B.querySelectorAll('[data-sh]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.sh);try{L=await api('apiShowGuide',x.id,!x.show);if(ed&&ed.id===x.id)ed=L.find(y=>y.id===x.id);draw()}catch(e){toast(e.message)}});
-    B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ed=L.find(x=>x.id===b.dataset.ed);draw()});
-    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id===b.dataset.del);if(!confirm(`「${x.title}」 항목을 지울까요? 숨기기만 하려면 [보임]을 누르세요.`))return;try{L=await api('apiDelGuide',x.id);if(ed&&ed.id===x.id)ed=null;draw();toast('지웠습니다')}catch(e){toast(e.message)}});
-    if($('#gCancel'))$('#gCancel').onclick=()=>{ed=null;draw()};
-    $('#gImg').onclick=()=>$('#gImgF').click();
-    $('#gImgF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>MAXF){toast('15MB를 넘는 사진은 넣을 수 없어요');return}
-      $('#gImgS').textContent='사진 올리는 중…';
-      try{const id=await api('apiGuideImgUp',{gen:$('#gGen').value,name:f.name,mime:f.type},await toB64(f));GIMG[id]=Promise.resolve(URL.createObjectURL(f));
-        const t=$('#gBody'),p=t.selectionStart||t.value.length,ins=(p&&t.value[p-1]!=='\n'?'\n':'')+'[사진:'+id+']\n';t.value=t.value.slice(0,p)+ins+t.value.slice(p);t.focus();t.selectionStart=t.selectionEnd=p+ins.length;prev();
-        $('#gImgS').textContent='넣었어요. 저장해야 연수생에게 보입니다'}catch(err){$('#gImgS').textContent='';toast(err.message,4000)}};
-    $('#gSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
-      try{L=await api('apiSaveGuide',{id:ed&&ed.id,gen:$('#gGen').value,icon:$('#gIcon').value,title:$('#gTitle').value,sum:$('#gSum').value,body:$('#gBody').value,show:$('#gShow').checked});ed=null;GUIDES=null;draw();toast('저장했습니다')}catch(err){toast(err.message);b.disabled=false}};
-  };draw();
-}
+/* (12.29) [공지]·[안내] = write.js: 목록 → 글 보기 → 글쓰기(화면 전체) */
 /* 주소 끝 ?hwed=과제ID = 그 과제 고치기 화면을 바로 엶. 폰은 과제 목록 탭이 없으니 only(과제ID)로 고치기 화면만 */
 async function aHw(only){
   const B=only?document.createElement('div'):$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
@@ -1523,6 +1477,7 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="menu.js?v=2"></script>
 <script src="hwform.js?v=9"></script>
 <script src="album.js?v=1"></script>
-<script src="write.js?v=1"></script>
+<script src="rich.js?v=1"></script>
+<script src="write.js?v=2"></script>
 </body>
 </html>
