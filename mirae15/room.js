@@ -322,7 +322,7 @@ function rmCsv() {
   S.people.filter(p => rid(p.id)).sort((a, b) => Number(rid(a.id)) - Number(rid(b.id)) || a.name.localeCompare(b.name, 'ko'))
     .forEach(p => rows.push([rid(p.id), (S.config.rooms.find(r => r.id === rid(p.id)) || {}).floor || '', p.no, p.name, RM_GN[p.gender], p.org]));
   const t = '\ufeff' + rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv' })); a.download = '생활관배정_' + rmName() + '.csv'; a.click();
+  YSave.file(new Blob([t], { type: 'text/csv' }), '생활관배정_' + rmName() + '.csv');
 }
 function rmZip() {
   if (window.JSZip) return Promise.resolve(window.JSZip);
@@ -336,7 +336,7 @@ async function rmHwpx() {
   try {
     const Z = await rmZip(), res = await fetch(RM_TPL.plan); if (!res.ok) throw new Error('배치도 틀 파일을 불러오지 못했어요');
     const out = await PlanDoc.build(Z, await res.arrayBuffer(), { title: rmName(), subtitle: '연수생 ' + Object.keys(S.assign).length + '명', rooms });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.bytes], { type: 'application/hwp+zip' })); a.download = ('숙소배치도_' + rmName() + '.hwpx'); a.click();
+    YSave.file(new Blob([out.bytes], { type: 'application/hwp+zip' }), '숙소배치도_' + rmName() + '.hwpx');
     toast(out.report.missing.length ? '만들었어요. 배치도에 없는 호실: ' + out.report.missing.join(', ') : '한글 파일을 만들었어요');
   } catch (e) { toast(e.message, 4000); }
 }
@@ -353,7 +353,7 @@ async function rmKey() {
   try {
     const Z = await rmZip(), res = await fetch(RM_TPL.key); if (!res.ok) throw new Error('수불부 틀 파일을 불러오지 못했어요');
     const out = await CardKey.build(Z, await res.arrayBuffer(), { title: rmName() + ' 생활관 카드키 수불부', rows });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = '카드키수불부_' + rmName() + '.xlsx'; a.click();
+    YSave.file(new Blob([out.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), '카드키수불부_' + rmName() + '.xlsx');
     toast('수불부를 만들었어요(' + out.rowsCount + '명)' + (blank ? ' · 방이 없는 숙박자 ' + blank + '명은 빈칸' : ''));
   } catch (e) { toast(e.message, 4000); }
 }

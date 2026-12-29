@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../common/busy.js?v=12"></script>
 <script src="../common/nav.js?v=3"></script>
+<script src="../common/save.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14213d">
@@ -665,10 +666,10 @@ const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024)
 const dueTxt=d=>d?fmtD(d.slice(0,10))+' '+(d.slice(11)||'23:59'):'';
 const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('파일을 읽지 못했어요'));r.readAsDataURL(f)});
 const MAXF=15*1024*1024;
-function saveBlob(o){const b=atob(o.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-  const url=URL.createObjectURL(new Blob([u],{type:o.mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=o.name||'파일';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+/* 내려받기는 common/save.js: 아이폰 홈 화면 앱에서는 보통 내려받기가 저장되지 않고 화면이 갇혀, '파일에 저장' 창으로 */
+const saveBlob=o=>YSave.b64(o.b64,o.name,o.mime);
 async function getFile(id,btn,pv){const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='받는 중…'}
-  try{saveBlob(await apiAs(pv||PVGEN,'apiGetFile',id))}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
+  try{const o=await apiAs(pv||PVGEN,'apiGetFile',id);if(btn){btn.disabled=false;btn.textContent=t}await saveBlob(o)}catch(e){toast(e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
 function fileCard(f){return `<div class="card fl"><div><b>${esc(f.title)}</b><br><span class="small muted">${esc(f.cat)} · ${esc(f.name)} · ${kb(f.size)} · ${esc(f.at.slice(0,10))}</span>${f.desc?`<p class="small" style="margin:4px 0 0">${esc(f.desc)}</p>`:''}</div><button class="b2" data-file="${esc(f.id)}">받기</button></div>`}
 /* 안내 본문 표기: ## 소제목, - 목록, **굵게**, [이름](https://주소), [버튼: 이름](https://주소), [사진:ID] */
 function gmark(src){
@@ -1176,7 +1177,7 @@ async function xls(){
   while(i<cols.length){let j=i;while(j+1<cols.length&&cols[j+1][0]===cols[i][0])j++;if(j>i)merges.push({s:{r:2,c:3+i},e:{r:2,c:3+j}});i=j+1}
   ws['!merges']=merges;ws['!cols']=[{wch:5},{wch:8},{wch:16}].concat(cols.map(()=>({wch:8})),[{wch:5},{wch:5},{wch:5},{wch:5},{wch:9}]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,`${+m}월`);
-  XLSX.writeFile(wb,`출석부_미래인재${MON.gen}_${y}년${+m}월.xlsx`);
+  YSave.xlsx(wb,`출석부_미래인재${MON.gen}_${y}년${+m}월.xlsx`);
 }
 async function xlsxLib(){if(!window.XLSX){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)}).catch(()=>toast('엑셀 도구를 불러오지 못했어요'))}return window.XLSX||null}
 async function aRoster(){
@@ -1223,7 +1224,7 @@ async function aRoster(){
       const ws=X.utils.aoa_to_sheet([H].concat(body));const n=Math.max(body.length+1,80);
       for(let r=1;r<n;r++)[0,7].forEach(c=>{const a=X.utils.encode_cell({r,c});ws[a]=ws[a]||{t:'s',v:''};ws[a].t='s';ws[a].v=String(ws[a].v);ws[a].z='@'});
       ws['!ref']=X.utils.encode_range({s:{r:0,c:0},e:{r:n-1,c:8}});ws['!cols']=[{wch:8},{wch:10},{wch:20},{wch:26},{wch:7},{wch:14},{wch:10},{wch:20},{wch:10}];
-      const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'명단');X.writeFile(wb,`미래인재${ADM_GEN}_명단서식.xlsx`)};
+      const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'명단');YSave.xlsx(wb,`미래인재${ADM_GEN}_명단서식.xlsx`)};
     $('#rUp').onclick=()=>$('#rFile').click();
     $('#rFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const X=await xlsxLib();if(!X)return;
       try{const wb=X.read(await f.arrayBuffer(),{type:'array'}),A=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
@@ -1450,7 +1451,7 @@ setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&d
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
 if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else{$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}}else login();
 </script>
-<script src="room.js?v=1"></script>
+<script src="room.js?v=2"></script>
 <script src="lec.js?v=1"></script>
 <script src="lecmat.js?v=1"></script>
 <script src="faq.js?v=4"></script>
@@ -1458,7 +1459,7 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="push.js?v=8"></script>
 <script src="survey.js?v=10"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=9"></script>
+<script src="hwform.js?v=10"></script>
 <script src="album.js?v=2"></script>
 <script src="rich.js?v=2"></script>
 <script src="write.js?v=3"></script>

@@ -255,8 +255,10 @@ function showPages(box,pages){
   box.innerHTML='';const W=box.clientWidth-24||600,PX=210*96/25.4,sc=Math.min(1,W/PX);
   pages.forEach(pg=>{const w=document.createElement('div');w.className='pg';w.style.width=PX*sc+'px';w.style.height=297*96/25.4*sc+'px';pg.style.transform=`scale(${sc})`;w.appendChild(pg);box.appendChild(w)});
 }
-/* 인쇄(→ PDF로 저장). 문서 제목 = 저장될 파일 이름 */
+/* 인쇄(→ PDF로 저장). 문서 제목 = 저장될 파일 이름
+   (12.30) 아이폰·아이패드: 홈 화면 앱에서는 인쇄 창이 안 열리고, 사파리에서도 미리보기가 만들어지기 전에 쪽이 지워져 빈 종이가 나옴 → PDF 파일을 바로 만들어 '파일에 저장' 창으로 */
 function printPages(pages,name){
+  if(YSave.ios){YSave.pdf(pages,name||'과제').catch(e=>toast(e.message||'PDF를 만들지 못했어요. 잠시 뒤에 다시 해 주세요.',4000));return}
   let P=$('#hwfPrint');if(!P){P=document.createElement('div');P.id='hwfPrint';document.body.appendChild(P)}
   P.innerHTML='';pages.forEach(pg=>{const c=pg.cloneNode(true);c.style.transform='';P.appendChild(c)});
   const t0=document.title;if(name)document.title=name;document.body.classList.add('hwf-printing');
