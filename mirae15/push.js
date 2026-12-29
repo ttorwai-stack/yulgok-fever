@@ -54,7 +54,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#bellPop')){e.pr
 const wrap=(n,after)=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(...a){const r=f.apply(this,a);if(r&&r.then)return r.then(v=>{after();return v});after();return r}};
 wrap('tbUser',()=>{const u=$('#tbu');if(u&&bellOk()&&!u.querySelector('[data-bell]'))u.insertAdjacentHTML('afterbegin',bellHtml());bellMark()});
 wrap('renderHome',()=>{bellMark();stuBadges();document.readyState==='loading'?document.addEventListener('DOMContentLoaded',goT,{once:true}):goT()}); /* (12.24) 첫 loadHome은 이 파일보다 먼저 불려서 여기서도 goT */
-wrap('loadHome',()=>{stuBadges();if(TAB==='notice')renderNotice();goT()});
+wrap('loadHome',()=>{stuBadges();if(TAB==='notice'&&HOME&&JSON.stringify(HOME.notices||[])!==NT_SIG)renderNotice();goT()});
 wrap('renderNotice',stuBadges);
 /* (12.24) 미리보기(관리자·담당자): 연수생 화면을 열면 이 화면에서 온 알림은 받은 알림함에서 읽음 → 아이콘 숫자도 맞춰짐 */
 async function inboxSeen(){if(!PVGEN||!window.YInbox||!window.indexedDB||$('#stu').hidden||document.visibilityState!=='visible')return;try{for(const n of await YInbox.list())if(n.app==='m15'&&!n.read)await YInbox.read(n.id);await YInbox.badge()}catch(e){}}
@@ -62,7 +62,7 @@ wrap('loadHome',inboxSeen);document.addEventListener('visibilitychange',inboxSee
 wrap('renderHw',stuBadges);
 /* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴 */
 const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal','album'];
-function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden||(t==='album'&&!HOME.alb))return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t){showTab(t);loadHome(true)}}
+function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden||(t==='album'&&!HOME.alb))return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t){showTab(t);if(t!=='notice')loadHome(true)}}
 if(OK)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&!PVGEN)return;const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden)showTab(t);else if(!$('#stu').hidden)loadHome(true)});
 if(OK&&SESS)reg().then(()=>{if(bellOk())bellState()}).catch(()=>{});
 const st=document.createElement('style');st.textContent=`

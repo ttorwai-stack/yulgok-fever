@@ -468,18 +468,19 @@ function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show')
 /* (12.25) 몰릴 때 대비: 구글이 실행 전에 돌려보낸 오류(HTML)·잠금 시간초과는 저장 전이라 다시 보내도 안전 → 잠시 뒤 자동으로 다시(최대 3번).
    출석 QR은 시간이 지나면 무효라, 잠금 시간초과(이미 오래 기다림)면 다시 보내지 않고 다시 찍기 안내만 */
 const BUSY_RE=/잠금 시간\s?초과|Lock timeout|too many|너무 많|Service invoked/i;
-async function post(body,_n){
+async function post(body,_n,bg){ /* bg = 화면에 이미 보여 준 것을 뒤에서 새로 받기: '불러오는 중…' 표시·화면 잠금 없음 */
   _n=_n||0;const waits=[1500,3000,5000];
-  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),keepalive:body.fn==='apiScan',ybg:body.fn==='apiScan'||body.fn==='apiLecMat'}); /* 출석은 화면을 닫아도 끝까지 보냄, 뒤에서 받으니 화면 잠금(흑백) X */
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),keepalive:body.fn==='apiScan',ybg:!!bg||body.fn==='apiScan'||body.fn==='apiLecMat'}); /* 출석은 화면을 닫아도 끝까지 보냄, 뒤에서 받으니 화면 잠금(흑백) X */
   const t=await r.text();let o;try{o=JSON.parse(t)}catch(x){o={ok:false,pre:1}}
   if(!o.ok){const busy=o.pre||BUSY_RE.test(o.err||'');
-    if(busy&&_n<waits.length&&(body.fn!=='apiScan'||o.pre)){await new Promise(z=>setTimeout(z,waits[_n]+Math.random()*1000));return post(body,_n+1)}
+    if(busy&&_n<waits.length&&(body.fn!=='apiScan'||o.pre)){await new Promise(z=>setTimeout(z,waits[_n]+Math.random()*1000));return post(body,_n+1,bg)}
     const e=new Error(busy?(body.fn==='apiScan'?'출석하는 사람이 몰려 저장하지 못했어요. QR을 한 번 더 찍어 주세요.':'지금 접속이 몰리고 있어요. 잠시 후 다시 해 주세요.'):(o.err||'서버 오류'));e.relogin=o.relogin;throw e}
   return o.data}
 let PVGEN='';
 async function api(fn,...args){return apiAs(PVGEN,fn,...args)}
 /* pv = 관리자가 연수생 화면을 볼 기수. 서버는 이때 본인이 든 명단(기수)을 따지지 않음 */
-async function apiAs(pv,fn,...args){try{return await post(pv?{sess:SESS,fn,args,pv}:{sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('stu_sess');SESS=null;login(e.message)}throw e}}
+let API_BG=false;const apiBg=(fn,...a)=>{API_BG=true;return api(fn,...a)};
+async function apiAs(pv,fn,...args){const bg=API_BG;API_BG=false;try{return await post(pv?{sess:SESS,fn,args,pv}:{sess:SESS,fn,args},0,bg)}catch(e){if(e.relogin){LS.del('stu_sess');SESS=null;login(e.message)}throw e}}
 const fmtD=d=>{const[y,m,dd]=d.split('-').map(Number);return m+'. '+dd+'.('+'일월화수목금토'[new Date(y,m-1,dd).getDay()]+')'};
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const sc=s=>s==='출석'?'c-ok':s==='지각'?'c-late':s==='결석'?'c-no':'';
@@ -540,10 +541,11 @@ async function regDone(){
 }
 
 /* ---------- 연수생: 출석(첫 화면) ---------- */
+let HOMEAT=0;
 async function loadHome(quiet){
-  try{HOME=await api('apiHome',DEV,ADM_GEN||'');ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){
+  try{HOME=await (quiet?apiBg:api)('apiHome',DEV,ADM_GEN||'');HOMEAT=Date.now();ME=HOME.me;LS.set('stu_home',JSON.stringify(HOME))}catch(e){
     /* 처음 여는 화면이면 '불러오는 중'에 멈춰 두지 않고 까닭과 [다시 불러오기]를 보여 줌(홈 화면 앱에는 새로 고침이 없음) */
-    if(!e.relogin){const g=$('#gate');if(!g.hidden&&!ME)g.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;else if(TAB==='home'&&!$('#stu').hidden&&!HOME)pgFail('',e);else if(!quiet)toast(e.message)}
+    if(!e.relogin){const g=$('#gate');if(!g.hidden&&!ME)g.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;else if((TAB==='home'||TAB==='notice')&&!$('#stu').hidden&&!HOME)pgFail(TAB==='notice'?'📢 공지':'',e);else if(!quiet)toast(e.message)}
     return}
   if(ME.admin&&!FORCE_STU){if($('#adm').hidden)showAdmin();return}
   if(TAB==='home')renderHome();
@@ -619,15 +621,17 @@ function renderHome(){
   // 오른쪽: 공지 · 과제 · 게시판
   const hw=(H.hwTodo||[]).length?`<section class="bx hhw"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">${h.cls?clsTxt(h.cls)+' 수업 · ':''}마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
   const nt=`<section class="bx hnt"><h2>📢 공지${(H.notices||[]).length>3?'<button class="lk" data-go="notice">모두 보기 ›</button>':''}</h2>${nts.length?nts.map(noticeCard).join(''):'<p class="empty">아직 공지가 없어요.</p>'}</section>`;
-  const bd=`<section class="bx hbd"><h2>💬 게시판<button class="lk" data-go="board">게시판 가기 ›</button></h2><ul class="bdmini" id="hbd"><li class="muted">불러오는 중…</li></ul></section>`;
+  const bd=`<section class="bx hbd"><h2>💬 게시판<button class="lk" data-go="board">게시판 가기 ›</button></h2><ul class="bdmini" id="hbd">${BD?bdMini(BD):'<li class="muted">불러오는 중…</li>'}</ul></section>`;
   $('#pg').innerHTML=`${prevBar()}<div class="hero"><div><p class="org">경기도교육청율곡연수원</p><h1>${esc(ME.pv?'연수생':(st.name||ME.name))}님, ${pre?'곧 만나요':'반가워요'}</h1><p class="dates">${fmtD(H.date)} · ${pre?'입교 전':mode}</p></div>${stat}</div>
   <div class="hgrid"><div class="hcol">${att}${today}${ups}</div><div class="hcol">${nt}${hw}${bd}</div></div>
   <p class="stamp"><span class="mob">${esc(st.name||ME.name)}님 · <a href="#" id="out">로그아웃</a><br></span>${STAMP}</p>`;
   if(window.roomHome)roomHome();
   if(window.lecNavShow)lecNavShow();
   if(window.albNavShow)albNavShow();
-  api('apiBoard',ADM_GEN||'').then(B=>{BD=B;const L=$('#hbd');if(!L)return;const P=B.posts.filter(p=>!p.hid).slice(0,5);L.innerHTML=P.length?P.map(p=>`<li><span class="tag" style="margin:0 6px 0 0">${esc(p.cat)}</span>${esc(p.title)} <span class="small muted">· ${esc(p.by)}${p.cmts.length?' · 댓글 '+p.cmts.length:''}</span></li>`).join(''):'<li class="muted">첫 글을 남겨 보세요.</li>'}).catch(()=>{const L=$('#hbd');if(L)L.innerHTML='<li class="muted">게시판을 불러오지 못했어요.</li>'});
+  apiBg('apiBoard',ADM_GEN||'').then(B=>{BD=B;const L=$('#hbd');if(L)L.innerHTML=bdMini(B)}).catch(()=>{const L=$('#hbd');if(L&&!BD)L.innerHTML='<li class="muted">게시판을 불러오지 못했어요.</li>'});
 }
+/* 첫 화면 게시판 칸: 새 글 5개. 가진 것이 있으면 바로 보이고 뒤에서 새로 받아 바꿈('불러오는 중…' 깜빡임 없음) */
+const bdMini=B=>{const P=B.posts.filter(p=>!p.hid).slice(0,5);return P.length?P.map(p=>`<li><span class="tag" style="margin:0 6px 0 0">${esc(p.cat)}</span>${esc(p.title)} <span class="small muted">· ${esc(p.by)}${p.cmts.length?' · 댓글 '+p.cmts.length:''}</span></li>`).join(''):'<li class="muted">첫 글을 남겨 보세요.</li>'};
 function prevBar(){if(!ME||!(ME.admin||ME.pv))return'';const gs=(ME.gens||[]);return `<div class="card prev"><span class="small"><b>미리보기</b> · 연수생에게 보이는 화면이에요${ME.st?' (내 시험 계정)':' · 내기·바꾸기는 안 돼요'}</span><select class="in" id="pvGen" aria-label="볼 기수">${gs.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select></div>`}
 /* (12.20) 미리보기 기수: 관리자(?stu=1)·FEVER! 담당자. 99기는 관리자 본인 시험 계정 그대로 */
 function pvSet(){if(!ME||!(ME.pv||(ME.admin&&FORCE_STU)))return;document.title='연수생 화면 미리보기 · 미래인재 15기';const gs=ME.gens||[];let g=LS.get('stu_pvgen');if(!gs.includes(g))g=gs.find(x=>x!=='99기')||gs[0]||'';ADM_GEN=g;PVGEN=g==='99기'?'':g}
@@ -665,8 +669,11 @@ async function renderSched(){
   <p class="stamp">${STAMP}</p>`;
 }
 $('#pg').addEventListener('click',e=>{if(TAB!=='sched')return;const b=e.target.closest('[data-cal]');if(b&&!b.disabled){CALYM=b.dataset.cal;renderSched()}});
+/* (12.30) 공지·게시판은 첫 화면이 받아 둔 목록만 보여 줘서, 다른 메뉴에 있다 들어오거나 '새 공지' 알림을 눌러도 새 글이 안 보였음 → 가진 것을 먼저 보이고 들어올 때마다 뒤에서 새로 받음(showTab) */
+let NT_SIG='';
 function renderNotice(){
-  const L=(HOME&&HOME.notices)||[];
+  if(!HOME){$('#pg').innerHTML=`${prevBar()}<h1>📢 공지</h1><p class="empty">불러오는 중…</p>`;return}
+  const L=HOME.notices||[];NT_SIG=JSON.stringify(L);
   $('#pg').innerHTML=`${prevBar()}<h1>📢 공지</h1>${L.length?L.map(noticeCard).join(''):'<p class="empty">공지가 없습니다.</p>'}<p class="stamp">${STAMP}</p>`;
 }
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
@@ -866,7 +873,7 @@ function openBulk(date){
     try{const n=await api('apiMealBulk',date,meals,eat,why,null,ADM_GEN||'');closeSheet();toast(n+'건 바꿨어요',3000);renderMeal(true)}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='한꺼번에 바꾸기'}};
 }
 function showTab(t){if(TAB==='meal'&&t!=='meal'&&mealPending()&&!confirm('저장하지 않은 식사 변경이 있어요. 그냥 나갈까요?'))return;if(t!==TAB&&!NAVB)YNav.go('t:'+t);MEAL_CH={};TAB=t;document.querySelectorAll('#nav button,#tbm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const ob=document.querySelector('#tbm button.on'),nv=$('#tbm');if(ob&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:ob.offsetLeft-(nv.clientWidth-ob.offsetWidth)/2,behavior:'smooth'})}$('#pg').dataset.t=t;scrollTo(0,0);
-  if(t==='home'){if(HOME)renderHome();else{$('#pg').innerHTML='<p class="empty">불러오는 중…</p>';loadHome()}}else if(t==='sched')renderSched();else if(t==='notice')renderNotice();else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board')renderBoard();else if(t==='album')renderAlbum();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
+  if(t==='home'){if(HOME){renderHome();if(Date.now()-HOMEAT>30000)loadHome(true)}else{$('#pg').innerHTML='<p class="empty">불러오는 중…</p>';loadHome()}}else if(t==='sched')renderSched();else if(t==='notice'){renderNotice();loadHome(!!HOME)}else if(t==='hw')renderHw();else if(t==='meal')renderMeal();else if(t==='board'){const had=!!BD;renderBoard();if(had)freshBoard()}else if(t==='album')renderAlbum();else if(t==='duty')renderDuty();else if(t==='room')renderRoom();else if(t==='svy')renderSvy();else if(t==='lec')renderLec();else renderGuide()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('#tbm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 /* (12.25) 폰 '더보기': 한 줄에 안 들어가는 메뉴(설문·출결·게시판 등)를 아래로 펼쳐 고름. 고른 메뉴 이름이 더보기 자리에 보임 */
@@ -920,6 +927,11 @@ async function renderBoard(fresh){
     <div class="cm">${p.cmts.map(c=>`<p class="${c.hid?'muted':''}"><b>${esc(c.by)}</b>${esc(c.body)}<span>${esc(c.at.slice(5))}</span>${c.mine?` <button class="b2 mini" data-cdel="${esc(c.id)}">지우기</button>`:BD.admin?` <button class="b2 mini" data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</p>`).join('')}<form data-cf="${esc(p.id)}"><input class="in" name="c" maxlength="1000" placeholder="댓글 달기"><button class="b3 gh">달기</button></form></div></div>`).join(''):'<p class="empty">아직 글이 없어요. 첫 글을 남겨 보세요.</p>'}
   <p class="stamp">${STAMP}</p>`;
 }
+/* 바뀌었을 때만 다시 그림. 글이나 댓글을 쓰는 중이면 건드리지 않음 */
+async function freshBoard(){
+  const a=JSON.stringify(BD);let B;try{B=await apiBg('apiBoard',ADM_GEN||'')}catch(e){return}
+  if(TAB!=='board'||BDEDIT||JSON.stringify(BD)!==a||JSON.stringify(B)===a||[...document.querySelectorAll('#pg form[data-cf] input')].some(i=>i.value||i===document.activeElement))return;
+  BD=B;const y=scrollY;await renderBoard();scrollTo(0,y)}
 $('#pg').addEventListener('click',async e=>{
   if(TAB!=='board')return;const t=e.target;
   if(t.dataset.bdc){BDCAT=t.dataset.bdc;renderBoard();return}
@@ -1458,8 +1470,8 @@ function start(){
   loadHome();
 }
 function firstLoad(){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted">불러오는 중…</p>';loadHome().then(()=>{if(ME)start()})}
-setInterval(()=>{if(SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden&&document.visibilityState==='visible')loadHome(true)},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESS&&!$('#stu').hidden&&TAB==='home'&&$('#sheet').hidden)loadHome(true)});
+const reFresh=()=>{if(document.visibilityState!=='visible'||!SESS||$('#stu').hidden||!$('#sheet').hidden)return;if(TAB==='home'||TAB==='notice')loadHome(true);else if(TAB==='board'&&BD)freshBoard()};
+setInterval(reFresh,60000);document.addEventListener('visibilitychange',reFresh);
 if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else firstLoad()}else login();
 </script>
 <script src="room.js?v=3"></script>
@@ -1467,7 +1479,7 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="lecmat.js?v=1"></script>
 <script src="faq.js?v=5"></script>
 <script src="../common/inbox.js?v=1"></script>
-<script src="push.js?v=8"></script>
+<script src="push.js?v=9"></script>
 <script src="survey.js?v=11"></script>
 <script src="menu.js?v=2"></script>
 <script src="hwform.js?v=10"></script>
