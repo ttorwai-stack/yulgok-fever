@@ -300,8 +300,9 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 @media (max-width:1000px){.hgrid{grid-template-columns:1fr}.hstat{margin-left:0}}
 /* (12.21) 폰: 숫자 칸 셋을 똑같이 나누면 '1. 4. ~ 6. 23.'이 옆 칸으로 넘침 → 글자 길이만큼 나눠 갖고, 숫자 글자는 화면 폭 따라 조금 줄임 */
 .hday{font-size:.95rem;margin:14px 0 6px;font-family:var(--sans)}.hday-bx h2+.hday{margin-top:0}.empty.sm{padding:6px 0;margin:0;font-size:.9rem}
-@media (max-width:760px){.hgrid{display:flex;flex-direction:column;align-items:stretch}.hgrid>.hcol{display:contents}
-  .hatt{order:1}.hday-bx{order:2}.hnt{order:3}.hhw{order:4}.svybx{order:5}.rmhome{order:6}.hups{order:7}.hbd{order:8}}
+/* 홈 칸 순서(폰은 한 줄, PC는 왼쪽·오른쪽 칸 안에서). 설문·생활관은 나중에 끼워 넣는 칸이라 여기서 자리를 정함. 입교 전엔 첫 주 일정이 둘째 */
+.hatt{order:1}.hday-bx,.hups.hpre{order:2}.hnt{order:3}.hhw{order:4}.svybx{order:5}.rmhome{order:6}.hups:not(.hpre){order:7}.hbd{order:8}
+@media (max-width:760px){.hgrid{display:flex;flex-direction:column;align-items:stretch}.hgrid>.hcol{display:contents}}
 @media (max-width:760px){.updays{grid-template-columns:1fr}.hero{border:0;margin-bottom:6px}.hstat div{padding:8px 6px;min-width:auto;flex:1 1 auto}.hstat{width:100%}.hstat b{font-size:clamp(.95rem,4.8vw,1.25rem)}.bx{padding:14px 16px}.hgrid,.hcol{gap:16px}}
 /* 일정: 주 단위 칸 */
 .wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:22px}
@@ -611,7 +612,7 @@ function renderHome(){
   const today=tHas||tmHas||(!pre&&!over)?`<section class="bx hday-bx"><h2>🗓️ 오늘·내일 일정<button class="lk" data-go="sched">전체 일정 ›</button></h2>
    ${dayBlk('오늘',H.date,tHas?tlItems(s.items,true):`<p class="empty sm">${H.sess&&H.sess.holiday?esc(H.sess.holiday):'오늘은 교육 일정이 없어요.'}</p>`)}
    ${dayBlk('내일',tm?tm.date:'',tm?(tm.holiday?`<p class="empty sm">${esc(tm.holiday)}</p>`:tlItems(tm.items,false)):'<p class="empty sm">내일은 교육 일정이 없어요.</p>')}</section>`:'';
-  const ups=rest.length?`<section class="bx hups"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${rest.map(udCard).join('')}</div></section>`:'';
+  const ups=rest.length?`<section class="bx hups${pre?' hpre':''}"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${rest.map(udCard).join('')}</div></section>`:'';
   // 오른쪽: 공지 · 과제 · 게시판
   const hw=(H.hwTodo||[]).length?`<section class="bx hhw"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">${h.cls?clsTxt(h.cls)+' 수업 · ':''}마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
   const nt=`<section class="bx hnt"><h2>📢 공지${(H.notices||[]).length>3?'<button class="lk" data-go="notice">모두 보기 ›</button>':''}</h2>${nts.length?nts.map(noticeCard).join(''):'<p class="empty">아직 공지가 없어요.</p>'}</section>`;
