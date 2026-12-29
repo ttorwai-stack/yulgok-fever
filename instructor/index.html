@@ -273,6 +273,9 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 .fbar select{width:auto;padding-right:26px;color:var(--sub)} .fbar .sp{flex:1 0 4px}
 @media(max-width:560px){.fbar{margin:10px -12px 0;padding:0 12px 2px}}
 /* 목록 위 작은 도구 줄 */
+.doc-t{border-collapse:collapse;width:100%;font-size:13.5px}.doc-t th,.doc-t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}.doc-t th{color:var(--sub);font-weight:600;white-space:nowrap}.doc-t input:not([type=checkbox]){min-width:150px}
+.doc-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}@media(max-width:900px){.doc-g{grid-template-columns:1fr}.doc-g>*{grid-column:auto!important}}
+.doc-pre{white-space:pre-wrap;font:14px/1.7 inherit;font-family:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0 6px;max-height:420px;overflow:auto}
 .ltools{display:flex;align-items:center;gap:2px;margin:12px 2px 6px;font-size:13px;color:var(--sub)}
 .ltools button{border:0;background:none;padding:4px 8px;font-size:13px;color:var(--sub)} .ltools button:hover{color:var(--pri);background:none}
 /* 강사 목록: 왼쪽 날짜 칸이 이 화면의 얼굴 */
@@ -2335,7 +2338,7 @@ if (window.YNav) YNav.on(k => {
   Adm.dirty = {}; admList();
 });
 function admList() {
-  clearInterval(Adm.timer); Adm.cur = null; dock(''); if (window.YNav) YNav.done('r');
+  clearInterval(Adm.timer); Adm.cur = null; Adm.doc = null; dock(''); if (window.YNav) YNav.done('r');
   if (!IN_GAS && !Adm.siteSent) { Adm.siteSent = 1; call('adm_setSite', Adm.tok, location.origin + location.pathname).catch(() => { }); }
   document.onkeydown = null;
   call('adm_settings', Adm.tok).then(s => { Adm.feeStd = s.feeStd || null; const was = isSuper(); Adm.me = s.me || null; if (was !== isSuper() && Adm.list.length) admListRender(); }).catch(() => { });
@@ -2368,7 +2371,7 @@ function stkOn() {
 }
 function admListRender() {
   stkOn();
-  if (Adm.cur) return;
+  if (Adm.cur || Adm.doc) return;
   const f = Adm.filter, rs = visibleRooms(), sup = isSuper();
   const cnt = k => Adm.list.filter(r => k === 'all' || groupOf(r) === k).length;
   // 열려 있는 설정·새 초빙·강사료 기준 상자는 목록을 다시 그려도 그대로 둔다(입력 중인 값 보존)
@@ -2396,7 +2399,7 @@ function admListRender() {
     '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 늦은 순']]) +
     (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
     '<div id="newBox" style="margin-top:8px"></div>' +
-    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="periodOpen">기간별 품의</button><button data-act="zipOpen">서류 일괄 받기</button><button data-act="stdOpen">강사료 기준</button></div>' +
+    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="docOpen">초빙 공문</button><button data-act="periodOpen">기간별 품의</button><button data-act="zipOpen">서류 일괄 받기</button><button data-act="stdOpen">강사료 기준</button></div>' +
     purgeBanner() +
     (rs.length ? '<ul class="rl">' + body + '</ul>' + (pages > 1 ? '<div class="ltools" style="justify-content:center">' + pager + '</div>' : '') : '<div class="rl empty">' + (Adm.list.length ? '이 조건에 맞는 초빙이 없어요.' : '아직 초빙이 없어요. 오른쪽 위 "+ 새 초빙"으로 시작하세요.') + '</div>');
   if (hasKeep) { $('#newBox').replaceWith(keep); window.scrollTo(0, keepY); }
@@ -2423,7 +2426,7 @@ function roomRow(r, multi, byDay) {
 function dockList() {
   const n = Adm.picked.size;
   if (!n) { Adm.dockMore = false; return dock(''); }
-  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : '') + '<button data-act="docsZipPicked">서류 내려받기</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
+  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : '') + '<button data-act="docPicked">초빙 공문</button><button data-act="docsZipPicked">서류 내려받기</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
 }
 A.dockMore = () => { Adm.dockMore = true; dockList(); };
 A.dockLess = () => { Adm.dockMore = false; dockList(); };
@@ -2449,6 +2452,167 @@ A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.data
 A.pickAll = () => { const rs = visibleRooms(); const all = rs.length && rs.every(r => Adm.picked.has(r.id)); rs.forEach(r => all ? Adm.picked.delete(r.id) : Adm.picked.add(r.id)); admListRender(); };
 const pickedRooms = () => Adm.list.filter(r => Adm.picked.has(r.id));
 A.pumuiXlsx = () => feeXlsx(pickedRooms());
+/* INVDOC-UI-START (12.29) 강사 초빙 공문 만들기: 강좌를 고르거나 주·월·기간으로 찍어 공문 본문·붙임(안내문·양식·사전교육자료·일정표)을 한 번에 */
+const DOCSET_DEF = { target: '일반직공무원(6급)', place: '경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)', sub1: '- 강사 초빙 포털: 강사님께 문자·메일로 보내 드린 주소', sub2: '- 메일: ',
+  c1n: '', c1p: '', c2n: '', c2p: '', note: '※ 효율적인 강의 관리를 위하여 되도록 강사 초빙 포털에서 작성·제출하여 주시기 바랍니다.', content: '강사카드 및 동의서, 원고',
+  how: '강사 초빙 포털(강사별 주소를 따로 안내) 또는 전자우편', rel: '', goal: '미래 경기교육을 함께 만들어가는 행정전문인 양성', attCard: 1, attPre: 1, attSched: 1 };
+const DOCSET_KEEP = Object.keys(DOCSET_DEF);
+function docSetLoad() {
+  let s = {}; try { s = JSON.parse(localStorage.getItem('invDocSet') || '{}'); } catch (e) { }
+  const st = Adm.settings || {};
+  const d = Object.assign({}, DOCSET_DEF, { c1n: st.adminName || '', sub2: '- 메일: ' + (st.adminEmail || '') });
+  return Object.assign(d, s);
+}
+const docSetSave = s => { const o = {}; DOCSET_KEEP.forEach(k => o[k] = s[k]); lsS('invDocSet', JSON.stringify(o)); };
+const docMade = () => { try { return JSON.parse(localStorage.getItem('invDocMade') || '{}'); } catch (e) { return {}; } };
+const lib2 = src => libP[src] || (libP[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete libP[src]; no(new Error('공문 도구를 불러오지 못했어요.')); }; document.head.appendChild(s); }));
+A.docOpen = () => docPage(Adm.picked.size ? 'pick' : 'month');
+A.docPicked = () => docPage('pick');
+function docPage(mode) {
+  clearInterval(Adm.timer); dock('');
+  const now = new Date(), nm = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  Adm.doc = { mode, month: ymdOf(nm).slice(0, 7), wk: ymdOf(now), a: ymdOf(now), b: ymdOf(new Date(now.getFullYear(), now.getMonth() + 1, 0)), t: '', items: [], set: null };
+  document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) A.docBack(); };
+  $('#app').innerHTML = '<div class="a-head"><div class="dhead"><button class="iconbtn" data-act="docBack" title="목록으로 (Esc)" aria-label="목록으로">←</button><div class="tt">초빙 공문 만들기</div></div></div>' +
+    '<div class="card" id="doc-pick"></div><div id="doc-rest"></div>';
+  docPickRender(); window.scrollTo(0, 0);
+  if (mode === 'pick') A.docLoad();
+}
+A.docBack = () => { Adm.doc = null; admList(); };
+function docRange() {
+  const d = Adm.doc;
+  if (d.mode === 'month') { const [y, m] = d.month.split('-').map(Number); return [d.month + '-01', ymdOf(new Date(y, m, 0))]; }
+  if (d.mode === 'week') { const x = new Date(d.wk + 'T00:00:00'), k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); const e = new Date(x); e.setDate(e.getDate() + 6); return [ymdOf(x), ymdOf(e)]; }
+  if (d.mode === 'range') return [d.a, d.b];
+  return null;
+}
+function docPickRender() {
+  const d = Adm.doc, n = Adm.picked.size, rg = docRange();
+  const tab = (k, l) => '<button class="' + (d.mode === k ? 'on' : '') + '" data-act="docMode" data-k="' + k + '">' + l + '</button>';
+  const inp = d.mode === 'month' ? '<input type="month" data-chg="docIn" data-k="month" value="' + d.month + '" style="width:auto">' :
+    d.mode === 'week' ? '<input type="date" data-chg="docIn" data-k="wk" value="' + d.wk + '" style="width:auto"><button data-act="docWk" data-v="-7">‹ 앞 주</button><button data-act="docWk" data-v="7">다음 주 ›</button>' :
+    d.mode === 'range' ? '<input type="date" data-chg="docIn" data-k="a" value="' + d.a + '" style="width:auto"> ~ <input type="date" data-chg="docIn" data-k="b" value="' + d.b + '" style="width:auto">' :
+    '<span class="sub">목록에서 체크한 초빙 ' + n + '건' + (n ? '' : ' (목록으로 돌아가 체크해 주세요)') + '</span>';
+  $('#doc-pick').innerHTML = '<h2 style="margin:0 0 6px">1. 어떤 강의를 공문으로 낼까요?</h2>' +
+    '<div class="fbar" style="margin:4px 0 10px">' + tab('pick', '고른 강좌' + (n ? ' ' + n : '')) + tab('week', '주 단위') + tab('month', '월 단위') + tab('range', '기간') + '</div>' +
+    '<div class="row" style="flex-wrap:wrap;gap:8px">' + inp + (d.mode !== 'pick' ? trainSel('doc_t') : '') + '<button class="pri" data-act="docLoad">불러오기</button>' +
+    (rg ? '<span class="sub">' + InvDocLite.fmt(rg[0]) + ' ~ ' + InvDocLite.fmt(rg[1]) + ' 강의</span>' : '') + '</div>' +
+    '<div class="sub" style="margin-top:6px">불가·취소된 초빙은 빠져요. 여러 날 강의는 기간 밖 날짜도 안내문에 함께 적혀요.</div>';
+  const ts = $('#doc_t'); if (ts) ts.value = d.t;
+}
+const InvDocLite = { fmt: s => { const x = new Date(s + 'T00:00:00'); return isNaN(x) ? '' : (x.getMonth() + 1) + '.' + x.getDate() + '.(' + W[x.getDay()] + ')'; } };
+A.docMode = b => { Adm.doc.mode = b.dataset.k; docPickRender(); if (b.dataset.k === 'pick' && Adm.picked.size) A.docLoad(); };
+A.docIn = el => { Adm.doc[el.dataset.k] = el.value; docPickRender(); };
+A.docWk = b => { const x = new Date(Adm.doc.wk + 'T00:00:00'); x.setDate(x.getDate() + Number(b.dataset.v)); Adm.doc.wk = ymdOf(x); docPickRender(); };
+A.docLoad = async () => {
+  const d = Adm.doc, ts = $('#doc_t'); if (ts) d.t = ts.value;
+  const rg = docRange();
+  let rooms = d.mode === 'pick' ? pickedRooms() : Adm.list.filter(r => (!d.t || r.trainingName === d.t) && (r.sessions || []).some(s => s.date >= rg[0] && s.date <= rg[1]));
+  rooms = rooms.filter(r => r.status !== 'declined' && r.status !== 'cancelled');
+  if (!rooms.length) { $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
+  load(1);
+  try {
+    await lib2('invdoc.js?v=1');
+    const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
+    const by = {}; (full || []).forEach(x => by[x.id] = x);
+    const made = docMade();
+    d.items = rooms.map(r => { const x = Object.assign({}, r, by[r.id] || {}), k = InvDoc.classify(x); return { r: x, kind: k, recv: InvDoc.recvOf(k, x.lecOrg), on: true, made: made[r.id] || '' }; })
+      .sort((a, b) => String(InvDoc.sessOf(a.r)[0] ? InvDoc.sessOf(a.r)[0].date : '9').localeCompare(String(InvDoc.sessOf(b.r)[0] ? InvDoc.sessOf(b.r)[0].date : '9')));
+    const set = docSetLoad(), tc = {};
+    rooms.forEach(r => { if (r.trainingName) tc[r.trainingName] = (tc[r.trainingName] || 0) + 1; });
+    set.train = Object.keys(tc).sort((a, b) => tc[b] - tc[a])[0] || '';
+    set.month = InvDoc.monthLabel(rooms); set.due = InvDoc.dueDefault(rooms);
+    d.set = set;
+    docRestRender();
+  } catch (e) { admErr(e); } finally { load(-1); }
+};
+function docRestRender() {
+  const d = Adm.doc, s = d.set;
+  const kSel = it => '<select data-chg="docKind" data-i="' + d.items.indexOf(it) + '" style="width:auto">' + InvDoc.KINDS.map(k => '<option value="' + k + '"' + (it.kind === k ? ' selected' : '') + '>' + InvDoc.KIND_LABEL[k] + '</option>').join('') + '</select>';
+  const rows = d.items.map((it, i) => {
+    const r = it.r, ss = InvDoc.sessOf(r), many = it.kind === '외부' || it.kind === '보조';
+    return '<tr' + (it.on ? '' : ' style="opacity:.45"') + '><td><input type="checkbox" data-chg="docOn" data-i="' + i + '"' + (it.on ? ' checked' : '') + ' aria-label="공문에 넣기"></td>' +
+      '<td>' + (ss.length ? ss.map(x => InvDocLite.fmt(x.date)).join('<br>') : '<span class="sub">미정</span>') + '</td><td>' + esc(r.courseName) + '</td><td>' + esc(r.lecName) + ' <span class="sub">' + esc((r.fee && r.fee.pos) || '') + '</span></td><td>' + esc(r.lecOrg || '') + '</td>' +
+      '<td>' + kSel(it) + '</td><td>' + (many ? '<span class="sub">수신자 참조</span>' : '<input data-chg="docRecv" data-i="' + i + '" value="' + esc(it.recv) + '" placeholder="예: ○○초등학교장">') + '</td>' +
+      '<td>' + (it.made ? '<span class="chip" title="이 PC에서 공문 파일을 만든 날">' + Number(it.made.slice(5, 7)) + '/' + Number(it.made.slice(8, 10)) + ' 만듦</span>' : '') + (!ss.length ? '<span class="chip warn">일정 없음</span>' : '') + (!r.place ? '<span class="chip" title="비어 있어 기본 장소(율곡 본원)로 적어요">장소 기본</span>' : '') + '</td></tr>';
+  }).join('');
+  const f = (k, l, ph, w) => '<label class="f" style="margin:0' + (w ? ';grid-column:span ' + w : '') + '">' + l + '<input data-chg="docSet" data-k="' + k + '" value="' + esc(s[k]) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></label>';
+  const ta = (k, l, w) => '<label class="f" style="margin:0' + (w ? ';grid-column:span ' + w : '') + '">' + l + '<textarea rows="2" data-chg="docSet" data-k="' + k + '">' + esc(s[k]) + '</textarea></label>';
+  const ck = (k, l) => '<label class="sub" style="margin-right:14px"><input type="checkbox" data-chg="docSet" data-k="' + k + '"' + (s[k] ? ' checked' : '') + ' style="width:auto"> ' + l + '</label>';
+  $('#doc-rest').innerHTML =
+    '<div class="card"><h2 style="margin:0 0 4px">2. 강사별 구분 확인</h2><div class="sub" style="margin-bottom:8px">소속을 보고 구분을 미리 골라 뒀어요. 외부·보조강사는 공문 한 건(수신자 참조)으로, 내부강사·협조 요청은 수신 기관마다 한 건씩 나와요.</div>' +
+    '<div style="overflow-x:auto"><table class="doc-t"><thead><tr><th></th><th>강의일</th><th>강좌</th><th>강사</th><th>소속</th><th>구분</th><th>수신</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+    '<div class="card"><h2 style="margin:0 0 4px">3. 공문·안내문에 들어갈 내용</h2><div class="sub" style="margin-bottom:8px">연수명·달·기한은 고른 강의에서 채웠어요. 나머지는 이 PC에 기억돼 다음에도 그대로 나와요.</div>' +
+    '<div class="doc-g">' + f('train', '연수명') + f('month', '제목 괄호(달)', '예: 1월') + '<label class="f" style="margin:0">서류·원고 제출 기한<input type="date" data-chg="docSet" data-k="due" value="' + esc(s.due) + '"></label>' + f('rel', '관련 문서(내부·보조 공문 1.)', '예: 행정연수부-0000(2027. 1. 5.)「제15기 … 1월 세부운영계획 수립」', 3) +
+    f('target', '수강대상(뒤에 예상 인원이 붙어요)') + f('c1n', '과정담당 이름') + f('c1p', '과정담당 전화', '031)950-0000') + f('c2n', '서류담당 이름') + f('c2p', '서류담당 전화') + f('content', '제출 내용') +
+    f('sub1', '제출 안내 1줄') + f('sub2', '제출 안내 2줄') + f('note', '안내문 ※ 문구') + f('how', '공문 제출 방법(내부·보조)', '', 2) + f('goal', '협조 요청 공문의 운영 목적') + ta('place', '장소가 빈 강의의 기본 장소(2줄)') + '</div>' +
+    '<div style="margin-top:10px">' + ck('attCard', '붙임 강사카드 등 작성 안내 양식') + ck('attPre', '붙임 강사 사전교육자료') + ck('attSched', '붙임 강의 일정표(강사 2명 이상인 공문)') + '</div></div>' +
+    '<div id="doc-g"></div>';
+  docGroupsRender();
+}
+function docGroups() { const d = Adm.doc; return InvDoc.groups(d.items.filter(it => it.on)); }
+function docOpt() { return Object.assign({}, Adm.doc.set); }
+function docGroupsRender() {
+  const gs = docGroups(), o = docOpt();
+  Adm.doc.gs = gs;
+  $('#doc-g').innerHTML = '<div class="card"><div class="row" style="flex-wrap:wrap"><h2 class="grow" style="margin:0">4. 공문 ' + gs.length + '건</h2>' + (gs.length ? '<button class="pri" data-act="docZip" data-i="-1">공문 ' + gs.length + '건 파일 모두 받기(압축)</button>' : '') + '</div>' +
+    '<div class="sub">[본문 복사]를 눌러 업무관리시스템 기안 본문에 붙여 넣고, 압축 파일 안의 붙임 파일을 순서대로 올리세요. 강사에게 가는 포털 주소는 따로 문자·메일로 보내요.</div></div>' +
+    gs.map((g, i) => {
+      const b = InvDoc.body(g, o);
+      return '<div class="card"><div class="row" style="flex-wrap:wrap"><div class="grow"><b>' + esc(InvDoc.titleOf(g, o)) + '</b><div class="sub">수신: ' + esc(g.recv || '(수신을 적어 주세요)') + (g.recv === '수신자 참조' ? ' · 수신자: ' + esc(g.recipients.join(', ')) : '') + ' · 강사 ' + g.items.length + '명</div></div>' +
+        '<button data-act="docCopy" data-i="' + i + '" data-w="title">제목 복사</button>' + (g.recv === '수신자 참조' ? '<button data-act="docCopy" data-i="' + i + '" data-w="rcpt">수신자 복사</button>' : '') + '<button data-act="docCopy" data-i="' + i + '" data-w="body">본문 복사</button><button class="pri" data-act="docZip" data-i="' + i + '">파일 받기</button></div>' +
+        '<pre class="doc-pre">' + esc(b.text) + '</pre><div class="sub">붙임 파일: ' + esc(InvDoc.attachList(g, o).join(' / ')) + '</div></div>';
+    }).join('');
+}
+A.docOn = el => { const it = Adm.doc.items[+el.dataset.i]; it.on = el.checked; el.closest('tr').style.opacity = el.checked ? '' : '.45'; docGroupsRender(); };
+A.docKind = el => { const it = Adm.doc.items[+el.dataset.i]; it.kind = el.value; it.recv = InvDoc.recvOf(it.kind, it.r.lecOrg); docRestKeep(); };
+A.docRecv = el => { Adm.doc.items[+el.dataset.i].recv = el.value.trim(); docGroupsRender(); };
+A.docSet = el => { const s = Adm.doc.set; s[el.dataset.k] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; docSetSave(s); docGroupsRender(); };
+function docRestKeep() { const y = window.scrollY; docRestRender(); window.scrollTo(0, y); }
+async function docCopy(text, html) {
+  try {
+    if (html && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+    else await navigator.clipboard.writeText(text);
+    toast('복사했어요. 기안 화면에 붙여 넣으세요.');
+  } catch (e) { toast('복사하지 못했어요. 글을 직접 골라 복사해 주세요.'); }
+}
+A.docCopy = b => {
+  const g = Adm.doc.gs[+b.dataset.i], o = docOpt();
+  if (b.dataset.w === 'title') return docCopy(InvDoc.titleOf(g, o));
+  if (b.dataset.w === 'rcpt') return docCopy(g.recipients.join(','));
+  const x = InvDoc.body(g, o); docCopy(x.text, x.html);
+};
+const docTpl = {};
+async function docTpls() {
+  if (docTpl.invite) return docTpl;
+  const get = n => fetch('forms/' + n + '?v=1').then(r => { if (!r.ok) throw new Error('서식 파일(' + n + ')을 못 불러왔어요.'); return r.arrayBuffer(); });
+  const [invite, assist, cardE, cardI, cardA] = await Promise.all(['invite_tpl.hwpx', 'assist_tpl.hwpx', 'card_ext.hwpx', 'card_int.hwpx', 'card_assist.hwpx'].map(get));
+  Object.assign(docTpl, { invite, assist, cardE, cardI, cardA });
+  return docTpl;
+}
+A.docZip = async b => {
+  const d = Adm.doc, o = docOpt(), i = +b.dataset.i, gs = i < 0 ? d.gs : [d.gs[i]];
+  const miss = gs.filter(g => !g.recv);
+  if (miss.length) return toast('수신이 빈 공문이 있어요. 2번 표의 수신 칸을 채워 주세요.');
+  if (!o.train) return toast('연수명을 적어 주세요.');
+  load(1);
+  try {
+    await lib('jszip');
+    const T = await docTpls();
+    if (o.attPre && !T.pre) { const p = await call('adm_preEdu', Adm.tok), bin = atob(p.b64), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); T.pre = u; }
+    const z = new window.JSZip();
+    for (const g of gs) {
+      const x = await InvDoc.groupFiles(window.JSZip, T, g, o);
+      x.files.forEach(f => z.file((gs.length > 1 ? x.folder + '/' : '') + f.name, f.data));
+    }
+    const blob = await z.generateAsync({ type: 'blob' }), today = ymdOf(new Date());
+    const nm = (gs.length > 1 ? '강사 초빙 공문 ' + gs.length + '건' + (o.month ? '(' + o.month + ')' : '') : InvDoc.titleOf(gs[0], o) + (gs[0].recv !== '수신자 참조' ? '_' + gs[0].recv : '')).replace(/[\\/:*?"<>|]/g, '_') + '_' + today + '.zip';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    const m = docMade(); gs.forEach(g => g.items.forEach(it => { m[it.r.id] = today; it.made = today; })); lsS('invDocMade', JSON.stringify(m));
+    toast('공문 ' + gs.length + '건 파일을 받았어요');
+  } catch (e) { admErr(e); } finally { load(-1); }
+};
+/* INVDOC-UI-END */
 // (12.18) 7일 안에 강사카드·지급 정보가 지워질 강사(강사 단위로 묶음)
 function purgeBanner() {
   const m = new Map(); Adm.list.filter(r => r.purgeSoon).forEach(r => { const k = r.lecT || r.id; if (!m.has(k)) m.set(k, r); });

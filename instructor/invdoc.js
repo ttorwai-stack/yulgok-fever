@@ -1,0 +1,243 @@
+/* 강사 초빙 공문 만들기(12.29) — 화면·시험 공용, DOM 안 씀.
+   14기 실제 공문(행정연수부-3264·3265·3367·1713)과 붙임 안내문 서식을 그대로 따른다.
+   틀: forms/invite_tpl.hwpx(강사), forms/assist_tpl.hwpx(보조강사), forms/card_*.hwpx(붙임2 양식). */
+(function (root) {
+  const W = ['일', '월', '화', '수', '목', '금', '토'];
+  const KINDS = ['외부', '내부', '보조', '협조'];
+  const KIND_LABEL = { 외부: '외부강사', 내부: '내부강사', 보조: '보조강사', 협조: '강의 협조 요청' };
+  const xesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const ymdD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  // '2026-11-10' → '2026. 11. 10.(화)'
+  const fmtDate = s => { const d = ymdD(s); return d ? d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.(' + W[d.getDay()] + ')' : ''; };
+  const sessLine = s => (fmtDate(s.date) + ' ' + (s.start && s.end ? s.start + '~' + s.end : s.start || '')).trim();
+  const sessOf = r => (r.sessions || []).filter(s => s.date).slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+
+  // 내부(경기도교육청 소속)로 볼 소속 이름
+  const INNER = /교육청|교육지원청|교육연수원|연수원|교육원|교육연구원|교육정보원|교육복지|유치원|초등학교|중학교|고등학교|학교$|특수학교|도서관/;
+  function classify(r) {
+    if (r.fee && r.fee.grade === '보조') return '보조';
+    return INNER.test(String(r.lecOrg || '').replace(/\s/g, '')) ? '내부' : '외부';
+  }
+  // 수신(내부·협조): 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감(○○과장)
+  function recvOf(kind, org) {
+    org = String(org || '').trim();
+    if (!org) return '';
+    if (kind === '협조') return org.endsWith('장') ? org : org + '장';
+    if (/^경기도교육청$/.test(org.replace(/\s/g, ''))) return '경기도교육감';
+    if (/교육지원청$/.test(org)) return org + '교육장';
+    if (/학교$|유치원$/.test(org)) return org + '장';
+    return org.endsWith('장') ? org : org + '장';
+  }
+  // 강의장소 두 줄: 비었으면 기본(율곡 본원+주소), 율곡 안 강의실이면 앞에 '경기도교육청율곡연수원 본원'
+  function placeLines(place, def) {
+    const p = String(place || '').trim(), d = (def || '').split('\n');
+    if (!p) return [d[0] || '', d[1] || ''];
+    const ln = p.split(/\n/).map(x => x.trim()).filter(Boolean);
+    if (ln.length > 1) return [ln[0], ln.slice(1).join(' ')];
+    const m = /^(.*?)\s*(\(.+\))$/.exec(p);
+    if (m && m[1]) return [m[1], m[2]];
+    if (/율곡/.test(p)) return [p, d[1] || ''];
+    if (/누리$|강의실|실$|원격|강당/.test(p)) return [(d[0] || '경기도교육청율곡연수원 본원') + ' ' + p, d[1] || ''];
+    return [p, ''];
+  }
+  const sylLines = s => String(s || '').split(/\n/).map(x => x.trim()).filter(Boolean).map(x => /^[◦○ㅇ•\-∙·]/.test(x) ? '◦ ' + x.replace(/^[◦○ㅇ•\-∙·]\s*/, '') : '◦ ' + x);
+  const methodOf = m => m ? '강의(' + m + ')' : '강의';
+  const peopleOf = r => { const n = parseInt(String(r.expected || '').replace(/[^0-9]/g, ''), 10); return n > 0 ? n : ''; };
+  const yearOf = r => { const s = sessOf(r)[0]; return s ? s.date.slice(0, 4) : String(new Date().getFullYear()); };
+
+  // 기간 안 날짜들의 달: '11월' / '7~8월' / '2026. 12.~2027. 1.'
+  function monthLabel(rooms) {
+    const ds = rooms.flatMap(r => sessOf(r).map(s => s.date)).sort();
+    if (!ds.length) return '';
+    const a = ds[0], b = ds[ds.length - 1], ma = +a.slice(5, 7), mb = +b.slice(5, 7);
+    if (a.slice(0, 7) === b.slice(0, 7)) return ma + '월';
+    if (a.slice(0, 4) === b.slice(0, 4)) return ma + '~' + mb + '월';
+    return ma + '월~' + mb + '월';
+  }
+  const HOL = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];   // 날짜가 고정된 공휴일만(설·추석·대체휴일은 담당자가 확인)
+  // 추천 제출 기한: 가장 이른 강의일 14일 전(주말이면 앞 금요일). 지난 날이면 오늘+3일
+  function dueDefault(rooms, today) {
+    const ds = rooms.flatMap(r => sessOf(r).map(s => s.date)).sort();
+    const t = today ? ymdD(today) : new Date(); t.setHours(0, 0, 0, 0);
+    let d = ds.length ? ymdD(ds[0]) : new Date(t); d.setDate(d.getDate() - 14);
+    if (d <= t) { d = new Date(t); d.setDate(d.getDate() + 3); }
+    const off = x => x.getDay() === 0 || x.getDay() === 6 || HOL.indexOf(ymd(x).slice(5)) >= 0;
+    while (off(d)) d.setDate(d.getDate() + (d <= t ? 1 : -1));
+    return ymd(d);
+  }
+
+  // 고른 초빙 → 공문 묶음. items: [{r, kind, recv}]
+  // 외부·보조 = 한 건(수신자 참조), 내부·협조 = 수신 기관마다 한 건 (14기 방식)
+  function groups(items) {
+    const out = [], by = {};
+    items.forEach(it => {
+      const k = it.kind, key = (k === '외부' || k === '보조') ? k : k + '|' + (it.recv || it.r.lecOrg || '(수신 미정)');
+      if (!by[key]) { by[key] = { key, kind: k, recv: (k === '외부' || k === '보조') ? '수신자 참조' : (it.recv || ''), items: [] }; out.push(by[key]); }
+      by[key].items.push(it);
+    });
+    out.forEach(g => {
+      g.items.sort((x, y) => String((sessOf(x.r)[0] || {}).date || '9').localeCompare(String((sessOf(y.r)[0] || {}).date || '9')));
+      g.recipients = [...new Set(g.items.map(it => String(it.r.lecOrg || it.r.lecName || '').trim()).filter(Boolean))];
+    });
+    return out.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.recv.localeCompare(b.recv));
+  }
+  const cardFormName = k => k === '보조' ? '보조강사카드' : '강사카드 등 작성 안내 양식(' + (k === '내부' ? '내부강사' : '외부강사') + ')';
+  function titleOf(g, o) {
+    const ml = o.month ? '(' + o.month + ')' : '';
+    if (g.kind === '협조') return o.train + ' 강의 협조 요청' + ml;
+    return o.train + ' ' + KIND_LABEL[g.kind] + ' 초빙 의뢰' + ml;
+  }
+  // 붙임 목록(켜고 끈 것만, 번호는 차례로)
+  function attachList(g, o) {
+    const a = ['강사 초빙 안내문 ' + (g.items.length > 1 ? '각1부' : '1부')];
+    if (o.attCard) a.push(cardFormName(g.kind) + ' 1부');
+    if (o.attPre) a.push('강사 사전교육자료(안내용) 1부');
+    if (o.attSched && g.items.length > 1) a.push('강의 일정표 1부');
+    return a;
+  }
+  // 공문 본문(업무관리시스템 기안 본문에 붙여 넣을 글) → { text, html }
+  function body(g, o) {
+    const L = [], att = attachList(g, o), ml = o.month ? '(' + o.month + ')' : '', due = fmtDate(o.due);
+    let n = 0; const num = () => (++n) + '. ';
+    if (g.kind === '외부') {
+      L.push(num() + '귀 기관의 무궁한 발전을 기원합니다.');
+      L.push(num() + '경기도교육청율곡연수원에서 운영하는「' + o.train + ml + '」의 원활한 운영을 위해 다음과 같이 강사 초빙을 의뢰하오니 대상자가 참석할 수 있도록 협조하여 주시기 바랍니다.');
+      L.push('  가. 연수명: ' + o.train);
+      L.push('  나. 강의일시 및 방법: 붙임1 강사초빙 안내문 참고');
+      if (o.attCard) L.push('  다. 제출서류 안내: 붙임2 강사카드 등 작성 안내 양식 참고');
+    } else if (g.kind === '협조') {
+      L.push(num() + '귀 기관의 무궁한 발전을 기원합니다.');
+      L.push(num() + '본 원에서' + (o.goal ? ' “' + o.goal + '”을 위해' : '') + '「' + o.train + '」을 운영하고 있습니다.');
+      L.push(num() + '귀 기관의 전문성과 현장 경험이 풍부한 전문가를 강사로 모시고자 하오니, 적극적인 협조 부탁드립니다.');
+    } else {
+      if (o.rel) L.push(num() + '관련: ' + o.rel);
+      L.push(num() + o.train + ml + '의 원활한 연수 운영을 위해 다음과 같이 강사 초빙을 의뢰하오니 적극 협조하여 주시기 바랍니다.');
+      const an = g.kind === '보조' ? '[붙임 1] 보조강사 초빙 안내문 참고' : '[붙임 1] 강사 초빙 안내문 참고';
+      L.push('  가. 강의 일시 및 장소: ' + an);
+      L.push('  나. 초빙 대상: ' + an);
+      let k = 0; const sub = () => '    ' + (++k) + ') ';
+      L.push(sub() + '강사카드 및 강사 유의사항 확인서 제출기한: ' + due);
+      if (g.kind !== '보조') L.push(sub() + '강의 원고 제출기한: ' + due);
+      if (o.how) L.push(sub() + '제출 방법: ' + o.how);
+      L.push(sub() + '제출 형식: ' + (g.kind === '보조' ? '보조강사카드' : '제출자료명') + '_강의일자_강사명');
+    }
+    const table = g.kind === '협조' ? g.items.map(it => {
+      const r = it.r, ss = sessOf(r), pl = placeLines(r.place, o.place);
+      return [r.courseName || '', ss.map(sessLine).join('\n'), pl.filter(Boolean).join('\n'), [r.lecOrg, r.lecName].filter(Boolean).join('\n'), '강사료는 본 기관 규정에 따라 지급 예정'];
+    }) : null;
+    const attTxt = '붙임  ' + att.map((a, i) => (i + 1) + '. ' + a + (i === att.length - 1 ? '.  끝.' : '.')).join('\n      ');
+    let text = L.join('\n');
+    if (table) text += '\n\n' + ['강의명', '강의일시', '강의장소', '소속 및 강사명', '비고'].join('\t') + '\n' + table.map(r => r.map(c => c.replace(/\n/g, ' ')).join('\t')).join('\n');
+    text += '\n\n' + attTxt;
+    const he = s => xesc(s).replace(/\n/g, '<br>');
+    let html = L.map(l => '<p style="margin:0">' + he(l).replace(/^( +)/, m => '&nbsp;'.repeat(m.length)) + '</p>').join('');
+    if (table) html += '<p></p><table border="1" style="border-collapse:collapse;text-align:center"><tr>' + ['강의명', '강의일시', '강의장소', '소속 및 강사명', '비고'].map(h => '<th style="padding:4px 8px">' + h + '</th>').join('') + '</tr>' +
+      table.map(r => '<tr>' + r.map(c => '<td style="padding:4px 8px">' + he(c) + '</td>').join('') + '</tr>').join('') + '</table>';
+    html += '<p></p><p style="margin:0">' + he(attTxt).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length)) + '</p>';
+    return { text, html };
+  }
+
+  // ── hwpx 채우기 ──
+  // {{KEY}} 하나가 든 <hp:t> 를 값으로. 여러 줄 값이면 그 문단을 줄 수만큼 복사한다.
+  function fillSection(xml, vals) {
+    xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');   // 한글이 줄 배치를 다시 계산하게
+    Object.keys(vals).forEach(k => {
+      const v = vals[k], mark = '{{' + k + '}}';
+      if (Array.isArray(v)) {
+        const re = new RegExp('<hp:p [^>]*>(?:(?!<hp:p ).)*?\\{\\{' + k + '\\}\\}(?:(?!<hp:p ).)*?</hp:p>', 's');
+        const m = re.exec(xml); if (!m) return;
+        const lines = v.length ? v : [''];
+        xml = xml.slice(0, m.index) + lines.map(l => m[0].split(mark).join(xesc(l))).join('') + xml.slice(m.index + m[0].length);
+      } else xml = xml.split(mark).join(xesc(v));
+    });
+    return xml;
+  }
+  async function fillZip(JSZip, tpl, vals) {
+    const z = await JSZip.loadAsync(tpl), out = new JSZip();
+    for (const name of Object.keys(z.files)) {
+      const f = z.files[name]; if (f.dir) continue;
+      if (/^Contents\/section\d+\.xml$/.test(name)) out.file(name, fillSection(await f.async('string'), vals));
+      else out.file(name, await f.async('uint8array'), name === 'mimetype' ? { compression: 'STORE' } : {});
+    }
+    // mimetype 은 맨 앞·압축 없이(한글 규칙)
+    const order = new JSZip(); order.file('mimetype', await out.file('mimetype').async('uint8array'), { compression: 'STORE' });
+    for (const name of Object.keys(out.files)) if (name !== 'mimetype' && !out.files[name].dir) order.file(name, await out.files[name].async('uint8array'));
+    return order.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/hwp+zip' });
+  }
+  function inviteVals(r, o) {
+    const pl = placeLines(r.place, o.place), ppl = peopleOf(r);
+    return {
+      TITLE: o.train + ' 강사 초빙 안내문', TRAIN: o.train, TARGET: o.target + (ppl ? ' ' + ppl + '명' : ''),
+      ORG: r.lecOrg || '', POS: (r.fee && r.fee.pos) || r.lecPos || '', NAME: r.lecName || '',
+      DATE: sessOf(r).map(sessLine), COURSE: r.courseName || '', PLACE1: pl[0], PLACE2: pl[1], SYL: sylLines(r.syllabus),
+      METHOD: methodOf(r.method), DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || '', SUB2: o.sub2 || '',
+      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || '', CONTENT: o.content || '강사카드 및 동의서, 원고', YEAR: yearOf(r)
+    };
+  }
+  function assistVals(r, o) {
+    const pl = placeLines(r.place, o.place), ppl = peopleOf(r);
+    const who = [r.lecOrg, r.lecName].filter(Boolean).join(' ') + '[' + sessOf(r).map(sessLine).join(', ') + ']';
+    return {
+      TITLE: o.train + ' 보조 강사 초빙 안내문', COURSE: r.courseName || '', TARGET: o.targetA || o.target + (ppl ? ' ' + ppl + '명' : ''), WHO: who,
+      PLACE1: pl[0], PLACE2: pl[1], DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || '', SUB2: o.sub2 || '',
+      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || '', CONTENT: '강사카드'
+    };
+  }
+  // 파일 이름: 강사초빙안내문(20261110_임지연강사님).hwpx (14기 이름 방식)
+  const clean = s => String(s || '').replace(/[\\/:*?"<>|\n\r\t]/g, '_').trim();
+  function inviteName(r, kind) {
+    const s = sessOf(r)[0], d = s ? s.date.replace(/-/g, '') : '일정미정', pos = kind === '보조' ? '' : (r.fee && r.fee.pos) || r.lecPos || '강사';
+    return clean((kind === '보조' ? '보조강사초빙안내문(' : '강사초빙안내문(') + d + '_' + (r.lecName || '') + pos + '님).hwpx');
+  }
+
+  // 붙임: 강의 일정표 — 안내문 틀의 표를 날짜·시간·강좌·강사·장소 표로 바꿔 끼운다
+  function scheduleSection(xml, g, o) {
+    xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
+    const a = xml.indexOf('<hp:tbl '), b = xml.indexOf('</hp:tbl>') + 9;
+    if (a < 0 || b < 9) return xml;
+    const open = /<hp:tbl [^>]*>/.exec(xml.slice(a))[0];
+    const cols = [['연번', 3600, 18], ['일자', 8800, 18], ['시간', 8000, 18], ['강좌명', 11000, 27], ['소속·성명', 8800, 18], ['강의장소', 7029, 18]];
+    const rows = [];
+    g.items.forEach(it => {
+      const r = it.r, pl = placeLines(r.place, o.place);
+      sessOf(r).forEach(s => rows.push([s.date, s.start && s.end ? s.start + '~' + s.end : s.start || '', r.courseName || '', [r.lecOrg, r.lecName].filter(Boolean).join(' '), /율곡연수원 본원/.test(pl[0]) ? pl[0].replace(/^.*율곡연수원 본원\s*/, '') || '율곡연수원 본원' : pl[0]]));
+    });
+    rows.sort((x, y) => (x[0] + x[1]).localeCompare(y[0] + y[1]));
+    const para = (t, pp, cp) => String(t).split('\n').map(l => '<hp:p id="2147483648" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + xesc(l) + '</hp:t></hp:run></hp:p>').join('');
+    const cell = (t, c, ri, w, h, bf, pp, hd) => '<hp:tc name="" header="' + (hd ? 1 : 0) + '" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="' + bf + '"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">' + para(t, pp, hd ? 13 : 7) + '</hp:subList><hp:cellAddr colAddr="' + c + '" rowAddr="' + ri + '"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="' + w + '" height="' + h + '"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>';
+    const H = 2200;
+    let t = '<hp:tr>' + cols.map((c, i) => cell(c[0], i, 0, c[1], H, 7, 18, 1)).join('') + '</hp:tr>';
+    rows.forEach((r, ri) => { const v = [String(ri + 1), fmtDate(r[0]), r[1], r[2], r[3], r[4]]; t += '<hp:tr>' + v.map((x, i) => cell(x, i, ri + 1, cols[i][1], H, 8, cols[i][2], 0)).join('') + '</hp:tr>'; });
+    const op = open.replace(/rowCnt="\d+"/, 'rowCnt="' + (rows.length + 1) + '"').replace(/colCnt="\d+"/, 'colCnt="6"');
+    const rest = /<hp:sz [^>]*\/><hp:pos [^>]*\/><hp:outMargin [^>]*\/><hp:inMargin [^>]*\/>/.exec(xml.slice(a))[0].replace(/height="\d+"/, 'height="' + H * (rows.length + 1) + '"');
+    return xml.slice(0, a) + op + rest + t + xml.slice(b - 9);
+  }
+  async function scheduleHwpx(JSZip, tpl, g, o) {
+    const z = await JSZip.loadAsync(tpl), out = new JSZip();
+    out.file('mimetype', await z.file('mimetype').async('uint8array'), { compression: 'STORE' });
+    for (const name of Object.keys(z.files)) {
+      const f = z.files[name]; if (f.dir || name === 'mimetype') continue;
+      if (name === 'Contents/section0.xml') out.file(name, fillSection(scheduleSection(await f.async('string'), g, o), { TITLE: o.train + ' 강의 일정표' + (o.month ? '(' + o.month + ')' : '') }));
+      else out.file(name, await f.async('uint8array'));
+    }
+    return out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/hwp+zip' });
+  }
+
+  // 공문 하나 → 압축 안 폴더 파일들 [{name, data}]
+  async function groupFiles(JSZip, T, g, o) {
+    const files = [], b = body(g, o), att = attachList(g, o);
+    files.push({ name: '00_공문 본문(복사해 기안에 붙여 넣기).txt', data: '제목: ' + titleOf(g, o) + '\r\n수신: ' + g.recv + (g.recv === '수신자 참조' ? '\r\n수신자: ' + g.recipients.join(',') : '') + '\r\n\r\n' + b.text.replace(/\n/g, '\r\n') });
+    for (const it of g.items) {
+      const tpl = it.kind === '보조' ? T.assist : T.invite, v = it.kind === '보조' ? assistVals(it.r, o) : inviteVals(it.r, o);
+      files.push({ name: '붙임1_' + inviteName(it.r, it.kind), data: await fillZip(JSZip, tpl, v) });
+    }
+    let n = 1;
+    if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : g.kind === '내부' ? T.cardI : T.cardE, { TRAIN: o.train }) });
+    if (o.attPre && T.pre) files.push({ name: '붙임' + (++n) + '_강사 사전교육자료(안내용).pdf', data: T.pre });
+    if (o.attSched && g.items.length > 1) files.push({ name: '붙임' + (++n) + '_강의 일정표.hwpx', data: await scheduleHwpx(JSZip, T.invite, g, o) });
+    return { folder: clean(titleOf(g, o) + (g.kind === '내부' || g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
+  }
+
+  root.InvDoc = { KINDS, KIND_LABEL, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, cardFormName };
+})(typeof window !== 'undefined' ? window : globalThis);
