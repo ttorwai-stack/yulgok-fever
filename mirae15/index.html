@@ -1487,7 +1487,7 @@ const reFresh=()=>{if(document.visibilityState!=='visible'||!SESS||$('#stu').hid
 setInterval(reFresh,60000);document.addEventListener('visibilitychange',reFresh);
 if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else firstLoad()}else login();
 </script>
-<script src="room.js?v=3"></script>
+<script src="room.js?v=4"></script>
 <script src="lec.js?v=2"></script>
 <script src="lecmat.js?v=1"></script>
 <script src="faq.js?v=5"></script>
@@ -1498,6 +1498,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="hwform.js?v=10"></script>
 <script src="album.js?v=3"></script>
 <script src="rich.js?v=2"></script>
-<script src="write.js?v=4"></script>
+<script src="write.js?v=5"></script>
 </body>
 </html>

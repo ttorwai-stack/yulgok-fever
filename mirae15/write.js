@@ -9,18 +9,18 @@ const at=s=>String(s||'').replace(/^(\d{4})-0?(\d+)-0?(\d+)/,'$1. $2. $3.'),day=
 /* ===== 게시판: 목록 → 글 보기(세 탭이 같이 씀) =====
    BX = {tab, kind, load(), list():보일 순서대로, head·row(x,i,L)·drow(임시본):표, act(단추,id), title·sub·meta·body·foot·btns(x):글 보기, shown(x):그린 뒤, write(x,임시본), del(id), ask(x):지울 때 물음,
          add:새로 만들기 단추 이름, only:true 면 임시 저장·고치기가 없음(파일 올리기)} */
-let BX=null,DR=[],CUR='',LAST='',LY=0; /* DR=임시본, CUR=보고 있는 글, LAST·LY=목록으로 돌아올 자리 */
+let BX=null,DR=[],DRBAD=0,CUR='',LAST='',LY=0; /* DR=임시본, DRBAD=임시본을 못 받음, CUR=보고 있는 글, LAST·LY=목록으로 돌아올 자리 */
 const draftOf=id=>DR.find(d=>d.ref===id);
 async function board(bx){
-  const B=$('#aBody');shut();BX=bx;LAST='';LY=0;B.innerHTML='<p class="muted">불러오는 중…</p>';
-  try{const r=await Promise.all([bx.load(),bx.only?[]:api('apiDraftList',bx.kind).catch(()=>[])]);if(ADM_TAB!==bx.tab)return;DR=r[1];list()}
+  const B=$('#aBody');shut();BX=bx;LAST='';LY=0;DRBAD=0;B.innerHTML='<p class="muted">불러오는 중…</p>';
+  try{const r=await Promise.all([bx.load(),bx.only?[]:api('apiDraftList',bx.kind).catch(()=>{DRBAD=1;return[]})]);if(ADM_TAB!==bx.tab)return;DR=r[1];list()}
   catch(e){if(ADM_TAB===bx.tab)B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`}
 }
 function shut(){if(CUR){CUR='';YNav.done('n')}}
 window.wrShut=shut; /* 글을 보다가 다른 탭으로 갈 때(admTab) */
 function list(){
   const B=$('#aBody'),L=BX.list(),W=DR.filter(d=>!d.ref||!L.some(x=>x.id===d.ref));shut();
-  B.innerHTML=`<div class="tools"><button class="b2 pri" id="naNew">＋ ${BX.add||BX.kind+' 작성'}</button></div>
+  B.innerHTML=`<div class="tools"><button class="b2 pri" id="naNew">＋ ${BX.add||BX.kind+' 작성'}</button></div>${DRBAD?'<p class="c-no" style="margin:0 0 10px">임시 저장한 글을 불러오지 못했습니다. <button class="b2" data-re>다시 불러오기</button></p>':''}
    <div class="scroll"><table class="na-t"><thead><tr>${BX.head}</tr></thead><tbody>${W.map(d=>`<tr data-d="${esc(d.id)}">${BX.drow(d)}</tr>`).join('')}${L.map((x,i)=>BX.row(x,i,L)).join('')}
    ${W.length||L.length?'':`<tr class="none"><td colspan="${BX.head.split('<th').length-1}" class="c muted">아직 올린 ${BX.only?BX.kind+'가':'글이'} 없습니다.</td></tr>`}</tbody></table></div>`;
   $('#naNew').onclick=()=>BX.write(null,null);
