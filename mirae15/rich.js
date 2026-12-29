@@ -18,11 +18,12 @@ function toMark(root){
     if(b&&!w)return s.split('\n').map(x=>x.trim()?'**'+x+'**':x).join('\n');
     if(c.tagName==='A'&&s.trim()&&/^https:\/\/[^\s)]+$/.test(c.getAttribute('href')||''))return s.match(/^\s*/)[0]+`[${nm(s)}](${c.getAttribute('href')})`+s.match(/\s*$/)[0]; /* 이름 앞뒤 빈칸은 링크 밖에 남김 */
     return s}).join('');
-  const each=(L,t,m,g)=>inl(L).split('\n').map(one).filter(Boolean).forEach(s=>out.push({t,s:m+s,g}));
+  const txt=L=>inl(L).replace(/\[(?=[^\]\n]*\[[^\]\n]+\]\(https:\/\/)/g,'［'); /* 닫지 않은 '[' 뒤에 링크가 오면 그 글자까지 링크 이름으로 읽히므로 넓은 대괄호로 */
+  const each=(L,t,m,g)=>txt(L).split('\n').map(one).filter(Boolean).forEach(s=>out.push({t,s:m+s,g}));
   const li=(c,g)=>{each([...c.childNodes].filter(k=>!LIST.test(k.tagName||'')),'l','- ',g);[...c.children].filter(k=>LIST.test(k.tagName)).forEach(k=>ul(k,g))};
   const ul=(c,g)=>[...c.children].forEach(k=>LIST.test(k.tagName)?ul(k,g):li(k,g));
   const walk=n=>{
-    let buf=[];const flush=()=>{const s=inl(buf).split('\n').map(x=>x.trim().replace(/^(?=[-·•]\s|#{2,3}\s|\[(사진|버튼):)/,Z)).join('\n').replace(/^\n+|\n+$/g,'');buf=[];if(s)out.push({t:'p',s});return s};
+    let buf=[];const flush=()=>{const s=txt(buf).split('\n').map(x=>x.trim().replace(/^(?=[-·•]\s|#{2,3}\s|\[(사진|버튼):)/,Z)).join('\n').replace(/^\n+|\n+$/g,'');buf=[];if(s)out.push({t:'p',s});return s};
     [...n.childNodes].forEach(c=>{const T=c.nodeType===1?c.tagName:'';
       if(T&&c.dataset.m){flush();out.push({t:'x',s:c.dataset.m})}
       else if(HD.test(T)){flush();each(c.childNodes,'h','## ')}
@@ -78,16 +79,19 @@ function rich(E,T,gen){
       const lis=(n,u)=>[...n.childNodes].forEach(c=>{if(LIST.test(c.tagName||''))lis(c,u);else if(c.tagName==='LI'){const m=el('li'),w=x=>[...x.childNodes].forEach(k=>{if(LIST.test(k.tagName||'')){if(!m.parentNode)u.append(m);lis(k,u)}else if(BLOCK.test(k.tagName||'')||HD.test(k.tagName||''))w(k);else m.append(k)});u.append(m);w(c)}else if(c.nodeType===1||c.data.trim())u.append(el('li',c))});
       const walk=(n,t)=>{[...n.childNodes].forEach(c=>{const g=c.nodeType===1?c.tagName:'';if(isX(c)){flush(t);out.push(c)}else if(LIST.test(g)||g==='LI'){flush(t);const u=el('ul');lis(g==='LI'?el('ul',c):c,u);if(u.firstChild)out.push(u)}else if(HD.test(g)){flush(t);walk(c,'h3')}else if(BLOCK.test(g)){flush(t);walk(c,t)}else buf.push(c)});flush(t)};
       walk(E,'p');E.replaceChildren(...out)})};
+  /* 사진 불러오기: 못 불러온 사진을 글자 칠 때마다 서버에 다시 묻지 않게, 한 번 물어본 것은 받아 둔 것(GIMG)만 넣음 */
+  const TRY=new Set(),pics=()=>{const L=[...E.querySelectorAll('img[data-gimg]:not([src])')].map(i=>i.dataset.gimg).filter(i=>GIMG[i]||!TRY.has(i));if(L.length){L.forEach(i=>TRY.add(i));loadImgs(E)}};
   /* 맨사진·맨버튼을 덩어리로 감싸고, 덩어리 앞뒤에 글을 쓸 빈 줄을 둠(이 빈 줄은 저장되지 않음) */
   const norm=()=>{E.normalize(); /* 잘게 나뉜 글자·빈 글자를 합침(빈 글자 옆에서도 한글이 겹쳐 찍힘) */
     E.querySelectorAll('img[data-gimg],a.btn').forEach(n=>{if(isX(n.closest('.we-x')))return;const x=make(n.tagName==='IMG'?pic(n.dataset.gimg):btn(one(n.textContent),n.getAttribute('href'))).firstChild,t=topOf(n);if(t===n)n.replaceWith(x);else{t.after(x);n.remove();if(empty(t))t.remove()}});
     const r=sel(),c=r&&topOf(r.startContainer),X=E.querySelectorAll(':scope>.we-x');
     X.forEach(x=>[x.previousElementSibling,x.nextElementSibling].forEach(n=>{if(n&&n!==c&&blank(n))n.remove()}));
     X.forEach(x=>{const p=x.previousElementSibling;if(!p||isX(p))x.before(line());if(!x.nextElementSibling)x.after(line())});
+    E.querySelectorAll('ul').forEach(u=>{if(!u.firstElementChild)u.remove()});
     if(!E.firstElementChild)E.replaceChildren(line());
     E.querySelectorAll('p,h3,li').forEach(n=>{if(!n.textContent&&!n.querySelector('br')){const on=r&&n.contains(r.startContainer);n.replaceChildren(el('br'));if(on)put(rg(n,0))}});
     if(r&&sel()&&sel().startContainer===E){const n=E.children[Math.min(sel().startOffset,E.children.length-1)];caret(isX(n)?n.nextElementSibling:n)}
-    loadImgs(E)};
+    pics()};
 
   /* ----- 되돌리기 -----
      브라우저 것은 사진을 넣고 빼거나 목록을 정리하면 어긋나서, 모양과 커서 자리를 그대로 찍어 두고 씀. b=고치기 전 커서, a=고친 뒤 커서 */
@@ -99,7 +103,7 @@ function rich(E,T,gen){
   const say=()=>{mute=true;E.dispatchEvent(new Event('input',{bubbles:true}));mute=false}; /* 글자 수·임시 보관(write.js)에 알림 */
   /* 한글 조합이 끝나면 한 박자 뒤에 기록. 그 사이 되돌리기·단추를 누르면 먼저 기록함(나중에 기록하면 [다시 하기]할 것이 지워짐) */
   let ct=0;const done=()=>{ct=0;if(!comp&&document.contains(E)){after('t');say()}},settle=()=>{if(ct){clearTimeout(ct);done()}};
-  const step=d=>{settle();if(toMark(H[hi].h)!==toMark(E))rec('');const j=hi+d;if(!H[j])return;const p=d<0?H[hi].b:H[j].a;hi=j;E.replaceChildren(...H[j].h.cloneNode(true).childNodes);E.focus();go(p);ht='';BC=null;loadImgs(E);state();say()};
+  const step=d=>{settle();if(toMark(H[hi].h)!==toMark(E))rec('');const j=hi+d;if(!H[j])return;const p=d<0?H[hi].b:H[j].a;hi=j;E.replaceChildren(...H[j].h.cloneNode(true).childNodes);E.focus();go(p);ht='';BC=null;pics();state();say()};
   const mark=()=>{if(!BC)BC=pos()},after=t=>{tidy();norm();rec(t);state()},op=f=>{settle();mark();hold=true;try{f()}finally{hold=false}after('');say()};
 
   /* ----- 고치기 ----- */
@@ -122,7 +126,7 @@ function rich(E,T,gen){
       if(to==='l'){let u=m.previousElementSibling;if(!u||u.tagName!=='UL'){u=el('ul');m.before(u)}u.append(m);glue(u)}}))};
   /* 커서를 링크 바로 뒤에. 빈 글자를 하나 두어야 크롬에서 이어 치는 한글이 겹쳐 찍히지 않고 링크 밖에 쓰임(저장할 때 빠짐) */
   const past=a=>{const z=document.createTextNode(Z);a.after(z);put(rg(z,1))};
-  const wipe=()=>{exec('delete');if(empty(E)){E.replaceChildren(line());caret(E.firstChild)}};
+  const wipe=()=>{exec('delete');if(empty(E)){E.replaceChildren(line());caret(E.firstChild)}},clear=()=>{wipe();tidy();norm();const r=sel();if(r)put(r)}; /* clear = 지우고 바로 이어 쓸 수 있게 정리까지 */
   const link=(u,n)=>op(()=>{if(!back().collapsed)wipe();const a=el('a',n);a.setAttribute('href',u);sel().insertNode(a);past(a)});
 
   /* ----- 단추 줄 ----- */
@@ -158,7 +162,9 @@ function rich(E,T,gen){
   E.addEventListener('beforeinput',e=>{if(hold)return;const k=e.inputType;if(comp&&!e.isComposing&&!/omposition/.test(k)){comp=false;rec('t')}mark();const r=sel(),h=/^history(Un|Re)do$/.exec(k);
     if(h){e.preventDefault();step(h[1]==='Un'?-1:1);return}
     if(e.isComposing||comp||!r)return;
-    if(!r.collapsed){if(/^delete/.test(k)&&k!=='deleteByCut'){e.preventDefault();op(wipe)}return}
+    if(!r.collapsed){if(/^delete/.test(k)&&k!=='deleteByCut'){e.preventDefault();op(wipe)}
+      else if(/^insert(Text|Paragraph|LineBreak)$/.test(k)&&r.startContainer!==r.endContainer){e.preventDefault();op(()=>{clear();const l=lineOf(sel().startContainer);exec(k==='insertLineBreak'&&l&&l.tagName!=='P'?'insertParagraph':k,e.data)})} /* 여러 줄을 고르고 글자·엔터 */
+      return}
     {const n=r.startContainer,o=r.startOffset;if(k==='deleteContentBackward'&&n.nodeType===3&&n.data[o-1]===Z)n.deleteData(o-1,1)} /* 링크 뒤에 둔 빈 글자에 지우개가 헛돌지 않게 */
     const l=lineOf(r.startContainer);if(!l||isX(l))return;const g=l.tagName,s=()=>String(rg(...ends(l,r)[0],r.startContainer,r.startOffset));
     if(k==='insertLineBreak'&&g!=='P'){e.preventDefault();exec('insertParagraph')} /* 소제목·목록 안에는 줄바꿈이 없음 */
@@ -166,7 +172,7 @@ function rich(E,T,gen){
     else if(k==='insertText'&&e.data===' '&&g==='P'&&/^([-·•]|##+)$/.test(s())){e.preventDefault();const w=s()[0]==='#'?'h':'l';op(()=>{rg(...ends(l,r)[0],r.startContainer,r.startOffset).deleteContents();turn(w)})}}); /* '- ' → 목록, '## ' → 소제목 */
   E.addEventListener('input',e=>{if(hold||mute||comp||e.isComposing)return;const k=e.inputType;if(/^delete/.test(k)){const u=up('ul');if(u)glue(u)}after(k==='insertText'?'t':/^deleteContent/.test(k)?'d':'');if(e.data===' ')ht=''});
   /* 한글을 조합하는 동안에는 손대지 않음. 여러 줄을 고른 채 치기 시작하면 크롬이 두 번 찍으므로 고른 것을 먼저 지우고 시작 */
-  E.addEventListener('compositionstart',()=>{comp=true;mark();const r=sel();if(!r||r.startContainer===r.endContainer)return;hold=true;try{wipe();tidy();norm();if(sel())put(sel())}finally{hold=false}});
+  E.addEventListener('compositionstart',()=>{comp=true;mark();const r=sel();if(!r||r.startContainer===r.endContainer)return;hold=true;try{clear()}finally{hold=false}});
   E.addEventListener('compositionend',()=>{comp=false;clearTimeout(ct);ct=setTimeout(done,0)});
   E.addEventListener('keydown',e=>{if(e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
     if(k==='z'||k==='y'){e.preventDefault();step(k==='y'||e.shiftKey?1:-1)}
