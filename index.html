@@ -802,7 +802,7 @@ function editApp(id){
   const cats=[...new Set(S.data.apps.map(x=>x.cat).filter(Boolean))];
   modal(`<h3>${id?'앱 고치기':'앱 등재'}</h3><p class="lead" style="margin:0">도구함에 아이콘으로 놓일 웹앱입니다.</p>
   <label class="f">이름</label><input class="in" id="ea-name" maxlength="40" value="${esc(a.name)}" oninput="EA.name=this.value;prevApp()">
-  <label class="f">주소 (https://)</label><input class="in" id="ea-url" value="${esc(a.url)}" placeholder="https://script.google.com/macros/s/.../exec">
+  <label class="f">주소 (https://)</label><input class="in" id="ea-url" inputmode="url" value="${esc(a.url)}" placeholder="https://script.google.com/macros/s/.../exec">
   <div class="g2"><div><label class="f">분류</label><input class="in" id="ea-cat" list="ea-cats" maxlength="20" value="${esc(a.cat)}" placeholder="과정 운영"><datalist id="ea-cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
   <div><label class="f">상태</label><select class="in" id="ea-status">${S.data.appStatus.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join('')}</select></div></div>
   <label class="f">설명</label><input class="in" id="ea-desc" maxlength="200" value="${esc(a.desc)}" oninput="EA.desc=this.value;prevApp()">
@@ -867,7 +867,7 @@ function editFile(id){
   <div><label class="f">종류</label><select class="in" id="ef-kind" onchange="fkind()"><option ${f.kind==='파일'?'selected':''}>파일</option><option ${f.kind==='링크'?'selected':''}>링크</option></select></div></div>
   <label class="f">설명</label><input class="in" id="ef-desc" maxlength="300" value="${esc(f.desc)}">
   <div id="ef-file"><label class="f">파일 ${id&&f.kind==='파일'?'(바꿀 때만 고르세요)':''}</label><input type="file" class="in" id="ef-input"><p class="hint">${id&&f.fname?'지금 파일: '+esc(f.fname)+' · ':''}20MB까지</p></div>
-  <div id="ef-link"><label class="f">주소 (https://)</label><input class="in" id="ef-url" value="${esc(f.url)}" placeholder="구글 드라이브·문서 링크"></div>
+  <div id="ef-link"><label class="f">주소 (https://)</label><input class="in" id="ef-url" inputmode="url" value="${esc(f.url)}" placeholder="구글 드라이브·문서 링크"></div>
   <div class="foot">${id?`<button class="btn bad" onclick="delFile('${id}')">삭제</button>`:''}<span class="sp"></span><button class="btn" onclick="closeM()">취소</button><button class="btn pri" id="ef-save" onclick="saveFile('${id||''}')">저장</button></div>`);
   fkind();
 }

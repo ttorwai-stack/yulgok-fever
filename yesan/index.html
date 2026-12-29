@@ -65,7 +65,7 @@ tr.tot td{font-weight:bold;background:var(--soft)}
 input,select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff;color:var(--ink)}
 input.num{text-align:right;width:130px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.tools input[type=search]{min-width:240px}
+.tools input#q{min-width:240px}
 .saved{color:var(--ok);font-size:12px}
 .err{color:var(--warn);font-size:12px}
 .step{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--sub)}
@@ -176,7 +176,7 @@ tr.dirty td{background:#fff8e1}
     <div class="box pr-d" id="clsBox">
       <h2>품의 분류 <span class="r">품의 건명을 보고 사업만 골라 주세요. 고르면 바로 저장돼요.</span></h2>
       <div class="tools">
-        <input type="search" id="q" placeholder="건명·품의번호·기안자 검색">
+        <input type="text" id="q" placeholder="건명·품의번호·기안자 검색">
         <select id="fBiz"></select>
         <select id="fStep"><option value="">진행단계 전체</option></select>
         <span class="muted" id="clsN"></span>
