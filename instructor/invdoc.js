@@ -193,11 +193,32 @@
   // 열지 않고 보는 글(탐색기 미리 보기 창)도 파일 내용 그대로 적는다. 서식을 만들 때의 글이 남아 다른 문서처럼 보이던 것을 막는다(12.30)
   const prvText = x => x.replace(/<hp:tc /g, '\x01$&').replace(/(<\/hp:p>)?\s*<\/hp:subList>/g, '').replace(/<\/hp:tc>/g, '\x02').replace(/<\/hp:(p|tr)>/g, '\r\n').replace(/<[^>]*>/g, '')
     .replace(/\x01/g, '<').replace(/\x02/g, '>').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/(\s*\r\n)+/g, '\r\n').trim().slice(0, 1000);
+  // 틀에 글자로 박혀 있던 옛 값 → 채우는 칸. 값을 넘긴 칸만 바꿈
+  function slots(xml, v) {
+    if (v.KOR !== undefined) xml = xml.replace('A4용지 2.5매', 'A4용지 {{KOR}}매');
+    if (v.CDATE !== undefined) xml = xml.replace(/2026\. 4\. 20\.\(월\)(<\/hp:t>(?:(?!<\/hp:p>)[\s\S])*<\/hp:p>)[\s\S]*?\(6시간\*2일\)(?:(?!<\/hp:p>)[\s\S])*<\/hp:p>/, '{{CDATE}}$1');   // 강사카드 '강의 일시' 예시 네 줄 → 한 줄
+    if (v.SYEAR !== undefined) xml = xml.replace(/<hp:t>2026(\.\s+\.\s+\.\s[^<]*성\s*명:)/g, '<hp:t>{{SYEAR}}$1');   // 서명 날짜
+    return xml;
+  }
+  // 강사카드의 강의 일시: 강사가 한 명이면 실제 날짜·시간, 여럿이면 빈칸. 서명 연도는 제출 기한의 해
+  const hoursOf = s => { const m = t => { const [h, n] = String(t || '').split(':'); return +h * 60 + (+n || 0); }, a = m(s.start), b = m(s.end); return Math.round(((b - a) - (a < 720 && b > 780 ? 60 : 0)) / 6) / 10; };   // 점심(12~13시)은 뺌
+  function cardVals(g, o) {
+    const who = new Set(g.items.map(it => (it.r.lecName || '') + '|' + (it.r.lecOrg || ''))), v = { TRAIN: o.train, SYEAR: String(o.due || '').slice(0, 4) || yearOf(g.items[0].r) };
+    if (g.kind === '보조') return v;
+    v.CDATE = [''];
+    if (who.size === 1) {
+      const ss = g.items.flatMap(it => sessOf(it.r)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), by = {}; ss.forEach(x => (by[x.date] = by[x.date] || []).push(x));
+      const days = Object.keys(by), tm = d => by[d].map(x => x.start + ' ~ ' + x.end), h = d => by[d].reduce((n, x) => n + hoursOf(x), 0), same = days.every(d => tm(d).join() === tm(days[0]).join());
+      const L = same ? [...days.map(fmtDate), ...tm(days[0]), '(' + h(days[0]) + '시간' + (days.length > 1 ? '*' + days.length + '일' : '') + ')'] : [...days.flatMap(d => [fmtDate(d), ...tm(d)]), '(모두 ' + days.reduce((n, d) => n + h(d), 0) + '시간)'];
+      v.CDATE = L.length <= 6 ? L : [fmtDate(days[0]) + '부터', days.length + '일간', '(모두 ' + days.reduce((n, d) => n + h(d), 0) + '시간)', '[붙임 1] 참고'];
+    }
+    return v;
+  }
   async function fillZip(JSZip, tpl, vals) {
     const z = await JSZip.loadAsync(tpl), out = new JSZip(); let prv = '';
     for (const name of Object.keys(z.files)) {
       const f = z.files[name]; if (f.dir) continue;
-      if (/^Contents\/section\d+\.xml$/.test(name)) { const x = fillSection((await f.async('string')).replace('A4용지 2.5매', vals.KOR ? 'A4용지 {{KOR}}매' : '$&'), vals); out.file(name, x); if (/section0/.test(name)) prv = prvText(x); }
+      if (/^Contents\/section\d+\.xml$/.test(name)) { const x = fillSection(slots(await f.async('string'), vals), vals); out.file(name, x); if (/section0/.test(name)) prv = prvText(x); }
       else out.file(name, await f.async('uint8array'), name === 'mimetype' ? { compression: 'STORE' } : {});
     }
     if (prv) out.file('Preview/PrvText.txt', prv);
@@ -339,11 +360,11 @@
       files.push({ name: nm, data: await fillZip(JSZip, tpl, v) });
     }
     let n = 1;
-    if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : g.kind === '내부' ? T.cardI : T.cardE, { TRAIN: o.train }) });
+    if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : g.kind === '내부' ? T.cardI : T.cardE, cardVals(g, o)) });
     if (o.attPre && T.pre) files.push({ name: '붙임' + (++n) + '_강사 사전교육자료(안내용).pdf', data: T.pre });
     if (o.attSched && g.items.length > 1) files.push({ name: '붙임' + (++n) + '_강의 일정표.hwpx', data: await scheduleHwpx(JSZip, T.invite, g, o) });
     return { folder: clean(titleOf(g, o) + (g.kind === '내부' || g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
+  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);
