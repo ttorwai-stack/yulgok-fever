@@ -80,7 +80,7 @@ body.pub .mh .mcf,body.snapv .mh .mcf{display:none}
 #mcDlg::backdrop{background:rgba(0,0,0,.35)}#mcDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(470px,calc(100vw - 32px))}#mcDlg p{margin:0 0 8px;line-height:1.6;word-break:keep-all}#mcDlg .er{color:var(--bad)}#mcDlg .bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
 #rvDlg::backdrop{background:rgba(0,0,0,.35)}#rvDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(1180px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px)}#rvDlg .hp{padding:16px 20px}#rvC[hidden]{display:none!important}#rvC{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}@media(max-width:1000px){#rvC{grid-template-columns:repeat(3,1fr)}}#rvC .m>button{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;padding:2px 4px;border-radius:6px}#rvC .m>button:hover{background:color-mix(in srgb,var(--acc) 12%,transparent)}#rvC .m>span{font-size:11.5px;color:var(--sub)}#rvC .g{display:grid;grid-template-columns:repeat(5,1fr);row-gap:2px;margin-top:4px}#rvC .g i{font-style:normal;font-size:11px;color:var(--sub);text-align:center}#rvC .g button{border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;height:24px;padding:0;cursor:pointer}#rvC .g button.no{color:var(--sub);opacity:.55}#rvC .g button:hover{outline:1px solid var(--acc);outline-offset:-1px;border-radius:6px}#rvC .g button.in{background:color-mix(in srgb,var(--acc) 16%,transparent)}#rvC .g button.ed{background:var(--acc);color:#fff;font-weight:700;border-radius:6px;opacity:1}#rvL{margin-top:14px;max-height:calc(100vh - 430px);min-height:120px;overflow:auto;border-top:1px solid var(--line)}#rvL table{width:100%;border-collapse:collapse;font-size:13px}#rvL th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;color:var(--sub);padding:7px 8px;z-index:1}#rvL td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}#rvL tr.ask td{background:color-mix(in srgb,#d9a400 11%,transparent)}#rvL select{font:inherit;font-size:12.5px;max-width:330px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 4px}#rvL details{padding:10px 8px;font-size:13px}#rvL details p{margin:6px 0;line-height:1.7}#rvL .er{color:#c0392b}#rvG{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
 #xsDlg::backdrop{background:rgba(0,0,0,.35)}#xsDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(560px,calc(100vw - 32px))}#xsDlg .hp{padding:16px 20px}#xsB .r{display:flex;gap:12px;align-items:flex-start;margin:10px 0}#xsB .r>span{width:44px;flex:none;color:var(--sub);font-size:13px;padding-top:5px}#xsB .c{display:flex;flex-wrap:wrap;gap:6px}#xsB .c button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}#xsB .c button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:700}#xsB .c button:disabled{opacity:.4;cursor:default}#xsB .go{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}#xsB .out{margin-top:12px;font-size:13.5px;line-height:1.7}
-#invDlg .hp{padding:14px 18px}#invHold{padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:8px;font-size:13px;flex:none}#invHold .ihr{display:flex;gap:10px;align-items:center;padding:4px 0;flex-wrap:wrap}#invHold .ihb{margin-left:auto;display:flex;gap:6px}
+#invDlg .hp{padding:14px 18px}#invHold,#invDocs{padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:8px;font-size:13px;flex:none}#invHold .ihr,#invDocs .ihr{display:flex;gap:10px;align-items:center;padding:4px 0;flex-wrap:wrap}#invHold .ihb,#invDocs .ihb{margin-left:auto;display:flex;gap:6px}#invDocs{max-height:34vh;overflow:auto}
 #invF{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}#invF button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;font-size:12.5px;cursor:pointer}#invF button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:700}
 #invT{width:100%;border-collapse:collapse;font-size:13px}#invT th,#invT td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}#invT th{color:var(--sub);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--panel)}#invT tr.go{cursor:pointer}#invT tr.go:hover td,#invT tr.cur td{background:color-mix(in srgb,var(--acc) 8%,transparent)}#invT .dd{white-space:nowrap}#invT .dd.soon{color:var(--bad);font-weight:700}#invT .pp{display:block}#invT :is(th,td).ck{width:62px;text-align:center;padding-left:2px;padding-right:2px}#invT td.ck .ckb{flex-direction:column;gap:1px;padding:2px 8px;font-size:12px}#invW{max-height:calc(100vh - 210px);overflow:auto}.bar .rw{color:var(--bad);font-weight:600;cursor:pointer;pointer-events:auto}.bar .rw:hover{text-decoration:underline}
 #busM textarea{width:100%;box-sizing:border-box;font:13px/1.55 ui-monospace,'D2Coding','Malgun Gothic',monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}#busM .bl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#busM .bl button.on{border-color:var(--acc);color:var(--acc);font-weight:600}.lc small.bus{cursor:pointer}.lc small.bus:hover{text-decoration:underline}
@@ -390,7 +390,7 @@ body.flat main{padding:4px 14px 0}
 </header>
 <div id="snapBar"><span id="snapBarT"></span><button class="btn sm" id="snapBarC">지금 일정과 비교</button><button class="btn sm pri" id="snapBarX">지금 일정으로 돌아가기</button></div>
 <dialog id="snapDlg"><div class="hp"><div class="snaprow" style="margin-bottom:4px"><h2 style="margin:0">기본계획 · 변경 기록</h2><span class="sub" id="snapMsg"></span><span style="flex:1"></span><button class="btn" id="snapX">닫기</button></div><div id="snapB"></div></div></dialog>
-<dialog id="invDlg"><div class="hp"><div class="snaprow" style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 초빙 현황</h2><span class="sub" id="invMsg"></span><span style="flex:1"></span><button class="btn pri" id="ivBtn" title="강좌·강의·날짜·기간을 골라 기안할 공문 본문과 붙임 파일을 만듭니다. 이미 초빙 중이거나 끝난 강의도 고를 수 있고, 포털의 초빙과 일정은 바뀌지 않습니다">초빙 공문 만들기</button><button class="btn" id="rvBtn" title="공문과 별개로, 시작일과 끝일을 찍으면 그 사이 강좌의 초빙을 강사 초빙 포털에 한꺼번에 만듭니다(보내기 전에는 강사에게 가지 않음)">포털에 초빙 만들기</button><button class="btn" id="xsBtn" title="강사 섭외용 구글 시트를 서식까지 갖춰 만듭니다">구글 시트로 뽑기</button><button class="btn" id="invRe" title="초빙 포털에서 다시 불러오기">새로고침</button><button class="btn" id="invX">닫기</button></div><div id="invHold" hidden></div><div id="invF"></div><div id="invW"><table id="invT"></table></div></div></dialog>
+<dialog id="invDlg"><div class="hp"><div class="snaprow" style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 초빙 현황</h2><span class="sub" id="invMsg"></span><span style="flex:1"></span><button class="btn pri" id="ivBtn" title="강좌·강의·날짜·기간을 골라 기안할 공문 본문과 붙임 파일을 만듭니다. 이미 초빙 중이거나 끝난 강의도 고를 수 있고, 포털의 초빙과 일정은 바뀌지 않습니다">초빙 공문 만들기</button><button class="btn" id="rvBtn" title="공문과 별개로, 시작일과 끝일을 찍으면 그 사이 강좌의 초빙을 강사 초빙 포털에 한꺼번에 만듭니다(보내기 전에는 강사에게 가지 않음)">포털에 초빙 만들기</button><button class="btn" id="xsBtn" title="강사 섭외용 구글 시트를 서식까지 갖춰 만듭니다">구글 시트로 뽑기</button><button class="btn" id="invRe" title="초빙 포털에서 다시 불러오기">새로고침</button><button class="btn" id="invX">닫기</button></div><div id="invHold" hidden></div><div id="invDocs" hidden></div><div id="invF"></div><div id="invW"><table id="invT"></table></div></div></dialog>
 <dialog id="xsDlg"><div class="hp"><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 섭외표 뽑기</h2><span style="flex:1"></span><button class="btn" id="xsX">닫기</button></div>
 <p class="sub" style="margin:6px 0 12px">지금 일정을 구글 시트로 정리합니다. 시트에 적은 내용은 앱에 들어오지 않으니, 모은 뒤 앱에서 다시 정리하세요. 교수요원·자치회가 맡는 강좌는 뺍니다.</p><div id="xsB"></div></div></dialog>
 <dialog id="rvDlg"><div class="hp"><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">포털에 초빙 만들기</h2><span style="flex:1"></span><button class="btn" id="rvX">닫기</button></div>
@@ -404,7 +404,7 @@ body.flat main{padding:4px 14px 0}
     <li><b>복사</b> Ctrl을 누른 채 끌면 복사됩니다. 같은 과목은 순서대로 번호가 붙습니다.</li>
     <li><b>바구니</b> 막대를 누른 뒤 Del 키를 누르거나 바구니로 끌면 잠깐 빼 둘 수 있습니다.</li>
     <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
-    <li><b>준비 체크</b> 요청 보냄과 내부결재 확정은 직접 누르고, 강사 수락·강사카드·원고는 강사 초빙 포털에서 저절로 체크됩니다. 교시 창과 초빙 현황에서 누를 수 있습니다.</li>
+    <li><b>준비 체크</b> 요청 보냄은 직접 누르고, 강사 수락·강사카드·원고는 강사 초빙 포털에서 저절로 체크됩니다. 결재·공문은 [초빙 공문 만들기]로 만든 공문이 결재된 뒤 [초빙 현황] 위의 [결재 완료]를 한 번 누르면 그 공문의 강사가 모두 체크됩니다. 공문 없이 진행한 강사는 직접 누르세요. 교시 창과 초빙 현황에서 누를 수 있습니다.</li>
     <li><b>초빙 공문 만들기</b> [초빙 현황]에 있습니다. 강좌별·강의별·날짜별·기간별로 고르면 기안할 공문 본문과 붙임(안내문·강사카드 양식·사전교육자료·일정표)이 나옵니다. 초빙 중이거나 끝난 강의도 고를 수 있고, 포털의 초빙과 일정은 바뀌지 않습니다.</li>
     <li><b>묶음</b> Ctrl을 누른 채 막대를 하나씩 누르면 묶음이 됩니다. 묶음 중 하나를 끌면 같은 간격으로 함께 옮겨지고, 바구니로 끌거나 Del 키를 누르면 한꺼번에 빠집니다. 바구니 안에서도 Ctrl로 여러 개를 골라 타임라인에 끌어다 놓으면 놓은 자리부터 차례로 들어갑니다. Esc로 풉니다.</li>
     <li><b>기본계획·변경 기록</b> 확정한 기본계획을 다시 보거나 지금 일정과 비교합니다. 일정을 고친 날마다 첫 수정 직전 상태가 자동으로 남아, 날짜를 골라 그때로 되돌릴 수 있습니다(되돌리기·기본계획 확정은 관리자).</li>
@@ -452,7 +452,7 @@ body.flat main{padding:4px 14px 0}
   </div>
 </div>
 
-<script>
+<script src="invappr.js?v=1"></script><script>
 (function(){
 const $=s=>document.querySelector(s);
 const MONTHS={'15':['2027-01','2027-02','2027-03','2027-04','2027-05','2027-06'],'16':['2027-07','2027-08','2027-09','2027-10','2027-11','2027-12']};
@@ -599,11 +599,11 @@ const srT=s=>{const m=SRM.get(s);return (m&&m.N>1?`[${m.n}/${m.N}차시] `:'')+(
 let MARK={'15':{},'16':{}},MARK0=null; // 준비 담당·체크: {기수:{강의코드:{st,emails,names,at,by,ck}}}. MARK0 = 서버가 마지막으로 준 그대로
 const mkOf=(id,g)=>id&&MARK[g||G]&&MARK[g||G][id]||null;
 const mkMine=m=>!!(m&&ME&&ME.email&&m.emails.includes(String(ME.email).toLowerCase()));
-/* (12.29 사용자) 준비 진행은 단계 막대가 아니라 체크로 봅니다. 사람이 누름: 요청 보냄(문자 등으로 보냈는지), 내부결재 확정.
+/* (12.29 사용자) 준비 진행은 단계 막대가 아니라 체크로 봅니다. 사람이 누름: 요청 보냄(문자 등으로 보냈는지), 결재·공문(12.30: 내부결재와 공문 결재를 하나로. 만든 공문 묶음의 [결재 완료] 한 번으로도 체크 = invappr.js).
    초빙 포털에서 저절로: 강사 수락, 강사카드, 원고(강의 날짜마다). 포털 말고 따로 받은 것은 눌러서 체크.
    강사가 여럿이면 모두 끝나야 체크되고 그 전에는 3/8처럼 셉니다. 체크에는 그때 강사 이름을 함께 적어, 강사가 바뀌면 그 사람 몫은 다시 빈칸이 됩니다.
    무엇이 체크되고 무엇이 남았는지로 상태 글을 만들고, 다 체크되면 완료입니다. 강사를 안 부르는 강좌는 [완료]만 누릅니다. */
-const CKS=[['snd','요청 보냄'],['acc','강사 수락'],['card','강사카드'],['ms','원고'],['fix','내부결재 확정']];
+const CKS=[['snd','요청 보냄'],['acc','강사 수락'],['card','강사카드'],['ms','원고'],['fix','결재·공문']];
 const mkCk=m=>{if(!m)return {};if(m.ck)return m.ck;const n=['초빙 요청','강사 수락','서류 접수'].indexOf(m.st),o={};['snd','acc','card'].forEach((k,i)=>{if(i<=n)o[k]=[m.at||'','',[]]});return o};
 const pAcc=x=>!!x&&INV_STG[x.roomSt]>1,pCard=x=>!!x&&(x.cd!=null?+x.cd>0:x.roomSt==='docs_submitted'),pMs=x=>x&&Array.isArray(x.ms)?[x.ms.filter(q=>q&&+q.ok>0).length,x.ms.length]:null; // 포털이 알려 준 수락·강사카드·원고[낸 날, 낼 날]
 const todayS=()=>new Date(Date.now()+324e5).toISOString().slice(0,10);
@@ -615,12 +615,13 @@ function prep0(id,g){const m=mkOf(id,g),L=lecById(id,g),ck=mkCk(m),rows=invRowsO
   const P=o.P=grp.map(v=>({s:tcName(v),x:live.find(x=>nmIs(v,x.name))}));live.forEach(x=>{if(!grp.some(v=>nmIs(v,x.name)))P.push({s:x.name,x})});
   if(!P.length){const ib=insOf(L);new Set((ib.some(Boolean)?ib.filter(Boolean):[linesOf(L.tc)[0]||'']).flatMap(v=>insParse(v).map(p=>tcName(p.name)))).forEach(n=>P.push({s:n}))}
   if(!P.length)P.push({s:''});
-  const N=P.length,hand=(k,p)=>{const v=ck[k];return !!v&&(!Array.isArray(v[2])||!v[2].length||v[2].includes(p.s))};
-  const of=(p,no)=>{const h=k=>k!==no&&hand(k,p),q=pMs(p.x),r={};r.card=pCard(p.x)||h('card');r.ms=!!q&&q[0]>=q[1]||h('ms');r.acc=pAcc(p.x)||r.card||h('ms')||h('acc');r.snd=r.acc||h('snd');r.fix=h('fix');return r};
+  const da=window.IVA&&IVA.of(g,id),dl=new Set();const N=P.length,hand=(k,p)=>{const v=ck[k];return !!v&&(!Array.isArray(v[2])||!v[2].length||v[2].includes(p.s))};
+  const of=(p,no)=>{const h=k=>k!==no&&hand(k,p),q=pMs(p.x),r={};r.card=pCard(p.x)||h('card');r.ms=!!q&&q[0]>=q[1]||h('ms');r.acc=pAcc(p.x)||r.card||h('ms')||h('acc');r.snd=r.acc||h('snd');const w=da&&da(p.s);if(w)w.left.forEach(d=>dl.add(d));r.fix=!!w&&!w.left.length||h('fix');return r};
   const F=P.map(p=>of(p)),q=P.map(p=>pMs(p.x)),kn=q.filter(Boolean);
   for(const [k] of CKS){const a=F.filter(r=>r[k]).length;o.k[k]={on:a===N,auto:P.every(p=>of(p,k)[k]),a,N,no:P.filter((p,i)=>!F[i][k]).map(p=>p.s)}}
   const S=o.k.snd,A=o.k.acc,C=o.k.card,M=o.k.ms,X=o.k.fix;M.na=kn.length===N&&kn.every(v=>!v[1]);M.unk=live.length>0&&!kn.length;if(N===1&&q[0]&&q[0][1]>1){M.a=q[0][0];M.N=q[0][1]} // 한 분이 여러 날 강의하면 날짜로 셈
-  if(grp.length)o.miss=P.filter(p=>!p.x).map(p=>p.s);
+  if(N===1&&!X.on&&dl.size){X.a=da(P[0].s).have.size;X.N=X.a+dl.size} // 공문도 달마다 나가면 날짜로 셈(1/2)
+  o.dl=[...dl].sort();if(grp.length)o.miss=P.filter(p=>!p.x).map(p=>p.s);
   const dead=rows.filter(x=>x.roomSt==='declined').map(x=>x.name);o.bad=P.filter(p=>!p.x&&dead.includes(p.s)).map(p=>p.s);if(!P[0].s&&dead.length)o.bad=dead;
   if(!o.done&&S.on&&A.on&&C.on&&M.on&&X.on)o.done=o.all=true;
   const n=z=>N>1&&z.a?` ${z.a}/${N}`:'',left=!C.on&&!M.on?'서류접수 중':!C.on?'강사카드 대기':!M.on?(M.unk?'원고 확인 전':'원고 대기'):'';
@@ -661,10 +662,10 @@ function ckSet(id,g,k){const o=prepN(id,g),on=k==='fin'?!o.done:!o.k[k].on,d=new
 async function markLoad(){if(PUB||SNAPV)return;try{let r=await api('apiMarkList');if(typeof r==='string')r=JSON.parse(r);if(r&&JSON.stringify(r)!==JSON.stringify(MARK0)){mkTake(r);render()}}catch(e){}}
 // (12.25) 준비 담당: 담당 정하기 + 체크(12.29). 관리자는 일정 앱 권한(보기 포함)이 있는 사람 가운데 누구든 정하고 바꿈, 나머지는 자기 이름만
 const mkAdm=()=>!!(ME&&ME.role==='관리자');let MKP=null,mkOpen='';
-const CK_OFF={snd:'문자·메일·전화로 강사에게 요청을 보냈으면 누르세요',acc:'강사가 초빙 포털에서 수락하면 저절로 체크됩니다. 따로 답을 받았으면 누르세요',card:'강사가 초빙 포털로 강사카드를 내면 저절로 체크됩니다. 따로 받았으면 누르세요',ms:'강사가 초빙 포털로 원고를 내면 저절로 체크됩니다. 따로 받았으면 누르세요',fix:'내부결재가 끝나 초빙이 확정됐으면 누르세요'};
-const CK_AUTO={snd:'강사가 답해 보낸 것으로 체크됐습니다',acc:'초빙 포털에서 강사가 수락했습니다',card:'초빙 포털로 강사카드를 받았습니다',ms:'초빙 포털로 원고를 받았습니다',fix:''};
+const CK_OFF={snd:'문자·메일·전화로 강사에게 요청을 보냈으면 누르세요',acc:'강사가 초빙 포털에서 수락하면 저절로 체크됩니다. 따로 답을 받았으면 누르세요',card:'강사가 초빙 포털로 강사카드를 내면 저절로 체크됩니다. 따로 받았으면 누르세요',ms:'강사가 초빙 포털로 원고를 내면 저절로 체크됩니다. 따로 받았으면 누르세요',fix:'초빙 공문이 결재됐으면 누르세요. [초빙 공문 만들기]로 만든 공문은 [초빙 현황] 위에서 [결재 완료]를 한 번 누르면 강사가 모두 체크됩니다'};
+const CK_AUTO={snd:'강사가 답해 보낸 것으로 체크됐습니다',acc:'초빙 포털에서 강사가 수락했습니다',card:'초빙 포털로 강사카드를 받았습니다',ms:'초빙 포털로 원고를 받았습니다',fix:'초빙 공문이 결재돼 체크됐습니다. 되돌리려면 [초빙 현황] 위 [결재된 공문]에서 [되돌리기]를 누르세요'};
 // 체크 하나. 표(sm)에서는 네모만. 포털이 확인해 준 것은 눌러도 풀리지 않게 글로만 보임
-function ckB(id,g,o,k,lb,sm){const z=o.k[k],v=o.ck[k],nx=ckN(z),d=z.on&&!z.auto||k==='snd'&&v?ckD(v):'',tip=(z.auto?CK_AUTO[k]:z.on?`${d} ${v&&v[1]||''} 체크. 다시 누르면 풀립니다`.trim():CK_OFF[k])+(nx?`\n아직: ${z.no.join(', ')||'있음'}`:'');
+function ckB(id,g,o,k,lb,sm){const z=o.k[k],v=o.ck[k],nx=ckN(z),d=z.on&&!z.auto||k==='snd'&&v?ckD(v):'',tip=(z.auto?CK_AUTO[k]:z.on?`${d} ${v&&v[1]||''} 체크. 다시 누르면 풀립니다`.trim():CK_OFF[k])+(nx?`\n아직: ${z.no.join(', ')||'있음'}`:'')+(k==='fix'&&!z.on&&o.dl&&o.dl.length?`\n공문이 남은 강의: ${o.dl.map(md).join(', ')}`:'');
   const c=`ckb${z.on?' on':''}${k==='snd'||k==='fix'?'':' pt'}${CKP.some(j=>j.id===id&&j.g===g&&j.k===k)?' sv':''}`,t=`<i></i>${sm?'':esc(lb)}${nx?`<b>${nx}</b>`:''}${d&&!sm?`<small>${d}</small>`:''}`,al=sm?` aria-label="${esc(lb+(nx?' '+nx:''))}"`:'';
   return RO||z.auto?`<span class="${c}" title="${esc(tip)}"${al}>${t}</span>`:`<button type="button" class="${c}" data-id="${esc(id)}" data-g="${g}" data-k="${k}" aria-pressed="${z.on}" title="${esc(tip)}"${al}>${t}</button>`}
 const finB=(id,g,o)=>{const c=`ckb fin${o.done?' on':''}${CKP.some(j=>j.id===id&&j.g===g&&j.k==='fin')?' sv':''}`;return RO||o.all?`<span class="${c}"${o.all?' title="다 체크돼 완료입니다"':''}><i></i>완료</span>`:`<button type="button" class="${c}" data-id="${esc(id)}" data-g="${g}" data-k="fin" aria-pressed="${o.done}" title="${o.done?'다시 누르면 완료가 풀립니다':'남은 체크와 상관없이 다 끝난 강좌로 표시합니다'}"><i></i>완료</button>`};
@@ -738,10 +739,10 @@ function invDraw(){if(!INVOK&&INVBAD){$('#invF').innerHTML='';$('#invT').innerHT
   $('#invT').innerHTML=`<thead><tr><th style="width:128px">강의일</th><th>강좌</th><th style="width:190px">초빙 강사</th>${CKS.map(([k,l])=>`<th class="ck">${l.replace(' ','<br>')}</th>`).join('')}<th style="width:138px">상태</th></tr></thead><tbody>`+(rows.length?rows.map((r,k)=>{const o=r.o,soon=!o.done&&!o.k.fix.on&&(new Date(r.first.date)-new Date(today))/864e5<=45,pn=(n,x,t,c)=>`<span class="pp">${esc(n)}${x&&x.role==='보조'?'(보조)':''}${t?` <b class="iv ${c}">${esc(t)}</b>`:''}</span>`;
     const ppl=!o.rows.length&&o.P.length<2?`<span class="sub">추천 1순위: ${esc(insShow(tcTop(r.L))||'없음')}</span>`:o.P.map(p=>p.x?pn(p.s,p.x,o.P.length>1?pLb(p.x):'',pCl(p.x)):o.bad.includes(p.s)?pn(p.s,null,'불가','sx'):pn(p.s,null,'초빙 전','s0')).join('')+o.rows.filter(x=>x.roomSt==='declined'&&!o.bad.includes(x.name)).map(x=>pn(x.name,x,'불가','sx')).join('');
     return `<tr class="go${k===INVI?' cur':''}" data-k="${k}" data-d="${r.first.date}" data-i="${r.first.i}"><td><span class="dd${soon?' soon':''}" title="${soon?'45일 안에 시작하는데 아직 확정 전입니다':''}">${md(r.first.date)} ${dd(r.first.date)}</span>${r.n>1?`<br><span class="sub">${r.n}차시 ~${md(r.last.date)}</span>`:''}</td><td><b>${esc(r.L.t)}</b> <span class="sub">${esc(r.id)}</span></td><td>${ppl}</td>${CKS.map(([c,l])=>`<td class="ck">${c==='ms'&&o.k.ms.na?'<span class="sub" title="원고를 받지 않는 강좌입니다">없음</span>':ckB(r.id,G,o,c,l,true)}</td>`).join('')}<td><b class="iv ${o.c}">${o.done?'✓ ':''}${esc(o.t||'')}</b>${lkOf(r.id)?' 🔒':''}</td></tr>`}).join(''):'<tr><td colspan="9" class="sub">해당하는 강좌가 없습니다</td></tr>')+'</tbody>';
-  if(window.IVS)IVS.paint();
+  if(window.IVS)IVS.paint();if(window.IVA)IVA.paint();
   if(INVF==='past'){const seq=crsSeq(G),ppl=new Set(),done=rows.filter(r=>r.o.past);let h=0;done.forEach(r=>{r.o.P.forEach(p=>p.s&&ppl.add(p.s));(Object.values(seq).find(a=>a[0].x.id===r.id)||[]).forEach(o=>{h+=dur(o.x)})});$('#invMsg').textContent=`${G}기 결산 · 마친 강좌 ${done.length}개 · 강사 ${ppl.size}명 · ${fmtH(h)}시간`;return}
   $('#invMsg').textContent=`${G}기 · 강사 초빙 강좌 ${all.length}개 중 완료 ${cnt.done} · 안 끝난 것 ${cnt.open}`+(INVAT?` · ${new Date(INVAT).toTimeString().slice(0,5)} 기준`:INVBAD?' · 지난번에 본 자료':'')+(INVBAD?' · 새로 불러오지 못했습니다':'')}
-async function invOpen(){const d=$('#invDlg');INVI=-1;INVK.clear();if(!d.open)d.showModal();if(!INVOK){$('#invT').innerHTML='<tr><td class="sub">초빙 포털에서 불러오는 중…</td></tr>';await invLoad()}invDraw()}
+async function invOpen(){const d=$('#invDlg');INVI=-1;INVK.clear();if(!d.open)d.showModal();if(window.IVA){IVA.clear();IVA.load()}if(!INVOK){$('#invT').innerHTML='<tr><td class="sub">초빙 포털에서 불러오는 중…</td></tr>';await invLoad()}invDraw()}
 // (12.25) 강사 섭외표: 강사를 부르는 강좌를 달마다 한 탭으로 정리해 구글 시트로 뽑음(내보내기만, 시트에서 앱으로 되가져오지 않음)
 let XS={g:'',ms:[],all:true,out:null};
 const XS_IN=/^(교수요원|자치회|연수생 주도|원격 콘텐츠)$/; // 섭외할 사람이 없는 강좌는 섭외표에서 뺌
@@ -2724,7 +2725,7 @@ async function ledCall(fn,...a){
 // 뒤에서 저장하는 동안 교시 창 머리에 표시하고, 그사이 화면을 닫으면 한 번 물어봄
 let BGN=0;function bgSave(p){const e=$('#drSt');BGN++;clearTimeout(bgSave.t);e.className='status';e.textContent='저장 중…';
   return p.then(r=>{if(!--BGN){e.textContent='✓ 저장했습니다';bgSave.t=setTimeout(()=>{e.textContent=''},4000)}return r},x=>{BGN--;e.className='status err';e.textContent='저장하지 못했습니다';throw x})}
-window.addEventListener('beforeunload',e=>{const t=$('#cm_tx');if(BGN||SAVES||CKP.length||LDirty||edDirty()||busDirty()||(CMO&&t&&t.value.trim())||cfgDirty().length){e.preventDefault();e.returnValue=''}}); // (12.30) 저장하지 않은 교시 창·강의 목록·배차·댓글·설정이 있을 때도
+window.addEventListener('beforeunload',e=>{const t=$('#cm_tx');if(BGN||SAVES||CKP.length||(window.IVA&&IVA.busy())||LDirty||edDirty()||busDirty()||(CMO&&t&&t.value.trim())||cfgDirty().length){e.preventDefault();e.returnValue=''}}); // (12.30) 저장하지 않은 교시 창·강의 목록·배차·댓글·설정이 있을 때도
 // 새로 적은 휴대폰·메일이 다른 강사에게도 있으면 저장하기 전에 느낌표로 알림(서버 ckOf_ 와 같은 규칙)
 function ledSame(f){const p0=f.t&&LEDA.m.get(f.t),out=[];[['phone',x=>String(x||'').replace(/\D/g,''),9],['email',x=>String(x||'').trim().toLowerCase(),5]].forEach(([k,n,min])=>{const v=n(f[k]);if(v.length<min||(p0&&n(p0[k])===v))return;LEDA.m.forEach(p=>{if(p.t!==f.t&&n(p[k])===v)out.push({k,how:'same',now:f[k],t:p.t,name:p.name,org:[p.org,p.pos].filter(Boolean).join(' ')})})});return out}
 const ledLater=(g,date)=>({ready:()=>!!LEDA,chk:ledSame,same:nm=>[...LEDA.m.values()].filter(p=>p.name.replace(/\s+/g,'')===nm.replace(/\s+/g,'')),alive:()=>!!edit&&edit.g===g&&edit.date===date,fail:t=>setSt(t,true)});
@@ -2946,12 +2947,12 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
 // ---------- boot ----------
 /* (12.29) 월별 세부운영계획: 이 달 일정·강의 목록·초빙·연수생 [과제]에서 채운 계획서를 서식 그대로 띄워 고치고, 점검하고, 한글 파일로 받습니다.
    자동 채움 = mpauto.js, 화면 = mpedit.js, 한글 파일 = mplan.js(서식 tpl/monthly.hwpx). 단추를 처음 누를 때 받아 옵니다. 세 파일은 아래 window.MIRAE로만 이 앱의 자료와 함수를 씁니다 */
-window.MIRAE={nextLecId,portalLink:ledPortalLink,crsSeq,subsOf,sKey,selList,XS_IN,INV_LB,INV_LIVE,invRowsOf,rvOrgOk,ledAll,mins,dur,dayHours,fmtH,linesOf,insParse,insShow,insOf,isBun,rvIsNm,srT,subT,tc1,tcTop,noInv,rmList,rmExt,rmWarn,rmBad,mOf,invLive,lecById,fInfo,fields,GRPN,MONTHS,allDays,ovIdx,esc,md,api,post_,pcall,pcallBg,call,setSt,openDay,snapGet,snapList,snapBase,mcOf,otherG,lecShare,lecPatch,lecWarn,invLoad,clone,reload,
+window.MIRAE={nextLecId,portalLink:ledPortalLink,crsSeq,subsOf,sKey,selList,XS_IN,INV_LB,INV_LIVE,invRowsOf,rvOrgOk,ledAll,mins,dur,dayHours,fmtH,linesOf,insParse,insShow,insOf,isBun,rvIsNm,srT,subT,tc1,tcTop,noInv,rmList,rmExt,rmWarn,rmBad,mOf,invLive,lecById,fInfo,fields,GRPN,MONTHS,allDays,ovIdx,esc,md,api,post_,pcall,pcallBg,call,setSt,openDay,snapGet,snapList,snapBase,mcOf,otherG,lecShare,lecPatch,lecWarn,invLoad,clone,reload,ckDraw,
   srm:s=>SRM.get(s),get G(){return G},get months(){return months},get lec(){return lec},get cfg(){return cfg},get ROOMS(){return ROOMS},get INVOK(){return INVOK},get SNAPS(){return SNAPS},get MCOK(){return MCOK},get ME(){return ME},get RO(){return RO},get DAM(){return DAM},get PUB(){return PUB},get SESS(){return SESS},get edit(){return edit},get saving(){return SAVES>0},get me(){return me},get busy(){return !!(drag||LDirty||SNAPV||RV&&RV.busy)},get ver(){return VER}};
 const MPV='6',mpLoad=()=>mpLoad.p||(mpLoad.p=['../mirae15/hwform.js','mplan.js','mpauto.js','mpedit.js'].reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u+'?v='+MPV;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{mpLoad.p=null;throw e}));
 async function mpOpen(ym){setSt('세부운영계획을 여는 중…');await mpLoad();await window.MPE.open(ym);setSt('')}
 /* (12.30) 초빙 공문 만들기: 일정에서 고른 강의로 기안할 글과 붙임 파일을 만듦. 포털에 초빙을 만드는 것(rv…)과 별개이고 읽기만 합니다. 화면 = invdoc-ui.js, 글·한글 파일 = 초빙 포털과 같은 instructor/invdoc.js, 강사 이름 모으기 = mpauto.js */
-const IVV='14',ivLoad=()=>ivLoad.p||(ivLoad.p=[['../common/save.js?v=3','YSave'],['mpauto.js?v='+MPV,'MPA'],['../instructor/invdoc.js?v=17','InvDoc'],['invdoc-ui.js?v='+IVV,'IVD']].reduce((p,[u,n])=>p.then(()=>window[n]?0:new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{ivLoad.p=null;throw e}));
+const IVV='15',ivLoad=()=>ivLoad.p||(ivLoad.p=[['../common/save.js?v=3','YSave'],['mpauto.js?v='+MPV,'MPA'],['../instructor/invdoc.js?v=17','InvDoc'],['invdoc-ui.js?v='+IVV,'IVD']].reduce((p,[u,n])=>p.then(()=>window[n]?0:new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{ivLoad.p=null;throw e}));
 /* (12.30) 초빙 포털 ↔ 일정 완전 연동: 규칙과 하는 일은 invsync.js */
 function syncLoad(){if(RO||PUB||!SESS||window.IVS)return;const e=document.createElement('script');e.src='invsync.js?v=1';e.onload=async()=>IVS.tell(await IVS.when());document.head.appendChild(e)}
 /* 포털의 [초빙 공문]이 남긴 부탁(ivDocGo, 1분 안의 것)을 받아 같은 화면을 엶 */
@@ -2985,7 +2986,7 @@ $('#ivBtn').onclick=async()=>{const m=$('#invMsg'),t=m.textContent;m.textContent
   if(!cached)render();
   await reload();layPull();
   DAM=ME.role==='담당';RO=!(ME.role==='편집'||ME.role==='관리자'||DAM);
-  if(SESS&&!RO)invLoad().then(()=>setTimeout(()=>ledAll().catch(()=>{}).then(syncLoad),200)); // 강사 대장을 미리 받아 둠(담당 이상). (12.29) 초빙 상태를 다 받은 뒤에(동시에 부르면 둘 다 3배 느려짐)
+  if(SESS&&!RO)invLoad().then(()=>setTimeout(()=>ledAll().catch(()=>{}).then(()=>{syncLoad();if(window.IVA)IVA.load()}),200)); // 강사 대장을 미리 받아 둠(담당 이상). (12.29) 초빙 상태를 다 받은 뒤에(동시에 부르면 둘 다 3배 느려짐)
   document.body.classList.toggle('ro',RO);document.body.classList.toggle('dam',DAM);document.body.classList.toggle('adm',ME.role==='관리자');render();
   $('#invBtn').style.display=SESS&&!PUB?'':'none';$('#rvBtn').style.display=RO?'none':'';
   if(gotData)setSt('최신 상태');

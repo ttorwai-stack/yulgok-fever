@@ -1,5 +1,5 @@
 /* (12.30) 강사 초빙 공문 만들기: 일정에서 강좌·강의(차시)·날짜·기간을 찍으면 공문 본문과 붙임(안내문·강사카드 양식·사전교육자료·일정표)이 나옵니다.
-   (12.30 사용자) "기안 하는 거랑 시스템으로 초빙요청 보내는 건 별개야" → 이미 초빙 중이거나 끝난 강의도 모두 고를 수 있고, 여기서는 일정·포털에 아무것도 쓰지 않습니다(읽기만).
+   (12.30 사용자) "기안 하는 거랑 시스템으로 초빙요청 보내는 건 별개야" → 이미 초빙 중이거나 끝난 강의도 모두 고를 수 있고, 여기서는 일정·포털을 바꾸지 않습니다. 파일을 만든 공문은 묶음으로 적어 두어, 결재 뒤 [초빙 현황]에서 [결재 완료] 한 번으로 '결재·공문'이 체크됩니다(invappr.js).
    글과 한글 파일은 초빙 포털과 같은 instructor/invdoc.js가 만듭니다. 이 파일은 고르기와 화면만 맡고, 일정 자료는 window.MIRAE, 강사 이름 모으기는 mpauto.js(crew)를 씁니다. */
 (function(){
 const A=window.MIRAE,P=window.MPA,I=window.InvDoc;if(!A||!P||!I)return;
@@ -14,6 +14,8 @@ const DEF={target:'일반직공무원(6급)',place:'경기도교육청율곡연�
 function setLoad(g){const me=A.ME||{},d=Object.assign({},DEF,ls('invDocSet')),m=(ls('miraeDocSet')||{})[g]||{};for(const k of ['sub1','sub2','note','how'])if(/초빙 포털|메일|전자우편/.test(d[k]||''))d[k]=DEF[k];if(!d.sub1&&!d.sub2)d.sub1=DEF.sub1;if(/^강사카드 및 (동의서, 원고|강사유의사항 확인서)$/.test(d.content))d.content=DEF.content;if(!d.c1n&&me.name)d.c1n=me.name;
   d.train=m.train||`제${g}기 6급 미래인재 성장과정`;d.ppl=m.ppl||'';return d}
 function setSave(k){const s=S.set;if(k==='train'||k==='ppl'){const o=ls('miraeDocSet');o[S.g]={train:s.train,ppl:s.ppl};ls('miraeDocSet',o)}else{const o=ls('invDocSet');for(const x of Object.keys(DEF))o[x]=s[x];ls('invDocSet',o)}}
+/* 공문 묶음의 한 줄: 강좌, 강좌명, 강사, 공문에 든 날, 이 강사가 이 강좌에서 더 강의하는 날(오늘 뒤) */
+const line=it=>{const {c,ss}=it.o,n=it.r.lecName||'',d=uniq(ss.map(s=>s.date)).sort();return [c.id,c.t,n,d,uniq(c.ss.filter(s=>s.date>=today()&&!d.includes(s.date)&&s.cr.a.some(p=>p.name===n)).map(s=>s.date)).sort()]};
 const made=()=>ls('miraeDocMade'),mKey=(s,n)=>S.g+'|'+s.k+'|'+n;
 
 // ---------- 고를 수 있는 강의: 강좌마다 차례대로. non = 강사를 부르지 않는 강좌(맨 아래에 접어 두되 고를 수는 있음) ----------
@@ -73,7 +75,7 @@ function one(o,mk){const {c,p,ss}=o,v=S.ov[o.k]||{},g=S.g;o.fx=[];
   if(!name)o.fx.unshift(['b',p.unk&&/^\?[1-9]/.test(o.k.slice(c.id.length+1))?'이름을 모르는 강사':'강사 이름 없음']);if(!org)o.fx.push(['b','소속 없음']);
   if(!y.length&&!syl.length)o.fx.push(['w','교수요목 없음']);if(!place)o.fx.push(['','장소가 비어 본원으로 적음']);
   if(lv)o.fx.push(['p','포털 '+(A.INV_LB[lv.roomSt]||lv.roomSt)]);else if(no)o.fx.push(['w','포털에서 어렵다고 답함']);
-  const at=uniq(ss.map(s=>mk[mKey(s,name)])).sort().pop();if(at)o.fx.push(['p',`${+at.slice(5,7)}/${+at.slice(8)} 만듦`,'이 PC에서 이 강의의 공문 파일을 만든 날입니다']);return o}
+  const at=uniq(ss.map(s=>mk[mKey(s,name)])).sort().pop();if(at)o.fx.push(['p',`${+at.slice(5,7)}/${+at.slice(8)} 만듦`,'이 PC에서 이 강의의 공문 파일을 만든 날입니다']);if(name&&window.IVA&&IVA.lineOn(S.g,[c.id,c.t,name,uniq(ss.map(s=>s.date))]))o.fx.push(['p','결재 완료','이 강의의 공문은 결재 완료로 표시돼 있습니다']);return o}
 function opt(){const s=S.set,on=S.it.filter(o=>o.on).map(o=>o.r);return {...s,month:S.man.month!==undefined?S.man.month:I.monthLabel(on),period:S.man.period!==undefined?S.man.period:I.periodLabel(on,null,Object.keys(S.day)),due:S.man.due||(on.length?I.dueDefault(on):'')}}
 
 // ---------- 그리기: 달력 ----------
@@ -164,16 +166,16 @@ async function toDir(gs,o,noPre,rest){const T=await tool(o,noPre),top=safe(`제$
 async function zip(i,noPre,how,rest){flush();const gs=rest?S.gs.filter(g=>rest.keys.includes(g.key)):i<0?S.gs:[S.gs[i]],o=S.o,T=S,dir=how==='dir';if(!gs.length||!gs[0]){if(rest){S.rest=null;say('고른 강의가 그사이 달라졌습니다. 아래 [폴더에 넣기]를 눌러 주세요','bad')}return}
   const nr=gs.filter(g=>!g.recv||g.kind!=='보조'&&g.items.some(x=>!x.recv));if(nr.length){say('수신이 빈 강사가 있습니다. 1번 표의 수신 칸을 채워 주세요','bad');const e=$$('.ir [data-f="recv"]').find(x=>!x.value);if(e)e.focus();return}
   if(!String(o.train||'').trim()){say('연수명을 적어 주세요','bad');$('[data-set="train"]').focus();return}
-  const bt=(t,x)=>` <button class="btn sm" data-u="zip" data-i="${i}"${x||''}>${t}</button>`,hw=dir?' data-h="dir"':'',mark=a=>{const m=made();for(const g of a)for(const it of g.items)for(const s of it.o.ss)m[mKey(s,it.r.lecName)]=today();ls('miraeDocMade',m)};
+  const bt=(t,x)=>` <button class="btn sm" data-u="zip" data-i="${i}"${x||''}>${t}</button>`,hw=dir?' data-h="dir"':'',mark=a=>{const m=made();for(const g of a)for(const it of g.items)for(const s of it.o.ss)m[mKey(s,it.r.lecName)]=today();ls('miraeDocMade',m);if(window.IVA)IVA.add(T.g,a.map(g=>({t:I.titleOf(g,o),r:g.recv,c:g.items.map(it=>line(it))}))).catch(e=>{if(S===T&&D.open)say(`파일은 만들었지만 결재 기다리는 공문에 올리지 못했습니다(${e.message||e}). 파일을 한 번 더 만들어 주세요`,'bad')})};
   say('파일을 만드는 중…');
   if(dir)try{const q={mode:'readwrite'};if(DIR.queryPermission&&await DIR.queryPermission(q)!=='granted'&&await DIR.requestPermission(q)!=='granted'){say(`'${DIR.name}' 폴더에 넣도록 브라우저에서 허용해 주세요`,'bad',bt('다시 넣기',hw)+bt('압축 파일로 받기'));return}}
     catch(e){say(`'${DIR.name}' 폴더를 열지 못했습니다(${e.message||e})`,'bad',' <button class="btn sm" data-u="dir">폴더 다시 정하기</button>'+bt('압축 파일로 받기'));return}
-  const np=noPre&&o.attPre?'. 사전교육자료는 빠져 있으니 따로 넣어 주세요':'';
-  try{if(dir){const w=await hold(toDir(gs,o,noPre,rest),'공문 파일 넣는 중…');mark(gs);if(S!==T||!D.open)return;S.rest=null;drawRight();say(`공문 ${w.n}건을 '${DIR.name}' 폴더의 [${w.top}]에 넣었습니다`+(w.dup?`. 이미 있던 ${w.dup}건은 그대로 두고 (2) 폴더로 따로 넣었습니다`:'')+np,np?'bad':'ok');return}
+  const nx=window.IVA&&!A.RO?'. 결재가 나면 [초빙 현황] 위에서 [결재 완료]를 누르세요':'',np=noPre&&o.attPre?'. 사전교육자료는 빠져 있으니 따로 넣어 주세요':'';
+  try{if(dir){const w=await hold(toDir(gs,o,noPre,rest),'공문 파일 넣는 중…');mark(gs);if(S!==T||!D.open)return;S.rest=null;drawRight();say(`공문 ${w.n}건을 '${DIR.name}' 폴더의 [${w.top}]에 넣었습니다`+(w.dup?`. 이미 있던 ${w.dup}건은 그대로 두고 (2) 폴더로 따로 넣었습니다`:'')+np+nx,np?'bad':'ok');return}
     const blob=await hold(build(gs,o,noPre),'공문 파일 만드는 중…');
     for(let k=0;k<300&&document.documentElement.classList.contains('ylock');k++)await new Promise(r=>setTimeout(r,200)); // 화면이 잠긴 동안에는 내려받기 누름도 버려짐(busy.js) → 풀린 뒤에
     const nm=(gs.length>1?`강사 초빙 공문 ${gs.length}건${o.month?`(${o.month})`:''}`:I.titleOf(gs[0],o)+(gs[0].recv!=='수신자 참조'?'_'+gs[0].recv:''))+`_${today()}.zip`;await window.YSave.file(blob,nm);
-    mark(gs);if(S!==T||!D.open)return;drawRight();say(`공문 ${gs.length}건 파일을 받았습니다`+np,np?'bad':'ok')}
+    mark(gs);if(S!==T||!D.open)return;drawRight();say(`공문 ${gs.length}건 파일을 받았습니다`+np+nx,np?'bad':'ok')}
   catch(e){if(S!==T||!D.open)return;const w=e.w;if(w){mark(gs.slice(0,w.n));S.rest={keys:gs.slice(w.n).map(g=>g.key),nm:w.at||{}};drawRight();
       say(`${gs.length}건 가운데 ${w.n}건을 넣고 멈췄습니다(${e.message||e})`,'bad',` <button class="btn sm" data-u="rest"${noPre?' data-np="1"':''}>남은 ${gs.length-w.n}건 넣기</button>`+bt('압축 파일로 받기'));return}
     if(dir&&e.name==='NotFoundError'){say(`'${DIR.name}' 폴더를 찾지 못했습니다. 옮기거나 이름을 바꿨으면 다시 정해 주세요`,'bad',' <button class="btn sm" data-u="dir">폴더 다시 정하기</button>'+bt('압축 파일로 받기'));return}
