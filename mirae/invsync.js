@@ -62,7 +62,7 @@ function plan(rooms,ov,g){
     if(ch){const f=out.filter(x=>x!=null),one=f.length===a.length&&f.every(x=>x===f[0])&&!ib.some(Boolean)&&!/^교수요원(,|$)/.test(f[0]);
       if(one){const nm=insParse(f[0]);nl.tc=[f[0],...tl.filter(t=>!insParse(t).every(p=>nm.some(q=>same(q.name,p.name))))].slice(0,3).join('\n')}
       else{const N=Math.max(a.length,sb.length,ib.length),r=[];for(let n=0;n<N;n++){const p=out[n]!=null?out[n]:(ib[n]||''),s=sb[n]||'';r.push(s||p?(s||'-')+(p?' | '+p:''):'')}while(r.length&&!r[r.length-1])r.pop();nl.a=r.map(x=>x||'-').join('\n');
-        const lines=[...drop].filter(([k])=>!PL.test(k)&&!tl.some(t=>same(t,k))).map(([k,d])=>`강사 바뀜(${d.map(md).join(', ')}): ${k} → 초빙한 강사`);if(lines.length)nl.memo=[L.memo,...lines].filter(Boolean).join('\n')}}
+        const lines=[...drop].filter(([k])=>!PL.test(k)&&!tl.some(t=>same(t,k))).map(([k,d])=>`강사 바뀜(${d.map(md).join(', ')}): ${k} → ${os.map(o=>last(o.r.lecName)).join(', ')}`);if(lines.length)nl.memo=[L.memo,...lines].filter(Boolean).join('\n')}}
     P.text.push({id,t:L.t,was:L,L:nl})}
   return P}
 

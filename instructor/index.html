@@ -2751,8 +2751,38 @@ function docSetLoad() {
 }
 const docSetSave = s => { const o = {}; DOCSET_KEEP.forEach(k => o[k] = s[k]); lsS('invDocSet', JSON.stringify(o)); };
 const docMade = () => { try { return JSON.parse(localStorage.getItem('invDocMade') || '{}'); } catch (e) { return {}; } };
-A.docOpen = () => docPage(Adm.picked.size ? 'pick' : 'month');
-A.docPicked = () => docPage('pick');
+// (12.30 사용자 "일정표에서 하든 포털에서 하든 똑같이") 미래인재는 일정 앱의 [초빙 공문 만들기]를 그대로 연다: 강좌명·교수요목·장소를 일정에서 가져와 한 화면에서만 만든다. 다른 연수는 아래 화면
+const MIRAE_GO = 'https://ttorwai-stack.github.io/yulgok-fever/?go=8c556f0b4a', isMirae = r => /미래인재/.test(r.trainingName || '');
+function docMirae(rs) {
+  if (isMob()) return toast('초빙 공문은 PC에서 만들어 주세요.');
+  const gi = r => { const m = /(\d+)\s*기/.exec(r.trainingName || ''), d = ((r.sessions || [])[0] || {}).date || ''; return m ? +m[1] : d ? (+d.slice(0, 4) - 2027) * 2 + 15 + (+d.slice(5, 7) > 6 ? 1 : 0) : 15; };
+  const live = rs.filter(r => r.status !== 'declined' && r.status !== 'cancelled'), g = live.length ? gi(live[0]) : 15, use = live.filter(r => gi(r) === g);
+  lsS('ivDocGo', JSON.stringify({ t: Date.now(), g, p: use.map(r => [String(r.lecName || '').trim(), (r.sessions || []).map(s => s.date).filter(Boolean)]) }));
+  window.open(MIRAE_GO, '_blank');
+  toast(use.length < live.length ? '일정 앱에서 ' + g + '기만 먼저 열어요. 다른 기수는 따로 골라 주세요.' : '일정 앱의 초빙 공문 화면을 열어요.');
+}
+// (12.30 사용자 "강사 초빙과 일정은 완전 연동") 초빙을 저장·확정·취소하면 일정 앱에 알려 강사 이름과 일정을 맞춘다. 규칙은 mirae/invsync.js. 열려 있는 일정 앱이 없으면 안 보이는 창으로 잠깐 연다
+let mrT = 0;
+function mirSync(r, quiet) {
+  if (r && !isMirae(r)) return; clearTimeout(mrT);
+  mrT = setTimeout(() => {
+    const t = String(Date.now()), id = r && r.id; let fr = null, tm = 0;
+    const end = () => { removeEventListener('storage', on); clearTimeout(tm); if (fr) fr.remove(); };
+    const on = e => {
+      if (e.key !== 'ivSyncDone' || !e.newValue) return; end(); if (quiet) return; let o = {}; try { o = JSON.parse(e.newValue); } catch (x) { }
+      const h = (o.hold || []).find(x => x.id === id); toast(h ? '일정에는 아직 안 넣었어요. ' + h.t : (o.bad || []).length ? '일정에 넣지 못했어요. ' + o.bad[0] : (o.did || []).length ? '일정에도 넣었어요.' : '일정과 맞춰져 있어요.', h ? 7000 : undefined);
+    };
+    addEventListener('storage', on); tm = setTimeout(end, 120000); lsS('ivSync', t);
+    setTimeout(() => { if (lsG('ivSyncAck', '') === t) return; fr = document.createElement('iframe'); fr.title = ''; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;left:-9999px;width:900px;height:600px;border:0;visibility:hidden'; fr.src = '../mirae/'; document.body.appendChild(fr); }, 1500);
+  }, 1200);
+}
+const docGo = () => {
+  const p = pickedRooms(), l = p.length ? p : Adm.list;
+  if (l.length && l.every(isMirae)) return docMirae(p);
+  docPage(p.length ? 'pick' : 'month');
+};
+A.docOpen = docGo; A.docPicked = docGo;
+A.docMirae = () => docMirae(pickedRooms().filter(isMirae));
 function docPage(mode) {
   admOut(); clearInterval(Adm.timer); dock('');
   const now = new Date(), nm = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -2794,6 +2824,9 @@ A.docLoad = async () => {
   const rg = docRange();
   let rooms = d.mode === 'pick' ? pickedRooms() : Adm.list.filter(r => (!d.t || r.trainingName === d.t) && (r.sessions || []).some(s => s.date >= rg[0] && s.date <= rg[1]));
   rooms = rooms.filter(r => r.status !== 'declined' && r.status !== 'cancelled');
+  const mir = rooms.filter(isMirae).length; rooms = rooms.filter(r => !isMirae(r));   // 미래인재는 일정 앱에서만
+  if (mir && !rooms.length) { last(1); $('#doc-rest').innerHTML = '<div class="card">미래인재 강의는 일정 앱에서 만들어요. <button class="pri" data-act="docMirae">일정 앱에서 만들기</button></div>'; return; }
+  if (mir) toast('미래인재 ' + mir + '건은 일정 앱에서 만들어요.');
   if (!rooms.length) { last(1); $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
@@ -3775,6 +3808,7 @@ async function ivPut(okd) {   // 서버에 저장하고 이 화면을 새 자료
   if (r.lecT && p.lecPhone !== undefined) Adm.led[r.lecT] = Object.assign({ chk: [], at: 0 }, ledOf(r.lecT), { ok: 1, wait: null, phone: p.lecPhone, email: ledOf(r.lecT).email || r.lecEmail || '', name: r.lecName });
   if (r.lecT && ledOf(r.lecT).ok && (p.lecPhone !== undefined || p.lecEmail !== undefined || p.lecName !== undefined)) ledRe(r.lecT);
   if (!ok()) return r;   // 저장하는 사이 뒤로 가기로 다른 화면에 가 있으면 그 화면은 그대로 둔다
+  mirSync(r);
   Adm.ed = {}; Adm.lk = lkOf(r.lecT, r.lecName); Adm.hit = null; Adm.cur = r; Adm.dr = 0; Adm.mk = null; if (!ivWide()) Adm.form = 0;
   return r;
 }
@@ -3896,7 +3930,7 @@ const copyText = (t, ok) => copyOf(Promise.resolve(t)).then(y => y ? toast(ok, 6
 // ── 더 보기·받은 서류 단추 ──
 const ivGo2 = (r, t) => { if (!Adm.cur || Adm.cur.id !== r.id) return; const s = Adm.cur.status !== r.status; admKeep(r); Adm.more = 0; if (s && !$('#d-sheet').contains(document.activeElement)) ivSheet(); admRenderLive(true); if (t) toast(t, 4500); };
 const ivCall = (fn, a, t) => call(fn, Adm.tok, Adm.cur.id, ...a).then(r => ivGo2(r, t)).catch(admErr);
-const ivSt = (st, t) => { const id = Adm.cur.id; return sure('st|' + id + st, () => call('adm_setStatus', Adm.tok, id, st), roomRead(id), r => r.status === st).then(r => ivGo2(r, t)).catch(admErr); };   // 확정·취소·다시 부탁. 강사에게 메일이 가므로 두 번 하지 않게
+const ivSt = (st, t) => { const id = Adm.cur.id; return sure('st|' + id + st, () => call('adm_setStatus', Adm.tok, id, st), roomRead(id), r => r.status === st).then(r => { mirSync(r, 1); return ivGo2(r, t); }).catch(admErr); };   // 확정·취소·다시 부탁. 강사에게 메일이 가므로 두 번 하지 않게
 A.purgeCard = b => arm(b, '한 번 더 누르면 지워요(되돌릴 수 없음)', () => ivCall('adm_purgeCard', [], '강사카드 파일을 서버에서 지웠어요'));
 A.keepExt = () => ivCall('adm_keepExtend', [60], '이 강사의 강사카드와 지급 정보를 오늘부터 60일 더 보관해요');
 A.pinReset = b => arm(b, '한 번 더 누르면 초기화돼요', () => ivCall('adm_pinReset', [], '인증번호를 초기화했어요. 강사가 다음에 들어올 때 새로 정합니다.'));

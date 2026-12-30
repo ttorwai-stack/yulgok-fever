@@ -244,5 +244,11 @@ const CSS=`#ivd{position:fixed;inset:var(--ybh,0px) 0 0 0;width:auto;height:auto
 #ivd .oneb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:0 0 10px;font-size:13.5px}#ivd .g1{background:var(--panel);border:1px solid var(--line);padding:12px 16px;margin:0 0 10px}#ivd .gh{display:flex;align-items:flex-start;gap:7px}#ivd .gh>div{flex:1;min-width:0;font-size:15px}#ivd .gh p{margin:3px 0 0;font-size:13.5px;word-break:keep-all}#ivd .gh .btn{white-space:nowrap}#ivd .g1>.sub{margin:5px 0 0}#ivd .g1 summary{padding:6px 0 2px}#ivd pre{margin:4px 0 0;white-space:pre-wrap;word-break:keep-all;font:14px/1.75 "Pretendard Variable","Malgun Gothic",sans-serif;background:var(--bg);padding:12px 16px}
 @media(max-width:1440px){#ivd .iw{grid-template-columns:400px minmax(0,1fr)}#ivd .ic{gap:8px 10px;padding:10px 12px}#ivd .il,#ivd .it{padding-left:12px;padding-right:12px}#ivd .il .tt,#ivd .il .wh{min-width:0}#ivd .il .dt{width:62px}#ivd .il .tm{width:80px}#ivd .il label{gap:6px}#ivd td.t{min-width:96px}#ivd .fx{min-width:84px}#ivd td{padding-left:4px;padding-right:4px}#ivd td input:not([type=checkbox]){min-width:64px}#ivd .ir,#ivd .ib{padding-left:14px;padding-right:14px}}
 @media(max-width:1200px){#ivd .gd{grid-template-columns:repeat(2,minmax(0,1fr))}#ivd .gd [style*="span 4"]{grid-column:span 2!important}#ivd .gh{flex-wrap:wrap}#ivd .gh>div{flex-basis:100%}}`;
-window.IVD={open,sync:()=>redo(false),items,get state(){return S}};
+/* 포털 [초빙 공문]에서 넘어온 강사(12.30 사용자 "어디서 하든 똑같이"): 그 강의를 고르고, 같은 강의의 다른 강사는 빼 둠. p = [[이름,[날짜…]],…] */
+function pickFrom(p){const who=new Set(p.map(x=>x[0])),miss=[];S.sel=new Set();S.man={};
+  for(const [n,ds] of p){let hit=0;for(const s of S.by.values())if(ds.includes(s.date)&&s.cr.a.some(q=>q.name===n)){S.sel.add(s.k);hit=1}if(!hit)miss.push(n)}
+  for(const o of items()){const w=o.p.name;(S.ov[o.k]=S.ov[o.k]||{}).on=who.has(w)}
+  drawAll();return uniq(miss)}
+async function from(p){const e=open();if(!p.length)return e;await e;if(!D.open)return;const m=pickFrom(p);if(m.length)say(`일정에 이름이 없어 넣지 못한 강사: ${m.join(', ')}. 일정의 강사 칸에 이름을 적으면 들어갑니다`,'bad')}
+window.IVD={open,from,sync:()=>redo(false),items,get state(){return S}};
 })();
