@@ -256,9 +256,12 @@ function ros(id){S.rO=null;pop(`<h4>강사 명단<button data-u="px" title="닫�
 // 글을 치는 동안에는 인원만 다시 셈
 function rosN(){const b=S&&S.el.querySelector('.mpo .ros');if(!b)return;const R=P.casts(S.g,S.ym,S.P.X);b.querySelectorAll('tr[data-n]').forEach(t=>{const r=R.find(x=>x.id===t.dataset.n);if(r)t.lastElementChild.innerHTML=rosC(r.c)})}
 function rosR(id){calc();drawChecks();const b=S.el.querySelector('.mpo .grb');if(!b)return;const y=b.scrollTop;b.innerHTML=rosH();b.scrollTop=y;const t=[...b.querySelectorAll('tr[data-n]')].find(x=>x.dataset.n===id);if(t)t.querySelector('textarea').focus()}
-function letter(){const L=P.letter(S.P.D);pop(`<h4>결재 본문<button data-u="px" title="닫기">✕</button></h4><label>제목<input class="lt1" value="${esc(L.title)}"></label><button data-u="c1">제목 복사</button><label>본문<textarea class="lt2" rows="9">${esc(L.body)}</textarea></label><button data-u="c2" class="pri">본문 복사</button><span class="cpd"></span>`,'lt')}
+async function letter(){const T=S;if(!T.on&&!await hold(ready(T),'저장된 글을 불러오는 중'))return;const L=P.letter(S.P.D);pop(`<h4>결재 본문<button data-u="px" title="닫기">✕</button></h4><label>제목<input class="lt1" value="${esc(L.title)}"></label><button data-u="c1">제목 복사</button><label>본문<textarea class="lt2" rows="9">${esc(L.body)}</textarea></label><button data-u="c2" class="pri">본문 복사</button><span class="cpd"></span>`,'lt')}
 async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;S.el.appendChild(a);a.select();document.execCommand('copy');a.remove()}const c=S.el.querySelector('.cpd');if(c)c.textContent=m}
-async function download(b){const T=S;let m,bad=false;if(b)b.disabled=true;say('한글 파일을 만드는 중…');try{calc();drawChecks();const D=S.P.D,nn=S.L.filter(x=>/^전원/.test(x.id)).length,bl=await W.build(D,TPL),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=`${D.year} 제${D.g}기 ${D.month}월 세부 추진 운영계획(안).hwpx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);m=`내려받기 폴더에 저장했습니다: ${a.download}${bl.warn?' (쪽 넘김을 다 맞추지 못했으니 한글에서 살펴봐 주세요)':''}${nn?`. 강사 이름이 다 안 적힌 강좌가 ${nn}개 있습니다`:''}`;bad=!!nn}catch(e){m=`한글 파일을 만들지 못했습니다(${e&&e.message||e})`;bad=true}
+async function download(b){const T=S;let m,bad=false;if(b)b.disabled=true;say('일정과 저장된 글, 강사 초빙 자료를 확인하는 중…');
+  const f=fresh(T),no=await (!T.on||[T.dt,MEM.ht,A.INVAT,MEM.rt].some(late)?hold(f,'계획서 자료를 확인하는 중'):f);if(S!==T)return;
+  if(!T.on){if(b)b.disabled=false;say('저장된 글을 불러오지 못해 한글 파일을 만들지 않았습니다. 잠시 뒤 다시 눌러 주세요',true);return}
+  say('한글 파일을 만드는 중…');try{refresh();const D=S.P.D,nn=S.L.filter(x=>/^전원/.test(x.id)).length,bl=await W.build(D,TPL),nm=`${D.year} 제${D.g}기 ${D.month}월 세부 추진 운영계획(안).hwpx`;if(!/down|share/.test(await YSave.file(bl,nm)))throw new Error('저장을 그만두었습니다');m=`내려받기 폴더에 저장했습니다: ${nm}${no.length?`. 다만 새로 받지 못한 자료(${no.join(', ')})가 있어 덜 채워졌을 수 있습니다. 잠시 뒤 다시 받아 주세요`:''}${bl.warn?' (쪽 넘김을 다 맞추지 못했으니 한글에서 살펴봐 주세요)':''}${nn?`. 강사 이름이 다 안 적힌 강좌가 ${nn}개 있습니다`:''}`;bad=!!(nn||no.length)}catch(e){m=`한글 파일을 만들지 못했습니다(${e&&e.message||e})`;bad=true}
   if(b)b.disabled=false;if(S!==T)return;say(m,bad);if(Object.keys(T.ch).length&&await flush()&&S===T)say(m,bad)}
 // 수업 방법: 강의 목록에 저장(강의 목록은 두 기수가 같이 쓰므로 함께). 그사이 다른 사람이 고친 것이 있으면 먼저 새로 받음
 async function setMeth(id,m){const g=S.g,g2=A.otherG(g);say('수업 방법을 저장하는 중…');try{const v=await A.api('apiVer');if(v&&v!==A.ver)await A.reload()}catch(e){}
@@ -342,17 +345,32 @@ async function open(ym){css();if(S)S.el.remove();const g=Object.keys(A.MONTHS).f
   if(!MEM.db)try{MEM.db=JSON.parse(localStorage.getItem('mirae_mpe_db')||'null')}catch(e){}
   S={g,ym,el,db:MEM.db||{},hw:MEM.hw||[],rooms:MEM.rooms||null,ch:{},clash:{},un:[],re:[],fp:'',on:false,im:MEM.im||null};
   el.innerHTML=`<div class="mtp"><button data-u="back" title="저장하고 일정으로 (Esc)">‹ 일정으로</button><h3>제${g}기 <select data-u="ym">${A.MONTHS[g].map(m=>`<option value="${m}"${m===ym?' selected':''}>${+m.slice(5)}월</option>`).join('')}</select> 세부운영계획</h3><span class="mn"></span><span class="mst" role="status">불러오는 중…</span><span class="sp"></span><button data-u="lt">결재 본문</button><button data-u="dl">한글 파일 받기</button><button data-u="done" class="pri">저장하고 닫기</button></div><div class="mcl"></div><div class="mb"><aside class="lp"></aside><div class="pp"></div></div><div class="mpo" hidden></div>`;
-  document.body.appendChild(el);document.documentElement.style.overflow='hidden';S.pp=el.querySelector('.pp');S.lp=el.querySelector('.lp');bind(el);el.focus({preventScroll:true});calc();drawAll();const T=S;
+  document.body.appendChild(el);document.documentElement.style.overflow='hidden';S.pp=el.querySelector('.pp');S.lp=el.querySelector('.lp');bind(el);el.focus({preventScroll:true});calc();drawAll();const T=S;T.load=load(T);
   if(!MEM.im)W.images(TPL).then(im=>{MEM.im=im;if(S){S.im=im;const a=document.activeElement;if(!(a&&a.classList.contains('e'))){const y=S.pp.scrollTop;drawAll();S.pp.scrollTop=y}}}).catch(()=>{});
-  const [d,h]=await Promise.allSettled([ask('apiPlanGet'),ask('apiPlanHw')]);if(S!==T)return;
-  if(h.status==='fulfilled')MEM.hw=S.hw=h.value||[];
-  if(d.status!=='fulfilled'){say(`저장된 글을 불러오지 못했습니다(${d.reason&&d.reason.message||'인터넷 연결'}). 잠시 뒤 다시 여세요`,true);calc();drawAll();return}
-  S.db=d.value||{};memo(S);let back0=null;try{back0=JSON.parse(localStorage.getItem(bkey())||'null')}catch(e){}
+  Promise.all([portal(),T.load]).then(()=>{if(S===T&&T.on&&(late(A.INVAT)||late(MEM.rt)))say('강사 초빙 자료를 받지 못해 강사 이름이나 소속이 빠져 보일 수 있습니다. [한글 파일 받기]를 누르면 다시 받습니다',true)});
+  await T.load}
+// 저장된 글과 과제(일정 서버). 다 받아야 고칠 수 있음
+async function load(T){T.bad=0;const [d,h]=await Promise.allSettled([ask('apiPlanGet'),ask('apiPlanHw')]);if(S!==T)return;
+  if(h.status==='fulfilled'){MEM.hw=S.hw=h.value||[];MEM.ht=Date.now()}
+  if(d.status!=='fulfilled'){say(`저장된 글을 불러오지 못했습니다(${d.reason&&d.reason.message||'인터넷 연결'}). 잠시 뒤 다시 여세요`,true);T.bad=1;calc();drawAll();return}
+  S.db=d.value||{};S.dt=Date.now();memo(S);let back0=null;try{back0=JSON.parse(localStorage.getItem(bkey())||'null')}catch(e){}
   if(back0&&Object.keys(back0).length){S.ch=back0;for(const k of Object.keys(back0))if(S.db[k]&&same(S.db[k].v,back0[k]))delete S.ch[k]}
   S.on=true;calc();{const y=S.pp.scrollTop;drawAll();S.pp.scrollTop=y}
   if(Object.keys(S.ch).length){say('지난번에 저장하지 못한 글을 되살려 저장합니다');flush()}else say(h.status==='fulfilled'?'':'연수생 [과제]를 불러오지 못해 과제 상자의 서식과 기한이 빠질 수 있습니다',h.status!=='fulfilled');
-  if(!A.INVOK)A.invLoad();baseDiff();
-  if(!MEM.rooms&&A.pcallBg)A.pcallBg('adm_rooms').then(r=>{const o={};(Array.isArray(r)?r:Object.values(r||{})).forEach(x=>{if(x&&x.id)o[x.id]=x});MEM.rooms=o;if(S){S.rooms=o;sync()}}).catch(()=>{})}
+  baseDiff()}
+// ---------- 자료가 다 왔는지 ----------
+// 덜 온 채로 한글 파일을 만들면 저장해 둔 글이나 강사 이름·소속이 빠진 계획서가 결재로 올라감(12.30) → 만들기 전에 fresh()로 기다리고, 3분 넘은 것은 다시 받음
+const late=t=>!t||Date.now()-t>18e4,hold=(p,l)=>window.YBusy&&YBusy.track?YBusy.track(p,l):p;
+// 초빙 상태(누가 어느 강의에) → 초빙 방(소속·등급). 같은 서버라 함께 부르면 더 느려서 차례로
+function portal(){return MEM.pq||(MEM.pq=(async()=>{if(late(A.INVAT))await A.invLoad();if(!late(MEM.rt))return;const r=await A.pcallBg('adm_rooms'),o={};(Array.isArray(r)?r:Object.values(r||{})).forEach(x=>{if(x&&x.id)o[x.id]=x});MEM.rooms=o;MEM.rt=Date.now();if(S){S.rooms=o;sync()}})().catch(()=>{}).finally(()=>{MEM.pq=null}))}
+const lim=p=>Promise.race([p,new Promise(r=>setTimeout(r,25e3))]); // 서버가 답이 없어도 25초 넘게 붙잡지 않음
+const ready=async T=>{if(!T.on){if(T.bad)T.load=load(T);await lim(T.load)}return S===T&&T.on}; // 저장된 글까지 왔는지(전에 못 받았으면 다시 받음)
+// 못 받은 것의 이름을 돌려줌. 저장된 글은 그사이 다른 분이 고친 칸만 바꾸고, 내가 고치는 중인 칸은 그대로 둠(저장할 때 겹침을 알려 줌)
+async function fresh(T){if(!await ready(T))return [];const t0=Date.now(),lt=t=>!t||t0-t>18e4;let sc=0;
+  await lim(Promise.all([lt(T.dt)&&ask('apiPlanGet').then(d=>{for(const k in d)if(!(k in T.ch)&&(!T.db[k]||d[k].n>T.db[k].n))T.db[k]=d[k];T.dt=Date.now();memo(T)}),
+    lt(MEM.ht)&&ask('apiPlanHw').then(h=>{MEM.hw=T.hw=h||[];MEM.ht=Date.now()}),portal(),
+    A.post_({sess:A.SESS,fn:'apiVer',args:[]},{ybg:true}).then(async v=>{if(!v||v===A.ver||await A.reload()!==false)sc=1})].map(p=>Promise.resolve(p).catch(()=>{}))));
+  return uniq([...[[T.dt,'저장된 글'],[MEM.ht,'연수생 과제'],[A.INVAT,'강사 초빙 자료'],[MEM.rt,'강사 초빙 자료']].filter(x=>lt(x[0])).map(x=>x[1]),...(sc?[]:['일정'])])}
 async function close(){if(!S)return;const T=S;popX();const a=document.activeElement;if(a&&T.el.contains(a))a.blur();const p=flush(),ok=await Promise.race([p,new Promise(r=>setTimeout(()=>r('slow'),6000))]);if(S!==T)return;
   T.el.remove();S=null;document.documentElement.style.overflow='';A.setSt(ok===true?`${+T.ym.slice(5)}월 세부운영계획을 저장했습니다`:'세부운영계획 일부를 아직 저장하지 못했습니다. 이 PC에 보관했으니 다시 열면 이어서 저장합니다',ok!==true)}
 function sync(){if(!S||!S.pp)return;const a=document.activeElement;if(a&&a.classList&&a.classList.contains('e')&&S.el.contains(a)||!S.el.querySelector('.mpo').hidden){S.stale=1;return}refresh()}
