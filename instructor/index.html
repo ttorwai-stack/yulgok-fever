@@ -3711,7 +3711,7 @@ A.ivUndo = b => arm(b, '한 번 더 누르면 되돌려요', () => { const r = A
 const LINK_PH = '(강사 전용 주소가 들어갈 자리)';
 function ivTxOf(v) {
   const l = v.link || LINK_PH, s0 = tellSubj(v), t0 = tellText(Object.assign({}, v, { link: l })); if (!Adm.tx) return { s: s0, t: t0, s0, t0 };
-  let t = Adm.tx.t.split(LINK_PH).join(l); if (t.indexOf(l) < 0) t = t.replace(/\s+$/, '') + '\n\n▶ 강사 전용 페이지\n' + l;
+  let t = Adm.tx.t.split(LINK_PH).join(l); if (t.indexOf(l) < 0) t = t.replace(/\s+$/, '') + '\n\n▶ 확인 및 제출\n' + l;
   return { s: Adm.tx.s, t, s0, t0, old: Adm.tx.base !== t0.split(l).join(LINK_PH) };
 }
 function txPop(title, top, foot) {
@@ -3787,21 +3787,29 @@ A.copyLink = () => { const l = Adm.cur.link; if (Adm.more) A.moreTog(); copyOf(P
 // 안내 글(문자·메일 공통)
 const TELL_SUBJ = { accepted: '강사카드 제출 부탁드립니다', confirmed: '강사카드 제출 부탁드립니다', docs_requested: '강사카드 제출 부탁드립니다', docs_submitted: '강사카드를 잘 받았습니다' };
 const tellSubj = v => '[율곡연수원] 「' + String(v.courseName || '').trim() + '」 ' + (TELL_SUBJ[v.status] || '강의 의뢰');
-// (12.29 사용자) 원고는 누구에게나 같은 말: 있으면 언제까지, 제출 여부는 따로 협의
-const msTell = r => { const by = msBy(r); return by ? '\n강의 원고는 있으시면 ' + by + ' 같은 페이지에 올려 주시면 됩니다(제출 여부는 따로 협의).' : ''; };
+// (12.29 사용자) 원고 말은 누구에게나 똑같이("원고가 있으면")
+// (12.30 사용자) 문의 번호. 율곡FEVER!에 적은 연락처(adminTel)를 쓰고, 서버가 아직 안 주면 이름으로 찾는다
+const ADMIN_TEL = { '김진웅': '031-950-0024', '문철훈': '031-950-0058' };
+const adminTel = r => String(r.adminTel || ADMIN_TEL[String(r.adminName || '').trim().split(/\s+/)[0]] || '').trim();
+const adminWho = r => { const n = String(r.adminName || '').trim() || '연수 담당자'; return /^[가-힣]{2,4}$/.test(n) ? '교수요원 ' + n : n; };
+const smsDay = s => { if (!isYmd(s.date)) return sessText(s); const d = s.date.split('-').map(Number); return d[0] + '. ' + d[1] + '. ' + d[2] + '.(' + '일월화수목금토'[new Date(d[0], d[1] - 1, d[2]).getDay()] + ')' + fsess(s).slice(fd(s.date).length); };
 function tellText(r) {
-  const st = r.status, ss = sesSort(r.sessions), cn = (r.trainingName ? String(r.trainingName).trim() + ' ' : '') + '「' + String(r.courseName || '').trim() + '」', pl = [String(r.place || '').trim(), r.method].filter(Boolean);
-  const when = (ss.length ? '\n[일정]\n' + ss.slice(0, 4).map(s => '- ' + sessText(s)).join('\n') + (ss.length > 4 ? '\n- 외 ' + (ss.length - 4) + '회' : '') + '\n' : '') + (pl.length ? (ss.length ? '' : '\n') + '[장소] ' + pl[0] + (pl[1] ? ' (' + pl[1] + ')' : '') + '\n' : '');
-  let body, after = '';
-  if (st === 'docs_submitted') body = cn + ' 강사카드를 잘 받았습니다. 감사합니다.\n' + when + msTell(r) + '\n강의 당일 뵙겠습니다.';
+  const st = r.status, ss = sesSort(r.sessions), cn = (r.trainingName ? String(r.trainingName).trim() + ' ' : '') + '「' + String(r.courseName || '').trim() + '」', pl = [String(r.place || '').trim(), r.method].filter(Boolean), tel = adminTel(r);
+  const info = [
+    ss.length === 1 ? '- 일정: ' + smsDay(ss[0]) : ss.length ? '- 일정\n' + ss.slice(0, 4).map(s => '  ' + smsDay(s)).join('\n') + (ss.length > 4 ? '\n  외 ' + (ss.length - 4) + '회' : '') : '',
+    pl.length ? '- 장소: ' + pl[0] + (pl[1] ? '(' + pl[1] + ')' : '') : '',
+    tel ? '- 문의: ' + tel : ''].filter(Boolean).join('\n');
+  const ms = msBy(r) ? '\n강의 원고가 있으면 안내된 기한까지 같은 곳에 올려 주시기 바랍니다.' : '';
+  let body, label = '확인 및 제출', after = '';
+  if (st === 'docs_submitted') { body = cn + ' 강사카드를 잘 받았습니다. 감사합니다.' + ms + '\n강의 당일 뵙겠습니다.'; label = '강사 전용 페이지'; }
   else if (LIVE.indexOf(st) >= 0) {
     const ds = docNeed(r), etc = ds.filter(d => d.key !== 'card');
-    body = cn + ' 강의를 맡아 주셔서 감사합니다.\n' + (ds.some(d => d.key === 'card') ? '\n아래 페이지에서 강사카드를 ' + cardDue(r) + '적어 제출해 주시면 됩니다.' : '') + (etc.length ? '\n함께 내 주실 서류: ' + etc.map(d => d.label + (d.due ? '(' + dueText(d.due) + '까지)' : '')).join(', ') : '') + msTell(r);
+    body = cn + ' 강의를 맡아 주셔서 감사합니다.\n' + (ds.some(d => d.key === 'card') ? '\n아래 주소에서 강사카드를 ' + cardDue(r) + '작성해 제출해 주세요.' : '') + (etc.length ? '\n함께 내 주실 서류: ' + etc.map(d => d.label + (d.due ? '(' + dueText(d.due) + '까지)' : '')).join(', ') : '') + ms;
   } else {
-    body = cn + ' 강의를 부탁드리고 싶어 연락드립니다.\n' + when + '\n아래 페이지에서 내용을 확인하시고 강사카드를 적어 제출해 주시면, 맡아 주시는 것으로 알고 준비하겠습니다. 어려우시면 같은 페이지의 [이번에는 어렵습니다]를 눌러 알려 주세요.' + msTell(r);
-    after = '\n\n처음 들어오시면 선생님만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 이 주소는 다른 분께 전달하지 말아 주세요.';
+    body = cn + ' 강의를 의뢰드립니다.\n\n아래 주소에서 내용을 확인하시고, 가능하시면 강사카드를 작성해 제출해 주세요.' + ms + '\n강의 내용이나 일정 조정이 필요하시면 연락 주세요.';
+    after = '\n\n처음 접속하시면 본인만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 개인정보가 담기니 이 주소는 다른 분께 전달하지 말아 주세요.';
   }
-  return String(r.lecName || '').trim() + ' 강사님, 안녕하세요.\n율곡연수원 ' + (r.adminName || '연수 담당자') + '입니다.\n' + body + '\n\n▶ 강사 전용 페이지\n' + r.link + after;
+  return String(r.lecName || '').trim() + ' 강사님, 안녕하세요.\n율곡연수원 ' + adminWho(r) + '입니다.\n' + body + (info ? '\n\n' + info : '') + '\n\n▶ ' + label + '\n' + r.link + after;
 }
 const isMob = () => BOOT.pv ? innerWidth < 1000 : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const copyText = (t, ok) => copyOf(Promise.resolve(t)).then(y => y ? toast(ok, 6000) : copyBox('보낼 글', t));
