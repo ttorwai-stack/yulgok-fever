@@ -3814,7 +3814,7 @@ function tellText(r) {
     const ds = docNeed(r), etc = ds.filter(d => d.key !== 'card');
     body = cn + ' 강의를 맡아 주셔서 감사합니다.\n' + (ds.some(d => d.key === 'card') ? '\n아래 주소에서 강사카드를 ' + cardDue(r) + '작성해 제출해 주세요.' : '') + (etc.length ? '\n함께 내 주실 서류: ' + etc.map(d => d.label + (d.due ? '(' + dueText(d.due) + '까지)' : '')).join(', ') : '') + ms;
   } else {
-    body = cn + ' 강의를 의뢰드립니다.\n\n아래 주소에서 내용을 확인하시고, 가능하시면 강사카드를 작성해 제출해 주세요.' + ms + '\n강의 내용이나 일정 조정이 필요하시면 연락 주세요.';
+    body = cn + ' 강의를 의뢰드립니다.\n\n아래 주소에서 내용을 확인하시고, 수락하신다면 강사카드를 작성해 제출해 주세요.' + ms + '\n강의 내용이나 일정 조정이 필요하시면 연락 주세요.';
     after = '\n\n처음 접속하시면 본인만 아는 인증번호(숫자 6자리)를 정하게 됩니다. 개인정보가 담기니 이 주소는 다른 분께 전달하지 말아 주세요.';
   }
   return String(r.lecName || '').trim() + ' 강사님, 안녕하세요.\n율곡연수원 ' + adminWho(r) + '입니다.\n' + body + (info ? '\n\n' + info : '') + '\n\n▶ ' + label + '\n' + r.link + after;
