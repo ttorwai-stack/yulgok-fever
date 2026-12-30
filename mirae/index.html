@@ -2957,11 +2957,17 @@ window.MIRPREP=(function(){
   const view=(g,id)=>inG(g,()=>{const o=prepN(id,g),L=lecById(id,g);return {g,id,title:L?L.t:'',t:o.t,done:o.done,all:o.all,past:!!o.past,non:o.non,ro:RO,
     items:ckShow(o).map(([k,lb])=>{const z=o.k[k],v=o.ck[k];return {k,lb,on:z.on,auto:z.auto,n:ckN(z),d:v&&(z.on&&!z.auto||k==='snd')?ckD(v):'',tip:z.auto?CK_AUTO[k]:z.on?'다시 누르면 풀려요':CK_OFF[k]}})}});
   const of=room=>Object.keys(INV).filter(k=>(INV[k]||[]).some(x=>x.r===room)).map(k=>k.split('|'));
+  const ready=async fresh=>{
+    if(!await wait(()=>PUB||MPB))return 'slow';if(PUB||!SESS)return 'login';
+    if(fresh){INVJ=null}await invLoad();await markLoad();if(!INVFRESH||!MARK0)return 'slow';if(window.IVA)await IVA.load();return ''};
   return {
-    async get(room,fresh){
-      if(!await wait(()=>PUB||MPB))return {err:'slow'};if(PUB||!SESS)return {err:'login'};
-      if(fresh){INVJ=null}await invLoad();await markLoad();if(!INVFRESH||!MARK0)return {err:'slow'};if(window.IVA)await IVA.load();
-      return {list:of(room).map(([g,id])=>view(g,id))}},
+    async get(room,fresh){const err=await ready(fresh);return err?{err}:{list:of(room).map(([g,id])=>view(g,id))}},
+    /* 포털 목록용: 초빙마다 일정의 상태(완료·확정). 강좌가 여럿이면 모두 그래야 함 */
+    async all(ids){const err=await ready(true);if(err)return {err};const seen={},map={};
+      ids.forEach(r=>{const L=of(r).map(([g,id])=>seen[g+'|'+id]||(seen[g+'|'+id]=view(g,id))).filter(c=>!c.non);if(!L.length)return;
+        const done=L.every(c=>c.done),conf=L.every(c=>c.done||c.t.startsWith('확정'));
+        if(conf)map[r]={done,t:done?(L.every(c=>c.past)?'강의 마침':'완료'):L.find(c=>!c.done).t}});
+      return {map}},
     async set(g,id,k){inG(g,()=>ckSet(id,g,k));await CKQ;return {err:CKE&&CKE.id===id?CKE.t:'',view:view(g,id)}}
   }})();
 const MPV='6',mpLoad=()=>mpLoad.p||(mpLoad.p=['../mirae15/hwform.js','mplan.js','mpauto.js','mpedit.js'].reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u+'?v='+MPV;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{mpLoad.p=null;throw e}));

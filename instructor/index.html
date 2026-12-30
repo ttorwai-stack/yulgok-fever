@@ -2641,7 +2641,7 @@ function admList() {
     if (Adm.alOpen && Adm.alerts.length) alSee(Adm.alerts);
     const n = rs.reduce((a, r) => a + r.unread, 0);
     badgeTitle(n, '강사 초빙 포털'); browserNotify(n, '강사의 새 소식이 있어요');
-    admListRender();
+    admListRender(); schList();
   }).catch(e => Adm.cur || Adm.doc || Adm.got ? admErr(e) : admNone($('#app'), e, 'listGo')); };
   draw(); Adm.timer = setInterval(() => { if (!document.hidden && !Adm.cur) draw(); }, 20000);
 }
@@ -2659,7 +2659,7 @@ function sortRooms(rs) {
   return a;
 }
 const visibleRooms = () => { const f = Adm.filter, o = Adm.owner; return sortRooms(Adm.list.filter(r => (f === 'all' || groupOf(r) === f) && (o === 'all' || (r.ownerEmail || '') === o))); };
-const groupOf = r => isConf(r.status) ? 'done' : (r.status === 'declined' || r.status === 'cancelled') ? 'closed' : 'open';
+const groupOf = r => (r.status === 'declined' || r.status === 'cancelled') ? 'closed' : isConf(r.status) || schOf(r) ? 'done' : 'open';
 if (BOOT.admin) { document.body.classList.add('adm'); document.title = '강사 초빙 포털'; YBrand.show('강사 초빙 포털'); }
 function stkOn() {
   if (!window.__stk) { window.__stk = 1; addEventListener('scroll', () => { const h = $('.a-head'); if (h) h.classList.toggle('stuck', scrollY > 4); }, { passive: true }); }
@@ -2708,7 +2708,8 @@ function dateTile(d) {
 }
 // 지금 상태: 단계 이름이 아니라 무엇을 기다리는지로. [글, 색, 마우스를 올리면 보이는 때]
 function rowSt(r) {
-  const st = r.status, dp = r.docProgress || {};
+  const st = r.status, dp = r.docProgress || {}, sc = schOf(r);
+  if (sc) return [sc.t, 'ok'];
   if (st === 'proposed') return unsent(r) ? ['보내기 전', 'warn'] : r.opened ? ['강사가 열어 봄', 'pri', fatK(r.opened)] : r.sent ? ['보냄', '', fatK(r.sent)] : ['제안함', ''];
   if (st === 'docs_submitted') return ['강사카드 받음', 'ok']; if (st === 'declined') return ['어렵다고 함', 'bad']; if (st === 'cancelled') return ['취소', 'bad'];
   return [dp.total > 1 && dp.done ? '서류 기다림' : '강사카드 기다림', 'warn'];
@@ -3778,6 +3779,18 @@ function schHtml(r) {
     c.items.map(i => { const t = '<i></i>' + esc(i.lb) + (i.n ? ' <b>' + i.n + '</b>' : '') + (i.d ? ' <small>' + i.d + '</small>' : ''), cls = 'ck1' + (i.on ? ' on' : ''); return c.ro || i.auto ? '<span class="' + cls + ' au" title="' + esc(i.tip || '') + '">' + t + '</span>' : '<button type="button" class="' + cls + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="' + i.k + '" aria-pressed="' + i.on + '" title="' + esc(i.tip || '') + '">' + t + '</button>'; }).join('') +
     (c.ro || c.all ? '<span class="ck1 au' + (c.done ? ' on' : '') + '"><i></i>완료</span>' : '<button type="button" class="ck1' + (c.done ? ' on' : '') + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="fin" aria-pressed="' + c.done + '" title="남은 것이 있어도 완료로 둘 때 누르세요"><i></i>완료</button>') + '</div>').join('') || '<p class="sub">강사를 따로 부르지 않는 강좌예요.</p>');
 }
+// (12.30 사용자 "세부에서 완료로 체크했는데 목록에서는 안 바뀌네") 목록의 상태·진행 중/확정 수도 일정 체크를 따른다. 지난번 것을 먼저 보이고 1분마다 새로 받음
+const SL = { m: null, at: 0, busy: false, again: false };
+function schMap() { if (!SL.m) { try { SL.m = JSON.parse(lsG('ivSchList', '{}')) || {}; } catch (e) { SL.m = {}; } } return SL.m; }
+function schOf(r) { return r.status === 'declined' || r.status === 'cancelled' ? null : schMap()[r.id] || null; }
+async function schList(now) {
+  if (SL.busy) { if (now) SL.again = true; return; }
+  const ids = Adm.list.filter(r => isMirae(r) && r.status !== 'declined' && r.status !== 'cancelled').map(r => r.id);
+  if (!SCH.on || !ids.length || (!now && Date.now() - SL.at < 60000)) return;
+  SL.busy = true; SL.at = Date.now();
+  try { const x = await (await schApp()).all(ids); if (x.map && !SL.again) { SL.m = x.map; lsS('ivSchList', JSON.stringify(x.map)); admListRender(); } } catch (e) { }
+  SL.busy = false; if (SL.again) { SL.again = false; schList(true); }
+}
 const schPaint = r => $$('.sch[data-r="' + r.id + '"]').forEach(el => { el.outerHTML = schHtml(r); });
 async function schLoad(r, fresh) {
   if (!fresh && Date.now() - (SCH.at[r.id] || 0) < 20000) return; SCH.at[r.id] = Date.now();
@@ -3791,6 +3804,7 @@ A.schCk = async el => {
     const x = await (await schApp()).set(el.dataset.g, el.dataset.id, el.dataset.k), s = SCH.st[r.id];
     if (s && s.list) s.list = s.list.map(c => c.g === x.view.g && c.id === x.view.id ? x.view : c);
     SCH.at[r.id] = Date.now(); if (x.err) toast(x.err, 7000);
+    schList(true);
   } catch (e) { toast('저장하지 못했어요. 다시 눌러 주세요.'); }
   schPaint(r);
 };
