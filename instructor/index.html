@@ -2789,7 +2789,7 @@ A.docLoad = async () => {
   if (!rooms.length) { last(1); $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=6');
+    await lib2('invdoc.js?v=7');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     if (!on() || !last(1)) return;   // 기다리는 사이 목록으로 갔거나 다른 달을 불러왔으면 버린다
     const by = {}; (full || []).forEach(x => by[x.id] = x);
@@ -2824,7 +2824,7 @@ function docRestRender() {
     '<div class="doc-g">' + f('train', '연수명') + f('month', '제목 괄호(달)', '예: 1월') + '<label class="f" style="margin:0">서류·원고 제출 기한<input type="date" data-chg="docSet" data-k="due" value="' + esc(s.due) + '"></label>' + f('rel', '관련 문서(공문 1.)', '예: 행정연수부-0000(2027. 1. 5.)「제15기 … 1월 세부운영계획 수립」', 3) +
     f('target', '수강대상(뒤에 예상 인원이 붙어요)') + f('c1n', '과정담당 이름') + f('c1p', '과정담당 전화', '031)950-0000') + f('c2n', '서류담당 이름') + f('c2p', '서류담당 전화') + f('content', '제출 내용') +
     f('sub1', '제출 안내 1줄') + f('sub2', '제출 안내 2줄') + f('note', '안내문 ※ 문구') + f('how', '공문 제출 방법', '', 2) + f('goal', '협조 요청 공문의 운영 목적') + ta('place', '장소가 빈 강의의 기본 장소(2줄)') + '</div>' +
-    '<div style="margin-top:10px">' + ck('attCard', '붙임 강사카드 등 작성 안내 양식') + ck('attPre', '붙임 강사 사전교육자료') + ck('attSched', '붙임 강의 일정표(강사 2명 이상인 공문)') + '</div></div>' +
+    '<div style="margin-top:10px">' + ck('attCard', '붙임 강사카드 등 작성 안내 양식') + ck('attPre', '붙임 강사 사전교육자료') + '</div></div>' +
     '<div id="doc-g"></div>';
   docGroupsRender();
 }

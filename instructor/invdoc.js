@@ -129,10 +129,9 @@
   }
   // 붙임 목록(켜고 끈 것만, 번호는 차례로)
   function attachList(g, o) {
-    const a = ['강사 초빙 안내문 ' + (g.items.length > 1 ? '각1부' : '1부')];
+    const a = ['강사 초빙 안내문 1부'];
     if (o.attCard) a.push(cardFormName(g.kind) + ' 1부');
     if (o.attPre) a.push('강사 사전교육자료(안내용) 1부');
-    if (o.attSched && g.items.length > 1) a.push('강의 일정표 1부');
     return a;
   }
   // 공문 본문(업무관리시스템 기안 본문에 붙여 넣을 글) → { text, html }
@@ -246,42 +245,92 @@
       C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || null, CONTENT: '강사카드'
     };
   }
-  // 파일 이름: 강사초빙안내문(20261110_임지연강사님).hwpx (14기 이름 방식)
   const clean = s => String(s || '').replace(/[\\/:*?"<>|\n\r\t]/g, '_').trim();
-  function inviteName(r, kind) {
-    const s = sessOf(r)[0], d = s ? s.date.replace(/-/g, '') : '일정미정', pos = kind === '보조' ? '' : (r.fee && r.fee.pos) || r.lecPos || '강사';
-    return clean((kind === '보조' ? '보조강사초빙안내문(' : '강사초빙안내문(') + d + '_' + (r.lecName || '') + pos + '님).hwpx');
-  }
 
-  // 붙임: 강의 일정표 — 안내문 틀의 표를 날짜·시간·강좌·강사·장소 표로 바꿔 끼운다
-  function scheduleSection(xml, g, o) {
-    xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
-    const a = xml.lastIndexOf('<hp:tbl ', xml.indexOf('{{TRAIN}}')), b = xml.indexOf('</hp:tbl>', a) + 9;   // 제목도 표인 틀이 있어 연수명이 든 표를 찾음
-    if (a < 0 || b < 9) return xml;
-    const open = /<hp:tbl [^>]*>/.exec(xml.slice(a))[0];
-    const cols = [['연번', 3600, 18], ['일자', 8800, 18], ['시간', 8000, 18], ['강좌명', 11000, 27], ['소속·성명', 8800, 18], ['강의장소', 7029, 18]];
-    const rows = [];
-    g.items.forEach(it => {
-      const r = it.r, pl = placeLines(r.place, o.place);
-      sessOf(r).filter(s => !o.rg || (s.date >= o.rg[0] && s.date <= o.rg[1])).forEach(s => rows.push([s.date, s.start && s.end ? s.start + '~' + s.end : s.start || '', r.courseName || '', [r.lecOrg, r.lecName].filter(Boolean).join(' '), /율곡연수원 본원/.test(pl[0]) ? pl[0].replace(/^.*율곡연수원 본원\s*/, '') || '율곡연수원 본원' : pl[0]]));
-    });
-    rows.sort((x, y) => (x[0] + x[1]).localeCompare(y[0] + y[1]));
-    const para = (t, pp, cp) => String(t).split('\n').map(l => '<hp:p id="2147483648" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + xesc(l) + '</hp:t></hp:run></hp:p>').join('');
-    const cell = (t, c, ri, w, h, bf, pp, hd) => '<hp:tc name="" header="' + (hd ? 1 : 0) + '" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="' + bf + '"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">' + para(t, pp, hd ? 13 : 7) + '</hp:subList><hp:cellAddr colAddr="' + c + '" rowAddr="' + ri + '"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="' + w + '" height="' + h + '"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>';
-    const H = 2200;
-    let t = '<hp:tr>' + cols.map((c, i) => cell(c[0], i, 0, c[1], H, 7, 18, 1)).join('') + '</hp:tr>';
-    rows.forEach((r, ri) => { const v = [String(ri + 1), fmtDate(r[0]), r[1], r[2], r[3], r[4]]; t += '<hp:tr>' + v.map((x, i) => cell(x, i, ri + 1, cols[i][1], H, 8, cols[i][2], 0)).join('') + '</hp:tr>'; });
-    const op = open.replace(/rowCnt="\d+"/, 'rowCnt="' + (rows.length + 1) + '"').replace(/colCnt="\d+"/, 'colCnt="6"');
-    const rest = /<hp:sz [^>]*\/><hp:pos [^>]*\/><hp:outMargin [^>]*\/><hp:inMargin [^>]*\/>/.exec(xml.slice(a))[0].replace(/height="\d+"/, 'height="' + H * (rows.length + 1) + '"');
-    return xml.slice(0, a) + op + rest + t + xml.slice(b - 9);
+  // 붙임 1: 강사 전체를 표 하나에 모은 안내문 한 장(12.30 사용자: "다 합쳐서 표 하나로, 붙임 1을 한 장으로"). 안내문 틀의 제목 표는 두고 아래 표를 통째로 바꿔 끼움.
+  // 글자는 한 장에 들어가는 가장 큰 크기를 골라 씀(10.5 → 7pt, 그래도 넘치면 교수요목을 한 줄로 이어 적음)
+  const SIZES = [1000, 950, 900, 850, 800, 750, 700], ROOM = 70000, LH = 1.15;   // A4 세로 본문 높이(여백을 조금 줄임)에서 제목을 뺀 것(hwpunit), 줄 높이
+  const widthOf = (t, fs) => { let w = 0; for (const c of t) w += c.charCodeAt(0) > 0x2E80 ? fs : fs * 0.55; return w; };
+  const rowsOf = (t, w, fs) => String(t).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(widthOf(l, fs) / (w - 700))), 0);
+  function whenText(r, o) {
+    const ss = sessOf(r).filter(s => !o.rg || (s.date >= o.rg[0] && s.date <= o.rg[1])), list = ss.length ? ss : sessOf(r);
+    const day = d => fmtDate(d).replace(/^\d+\. /, ''), tm = s => s.start && s.end ? s.start + '~' + s.end : s.start || '';
+    if (!list.length) return '일정 미정';
+    if (list.every(s => tm(s) === tm(list[0]))) return [...list.map(s => day(s.date)), tm(list[0])].filter(Boolean).join('\n');
+    return list.map(s => day(s.date) + '\n' + tm(s)).join('\n');
   }
-  async function scheduleHwpx(JSZip, tpl, g, o) {
-    const z = await JSZip.loadAsync(tpl), out = new JSZip();
+  function placeText(r, o) {
+    const p = placeLines(r.place, o.place)[0].replace(/^.*율곡연수원 본원\s*/, '') || '율곡연수원 본원', m = String(r.method || '');
+    return m && m !== '대면' && !p.includes(m) ? p + '\n(' + m + ')' : p;
+  }
+  function joinSection(xml, g, o, inline) {
+    const aid = g.kind === '보조', first = g.items[0].r, v = aid ? assistVals(first, o) : inviteVals(first, o);
+    const ppl = Math.max(0, ...g.items.map(it => peopleOf(it.r) || 0));
+    const target = (aid && o.targetA) || o.target + (ppl ? ' ' + ppl + '명' : '');
+    const cols = aid ? [['순', 2300], ['일시', 7400], ['강좌명', 17500], ['강사', 14990], ['장소', 6000]] : [['순', 2300], ['일시', 6900], ['강좌명', 9400], ['교수요목', 16590], ['소속·성명', 8300], ['장소', 4700]];
+    const rows = g.items.map(it => {
+      const r = it.r, who = [r.lecOrg, [(r.fee && r.fee.pos) || r.lecPos, r.lecName].filter(Boolean).join(' ')].filter(Boolean).join('\n');
+      const c = [whenText(r, o), r.courseName || ''];
+      if (!aid) c.push(sylLines(r.syllabus).join(inline ? ' ' : '\n'));
+      c.push(who, placeText(r, o));
+      return { at: (sessOf(r)[0] || {}).date || '9', c };
+    }).sort((x, y) => (x.at + x.c[0]).localeCompare(y.at + y.c[0]));
+    const n = cols.length, lw = cols[0][1] + cols[1][1], vw = cols.reduce((s, c) => s + c[1], 0) - lw;
+    const info = [['연수명', o.train], ['수강 대상', target]];
+    const sub = [v.SUB1, v.SUB2, v.C1N || v.C1P ? '과정담당: ' + v.C1N + '  ' + v.C1P : '', v.C2N || v.C2P ? '서류담당: ' + v.C2N + '  ' + v.C2P : '', v.NOTE].filter(Boolean).join('\n');
+    const tail = [['제출 기한', v.DUE], ['제출', sub], ['제출 내용', v.CONTENT]];
+    if (!aid) tail.push(['원고 방법', '국문 시간당 A4용지 ' + v.KOR + '매(이내), PPT 시간당 슬라이드 9매(이내)']);
+    const note = aid ? '' : '강사료 및 원고료는 ' + v.YEAR + ' 경기도교육비특별회계예산편성기본지침 및 우리 연수원 산정기준에 의해 지급함.';
+    // 높이 어림: 가장 큰 글자부터 넣어 보고 한 장에 드는 것을 고름
+    const hOf = (cells, fs) => Math.max(...cells.map(([t, w]) => rowsOf(t, w, fs))) * fs * LH + 260;
+    const total = fs => [...info, ...tail].reduce((s, [a, b]) => s + hOf([[a, lw], [b, vw]], fs), 0) + hOf(cols.map(c => [c[0], c[1]]), fs)
+      + rows.reduce((s, r) => s + hOf([['0', cols[0][1]], ...r.c.map((t, i) => [t, cols[i + 1][1]])], fs), 0) + (note ? hOf([[note, lw + vw]], fs) : 0);
+    const fit = SIZES.find(fs => total(fs) <= ROOM), size = fit || SIZES[SIZES.length - 1];
+    const para = (t, pp, cp) => String(t).split('\n').map(l => '<hp:p id="2147483648" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + xesc(l) + '</hp:t></hp:run></hp:p>').join('');
+    let at = 0;
+    const cell = (t, col, span, w, bf, pp, cp, head) => '<hp:tc name="" header="' + (head ? 1 : 0) + '" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="' + bf + '"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">'
+      + para(t, pp, cp) + '</hp:subList><hp:cellAddr colAddr="' + col + '" rowAddr="' + at + '"/><hp:cellSpan colSpan="' + span + '" rowSpan="1"/><hp:cellSz width="' + w + '" height="' + Math.round(size * LH + 260) + '"/><hp:cellMargin left="283" right="283" top="70" bottom="70"/></hp:tc>';
+    const tr = cells => { const x = '<hp:tr>' + cells() + '</hp:tr>'; at++; return x; };
+    const R = '{R}', B = '{B}', L = '{L}', C = '{C}';   // 본문·굵은 글자 모양(머리글에 새로 만든 번호로 바꿈)
+    let t = '';
+    info.forEach(([a, b]) => { t += tr(() => cell(a, 0, 2, lw, 31, C, R) + cell(b, 2, n - 2, vw, 32, L, a === '연수명' ? B : R)); });
+    t += tr(() => cols.map((c, i) => cell(c[0], i, 1, c[1], 31, C, B, 1)).join(''));
+    rows.forEach((r, k) => { t += tr(() => [String(k + 1), ...r.c].map((x, i) => cell(x, i, 1, cols[i][1], 33, (aid ? i === 2 : i === 2 || i === 3) ? L : C, R)).join('')); });
+    tail.forEach(([a, b]) => { t += tr(() => cell(a, 0, 2, lw, 31, C, R) + cell(b, 2, n - 2, vw, 32, L, a === '제출 기한' ? B : R)); });
+    if (note) t += tr(() => cell(note, 0, n, lw + vw, 36, L, R));
+    xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
+    const a = xml.lastIndexOf('<hp:tbl ', xml.indexOf('{{TRAIN}}')), b = xml.indexOf('</hp:tbl>', a) + 9;
+    const open = /<hp:tbl [^>]*>/.exec(xml.slice(a))[0].replace(/rowCnt="\d+"/, 'rowCnt="' + at + '"').replace(/colCnt="\d+"/, 'colCnt="' + n + '"');
+    const rest = /<hp:sz [^>]*\/><hp:pos [^>]*\/><hp:outMargin [^>]*\/><hp:inMargin [^>]*\/>/.exec(xml.slice(a))[0].replace(/width="\d+"/, 'width="' + (lw + vw) + '"').replace(/height="\d+"/, 'height="' + Math.round(total(size)) + '"');
+    let out = xml.slice(0, a) + open + (fit ? rest : rest.replace('treatAsChar="1"', 'treatAsChar="0"')) + t + '</hp:tbl>' + xml.slice(b);   // 한 장을 넘으면 표가 쪽을 넘겨 이어지게
+    out = out.replace(/<hp:margin header="0" footer="\d+" gutter="0" left="\d+" right="\d+" top="\d+" bottom="\d+"\/>/, '<hp:margin header="0" footer="1417" gutter="0" left="4252" right="4252" top="4252" bottom="2834"/>');
+    return { xml: out, size, fit: !!fit };
+  }
+  // 고른 크기의 글자 모양(보통·굵게)과 줄 간격을 좁힌 문단 모양(왼쪽·가운데)을 머리글에 더함
+  function addStyles(head, size) {
+    const clone = (tag, box, from, edit) => {
+      const next = Math.max(...[...head.matchAll(new RegExp('<hh:' + tag + ' id="(\\d+)"', 'g'))].map(m => +m[1])) + 1;
+      const src = new RegExp('<hh:' + tag + ' id="' + from + '"[\\s\\S]*?</hh:' + tag + '>').exec(head)[0];
+      head = head.replace('</hh:' + box + '>', edit(src.replace('id="' + from + '"', 'id="' + next + '"')) + '</hh:' + box + '>').replace(new RegExp('(<hh:' + box + ' itemCnt=")(\\d+)"'), (m, a, c) => a + (+c + 1) + '"');
+      return next;
+    };
+    const font = x => x.replace(/height="\d+"/, 'height="' + size + '"'), tight = x => x.replace(/(<hh:lineSpacing type="PERCENT" value=")\d+"/g, '$1115"');
+    const R = clone('charPr', 'charProperties', 34, font), B = clone('charPr', 'charProperties', 35, font), L = clone('paraPr', 'paraProperties', 27, tight), C = clone('paraPr', 'paraProperties', 31, tight);
+    return { R, B, L, C, head };
+  }
+  async function noticeHwpx(JSZip, tpl, g, o) {
+    const z = await JSZip.loadAsync(tpl), out = new JSZip(), sec = await z.file('Contents/section0.xml').async('string');
+    let j = joinSection(sec, g, o, false); if (!j.fit) j = joinSection(sec, g, o, true);
+    const f = addStyles(await z.file('Contents/header.xml').async('string'), j.size);
+    const x = fillSection(j.xml.replace(/(charPrIDRef|paraPrIDRef)="\{([RBLC])\}"/g, (m, a, k) => a + '="' + f[k] + '"'),
+      { TITLE: o.train + (g.kind === '보조' ? ' 보조 강사' : ' 강사') + ' 초빙 안내문' + (o.month ? '(' + o.month + ')' : '') });
     out.file('mimetype', await z.file('mimetype').async('uint8array'), { compression: 'STORE' });
     for (const name of Object.keys(z.files)) {
-      const f = z.files[name]; if (f.dir || name === 'mimetype') continue;
-      if (name === 'Contents/section0.xml') { const x = fillSection(scheduleSection(await f.async('string'), g, o), { TITLE: o.train + ' 강의 일정표' + (o.month ? '(' + o.month + ')' : '') }); out.file(name, x); out.file('Preview/PrvText.txt', prvText(x)); }
-      else if (name !== 'Preview/PrvText.txt') out.file(name, await f.async('uint8array'));
+      const file = z.files[name]; if (file.dir || name === 'mimetype') continue;
+      if (name === 'Contents/section0.xml') out.file(name, x);
+      else if (name === 'Contents/header.xml') out.file(name, f.head);
+      else if (name === 'Preview/PrvText.txt') out.file(name, prvText(x));
+      else if (name !== 'Preview/PrvImage.png') out.file(name, await file.async('uint8array'));
     }
     return out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/hwp+zip' });
   }
@@ -352,19 +401,12 @@
     const files = [], b = body(g, o), att = attachList(g, o);
     files.push({ name: '00_공문 본문(복사해 기안에 붙여 넣기).txt', data: '제목: ' + titleOf(g, o) + '\r\n수신: ' + g.recv + (g.recv === '수신자 참조' ? '\r\n수신자: ' + g.recipients.join(',') : '') + '\r\n\r\n' + b.text.replace(/\n/g, '\r\n') });
     if (T.gian) files.unshift({ name: '00_기안문.odt', data: await gianOdt(JSZip, T.gian, g, o) });
-    const seen = {};
-    for (const it of g.items) {
-      let nm = '붙임1_' + inviteName(it.r, it.kind);
-      if (seen[nm]) nm = nm.replace(/\)\.hwpx$/, ')_' + (++seen[nm]) + '.hwpx'); else seen[nm] = 1;   // 같은 날 같은 강사 두 강좌
-      const tpl = it.kind === '보조' ? T.assist : T.invite, v = it.kind === '보조' ? assistVals(it.r, o) : inviteVals(it.r, o);
-      files.push({ name: nm, data: await fillZip(JSZip, tpl, v) });
-    }
+    files.push({ name: '붙임1_' + (g.kind === '보조' ? '보조강사' : '강사') + ' 초빙 안내문.hwpx', data: await noticeHwpx(JSZip, T.invite, g, o) });
     let n = 1;
     if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : T.cardI, cardVals(g, o)) });
     if (o.attPre && T.pre) files.push({ name: '붙임' + (++n) + '_강사 사전교육자료(안내용).pdf', data: T.pre });
-    if (o.attSched && g.items.length > 1) files.push({ name: '붙임' + (++n) + '_강의 일정표.hwpx', data: await scheduleHwpx(JSZip, T.invite, g, o) });
     return { folder: clean(titleOf(g, o) + (g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, isInner, recvOf, rcptOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
+  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, isInner, recvOf, rcptOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, noticeHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);
