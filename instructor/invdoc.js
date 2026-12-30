@@ -52,6 +52,7 @@
     if (t !== org) { if (!t || !/(원|관|청|처|부|소|회|단|사|터|시|군|구|학교)$/.test(t)) return ''; org = t; }   // '학교설립 담당 사무관'처럼 기관이 안 적힌 것
     const w = /^(\S+(?:연구원|연수원|교육원|정보원|도서관|센터|재단|공사|공단|처|청)|\S*[가-힣]{2}부) (\S+)$/.exec(org);
     if (w && isDept(w[2].replace(/부$/, '과'))) return recvOf(kind, w[1]) + '(' + headOf(w[2]) + ')';   // 교육연구원 교육협력부 → 교육연구원장(교육협력부장)
+    if (/^(경기도)?교육연구원$/.test(org)) return '재단법인경기도교육연구원장';   // 업무관리시스템 수신처 이름
     if (/의회$/.test(org)) return org + '의장';
     if (/^(교육|행정안전|고용노동|보건복지|기획재정|법무|국방|외교|통일|환경|국토교통|여성가족|문화체육관광|농림축산식품|산업통상자원|해양수산|과학기술정보통신|중소벤처기업)부$/.test(org)) return org + '장관';
     return org.endsWith('장') ? org : org + '장';
@@ -102,17 +103,18 @@
 
   // 고른 초빙 → 공문 묶음. items: [{r, kind, recv}]
   // 외부·보조 = 한 건(수신자 참조), 내부·협조 = 수신 기관마다 한 건 (14기 방식)
-  function groups(items) {
+  function groups(items, opt) {
+    const one = !!(opt && opt.one);   // 내부강사도 한 건으로(2024년 상반기 방식). 기본은 기관마다 한 건(14기 방식)
     const out = [], by = {};
     items.forEach(it => {
-      const k = it.kind, key = (k === '외부' || k === '보조') ? k : k + '|' + (it.recv || it.r.lecOrg || '(수신 미정)');
-      if (!by[key]) { by[key] = { key, kind: k, recv: (k === '외부' || k === '보조') ? '수신자 참조' : (it.recv || ''), items: [] }; out.push(by[key]); }
+      const k = it.kind, all = k === '외부' || k === '보조' || (one && k === '내부'), key = all ? k : k + '|' + (it.recv || it.r.lecOrg || '(수신 미정)');
+      if (!by[key]) { by[key] = { key, kind: k, recv: all ? '수신자 참조' : (it.recv || ''), items: [] }; out.push(by[key]); }
       by[key].items.push(it);
     });
     out.forEach(g => {
       g.items.sort((x, y) => String((sessOf(x.r)[0] || {}).date || '9').localeCompare(String((sessOf(y.r)[0] || {}).date || '9')));
       const seen = new Map();   // '(주)가나'와 '가나'는 한 곳으로
-      g.items.map(it => toOf(it.r)).filter(Boolean).forEach(t => { const k = orgKey(t); if (!seen.has(k) || seen.get(k).length < t.length) seen.set(k, t); });
+      g.items.map(it => g.kind === '내부' ? it.recv : toOf(it.r)).filter(Boolean).forEach(t => { const k = orgKey(t); if (!seen.has(k) || seen.get(k).length < t.length) seen.set(k, t); });
       g.recipients = [...seen.values()];
     });
     return out.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.recv.localeCompare(b.recv));
@@ -170,7 +172,7 @@
     if (table) html += '<p></p><table border="1" style="border-collapse:collapse;text-align:center"><tr>' + ['강의명', '강의일시', '강의장소', '소속 및 강사명', '비고'].map(h => '<th style="padding:4px 8px">' + h + '</th>').join('') + '</tr>' +
       table.map(r => '<tr>' + r.map(c => '<td style="padding:4px 8px">' + he(c) + '</td>').join('') + '</tr>').join('') + '</table>';
     html += '<p></p><p style="margin:0">' + he(attTxt).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length)) + '</p>';
-    return { text, html };
+    return { text, html, lines: L, table: table ? [['강의명', '강의일시', '강의장소', '소속 및 강사명', '비고'], ...table] : null, att: attTxt };
   }
 
   // ── hwpx 채우기 ──
@@ -263,10 +265,72 @@
     return out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/hwp+zip' });
   }
 
+  // ── 기안문(odt) 채우기(12.30) ── 업무관리시스템이 내보낸 기안문 odt를 틀로 쓴다. 칸은 책갈피 이름(¡수신¡·¡결재제목¡·¡수신처¡·¡본문¡)으로 찾아 글만 바꾸고,
+  // 머리표어·로고·발신명의·결재란은 틀 그대로 둔다. 본문 줄의 글꼴·들여쓰기는 틀에 있는 같은 종류의 줄(1. / 가. / 1) / 붙임)을 따른다
+  const odtT = t => xesc(t).replace(/^ +| {2,}/g, m => '<text:s text:c="' + m.length + '"/>');   // odt는 이어진 빈칸을 하나로 줄이므로 개수를 적음
+  const odtP = (xml, i) => { const a = xml.lastIndexOf('<text:p ', i); return [a, xml.indexOf('</text:p>', i) + 9]; };
+  function odtField(xml, name, t) {
+    const i = xml.search(new RegExp('<text:bookmark [^>]*¡' + name + '¡')); if (i < 0) return xml;
+    const [a, b] = odtP(xml, i), p = xml.slice(a, b), st = /<text:span text:style-name="([^"]+)"/.exec(p), marks = p.match(/<text:bookmark [^>]*\/>/g).join('');
+    return xml.slice(0, a) + /^<text:p [^>]*>/.exec(p)[0] + (st ? '<text:span text:style-name="' + st[1] + '">' + odtT(t) + '</text:span>' : odtT(t)) + marks + '</text:p>' + xml.slice(b);
+  }
+  // 줄 종류: 1. / 가. / 1) / 붙임 / 붙임의 다음 줄 / ※·- / 빈 줄
+  const odtRole = (t, inAtt) => !t.trim() ? 'blank' : /^붙임/.test(t) ? 'att' : inAtt && /^\s*\d+\. /.test(t) ? 'att2' : /^\s*\d+\. ?/.test(t) ? 'num' : /^\s*[가-하]\. ?/.test(t) ? 'ga' : /^\s*\d+\) ?/.test(t) ? 'n1' : 'etc';
+  function odtBody(xml, lines, table) {
+    const s = xml.search(/<text:bookmark-start [^>]*¡본문¡/); if (s < 0) return xml;
+    let e = -1, m; const re = /<text:bookmark-end [^>]*¡본문¡[^>]*\/>/g; while ((m = re.exec(xml))) e = m.index;
+    const a = xml.lastIndexOf('<text:p ', s), b = e < 0 ? odtP(xml, s)[1] : odtP(xml, e)[1], old = xml.slice(a, b);
+    const S0 = (old.match(/<text:bookmark-start [^>]*¡본문¡[^>]*\/>/g) || []).join(''), E0 = (old.match(/<text:bookmark-end [^>]*¡본문¡[^>]*\/>/g) || []).join('');
+    // 틀의 본문 문단을 줄 종류마다 모아 문단 모양·글자 모양을 익힘(표 안의 문단은 뺌). 한 종류에 여러 모양이면 내어쓰기가 있는 것, 그다음 많이 쓴 것
+    let plain = old; for (const [t, v] of [['draw:frame', '\x00'], ['table:table', '']]) { const r = new RegExp('<' + t + '[ >](?:(?!<' + t + '[ >])[\\s\\S])*?</' + t + '>'); while (r.test(plain)) plain = plain.replace(r, v); }   // 안쪽 것부터
+    const hang = n => { const m = new RegExp('style:name="' + n + '"[\\s\\S]*?fo:text-indent="(-?[\\d.]+)').exec(xml); return !!m && +m[1] < 0; }, len = t => t.replace(/<[^>]*>/g, '').length;
+    const look = {}; let att = false, first = null, m2; const pre = /<text:p text:style-name="([^"]+)"[^>]*>([\s\S]*?)<\/text:p>/g;
+    while ((m2 = pre.exec(plain))) {
+      const t = m2[2].replace(/<text:s(?: text:c="(\d+)")?\/>/g, (x, n) => ' '.repeat(+n || 1)).replace(/<[^>]*>/g, ''); if (t.includes('\x00')) continue;
+      const k = odtRole(t, att), sp = [...m2[2].matchAll(/<text:span text:style-name="([^"]+)">([\s\S]*?)<\/text:span>/g)].sort((x, y) => len(y[2]) - len(x[2]))[0], l = look[k] = look[k] || [];
+      if (k === 'att') att = true; const one = l.find(x => x.p === m2[1]);
+      if (one) one.n++; else l.push({ p: m2[1], s: sp ? sp[1] : '', n: 1, h: hang(m2[1]) }); if (!first && k !== 'blank') first = l[l.length - 1];
+    }
+    const back = { att2: ['att', 'ga', 'num'], att: ['ga', 'num'], n1: ['ga', 'num'], ga: ['num'], etc: ['n1', 'ga', 'num'], blank: ['num'], num: ['ga'] };
+    const of = k => { const l = [k, ...(back[k] || [])].map(x => look[x]).find(Boolean); return l ? l.slice().sort((x, y) => y.h - x.h || y.n - x.n)[0] : first || { p: 'Standard', s: '' }; };
+    att = false; let base = null;
+    const out = lines.map((t, i) => {
+      const k = odtRole(t, att); if (k === 'att') att = true; const st = of(k); if (k === 'num') base = st;
+      const x = (i ? '' : S0) + odtT(t) + (i === lines.length - 1 ? E0 : '');
+      return '<text:p text:style-name="' + st.p + '">' + (st.s ? '<text:span text:style-name="' + st.s + '">' + x + '</text:span>' : x) + '</text:p>' + (table && table.after === i ? odtTable(table.rows) : '');
+    });
+    xml = xml.slice(0, a) + out.join('') + xml.slice(b);
+    return table ? xml.replace('</office:automatic-styles>', () => odtTblStyle(xml, base && base.s) + '</office:automatic-styles>') : xml;
+  }
+  // 협조 요청 본문의 표(강의명·일시·장소·강사·비고). 14기 협조 공문처럼 위아래 굵은 줄, 연한 파랑 머리, 비고는 작은 글자. 글꼴은 틀의 본문 글자를 따름
+  const ODT_W = [2.9, 4.3, 3.8, 3.8, 2.6];
+  function odtTblStyle(xml, base) {
+    const thin = '0.012cm solid #000000', bold = '0.05cm solid #000000', src = base && (new RegExp('<style:style style:name="' + base + '"[\\s\\S]*?</style:style>').exec(xml) || [])[0];
+    const txt = (n, pt, b) => src ? src.replace('style:name="' + base + '"', 'style:name="' + n + '"').replace(/(font-size(?:-asian|-complex)?=")[^"]*"/g, '$1' + pt + 'pt"').replace(/ (?:fo:font-weight|style:font-weight-asian|style:font-weight-complex)="[^"]*"/g, '').replace('<style:text-properties', '<style:text-properties' + (b ? ' fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"' : '')) : '<style:style style:name="' + n + '" style:family="text"><style:text-properties fo:font-size="' + pt + 'pt" style:font-size-asian="' + pt + 'pt"/></style:style>';
+    return '<style:style style:name="IvT" style:family="table"><style:table-properties style:width="17.4cm" table:align="left" table:border-model="collapsing"/></style:style>' + ODT_W.map((w, i) => '<style:style style:name="IvT.C' + i + '" style:family="table-column"><style:table-column-properties style:column-width="' + w + 'cm"/></style:style>').join('') +
+      ['H', 'D', 'E'].map(k => ODT_W.map((w, i) => '<style:style style:name="IvT.' + k + i + '" style:family="table-cell"><style:table-cell-properties style:vertical-align="middle"' + (k === 'H' ? ' fo:background-color="#dfe6f7"' : '') + ' fo:border-top="' + (k === 'H' ? bold : 'none') + '" fo:border-bottom="' + (k === 'D' ? thin : bold) + '" fo:border-left="none" fo:border-right="' + (i < 4 ? thin : 'none') + '" fo:padding="0.1cm"/></style:style>').join('')).join('') +
+      '<style:style style:name="IvC" style:parent-style-name="Standard" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:margin-top="0cm" fo:margin-bottom="0cm" fo:line-height="120%"/></style:style>' + txt('IvH', 11, 1) + txt('IvD', 11) + txt('IvS', 9);
+  }
+  const odtTable = rows => '<table:table table:name="IvT" table:style-name="IvT">' + ODT_W.map((w, i) => '<table:table-column table:style-name="IvT.C' + i + '"/>').join('') + rows.map((r, ri) => '<table:table-row>' + r.map((c, i) => '<table:table-cell table:style-name="IvT.' + (!ri ? 'H' : ri === rows.length - 1 ? 'E' : 'D') + i + '" office:value-type="string">' + String(c).split('\n').map(l => '<text:p text:style-name="IvC"><text:span text:style-name="' + (!ri ? 'IvH' : i === 4 ? 'IvS' : 'IvD') + '">' + odtT(l) + '</text:span></text:p>').join('') + '</table:table-cell>').join('') + '</table:table-row>').join('') + '</table:table>';
+  function gianXml(xml, g, o) {
+    const b = body(g, o), many = g.recv === '수신자 참조';
+    xml = odtField(xml, '수신', g.recv); xml = odtField(xml, '결재제목', titleOf(g, o));
+    xml = odtField(xml, '수신처캡션', many ? '수신자' : ''); xml = odtField(xml, '수신처', many ? g.recipients.join(',') : '');
+    const lines = b.lines.slice(), n = lines.length - 1; lines.push('', ...b.att.split('\n'));
+    return odtBody(xml, lines, b.table && { after: n, rows: b.table });
+  }
+  async function gianOdt(JSZip, tpl, g, o) {
+    const z = await JSZip.loadAsync(tpl), out = new JSZip();
+    out.file('mimetype', await z.file('mimetype').async('uint8array'), { compression: 'STORE' });
+    for (const name of Object.keys(z.files)) { const f = z.files[name]; if (f.dir || name === 'mimetype') continue; out.file(name, name === 'content.xml' ? gianXml(await f.async('string'), g, o) : await f.async('uint8array')); }
+    return out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/vnd.oasis.opendocument.text' });
+  }
+
   // 공문 하나 → 압축 안 폴더 파일들 [{name, data}]
   async function groupFiles(JSZip, T, g, o) {
     const files = [], b = body(g, o), att = attachList(g, o);
     files.push({ name: '00_공문 본문(복사해 기안에 붙여 넣기).txt', data: '제목: ' + titleOf(g, o) + '\r\n수신: ' + g.recv + (g.recv === '수신자 참조' ? '\r\n수신자: ' + g.recipients.join(',') : '') + '\r\n\r\n' + b.text.replace(/\n/g, '\r\n') });
+    if (T.gian) files.unshift({ name: '00_기안문.odt', data: await gianOdt(JSZip, T.gian, g, o) });
     const seen = {};
     for (const it of g.items) {
       let nm = '붙임1_' + inviteName(it.r, it.kind);
@@ -281,5 +345,5 @@
     return { folder: clean(titleOf(g, o) + (g.kind === '내부' || g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, cardFormName, prvText };
+  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);
