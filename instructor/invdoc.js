@@ -14,26 +14,33 @@
   const sessOf = r => (r.sessions || []).filter(s => s.date).slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 
   // 내부(경기도교육청 소속)로 볼 소속 이름
-  const INNER = /교육청|교육지원청|교육연수원|율곡연수원|교육연구원|교육정보원|교육복지|유치원|초등학교|중학교|고등학교|학교$|특수학교|[초중고]$|도서관/;   // '한국근로자교육원' 같은 바깥 기관은 외부(12.29)
+  const INNER = /교육청|교육지원청|교육연수원|율곡연수원|교육연구원|교육정보원|생명안전교육원|교육복지|유치원|초등학교|중학교|고등학교|학교$|특수학교|[초중고]$|도서관/;   // '한국근로자교육원' 같은 바깥 기관은 외부(12.29)
   function classify(r) {
     if (r.fee && r.fee.grade === '보조') return '보조';
+    const g = String(r.lecOrg || '').trim();
+    if (/대학|^국립|^국회|^중앙교육연수원/.test(g) && !/교육(지원)?청|(초등|중|고등)학교$|[초중고]$/.test(g)) return '외부';   // '한국대학교'가 학교로 끝나 내부로 잡히던 것(12.30)
+    if (/^(서울|부산|대구|인천|광주|대전|울산|세종|강원|충[남북청]|전[남북라]|경[남북상]|제주)\S*교육청/.test(g)) return '외부';   // 다른 시·도교육청
     return INNER.test(String(r.lecOrg || '').replace(/\s/g, '')) ? '내부' : '외부';
   }
-  // 수신(내부·협조): 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감(○○과장)
+  // 수신(내부·협조): 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감, 부서까지 적혀 있으면 경기도교육감(○○과장)
+  const headOf = d => /(담당관|기획관|감사관|정책관|보좌관|협력관|대변인|장)$/.test(d) ? d : d + '장';
   function recvOf(kind, org) {
-    org = String(org || '').trim();
+    org = String(org || '').trim().replace(/\s+/g, ' ').replace(/^(\S+[도시]) 교육청/, '$1교육청');
     if (!org) return '';
-    if (kind === '협조') return org.endsWith('장') ? org : org + '장';
-    if (/^경기도교육청$/.test(org.replace(/\s/g, ''))) return '경기도교육감';
-    if (/교육지원청$/.test(org)) return org + '교육장';
-    if (/학교$|유치원$/.test(org)) return org + '장';
-    if (/[^학]고$/.test(org)) return org + '등학교장';   // 일동고 → 일동고등학교장
-    if (/[^학]중$/.test(org)) return org + '학교장';
-    if (/[^학]초$/.test(org)) return org + '등학교장';
+    const m = /^(\S*교육청|\S+교육지원청)(?: (.+))?$/.exec(org), r = (m && m[2]) || '';
+    if (/(교육지원청|학교|유치원|[^학][초중고])$/.test(r)) return recvOf(kind, r);   // '경기도교육청 안산교육지원청'은 뒤 기관으로
+    if (/(연수원|연구원|교육원|정보원|도서관|교육관)$/.test(r)) return (/^도?교육청$/.test(m[1]) ? '경기도교육청' : m[1]) + r + '장';
+    if (m) return (/지원청$/.test(m[1]) ? m[1] + '교육장' : (/^도?교육청$/.test(m[1]) ? '경기도' : m[1].slice(0, -3)) + '교육감') + (r ? '(' + headOf(r) + ')' : '');
+    if (kind !== '협조') {
+      if (/[^학]고$/.test(org)) return org + '등학교장';   // 일동고 → 일동고등학교장
+      if (/[^학]중$/.test(org)) return org + '학교장';
+      if (/[^학]초$/.test(org)) return org + '등학교장';
+    }
     return org.endsWith('장') ? org : org + '장';
   }
   // 강의장소 두 줄: 비었으면 기본(율곡 본원+주소), 율곡 안 강의실이면 앞에 '경기도교육청율곡연수원 본원'
   function placeLines(place, def) {
+    if (Array.isArray(place)) return [place[0] || '', place[1] || ''];   // 이미 두 줄로 정한 장소(일정 앱에서 만들 때, 12.30)
     const p = String(place || '').trim().split('\n').map(l => [...new Set(l.split(/\s*,\s*/))].join(', ')).join('\n'), d = (def || '').split('\n');   // 여러 날 강의의 '바람방, 하늘방, 바람방' 겹침 없애기
     if (!p) return [d[0] || '', d[1] || ''];
     const ln = p.split(/\n/).map(x => x.trim()).filter(Boolean);

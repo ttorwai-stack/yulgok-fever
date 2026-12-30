@@ -388,11 +388,11 @@ body.flat main{padding:4px 14px 0}
 </header>
 <div id="snapBar"><span id="snapBarT"></span><button class="btn sm" id="snapBarC">지금 일정과 비교</button><button class="btn sm pri" id="snapBarX">지금 일정으로 돌아가기</button></div>
 <dialog id="snapDlg"><div class="hp"><div class="snaprow" style="margin-bottom:4px"><h2 style="margin:0">기본계획 · 변경 기록</h2><span class="sub" id="snapMsg"></span><span style="flex:1"></span><button class="btn" id="snapX">닫기</button></div><div id="snapB"></div></div></dialog>
-<dialog id="invDlg"><div class="hp"><div class="snaprow" style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 초빙 현황</h2><span class="sub" id="invMsg"></span><span style="flex:1"></span><button class="btn pri" id="rvBtn" title="시작일과 끝일을 찍으면 그 사이 강좌의 강사 초빙 초안을 한꺼번에 만듭니다(강사에게는 가지 않음)">초빙 초안 한꺼번에</button><button class="btn" id="xsBtn" title="강사 섭외용 구글 시트를 서식까지 갖춰 만듭니다">구글 시트로 뽑기</button><button class="btn" id="invRe" title="초빙 포털에서 다시 불러오기">새로고침</button><button class="btn" id="invX">닫기</button></div><div id="invF"></div><div id="invW"><table id="invT"></table></div></div></dialog>
+<dialog id="invDlg"><div class="hp"><div class="snaprow" style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 초빙 현황</h2><span class="sub" id="invMsg"></span><span style="flex:1"></span><button class="btn pri" id="ivBtn" title="강좌·강의·날짜·기간을 골라 기안할 공문 본문과 붙임 파일을 만듭니다. 이미 초빙 중이거나 끝난 강의도 고를 수 있고, 포털의 초빙과 일정은 바뀌지 않습니다">초빙 공문 만들기</button><button class="btn" id="rvBtn" title="공문과 별개로, 시작일과 끝일을 찍으면 그 사이 강좌의 초빙을 강사 초빙 포털에 한꺼번에 만듭니다(보내기 전에는 강사에게 가지 않음)">포털에 초빙 만들기</button><button class="btn" id="xsBtn" title="강사 섭외용 구글 시트를 서식까지 갖춰 만듭니다">구글 시트로 뽑기</button><button class="btn" id="invRe" title="초빙 포털에서 다시 불러오기">새로고침</button><button class="btn" id="invX">닫기</button></div><div id="invF"></div><div id="invW"><table id="invT"></table></div></div></dialog>
 <dialog id="xsDlg"><div class="hp"><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 섭외표 뽑기</h2><span style="flex:1"></span><button class="btn" id="xsX">닫기</button></div>
 <p class="sub" style="margin:6px 0 12px">지금 일정을 구글 시트로 정리합니다. 시트에 적은 내용은 앱에 들어오지 않으니, 모은 뒤 앱에서 다시 정리하세요. 교수요원·자치회가 맡는 강좌는 뺍니다.</p><div id="xsB"></div></div></dialog>
-<dialog id="rvDlg"><div class="hp"><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">강사 초빙 초안 한꺼번에</h2><span style="flex:1"></span><button class="btn" id="rvX">닫기</button></div>
-<p class="sub" id="rvP" style="margin:6px 0 10px">시작하는 날과 끝나는 날을 차례로 누르세요. 월 이름을 누르면 그 달 전체입니다. 초안을 만들어도 강사에게는 아무것도 가지 않습니다. 대신 초안을 만든 강좌는 날짜·시간이 잠깁니다.</p><div id="rvC"></div><div id="rvL"></div><div id="rvG"></div></div></dialog>
+<dialog id="rvDlg"><div class="hp"><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">포털에 초빙 만들기</h2><span style="flex:1"></span><button class="btn" id="rvX">닫기</button></div>
+<p class="sub" id="rvP" style="margin:6px 0 10px">시작하는 날과 끝나는 날을 차례로 누르세요. 월 이름을 누르면 그 달 전체입니다. 강사 초빙 포털에 초빙을 만드는 것이고, 포털에서 보내기 전에는 강사에게 아무것도 가지 않습니다. 대신 초빙을 만든 강좌는 날짜·시간이 잠깁니다. 기안할 공문은 [초빙 공문 만들기]에서 따로 만듭니다.</p><div id="rvC"></div><div id="rvL"></div><div id="rvG"></div></div></dialog>
 <dialog id="helpDlg"><div class="hp">
   <h2>사용 방법</h2>
   <ul>
@@ -402,6 +402,7 @@ body.flat main{padding:4px 14px 0}
     <li><b>바구니</b> 막대를 누른 뒤 Del 키를 누르거나 바구니로 끌면 잠깐 빼 둘 수 있습니다.</li>
     <li><b>강의 목록</b> 교수요목·강사·교육분야를 고치면 연결된 교시에 함께 반영됩니다.</li>
     <li><b>준비 체크</b> 요청 보냄과 내부결재 확정은 직접 누르고, 강사 수락·강사카드·원고는 강사 초빙 포털에서 저절로 체크됩니다. 교시 창과 초빙 현황에서 누를 수 있습니다.</li>
+    <li><b>초빙 공문 만들기</b> [초빙 현황]에 있습니다. 강좌별·강의별·날짜별·기간별로 고르면 기안할 공문 본문과 붙임(안내문·강사카드 양식·사전교육자료·일정표)이 나옵니다. 초빙 중이거나 끝난 강의도 고를 수 있고, 포털의 초빙과 일정은 바뀌지 않습니다.</li>
     <li><b>묶음</b> Ctrl을 누른 채 막대를 하나씩 누르면 묶음이 됩니다. 묶음 중 하나를 끌면 같은 간격으로 함께 옮겨지고, 바구니로 끌거나 Del 키를 누르면 한꺼번에 빠집니다. 바구니 안에서도 Ctrl로 여러 개를 골라 타임라인에 끌어다 놓으면 놓은 자리부터 차례로 들어갑니다. Esc로 풉니다.</li>
     <li><b>기본계획·변경 기록</b> 확정한 기본계획을 다시 보거나 지금 일정과 비교합니다. 일정을 고친 날마다 첫 수정 직전 상태가 자동으로 남아, 날짜를 골라 그때로 되돌릴 수 있습니다(되돌리기·기본계획 확정은 관리자).</li>
     <li><b>설정</b> 휴일·준비 기간, 기본 시간, 역량 체계를 모아 두었습니다.</li>
@@ -815,12 +816,12 @@ function rvDraw(){const R=RV,D=R.done;if(R.tick)return;if(!R.a){$('#rvL').innerH
   if(!R.chk){$('#rvL').innerHTML='<p class="sub" style="padding:12px 8px">강사 대장과 맞춰 보는 중입니다…</p>';$('#rvG').innerHTML='';return}
   const opt=(r,c)=>`<option value="${c.t}"${r.t===c.t?' selected':''}>${esc(c.t+' '+c.name+(c.orgs?' · '+(c.orgs.length>40?c.orgs.slice(0,40)+'…':c.orgs):' · 소속 없음'))}</option>`;
   const who=(r,i)=>D?`<b>${esc(rvN(r).n)}</b> <span class="sub">${esc(r.org)}</span>`:`<b>${esc(rvN(r).n)}</b> <span class="sub">${esc(r.org)}</span>`+(r.c.length?(r.ask||r.c.length>1?`<br><select data-i="${i}" aria-label="${esc(r.name)} 고르기">${r.t?'':'<option value="">같은 분인지 골라 주세요</option>'}${r.c.map(c=>opt(r,c)).join('')}<option value="new"${r.t==='new'?' selected':''}>다른 분입니다(새로 등록)</option></select>`:''):' <span class="sub">· 대장에 새로 등록</span>');
-  const res=r=>!r.on?'<span class="sub">만들지 않음</span>':r.err?`<span class="er">${esc(r.err)}</span>`:r.room?`<a href="#" data-room="${esc(r.room)}">${r.exists?'이미 있던 초빙':'초안'} 열기</a>`:R.busy?'<span class="sub">기다리는 중</span>':'<span class="sub">만들지 못함</span>';
+  const res=r=>!r.on?'<span class="sub">만들지 않음</span>':r.err?`<span class="er">${esc(r.err)}</span>`:r.room?`<a href="#" data-room="${esc(r.room)}">${r.exists?'이미 있던 초빙':'만든 초빙'} 열기</a>`:R.busy?'<span class="sub">기다리는 중</span>':'<span class="sub">만들지 못함</span>';
   $('#rvL').innerHTML=(R.rows.length?`<table><thead><tr>${D?'':`<th style="width:26px"><input type="checkbox" id="rvAll" aria-label="모두 고르기"${R.rows.every(r=>r.on||!r.t)?' checked':''}></th>`}<th style="width:200px">날짜·시간</th><th>강좌</th><th style="width:38%">강사</th>${D?'<th style="width:170px">결과</th>':''}</tr></thead><tbody>`+R.rows.map((r,i)=>{const w=xsWhen(r.ss).split('\n');
     return `<tr class="${!D&&!r.t?'ask':''}">${D?'':`<td><input type="checkbox" data-c="${i}" aria-label="${esc(r.L.t)}"${r.on?' checked':''}${r.t?'':' disabled'}></td>`}<td title="${esc(w.join('\n'))}">${esc(w[0])}${w.length>1?`<br><span class="sub">외 ${w.length-1}일${r.out?` (고른 기간 밖 ${r.out}차시 포함)`:''}</span>`:''}</td><td><b>${esc(r.L.t)}</b></td><td>${who(r,i)}</td>${D?`<td>${res(r)}</td>`:''}</tr>`}).join('')+'</tbody></table>':'<p class="sub" style="padding:12px 8px">이 기간에 새로 초빙할 강사가 없습니다.</p>')+skH;
   const on=R.rows.filter(r=>r.on),ask=R.rows.filter(r=>!r.t).length,un=MONTHS[R.g].filter(m=>m>=R.a.slice(0,7)&&m<=R.b.slice(0,7)&&!mcOf(R.g,m)).map(m=>+m.slice(5)+'월');
-  if(D){const ok=on.filter(r=>r.room&&!r.exists).length,bad=on.filter(r=>r.err).length;$('#rvG').innerHTML=`<span style="flex:1">${R.busy?`<b>${D.n}/${on.length}</b> 만드는 중입니다. 창을 닫지 마세요.`:`<b>초안 ${ok}개를 만들었습니다.</b>${bad?` <span class="er">${bad}개는 만들지 못했습니다.</span>`:''} <span class="sub">강사료·예상 인원은 초빙 포털에서 채운 뒤 보내세요.</span>`}</span>${R.busy?'':`${bad?'<button class="btn" id="rvAgain">못 만든 것 다시 보기</button>':''}<button class="btn pri" id="rvGo2">초빙 포털 열기</button>`}`;return}
-  $('#rvG').innerHTML=`<span style="flex:1"><b>${R.one?esc((lecById(R.one,R.g)||{}).t||''):md(R.a)+' ~ '+md(R.b)}</b> <span class="sub">강좌·강사 ${R.rows.length}건${ask?` · <b>같은 분인지 고를 것 ${ask}건</b>(고르지 않으면 만들지 않음)`:''}${un.length&&!R.one?` · ${un.join('·')}은 아직 일정 확정 전`:''}</span></span><button class="btn pri" id="rvGo"${on.length?'':' disabled'}>초안 ${on.length}개 만들기</button>`}
+  if(D){const ok=on.filter(r=>r.room&&!r.exists).length,bad=on.filter(r=>r.err).length;$('#rvG').innerHTML=`<span style="flex:1">${R.busy?`<b>${D.n}/${on.length}</b> 만드는 중입니다. 창을 닫지 마세요.`:`<b>초빙 ${ok}개를 만들었습니다.</b>${bad?` <span class="er">${bad}개는 만들지 못했습니다.</span>`:''} <span class="sub">강사료·예상 인원은 초빙 포털에서 채운 뒤 보내세요.</span>`}</span>${R.busy?'':`${bad?'<button class="btn" id="rvAgain">못 만든 것 다시 보기</button>':''}<button class="btn pri" id="rvGo2">초빙 포털 열기</button>`}`;return}
+  $('#rvG').innerHTML=`<span style="flex:1"><b>${R.one?esc((lecById(R.one,R.g)||{}).t||''):md(R.a)+' ~ '+md(R.b)}</b> <span class="sub">강좌·강사 ${R.rows.length}건${ask?` · <b>같은 분인지 고를 것 ${ask}건</b>(고르지 않으면 만들지 않음)`:''}${un.length&&!R.one?` · ${un.join('·')}은 아직 일정 확정 전`:''}</span></span><button class="btn pri" id="rvGo"${on.length?'':' disabled'}>초빙 ${on.length}개 만들기</button>`}
 async function rvMake(){if(RV.busy)return;const g=RV.g,on=RV.rows.filter(r=>r.on&&r.t);if(!on.length)return;RV.busy=true;RV.done={n:0};rvDraw();const made={};
   for(let i=0;i<on.length;i+=3){const part=on.slice(i,i+3);
     try{const o=await pcall('inv_rangeMake',{g,items:part.map(r=>({k:r.k,L:r.id,t:r.t==='new'?made[r.name+'|'+r.org]||'':r.t,name:r.name,org:r.org,role:r.role,dates:[...new Set(r.ss.map(s=>s.date))],title:r.L.t,y:r.L.y||'',f:r.L.f||'',room:rvRoom(g,r)}))});
@@ -874,6 +875,7 @@ function render(){
   if(V==='tl')renderTL();else if(V==='list')renderList();else if(V==='lec')renderLec();else if(V==='usr')renderUsr();else renderCfg();
   qSync(false);
   if(window.MPE)window.MPE.sync();
+  if(window.IVD)window.IVD.sync();
   if(!renderTL.init){const T=$('#tl'),k=T.querySelector('.tr .trk');if(k&&k.offsetWidth){T.scrollLeft=Math.max(0,k.offsetWidth*60/840-14);renderTL.init=true}} // 처음엔 9시부터 보이게(8시는 왼쪽으로 밀면 보임)
 }
 function pct(m){const [a,b]=axis();return ((m-a)/(b-a)*100)}
@@ -2849,7 +2851,7 @@ async function grpInvite(id){if(!edit||(TGV&&TGV.on)||RV.busy)return '';const g=
     if(!RV.rows.length)return say('새로 초빙할 사람이 없습니다'+Object.entries(sc.skip).filter(([w])=>w!=='이미 초빙 중').map(([w,x])=>` · ${w}: ${[...x].join(', ')}`).join(''),true);
     on('강사 대장과 맞춰 보는 중…');for(const q of RV.rows){const p=PICKT.get(ledKey(g,id)+'|'+q.name);if(p)q.pt=await p.catch(()=>'')}
     RV.chk=await pcall('inv_rangeCheck',{g,names:[...new Set(RV.rows.map(q=>q.name))]});rvMatch();
-    if(RV.rows.some(q=>!q.t)){rvCal();rvDraw();$('#rvDlg').showModal();return say('대장에 같은 이름이 있습니다. 누구인지 고른 뒤 [초안 만들기]를 눌러 주세요')}
+    if(RV.rows.some(q=>!q.t)){rvCal();rvDraw();$('#rvDlg').showModal();return say('대장에 같은 이름이 있습니다. 누구인지 고른 뒤 [초빙 만들기]를 눌러 주세요')}
     const N=RV.rows.length;on(`초빙 만드는 중 0/${N}명`);RV.tick=k=>on(`초빙 만드는 중 ${k}/${N}명`);await rvMake();
     const ok=RV.rows.filter(q=>q.room).length,bad=RV.rows.filter(q=>!q.room),t=(ok?`${bad.length?ok+'명 초빙을 만들었습니다. ':''}강사에게는 아직 가지 않았습니다. 초빙 포털에서 강사료를 채운 뒤 보내세요`:'')+(bad.length?`${ok?' · ':''}못 만든 사람: ${bad.map(q=>`${q.name}(${q.err||'까닭 모름'})`).join(', ')}`:'');
     ledCourse(g,id,true).then(()=>{ledPaint();tgPaint()}).catch(()=>{});say(t,bad.length);if(!bad.length)setSt(`${ok}명 초빙을 만들었습니다. ${t}`);{const a=document.activeElement;if(edit&&edit.g===g&&!(a&&a.closest&&a.closest('#drB')&&a.matches('input,textarea,select'))){pullEditor();drawEditor()}}return t} // 방금 잠긴 날짜·시간 칸까지 다시 그림
@@ -2887,10 +2889,13 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
 // ---------- boot ----------
 /* (12.29) 월별 세부운영계획: 이 달 일정·강의 목록·초빙·연수생 [과제]에서 채운 계획서를 서식 그대로 띄워 고치고, 점검하고, 한글 파일로 받습니다.
    자동 채움 = mpauto.js, 화면 = mpedit.js, 한글 파일 = mplan.js(서식 tpl/monthly.hwpx). 단추를 처음 누를 때 받아 옵니다. 세 파일은 아래 window.MIRAE로만 이 앱의 자료와 함수를 씁니다 */
-window.MIRAE={mins,dur,dayHours,fmtH,linesOf,insParse,insShow,insOf,isBun,rvIsNm,srT,subT,tc1,tcTop,noInv,rmList,rmExt,rmWarn,rmBad,mOf,invLive,lecById,fInfo,fields,GRPN,MONTHS,allDays,ovIdx,esc,md,api,post_,pcall,pcallBg,call,setSt,openDay,snapGet,snapList,snapBase,mcOf,otherG,lecShare,lecPatch,lecWarn,invLoad,clone,reload,
+window.MIRAE={crsSeq,subsOf,sKey,selList,XS_IN,INV_LB,INV_LIVE,invRowsOf,rvOrgOk,ledAll,mins,dur,dayHours,fmtH,linesOf,insParse,insShow,insOf,isBun,rvIsNm,srT,subT,tc1,tcTop,noInv,rmList,rmExt,rmWarn,rmBad,mOf,invLive,lecById,fInfo,fields,GRPN,MONTHS,allDays,ovIdx,esc,md,api,post_,pcall,pcallBg,call,setSt,openDay,snapGet,snapList,snapBase,mcOf,otherG,lecShare,lecPatch,lecWarn,invLoad,clone,reload,
   srm:s=>SRM.get(s),get G(){return G},get months(){return months},get lec(){return lec},get cfg(){return cfg},get ROOMS(){return ROOMS},get INVOK(){return INVOK},get SNAPS(){return SNAPS},get MCOK(){return MCOK},get ME(){return ME},get RO(){return RO},get DAM(){return DAM},get PUB(){return PUB},get SESS(){return SESS},get edit(){return edit},get saving(){return SAVES>0},get ver(){return VER}};
 const MPV='5',mpLoad=()=>mpLoad.p||(mpLoad.p=['../mirae15/hwform.js','mplan.js','mpauto.js','mpedit.js'].reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u+'?v='+MPV;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{mpLoad.p=null;throw e}));
 async function mpOpen(ym){setSt('세부운영계획을 여는 중…');await mpLoad();await window.MPE.open(ym);setSt('')}
+/* (12.30) 초빙 공문 만들기: 일정에서 고른 강의로 기안할 글과 붙임 파일을 만듦. 포털에 초빙을 만드는 것(rv…)과 별개이고 읽기만 합니다. 화면 = invdoc-ui.js, 글·한글 파일 = 초빙 포털과 같은 instructor/invdoc.js, 강사 이름 모으기 = mpauto.js */
+const IVV='1',ivLoad=()=>ivLoad.p||(ivLoad.p=[['../common/save.js?v=3','YSave'],['mpauto.js?v='+MPV,'MPA'],['../instructor/invdoc.js?v=5','InvDoc'],['invdoc-ui.js?v='+IVV,'IVD']].reduce((p,[u,n])=>p.then(()=>window[n]?0:new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{ivLoad.p=null;throw e}));
+$('#ivBtn').onclick=async()=>{const m=$('#invMsg'),t=m.textContent;m.textContent='초빙 공문 화면을 여는 중…';try{await ivLoad();m.textContent=t;await window.IVD.open()}catch(e){m.textContent=e.message||String(e)}};
 (async()=>{
   // 지난번 내용을 먼저 그려서 바로 보이게 하고(보기 전용), 서버 확인이 끝나면 최신으로 바꿉니다.
   let cached=null;try{cached=localStorage.getItem('mirae_all')}catch(e){}
