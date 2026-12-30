@@ -15,6 +15,10 @@
   /* (12.29) PC FEVER! 탭 안에서 열렸으면 바깥 창(common/tabs.js)에 알려, 뒤로 가기·링크·새로고침 키가 이 탭에만 듣게 앱 코드보다 먼저 걸게 함 */
   try { if (window.parent !== window && window.parent.YTabs) window.parent.YTabs.hook(window); } catch (e) { }
   if (window.YBusy) return;
+  /* (12.30 사용자 "날짜 입력 창 이상") PC 크롬은 max가 없는 날짜칸의 연도를 6자리까지 받아 '202701-06'이 됨. 4자리에서 월로 넘어가게 max를 채움(모든 앱 날짜칸) */
+  var DMAX = { date: '9999-12-31', 'datetime-local': '9999-12-31T23:59', month: '9999-12' };
+  function dcap(e) { var t = e.target; if (t && t.tagName === 'INPUT' && DMAX[t.type] && !t.max) t.max = DMAX[t.type]; }
+  document.addEventListener('pointerdown', dcap, true); document.addEventListener('focusin', dcap, true);
   var css =
     '#ypill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#16213d;color:#fff;font:600 13px/1 Pretendard,system-ui,sans-serif;padding:9px 14px 9px 12px;border-radius:999px;display:none;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
     '#ypill.on{display:flex}#ypill b{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:yspin .7s linear infinite;display:inline-block;box-sizing:border-box}' +
