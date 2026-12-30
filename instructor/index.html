@@ -1938,13 +1938,13 @@ function cardDefaults(r) {
   return Object.assign(d, { sessions: r.sessions, date: today(), rrn: '', account: '', layout: '', layoutEtc: '', general1: [] });
 }
 // 칸 넘침 방지: 양식 칸 한 줄에 들어가는 만큼만 입력받는다(한글 1, 영문·숫자 0.6, 공백 0.5로 셈).
-// 이메일·계좌번호·과정명·강좌명은 한글이 장평을 줄여 넣을 수 있어 조금 더 받는다(최대 장평 80%).
+// 이메일·과정명·강좌명은 한글이 장평을 줄여 넣을 수 있어 조금 더 받는다(최대 장평 80%). 계좌번호는 칸 길이로 자르지 않는다(12.30: 하이픈까지 세어 13~14자리 계좌가 끝까지 안 적혔음. 길이는 acctFmt가 숫자 14자리로 막고, 서식에는 장평을 줄여 넣음).
 const CAPS = (() => {
   const C = CardGen.CAP, w = CardGen.wt;
   // (12.25 사용자 "이력 입력이 너무 짧다") 글로 쓰는 칸은 장평 75%까지 줄여 넣는 만큼 받는다(한글 서식 최소 75%, PDF 60%)
   const K = 0.7;
   return { training: C.training / 0.8, course: C.course / 0.8, name: C.wide, org: C.wide / K, rank: C.wide / K, email: C.wide / 0.8, phone: C.narrow, officePhone: C.narrow,
-    career: (C.wide - w('◦')) / K, bank: C.narrow - w('◦(은 행 명) '), account: (C.narrow - w('◦(계좌번호) ')) / 0.8, holder: C.narrow - w('◦(예금주명) '), prep: (C.prep - w('◦')) / K, layoutLines: C.narrow - w('◦') };
+    career: (C.wide - w('◦')) / K, bank: C.narrow - w('◦(은 행 명) '), holder: C.narrow - w('◦(예금주명) '), prep: (C.prep - w('◦')) / K, layoutLines: C.narrow - w('◦') };
 })();
 const fitCap = (v, cap) => { const a = Array.from(String(v || '')); while (a.length && CardGen.wt(a.join('')) > cap) a.pop(); return a.join(''); };
 const fitK = (k, v) => fitCap(v, CAPS[k] || 1e9);
