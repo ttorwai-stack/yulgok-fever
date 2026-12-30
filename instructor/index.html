@@ -3831,9 +3831,9 @@ A.cloneOpen = () => {
   const o = { from: r.id, feeStd: r.feeStd, adminName: r.adminName, sessions: r.sessions.map(s => Object.assign({}, s)), fee }; ['trainingName', 'courseName', 'method', 'place', 'expected', 'feeText', 'syllabus', 'extra'].forEach(k => { o[k] = r[k]; });
   admShow(ivBlank(o));
 };
-// 지난 초빙에서 가져오기: 비어 있거나 앞서 가져온 칸만 채운다(직접 적은 칸은 그대로). (12.30 사용자) 날짜까지 그대로, 비우는 것은 강사 정보만
+// 지난 초빙에서 가져오기: (12.30 사용자) 고른 초빙 내용을 날짜까지 그대로 덮어쓴다. 비우는 것은 강사 정보만. 앞서 적다 만 초안이 남아 있어도 덮는다
 A.ivFrom = () => {
-  const w = pop('지난 초빙에서 가져오기', '<label class="f">강좌명이나 강사 이름으로 찾기<input id="iv-fq" autocomplete="off"></label><div id="iv-fl"></div><p class="sub" style="margin:12px 0 0">직접 적은 칸은 그대로 두고 빈칸만 날짜까지 채워요.</p>', 700, 'fromM'), q = $('#iv-fq');
+  const w = pop('지난 초빙에서 가져오기', '<label class="f">강좌명이나 강사 이름으로 찾기<input id="iv-fq" autocomplete="off"></label><div id="iv-fl"></div><p class="sub" style="margin:12px 0 0">고른 초빙의 내용을 날짜까지 그대로 옮겨요.</p>', 700, 'fromM'), q = $('#iv-fq');
   const draw = () => { const k = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), a = Adm.list.filter(r => { const t = [r.courseName, r.lecName, r.trainingName, r.lecOrg].join(' ').toLowerCase(); return k.every(x => t.indexOf(x) >= 0); }), n = r => (r.sessions || []).map(s => s.date).filter(Boolean).sort()[0] || '';
     $('#iv-fl').innerHTML = a.length ? a.slice(0, 40).map(r => '<div class="frm"><div class="grow"><b>' + esc(r.courseName) + '</b><span class="sub">' + esc([r.lecName + ' 강사', n(r) && dueText(n(r)), r.trainingName].filter(Boolean).join(', ')) + '</span></div><button data-act="ivTake" data-id="' + r.id + '">강의 내용만</button><button data-act="ivTake" data-id="' + r.id + '" data-lec="1">강사까지</button></div>').join('') : '<p class="sub" style="margin:14px 0 0">찾는 초빙이 없어요.</p>'; };
   q.addEventListener('input', draw); draw(); w.addEventListener('keydown', e => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const b = [q].concat($$('#iv-fl button', w)), i = b.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? i0(b) : -i0(b)), x = b[Math.max(0, Math.min(b.length - 1, i))]; if (x) { e.preventDefault(); x.focus(); } });
@@ -3844,11 +3844,11 @@ const i0 = b => document.activeElement === b[0] ? 1 : 2;   // 단추가 한 줄�
 A.ivTake = async b => {
   const w = $('#fromM'), ok = stay(), n = w.__n = (w.__n || 0) + 1, on = () => ok() && $('#fromM') === w && w.__n === n; let r, led = null;
   try { r = await call('adm_room', Adm.tok, b.dataset.id, 1); if (on() && b.dataset.lec && r.lecT) led = await call('led_get', Adm.tok, r.lecT); } catch (e) { return on() && admErr(e); }
-  if (!on()) return; const im = Adm.im || (Adm.im = {}), v = admView();
-  const put1 = (k, x) => { const c = String(v[k] || ''); if (!String(x || '').trim() || (c.trim() && c !== im[k])) return; edSet(k, x); im[k] = x; };
+  if (!on()) return; const v = admView();
+  const put1 = (k, x) => { if (!String(x || '').trim()) return; edSet(k, x); };
   ['trainingName', 'courseName', 'method', 'place', 'expected', 'feeText', 'syllabus', 'extra'].forEach(k => put1(k, r[k]));
-  if (!sesNorm(v.sessions).length || eqv(sesNorm(v.sessions), im.ses)) { const s = r.sessions.map(x => Object.assign({}, x)).filter(x => x.date || x.start || x.note); if (s.length) { edSet('sessions', s); im.ses = sesNorm(s); } }
-  const f = r.fee || {}, o = {}, was = v.fee; ['msType', 'msDay', 'msPages', 'msRate', 'show', 'rec'].concat(b.dataset.lec ? ['grade', 'graft', 'income'] : []).forEach(k => { if (f[k] !== undefined && f[k] !== null && (was[k] === undefined || eqv(feeV(was, k), feeV({}, k)) || eqv(was[k], im['f_' + k]))) { o[k] = f[k]; im['f_' + k] = f[k]; } });
+  const ses = (r.sessions || []).map(x => Object.assign({}, x)).filter(x => x.date || x.start || x.note); if (ses.length) edSet('sessions', ses);
+  const f = r.fee || {}, o = {}; ['msType', 'msDay', 'msPages', 'msRate', 'show', 'rec'].concat(b.dataset.lec ? ['grade', 'graft', 'income'] : []).forEach(k => { if (f[k] !== undefined && f[k] !== null) o[k] = f[k]; });
   if (!o.msType) { delete o.msDay; delete o.msPages; } edFee(o);
   w.remove();
   if (led) ivFill(led); else if (b.dataset.lec) { edSet('lecName', r.lecName); edSet('lecOrg', r.lecOrg || ''); edSet('lecEmail', r.lecEmail || ''); if (f.pos) edFee({ pos: f.pos }); }
