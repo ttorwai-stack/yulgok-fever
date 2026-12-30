@@ -9,9 +9,9 @@ const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)|
 let D=null,S=null;const ST={},MEM={rooms:null,at:0,plan:null,T:null};
 
 // ---------- 공문에 늘 같은 글(포털 [초빙 공문]과 같은 자리 invDocSet에 기억해 둘이 함께 씀) ----------
-const DEF={target:'일반직공무원(6급)',place:'경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)',sub1:'',sub2:'- 메일: ',c1n:'',c1p:'',c2n:'',c2p:'',
-  note:'',content:'강사카드 및 동의서, 원고',how:'전자우편',rel:'',goal:'미래 경기교육을 함께 만들어가는 행정전문인 양성',attCard:1,attPre:1,one:0};
-function setLoad(g){const me=A.ME||{},d=Object.assign({},DEF,ls('invDocSet')),m=(ls('miraeDocSet')||{})[g]||{};for(const k of ['sub1','sub2','note','how'])if(/초빙 포털/.test(d[k]||''))d[k]=DEF[k];if(!d.c1n&&me.name)d.c1n=me.name;if(/^- 메일:\s*$/.test(d.sub2||'')&&me.email)d.sub2='- 메일: '+me.email;
+const DEF={target:'일반직공무원(6급)',place:'경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)',sub1:'강사카드_강의일자_강사명 형식으로 제출, 상세 제출방법 별도 안내',sub2:'',c1n:'',c1p:'',c2n:'',c2p:'',
+  note:'',content:'강사카드 및 강사유의사항 확인서',how:'별도 안내',rel:'',goal:'미래 경기교육을 함께 만들어가는 행정전문인 양성',attCard:1,attPre:1,one:0};
+function setLoad(g){const me=A.ME||{},d=Object.assign({},DEF,ls('invDocSet')),m=(ls('miraeDocSet')||{})[g]||{};for(const k of ['sub1','sub2','note','how'])if(/초빙 포털|메일|전자우편/.test(d[k]||''))d[k]=DEF[k];if(!d.sub1&&!d.sub2)d.sub1=DEF.sub1;if(d.content==='강사카드 및 동의서, 원고')d.content=DEF.content;if(!d.c1n&&me.name)d.c1n=me.name;
   d.train=m.train||`제${g}기 6급 미래인재 성장과정`;d.ppl=m.ppl||'';return d}
 function setSave(k){const s=S.set;if(k==='train'||k==='ppl'){const o=ls('miraeDocSet');o[S.g]={train:s.train,ppl:s.ppl};ls('miraeDocSet',o)}else{const o=ls('invDocSet');for(const x of Object.keys(DEF))o[x]=s[x];ls('invDocSet',o)}}
 const made=()=>ls('miraeDocMade'),mKey=(s,n)=>S.g+'|'+s.k+'|'+n;
