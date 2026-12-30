@@ -2726,15 +2726,16 @@ A.pickAll = () => { const rs = visibleRooms(); const all = rs.length && rs.every
 const pickedRooms = () => Adm.list.filter(r => Adm.picked.has(r.id));
 A.pumuiXlsx = () => feeXlsx(pickedRooms());
 /* INVDOC-UI-START (12.29) 강사 초빙 공문 만들기: 강좌를 고르거나 주·월·기간으로 찍어 공문 본문·붙임(안내문·양식·사전교육자료·일정표)을 한 번에 */
-const DOCSET_DEF = { target: '일반직공무원(6급)', place: '경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)', sub1: '- 강사 초빙 포털: 강사님께 문자·메일로 보내 드린 주소', sub2: '- 메일: ',
-  c1n: '', c1p: '', c2n: '', c2p: '', note: '※ 효율적인 강의 관리를 위하여 되도록 강사 초빙 포털에서 작성·제출하여 주시기 바랍니다.', content: '강사카드 및 동의서, 원고',
-  how: '강사 초빙 포털(강사별 주소를 따로 안내) 또는 전자우편', rel: '', goal: '미래 경기교육을 함께 만들어가는 행정전문인 양성', attCard: 1, attPre: 1, attSched: 1 };
+const DOCSET_DEF = { target: '일반직공무원(6급)', place: '경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)', sub1: '', sub2: '- 메일: ',
+  c1n: '', c1p: '', c2n: '', c2p: '', note: '', content: '강사카드 및 동의서, 원고',
+  how: '전자우편', rel: '', goal: '미래 경기교육을 함께 만들어가는 행정전문인 양성', attCard: 1, attPre: 1, attSched: 1 };
 const DOCSET_KEEP = Object.keys(DOCSET_DEF);
 function docSetLoad() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('invDocSet') || '{}'); } catch (e) { }
   const st = Adm.settings || {};
   const d = Object.assign({}, DOCSET_DEF, { c1n: st.adminName || '', sub2: '- 메일: ' + (st.adminEmail || '') });
   Object.assign(d, s);
+  ['sub1', 'sub2', 'note', 'how'].forEach(k => { if (/초빙 포털/.test(d[k] || '')) d[k] = k === 'sub2' ? '- 메일: ' : DOCSET_DEF[k]; });
   const me = Adm.me || {};   // 설정을 안 열었어도 로그인한 담당자 이름·메일로 채움
   if (!d.c1n && me.name) d.c1n = me.name;
   if (/^- 메일:\s*$/.test(d.sub2 || '') && (st.adminEmail || me.email)) d.sub2 = '- 메일: ' + (st.adminEmail || me.email);
@@ -2788,12 +2789,12 @@ A.docLoad = async () => {
   if (!rooms.length) { last(1); $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=5');
+    await lib2('invdoc.js?v=6');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     if (!on() || !last(1)) return;   // 기다리는 사이 목록으로 갔거나 다른 달을 불러왔으면 버린다
     const by = {}; (full || []).forEach(x => by[x.id] = x);
     const made = docMade();
-    d.items = rooms.map(r => { const x = Object.assign({}, r, by[r.id] || {}), k = InvDoc.classify(x); return { r: x, kind: k, recv: InvDoc.recvOf(k, x.lecOrg), on: true, made: made[r.id] || '' }; })
+    d.items = rooms.map(r => { const x = Object.assign({}, r, by[r.id] || {}), k = InvDoc.classify(x); return { r: x, kind: k, recv: InvDoc.rcptOf(x), on: true, made: made[r.id] || '' }; })
       .sort((a, b) => String(InvDoc.sessOf(a.r)[0] ? InvDoc.sessOf(a.r)[0].date : '9').localeCompare(String(InvDoc.sessOf(b.r)[0] ? InvDoc.sessOf(b.r)[0].date : '9')));
     const set = docSetLoad(), tc = {};
     rooms.forEach(r => { if (r.trainingName) tc[r.trainingName] = (tc[r.trainingName] || 0) + 1; });
@@ -2807,7 +2808,7 @@ function docRestRender() {
   const d = Adm.doc, s = d.set;
   const kSel = it => '<select data-chg="docKind" data-i="' + d.items.indexOf(it) + '" style="width:auto">' + InvDoc.KINDS.map(k => '<option value="' + k + '"' + (it.kind === k ? ' selected' : '') + '>' + InvDoc.KIND_LABEL[k] + '</option>').join('') + '</select>';
   const rows = d.items.map((it, i) => {
-    const r = it.r, ss = InvDoc.sessOf(r), many = it.kind === '외부' || it.kind === '보조';
+    const r = it.r, ss = InvDoc.sessOf(r), many = it.kind === '보조';
     return '<tr' + (it.on ? '' : ' style="opacity:.45"') + '><td><input type="checkbox" data-chg="docOn" data-i="' + i + '"' + (it.on ? ' checked' : '') + ' aria-label="공문에 넣기"></td>' +
       '<td>' + (ss.length ? ss.map(x => InvDocLite.fmt(x.date)).join('<br>') : '<span class="sub">미정</span>') + '</td><td>' + esc(r.courseName) + '</td><td>' + esc(r.lecName) + ' <span class="sub">' + esc((r.fee && r.fee.pos) || '') + '</span></td><td>' + esc(r.lecOrg || '') + '</td>' +
       '<td>' + kSel(it) + '</td><td>' + (many ? '<span class="sub">수신자 참조</span>' : '<input data-chg="docRecv" data-i="' + i + '" value="' + esc(it.recv) + '" placeholder="예: ○○초등학교장">') + '</td>' +
@@ -2817,12 +2818,12 @@ function docRestRender() {
   const ta = (k, l, w) => '<label class="f" style="margin:0' + (w ? ';grid-column:span ' + w : '') + '">' + l + '<textarea rows="2" data-chg="docSet" data-k="' + k + '">' + esc(s[k]) + '</textarea></label>';
   const ck = (k, l) => '<label class="sub" style="margin-right:14px"><input type="checkbox" data-chg="docSet" data-k="' + k + '"' + (s[k] ? ' checked' : '') + ' style="width:auto"> ' + l + '</label>';
   $('#doc-rest').innerHTML =
-    '<div class="card"><h2 style="margin:0 0 4px">2. 강사별 구분 확인</h2><div class="sub" style="margin-bottom:8px">소속을 보고 구분을 미리 골라 뒀어요. 외부·보조강사는 공문 한 건(수신자 참조)으로, 내부강사·협조 요청은 수신 기관마다 한 건씩 나와요.</div>' +
+    '<div class="card"><h2 style="margin:0 0 4px">2. 강사별 구분 확인</h2><div class="sub" style="margin-bottom:8px">소속을 보고 구분을 미리 골라 뒀어요. 강사와 보조강사는 각각 공문 한 건으로, 협조 요청은 수신 기관마다 한 건씩 나와요.</div>' +
     '<div style="overflow-x:auto"><table class="doc-t"><thead><tr><th></th><th>강의일</th><th>강좌</th><th>강사</th><th>소속</th><th>구분</th><th>수신</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
     '<div class="card"><h2 style="margin:0 0 4px">3. 공문·안내문에 들어갈 내용</h2><div class="sub" style="margin-bottom:8px">연수명·달·기한은 고른 강의에서 채웠어요. 나머지는 이 PC에 기억돼 다음에도 그대로 나와요.</div>' +
-    '<div class="doc-g">' + f('train', '연수명') + f('month', '제목 괄호(달)', '예: 1월') + '<label class="f" style="margin:0">서류·원고 제출 기한<input type="date" data-chg="docSet" data-k="due" value="' + esc(s.due) + '"></label>' + f('rel', '관련 문서(내부·보조 공문 1.)', '예: 행정연수부-0000(2027. 1. 5.)「제15기 … 1월 세부운영계획 수립」', 3) +
+    '<div class="doc-g">' + f('train', '연수명') + f('month', '제목 괄호(달)', '예: 1월') + '<label class="f" style="margin:0">서류·원고 제출 기한<input type="date" data-chg="docSet" data-k="due" value="' + esc(s.due) + '"></label>' + f('rel', '관련 문서(공문 1.)', '예: 행정연수부-0000(2027. 1. 5.)「제15기 … 1월 세부운영계획 수립」', 3) +
     f('target', '수강대상(뒤에 예상 인원이 붙어요)') + f('c1n', '과정담당 이름') + f('c1p', '과정담당 전화', '031)950-0000') + f('c2n', '서류담당 이름') + f('c2p', '서류담당 전화') + f('content', '제출 내용') +
-    f('sub1', '제출 안내 1줄') + f('sub2', '제출 안내 2줄') + f('note', '안내문 ※ 문구') + f('how', '공문 제출 방법(내부·보조)', '', 2) + f('goal', '협조 요청 공문의 운영 목적') + ta('place', '장소가 빈 강의의 기본 장소(2줄)') + '</div>' +
+    f('sub1', '제출 안내 1줄') + f('sub2', '제출 안내 2줄') + f('note', '안내문 ※ 문구') + f('how', '공문 제출 방법', '', 2) + f('goal', '협조 요청 공문의 운영 목적') + ta('place', '장소가 빈 강의의 기본 장소(2줄)') + '</div>' +
     '<div style="margin-top:10px">' + ck('attCard', '붙임 강사카드 등 작성 안내 양식') + ck('attPre', '붙임 강사 사전교육자료') + ck('attSched', '붙임 강의 일정표(강사 2명 이상인 공문)') + '</div></div>' +
     '<div id="doc-g"></div>';
   docGroupsRender();
@@ -2844,7 +2845,7 @@ function docGroupsRender() {
     }).join('');
 }
 A.docOn = el => { const it = Adm.doc.items[+el.dataset.i]; it.on = el.checked; el.closest('tr').style.opacity = el.checked ? '' : '.45'; docGroupsRender(); };
-A.docKind = el => { const it = Adm.doc.items[+el.dataset.i]; it.kind = el.value; it.recv = InvDoc.recvOf(it.kind, it.r.lecOrg); docRestKeep(); };
+A.docKind = el => { const it = Adm.doc.items[+el.dataset.i]; it.kind = el.value; it.recv = InvDoc.rcptOf(it.r); docRestKeep(); };
 A.docRecv = el => { Adm.doc.items[+el.dataset.i].recv = el.value.trim(); docGroupsRender(); };
 A.docSet = el => { const s = Adm.doc.set; s[el.dataset.k] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; docSetSave(s); docGroupsRender(); };
 function docRestKeep() { const y = window.scrollY; docRestRender(); window.scrollTo(0, y); }

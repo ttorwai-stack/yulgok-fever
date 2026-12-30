@@ -3,8 +3,8 @@
    틀: forms/invite_tpl_a.hwpx(강사), forms/assist_tpl_a.hwpx(보조강사, 둘 다 12.30 사용자가 고른 시안 A·맑은 고딕), forms/card_*.hwpx(붙임2 양식). */
 (function (root) {
   const W = ['일', '월', '화', '수', '목', '금', '토'];
-  const KINDS = ['외부', '내부', '보조', '협조'];
-  const KIND_LABEL = { 외부: '외부강사', 내부: '내부강사', 보조: '보조강사', 협조: '강의 협조 요청' };
+  const KINDS = ['강사', '보조', '협조'];   // (12.30 사용자) 외부·내부를 나누지 않고 '강사' 하나로
+  const KIND_LABEL = { 강사: '강사', 보조: '보조강사', 협조: '강의 협조 요청' };
   const xesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const ymdD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -25,19 +25,19 @@
     if (/\S대$/.test(s) && !/(군|부|해병|소방|구조|경찰|수비|연|시|무|침|확)대$/.test(s)) return s + '학교';
     return s;
   }
-  // 내부(경기도교육청 소속)로 볼 소속 이름. '한국근로자교육원' 같은 바깥 기관은 외부(12.29), 도서관은 교육청 도서관만(12.30: 경기도서관·국립중앙도서관은 외부)
+  // 경기도교육청 소속 이름(수신을 '○○학교장'처럼 기관장으로 적는 데만 씀)
   const INNER = /교육청|교육지원청|율곡연수원|교육연수원|교육연구원|교육정보(기록)?원|정보기록원|융합과학교육원|학생교육원|유아체험교육원|국제교육원|생명안전교육원|안전교육관|교육복지|교육도서관|평생교육학습관|유치원|초등학교|중학교|고등학교|학교$/;
   const OFFICER = /(^|\s)(사무관|주무관|장학사|장학관|(교육)?연구사|(교육)?연구관|서기관|부이사관|담당)$/;
   const cut = t => { while (OFFICER.test(t)) t = t.replace(OFFICER, '').trim(); return t; };
   const DEPT = /^[가-힣]{2,}(과|담당관)$/;   // 기관 없이 부서만 적힌 것(운영지원과)
-  function classify(r) {
-    if (r.fee && r.fee.grade === '보조') return '보조';
-    const g = orgFull(r.lecOrg);
-    if (/대학|^국립|^국회|^중앙교육연수원/.test(g) && !/교육(지원)?청|(초등|중|고등)학교$/.test(g)) return '외부';   // '한국대학교'가 학교로 끝나 내부로 잡히던 것(12.30)
-    if (/^(서울|부산|대구|인천|광주|대전|울산|세종|강원|충[남북청]|전[남북라]|경[남북상]|제주)\S*교육청|^서울\S*학교$/.test(g)) return '외부';   // 다른 시·도교육청과 서울 학교
-    return INNER.test(g.replace(/\s/g, '')) || DEPT.test(g) || OFFICER.test(g) ? '내부' : '외부';
+  function classify(r) { return r.fee && r.fee.grade === '보조' ? '보조' : '강사'; }
+  function isInner(org) {
+    const g = orgFull(org);
+    if (/대학|^국립|^국회|^중앙교육연수원/.test(g) && !/교육(지원)?청|(초등|중|고등)학교$/.test(g)) return false;   // '한국대학교'가 학교로 끝나 내부로 잡히지 않게
+    if (/^(서울|부산|대구|인천|광주|대전|울산|세종|강원|충[남북청]|전[남북라]|경[남북상]|제주)\S*교육청|^서울\S*학교$/.test(g)) return false;   // 다른 시·도
+    return INNER.test(g.replace(/\s/g, '')) || DEPT.test(g) || OFFICER.test(g);
   }
-  // 수신(내부·협조): 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감, 부서까지 적혀 있으면 경기도교육감(○○과장). 기관을 알 수 없으면 빈칸
+  // 수신: 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감, 부서까지 적혀 있으면 경기도교육감(○○과장). 기관을 알 수 없으면 빈칸
   const headOf = d => /(담당관|기획관|감사관|정책관|보좌관|협력관|대변인|장)$/.test(d) ? d : d + '장';
   const isDept = d => /(과|관|단|실|국|팀|센터|장|대변인)$/.test(d);
   function recvOf(kind, org) {
@@ -57,9 +57,11 @@
     if (/^(교육|행정안전|고용노동|보건복지|기획재정|법무|국방|외교|통일|환경|국토교통|여성가족|문화체육관광|농림축산식품|산업통상자원|해양수산|과학기술정보통신|중소벤처기업)부$/.test(org)) return org + '장관';
     return org.endsWith('장') ? org : org + '장';
   }
-  // 외부·보조 공문의 수신자: 기관이면 기관 이름, '시인·작가·전문의'처럼 기관이 아니면 강사 이름
+  // 바깥 기관·보조강사의 수신자: 기관이면 기관 이름, '시인·작가·전문의'처럼 기관이 아니면 강사 이름
   const JOB = /(^|\s)(시인|작가|소설가|수필가|화가|배우|가수|방송인|아나운서|칼럼니스트|기자|변호사|노무사|세무사|회계사|변리사|의사|감독|프리랜서|개인)$|(평론가|전문의|강사)$|^전 /;
   const toOf = r => { const g = orgFull(r.lecOrg), n = String(r.lecName || '').trim(); return !g || (JOB.test(g) && n) ? n : g; };
+  // 강사 한 사람의 수신: 교육청 소속은 기관장, 바깥은 기관(또는 강사) 이름
+  const rcptOf = r => isInner(r.lecOrg) ? recvOf('강사', r.lecOrg) : toOf(r);
   const orgKey = s => orgFull(s).replace(/\(주\)|㈜|주식회사|\s/g, '');
   // 강의장소 두 줄: 비었으면 기본(율곡 본원+주소), 율곡 안 강의실이면 앞에 '경기도교육청율곡연수원 본원'
   function placeLines(place, def) {
@@ -102,24 +104,24 @@
   }
 
   // 고른 초빙 → 공문 묶음. items: [{r, kind, recv}]
-  // 외부·보조 = 한 건(수신자 참조), 내부·협조 = 수신 기관마다 한 건 (14기 방식)
-  function groups(items, opt) {
-    const one = !!(opt && opt.one);   // 내부강사도 한 건으로(2024년 상반기 방식). 기본은 기관마다 한 건(14기 방식)
+  // 강사·보조강사 = 각각 한 건(받는 곳이 여럿이면 수신자 참조), 협조 = 수신 기관마다 한 건
+  function groups(items) {
     const out = [], by = {};
     items.forEach(it => {
-      const k = it.kind, all = k === '외부' || k === '보조' || (one && k === '내부'), key = all ? k : k + '|' + (it.recv || it.r.lecOrg || '(수신 미정)');
-      if (!by[key]) { by[key] = { key, kind: k, recv: all ? '수신자 참조' : (it.recv || ''), items: [] }; out.push(by[key]); }
+      const k = it.kind, all = k !== '협조', key = all ? k : k + '|' + (it.recv || it.r.lecOrg || '(수신 미정)');
+      if (!by[key]) { by[key] = { key, kind: k, recv: all ? '' : (it.recv || ''), items: [] }; out.push(by[key]); }
       by[key].items.push(it);
     });
     out.forEach(g => {
       g.items.sort((x, y) => String((sessOf(x.r)[0] || {}).date || '9').localeCompare(String((sessOf(y.r)[0] || {}).date || '9')));
       const seen = new Map();   // '(주)가나'와 '가나'는 한 곳으로
-      g.items.map(it => g.kind === '내부' ? it.recv : toOf(it.r)).filter(Boolean).forEach(t => { const k = orgKey(t); if (!seen.has(k) || seen.get(k).length < t.length) seen.set(k, t); });
+      g.items.map(it => g.kind === '강사' ? it.recv : toOf(it.r)).filter(Boolean).forEach(t => { const k = orgKey(t); if (!seen.has(k) || seen.get(k).length < t.length) seen.set(k, t); });
       g.recipients = [...seen.values()];
+      if (g.kind !== '협조') g.recv = g.recipients.length > 1 ? '수신자 참조' : (g.recipients[0] || '');
     });
     return out.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.recv.localeCompare(b.recv));
   }
-  const cardFormName = k => k === '보조' ? '보조강사카드' : '강사카드 등 작성 안내 양식(' + (k === '내부' ? '내부강사' : '외부강사') + ')';
+  const cardFormName = k => k === '보조' ? '보조강사카드' : '강사카드 등 작성 안내 양식';
   function titleOf(g, o) {
     const ml = o.month ? '(' + o.month + ')' : '';
     if (g.kind === '협조') return o.train + ' 강의 협조 요청' + ml;
@@ -137,19 +139,13 @@
   function body(g, o) {
     const L = [], att = attachList(g, o), ml = o.month ? '(' + o.month + ')' : '', due = fmtDate(o.due);
     let n = 0; const num = () => (++n) + '. ';
-    if (g.kind === '외부') {
-      L.push(num() + '귀 기관의 무궁한 발전을 기원합니다.');
-      L.push(num() + '경기도교육청율곡연수원에서 운영하는「' + o.train + ml + '」의 원활한 운영을 위해 다음과 같이 강사를 초빙하고자 하오니 대상자가 참석할 수 있도록 협조하여 주시기 바랍니다.');
-      L.push('  가. 연수명: ' + o.train);
-      L.push('  나. 강의일시 및 방법: 붙임1 강사초빙 안내문 참고');
-      if (o.attCard) L.push('  다. 제출서류 안내: 붙임2 강사카드 등 작성 안내 양식 참고');
-    } else if (g.kind === '협조') {
+    if (g.kind === '협조') {
       L.push(num() + '귀 기관의 무궁한 발전을 기원합니다.');
       L.push(num() + '본 원에서' + (o.goal ? ' “' + o.goal + '”을 위해' : '') + '「' + o.train + '」을 운영하고 있습니다.');
       L.push(num() + '귀 기관의 전문성과 현장 경험이 풍부한 전문가를 강사로 모시고자 하오니, 적극적인 협조 부탁드립니다.');
     } else {
       if (o.rel) L.push(num() + '관련: ' + o.rel);
-      L.push(num() + o.train + ml + '의 원활한 연수 운영을 위해 다음과 같이 강사를 초빙하고자 하오니 적극 협조하여 주시기 바랍니다.');
+      L.push(num() + o.train + ml + '의 원활한 연수 운영을 위해 다음과 같이 강사를 초빙하고자 하오니 대상자가 참석할 수 있도록 협조하여 주시기 바랍니다.');
       const an = g.kind === '보조' ? '[붙임 1] 보조강사 초빙 안내문 참고' : '[붙임 1] 강사 초빙 안내문 참고';
       L.push('  가. 강의 일시 및 장소: ' + an);
       L.push('  나. 초빙 대상: ' + an);
@@ -181,6 +177,10 @@
     xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');   // 한글이 줄 배치를 다시 계산하게
     Object.keys(vals).forEach(k => {
       const v = vals[k], mark = '{{' + k + '}}';
+      if (v === null) {   // 적을 것이 없는 줄은 문단째 뺌
+        xml = xml.replace(new RegExp('<hp:p [^>]*>(?:(?!<hp:p |</hp:p>).)*?\\{\\{' + k + '\\}\\}(?:(?!<hp:p ).)*?</hp:p>', 's'), '');
+        return;
+      }
       if (Array.isArray(v)) {
         const re = new RegExp('<hp:p [^>]*>(?:(?!<hp:p ).)*?\\{\\{' + k + '\\}\\}(?:(?!<hp:p ).)*?</hp:p>', 's');
         const m = re.exec(xml); if (!m) return;
@@ -233,8 +233,8 @@
       TITLE: o.train + ' 강사 초빙 안내문', TRAIN: o.train, TARGET: o.target + (ppl ? ' ' + ppl + '명' : ''),
       ORG: r.lecOrg || '', POS: (r.fee && r.fee.pos) || r.lecPos || '', NAME: r.lecName || '',
       DATE: sessOf(r).map(sessLine), COURSE: r.courseName || '', PLACE1: pl[0], PLACE2: pl[1], SYL: sylLines(r.syllabus),
-      METHOD: methodOf(r.method), DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || '', SUB2: o.sub2 || '',
-      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || '', CONTENT: o.content || '강사카드 및 동의서, 원고', YEAR: yearOf(r), KOR: +yearOf(r) >= 2027 ? '3.5' : '2.5'   // 국문 원고 시간당 매수(예산편성 기본지침: 2026년 2.5매, 2027년 3.5매)
+      METHOD: methodOf(r.method), DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || o.sub2 || '', SUB2: o.sub1 && o.sub2 ? o.sub2 : null,
+      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || null, CONTENT: o.content || '강사카드 및 동의서, 원고', YEAR: yearOf(r), KOR: +yearOf(r) >= 2027 ? '3.5' : '2.5'   // 국문 원고 시간당 매수(예산편성 기본지침: 2026년 2.5매, 2027년 3.5매)
     };
   }
   function assistVals(r, o) {
@@ -242,8 +242,8 @@
     const who = [r.lecOrg, r.lecName].filter(Boolean).join(' ') + '[' + sessOf(r).map(sessLine).join(', ') + ']';
     return {
       TITLE: o.train + ' 보조 강사 초빙 안내문', COURSE: r.courseName || '', TARGET: o.targetA || o.target + (ppl ? ' ' + ppl + '명' : ''), WHO: who,
-      PLACE1: pl[0], PLACE2: pl[1], DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || '', SUB2: o.sub2 || '',
-      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || '', CONTENT: '강사카드'
+      PLACE1: pl[0], PLACE2: pl[1], DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || o.sub2 || '', SUB2: o.sub1 && o.sub2 ? o.sub2 : null,
+      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || null, CONTENT: '강사카드'
     };
   }
   // 파일 이름: 강사초빙안내문(20261110_임지연강사님).hwpx (14기 이름 방식)
@@ -360,11 +360,11 @@
       files.push({ name: nm, data: await fillZip(JSZip, tpl, v) });
     }
     let n = 1;
-    if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : g.kind === '내부' ? T.cardI : T.cardE, cardVals(g, o)) });
+    if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : T.cardI, cardVals(g, o)) });
     if (o.attPre && T.pre) files.push({ name: '붙임' + (++n) + '_강사 사전교육자료(안내용).pdf', data: T.pre });
     if (o.attSched && g.items.length > 1) files.push({ name: '붙임' + (++n) + '_강의 일정표.hwpx', data: await scheduleHwpx(JSZip, T.invite, g, o) });
-    return { folder: clean(titleOf(g, o) + (g.kind === '내부' || g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
+    return { folder: clean(titleOf(g, o) + (g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
+  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, isInner, recvOf, rcptOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -9,9 +9,9 @@ const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)|
 let D=null,S=null;const ST={},MEM={rooms:null,at:0,plan:null,T:null};
 
 // ---------- 공문에 늘 같은 글(포털 [초빙 공문]과 같은 자리 invDocSet에 기억해 둘이 함께 씀) ----------
-const DEF={target:'일반직공무원(6급)',place:'경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)',sub1:'- 강사 초빙 포털: 강사님께 문자·메일로 보내 드린 주소',sub2:'- 메일: ',c1n:'',c1p:'',c2n:'',c2p:'',
-  note:'※ 효율적인 강의 관리를 위하여 되도록 강사 초빙 포털에서 작성·제출하여 주시기 바랍니다.',content:'강사카드 및 동의서, 원고',how:'강사 초빙 포털(강사별 주소를 따로 안내) 또는 전자우편',rel:'',goal:'미래 경기교육을 함께 만들어가는 행정전문인 양성',attCard:1,attPre:1,attSched:1,one:0};
-function setLoad(g){const me=A.ME||{},d=Object.assign({},DEF,ls('invDocSet')),m=(ls('miraeDocSet')||{})[g]||{};if(!d.c1n&&me.name)d.c1n=me.name;if(/^- 메일:\s*$/.test(d.sub2||'')&&me.email)d.sub2='- 메일: '+me.email;
+const DEF={target:'일반직공무원(6급)',place:'경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)',sub1:'',sub2:'- 메일: ',c1n:'',c1p:'',c2n:'',c2p:'',
+  note:'',content:'강사카드 및 동의서, 원고',how:'전자우편',rel:'',goal:'미래 경기교육을 함께 만들어가는 행정전문인 양성',attCard:1,attPre:1,attSched:1,one:0};
+function setLoad(g){const me=A.ME||{},d=Object.assign({},DEF,ls('invDocSet')),m=(ls('miraeDocSet')||{})[g]||{};for(const k of ['sub1','sub2','note','how'])if(/초빙 포털/.test(d[k]||''))d[k]=DEF[k];if(!d.c1n&&me.name)d.c1n=me.name;if(/^- 메일:\s*$/.test(d.sub2||'')&&me.email)d.sub2='- 메일: '+me.email;
   d.train=m.train||`제${g}기 6급 미래인재 성장과정`;d.ppl=m.ppl||'';return d}
 function setSave(k){const s=S.set;if(k==='train'||k==='ppl'){const o=ls('miraeDocSet');o[S.g]={train:s.train,ppl:s.ppl};ls('miraeDocSet',o)}else{const o=ls('invDocSet');for(const x of Object.keys(DEF))o[x]=s[x];ls('invDocSet',o)}}
 const made=()=>ls('miraeDocMade'),mKey=(s,n)=>S.g+'|'+s.k+'|'+n;
@@ -63,7 +63,7 @@ function one(o,mk){const {c,p,ss}=o,v=S.ov[o.k]||{},g=S.g;o.fx=[];
   const ms=uniq(ss.map(s=>A.mOf(s.x,s.date)||'대면')),d=String(S.set.place||'').split('\n'),rl=uniq(ss.flatMap(s=>A.rmList(s.x))).filter(q=>A.ROOMS.includes(q)),ex=uniq(ss.flatMap(s=>P.extL(s.x)));
   const place=rl.length?[[`${d[0]||''} ${rl.join(', ')}`.trim(),...ex].join(', '),d[1]||'']:ex.length?[ex.join(', '),'']:ms.join()==='비대면'?['온라인(실시간 원격)','']:'';
   o.r={id:o.k,sessions:when(ss),courseName:t,lecName:name,lecOrg:org,lecPos:pos,fee:{grade:p.role==='보조'?'보조':'',pos},place,method:ms.length>1?'혼합(대면+비대면)':ms[0],expected:S.set.ppl||S.n||'',syllabus:syl.join('\n')};
-  o.kind=v.kind||I.classify(o.r);o.recv=v.recv!==undefined?v.recv:I.recvOf(o.kind,org);
+  o.kind=v.kind||I.classify(o.r);o.recv=v.recv!==undefined?v.recv:I.rcptOf(o.r);
   const iv=nm&&c.L?A.invRowsOf(g,c.id).filter(x=>x.name===nm):[],lv=iv.find(x=>A.INV_LIVE.includes(x.roomSt)),no=!lv&&iv.some(x=>x.roomSt==='declined');
   o.on=v.on!==undefined?v.on:!!(name||org)&&!no;
   if(!name)o.fx.unshift(['b',p.unk&&/^\?[1-9]/.test(o.k.slice(c.id.length+1))?'이름을 모르는 강사':'강사 이름 없음']);if(!org)o.fx.push(['b','소속 없음']);
@@ -101,18 +101,18 @@ function tick(){const put=(i,a)=>{i.checked=full(a);i.indeterminate=!i.checked&&
 // ---------- 그리기: 오른쪽(강사 확인 → 들어갈 내용 → 공문) ----------
 const F=(k,l,ph,w,t)=>`<label${w?` style="grid-column:span ${w}"`:''}>${l}<input data-set="${k}"${t?` type="${t}"`:''} value="${esc(k==='month'||k==='due'?S.o[k]:S.set[k])}"${ph?` placeholder="${esc(ph)}"`:''}></label>`;
 function drawRight(){const R=$('.ir'),y=R.scrollTop,a=document.activeElement,fk=a&&R.contains(a)?[a.dataset.f,a.dataset.k,a.dataset.set,a.selectionStart]:null,det=$('.more',R),mo=det?det.open:null,pre=new Set($$('.gr details[open]',R).map(e=>e.dataset.g));
-  S.it=items();S.o=opt();const on=S.it.filter(o=>o.on);S.gs=I.groups(on.map(o=>({r:o.r,kind:o.kind,recv:o.recv,o})),{one:S.set.one});
+  S.it=items();S.o=opt();const on=S.it.filter(o=>o.on);S.gs=I.groups(on.map(o=>({r:o.r,kind:o.kind,recv:o.recv,o})),{});
   drawBar();
   if(!S.it.length){R.innerHTML=`<div class="em0"><p>왼쪽에서 고르면 공문이 여기에 바로 만들어집니다.</p><ul><li>달력: 날짜를 누르면 그날, 끌면 기간, [1주]는 한 주, [1월]은 한 달</li><li>목록: 강좌 이름 앞을 누르면 그 강좌 모두, 아래 날짜 앞을 누르면 그 강의만</li></ul><p class="sub">이미 초빙 중이거나 끝난 강의도 고를 수 있습니다. 여기서 만드는 것은 기안할 글과 파일뿐이라, 포털의 초빙이나 일정은 바뀌지 않습니다.</p></div>`;return}
   const inp=(o,f,v,ph,w)=>`<input data-f="${f}" data-k="${esc(o.k)}" value="${esc(v)}" placeholder="${ph}" aria-label="${esc(o.c.t)} ${ph}"${w?` size="${w}"`:''}>`,s=S.set,o=S.o;
-  const rows=S.it.map(o=>{const w=o.r.sessions.map(q=>`${dw(q.date)} ${q.start}~${q.end}`),many=o.kind==='외부'||o.kind==='보조';
+  const rows=S.it.map(o=>{const w=o.r.sessions.map(q=>`${dw(q.date)} ${q.start}~${q.end}`),many=o.kind==='보조';
     return `<tr class="${o.on?'':'off'}"><td><input type="checkbox" data-f="on" data-k="${esc(o.k)}"${o.on?' checked':''} aria-label="${esc(o.c.t+' '+o.r.lecName)} 공문에 넣기"></td><td class="w" title="${esc(w.join('\n'))}">${w.slice(0,w.length>4?3:4).map(esc).join('<br>')}${w.length>4?`<br>외 ${w.length-3}일`:''}</td><td class="t">${esc(o.r.courseName)}</td><td>${inp(o,'name',o.r.lecName,'이름',6)}</td><td>${inp(o,'org',o.r.lecOrg,'소속',16)}</td><td>${inp(o,'pos',o.r.lecPos,'직위',7)}</td>
 <td><div class="kd"><select data-f="kind" data-k="${esc(o.k)}" aria-label="구분">${I.KINDS.map(k=>`<option value="${k}"${o.kind===k?' selected':''}>${I.KIND_LABEL[k]}</option>`).join('')}</select>${many?'':inp(o,'recv',o.recv,'수신: ○○초등학교장',14)}</div></td><td class="fx">${o.fx.map(([c,t,h])=>`<span class="${c}"${h?` title="${esc(h)}"`:''}>${esc(t)}</span>`).join('')}</td></tr>`}).join('');
   const bl=[['c1n','과정담당 이름'],['c1p','과정담당 전화'],['c2n','서류담당 이름'],['c2p','서류담당 전화']].filter(([k])=>!String(s[k]||'').trim()).map(x=>x[1]),ck=(k,l)=>`<label class="iak"><input type="checkbox" data-set="${k}"${s[k]?' checked':''}> ${l}</label>`;
   R.innerHTML=`<section><h3>1. 강사 확인 <span class="sub">소속을 보고 구분과 수신을 미리 채웠습니다. 틀린 칸은 바로 고치세요. 여기서 고친 것은 이 공문에만 쓰입니다.</span></h3><div class="itb"><table><thead><tr><th></th><th>날짜·시간</th><th>강좌</th><th>강사</th><th>소속</th><th>직위</th><th>구분·수신</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
-<section><h3>2. 공문에 들어갈 내용</h3><div class="gd">${F('train','연수명','',2)}${F('month','제목 괄호(달)','예: 1월')}${F('due','서류·원고 제출 기한','',0,'date')}${F('rel','관련 문서(내부·보조강사 공문 1번 줄)','예: 행정연수부-0000(2027. 1. 5.)「제15기 6급 미래인재 성장과정 1월 세부운영계획 수립」',4)}</div>
+<section><h3>2. 공문에 들어갈 내용</h3><div class="gd">${F('train','연수명','',2)}${F('month','제목 괄호(달)','예: 1월')}${F('due','서류·원고 제출 기한','',0,'date')}${F('rel','관련 문서(공문 1번 줄)','예: 행정연수부-0000(2027. 1. 5.)「제15기 6급 미래인재 성장과정 1월 세부운영계획 수립」',4)}</div>
 <details class="more"${(mo==null?bl.length>0:mo)?' open':''}><summary>담당자·제출 안내·붙임${bl.length?` <b class="b">빈칸: ${esc(bl.join(', '))}</b>`:` <span class="sub">${esc([s.c1n,s.c1p].filter(Boolean).join(' '))}</span>`}</summary><div class="gd">${F('c1n','과정담당 이름')}${F('c1p','과정담당 전화','031)950-0000')}${F('c2n','서류담당 이름')}${F('c2p','서류담당 전화')}${F('target','수강대상')}<label>수강 인원<input data-set="ppl" value="${esc(s.ppl||S.n||'')}" placeholder="예: 40" inputmode="numeric"></label>${F('content','제출 내용','',2)}${F('sub1','제출 안내 1줄','',2)}${F('sub2','제출 안내 2줄','',2)}${F('note','안내문 ※ 글','',4)}${F('how','공문 제출 방법(내부·보조강사)','',2)}${F('goal','협조 요청 공문의 운영 목적','',2)}<label style="grid-column:span 2">본원 장소와 주소(2줄)<textarea rows="2" data-set="place">${esc(s.place)}</textarea></label><div class="iat" style="grid-column:span 2">붙임에 넣기 ${ck('attCard','강사카드 등 작성 안내 양식')}${ck('attPre','강사 사전교육자료')}${ck('attSched','강의 일정표(강사 2명 이상일 때)')}</div></div><p class="sub">이 칸들은 이 PC에 기억되어 다음에도 그대로 나옵니다.</p></details></section>
-<section class="gr"><h3>3. 공문 ${S.gs.length}건 <span class="sub">[본문 복사]를 눌러 기안 본문에 붙여 넣고, ${DIR?'폴더에 넣은':'[파일 받기]로 받은'} 붙임을 차례로 올리세요. 외부·보조강사${S.set.one?'와 내부강사':''}는 한 건, ${S.set.one?'':'내부강사와 '}협조 요청은 기관마다 한 건입니다.</span></h3>${on.filter(o=>o.kind==='내부').length>1?`<div class="oneb">내부강사 공문 <div class="seg">${[[0,'기관마다 한 건'],[1,'한 건으로 묶기']].map(([v,l])=>`<button data-one="${v}" class="${!!S.set.one===!!v?'on':''}" aria-pressed="${!!S.set.one===!!v}">${l}</button>`).join('')}</div><span class="sub">${S.set.one?'수신은 "수신자 참조"가 되고, 기관은 [수신자 복사]로 한꺼번에 넣습니다.':''}</span></div>`:''}${S.gs.map((g,i)=>grH(g,i,pre)).join('')||'<p class="em">1번에서 공문에 넣을 강사를 골라 주세요.</p>'}</section>`;
+<section class="gr"><h3>3. 공문 ${S.gs.length}건 <span class="sub">[본문 복사]를 눌러 기안 본문에 붙여 넣고, ${DIR?'폴더에 넣은':'[파일 받기]로 받은'} 붙임을 차례로 올리세요. 강사와 보조강사는 각각 한 건, 협조 요청은 기관마다 한 건입니다.</span></h3>${S.gs.map((g,i)=>grH(g,i,pre)).join('')||'<p class="em">1번에서 공문에 넣을 강사를 골라 주세요.</p>'}</section>`;
   R.scrollTop=y;if(fk){const e=fk[2]?$(`[data-set="${fk[2]}"]`,R):$$(`[data-f="${fk[0]}"]`,R).find(x=>x.dataset.k===fk[1]);if(e){e.focus({preventScroll:true});try{if(fk[3]!=null)e.setSelectionRange(fk[3],fk[3])}catch(x){}}}}
 function grH(g,i,pre){const o=S.o,b=I.body(g,o),first=S.gs.findIndex(x=>x.kind===g.kind)===i,one=g.recv==='수신자 참조';
   return `<div class="g1"><div class="gh"><div><b>${esc(I.titleOf(g,o))}</b><p>수신: ${g.recv?esc(g.recv):'<b class="b">1번 표에서 수신을 적어 주세요</b>'}${one?` <span class="sub">수신자: ${esc(g.recipients.join(', '))}</span>`:''}</p></div><button class="btn" data-u="title" data-i="${i}">제목 복사</button>${one?`<button class="btn" data-u="rcpt" data-i="${i}">수신자 복사</button>`:''}<button class="btn" data-u="body" data-i="${i}">본문 복사</button><button class="btn pri" data-u="zip" data-i="${i}"${DIR?' data-h="dir">폴더에 넣기':'>파일 받기'}</button></div>
@@ -158,7 +158,7 @@ async function toDir(gs,o,noPre,rest){const T=await tool(o,noPre),top=safe(`제$
     w.at={[g.key]:nm};const d=await P0.getDirectoryHandle(nm,{create:true});for(const f of x.files){const h=await(await d.getFileHandle(safe(f.name),{create:true})).createWritable();await h.write(f.data);await h.close()}w.n++;w.at=null}}
   catch(e){e.w=w;throw e}return w}
 async function zip(i,noPre,how,rest){flush();const gs=rest?S.gs.filter(g=>rest.keys.includes(g.key)):i<0?S.gs:[S.gs[i]],o=S.o,T=S,dir=how==='dir';if(!gs.length||!gs[0]){if(rest){S.rest=null;say('고른 강의가 그사이 달라졌습니다. 아래 [폴더에 넣기]를 눌러 주세요','bad')}return}
-  const nr=gs.filter(g=>!g.recv||g.kind==='내부'&&g.items.some(x=>!x.recv));if(nr.length){say('수신이 빈 강사가 있습니다. 1번 표의 수신 칸을 채워 주세요','bad');const e=$$('.ir [data-f="recv"]').find(x=>!x.value);if(e)e.focus();return}
+  const nr=gs.filter(g=>!g.recv||g.kind!=='보조'&&g.items.some(x=>!x.recv));if(nr.length){say('수신이 빈 강사가 있습니다. 1번 표의 수신 칸을 채워 주세요','bad');const e=$$('.ir [data-f="recv"]').find(x=>!x.value);if(e)e.focus();return}
   if(!String(o.train||'').trim()){say('연수명을 적어 주세요','bad');$('[data-set="train"]').focus();return}
   const bt=(t,x)=>` <button class="btn sm" data-u="zip" data-i="${i}"${x||''}>${t}</button>`,hw=dir?' data-h="dir"':'',mark=a=>{const m=made();for(const g of a)for(const it of g.items)for(const s of it.o.ss)m[mKey(s,it.r.lecName)]=today();ls('miraeDocMade',m)};
   say('파일을 만드는 중…');
