@@ -363,6 +363,20 @@ ul.ck li{padding:0 0 0 23px!important} ul.ck li::before{top:11px;left:0} ul.ck l
   #d-side .go button{min-height:50px;font-size:16px} #d-more{right:8px} #d-more>button{padding:11px 16px;font-size:15.5px}
 }
 @media(max-width:560px){#d-side,#d-got,#cpx,#d-sheet,#d-log{margin-left:-12px;margin-right:-12px}}
+/* PC 담당자 목록을 예산·급식·운영 앱과 같은 꼴로(12.30 사용자 '다른 시스템과 통일성'): 알약 거름 → 밑줄 글자 탭, 흐린 글자 도구 → 테두리 단추. 폰은 그대로 */
+@media screen and (min-width:701px) and (pointer:fine){
+  body.adm .a-head .fbar{gap:22px;margin:6px 0 0;padding:0;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
+  body.adm .a-head .fbar button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 2px;margin-bottom:-1px;font-size:15px;font-weight:700;color:var(--sub);white-space:nowrap}
+  body.adm .a-head .fbar button:hover{color:var(--ink)}
+  body.adm .a-head .fbar button.on{color:var(--pri);border-bottom-color:var(--pri)}
+  body.adm .a-head .fbar button b{margin-left:5px;font-weight:600}
+  body.adm .a-head .fbar select{box-sizing:border-box;height:34px;padding:0 26px 0 10px;border-radius:8px;margin-bottom:5px;font-size:13.5px;line-height:32px;color:var(--ink)}
+  body.adm .ltools{gap:6px;margin:12px 0 10px;color:var(--ink)}
+  body.adm .ltools button{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 12px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  body.adm .ltools button:hover:not(:disabled){border-color:var(--pri);color:var(--pri);background:var(--card)}
+  body.adm .ltools select{border:1px solid var(--line);border-radius:8px;background-color:var(--card);padding:6px 26px 6px 10px;font-size:13.5px;color:var(--ink)}
+  body.adm #newBox button[data-act=zpSet]{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 12px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none}
+}
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
 </head>
