@@ -98,7 +98,7 @@ label.ck input{width:18px;height:18px;margin:0;accent-color:var(--pri);flex:none
 label.ck:has(input:checked){border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card));font-weight:600}
 label.ck.blk{display:flex;align-items:flex-start;margin:6px 0} label.ck.blk input{margin-top:2px}
 .cons{border-bottom:1px solid var(--line);padding:8px 0;margin:0;font-size:15px;line-height:1.5} .cons label.cagree{display:flex;width:max-content;margin:4px 0 0 auto;padding:5px 12px;font-size:14px}
-input.bad{border-color:var(--bad)!important;background:var(--badbg)} .fmsg{color:var(--bad);font-size:12px;margin-top:3px} .fmsg.fwarn{color:var(--warn)} input.warnin{border-color:var(--warn)} .priv{line-height:1.6;margin-bottom:6px}
+input.bad{border-color:var(--bad)!important;background:var(--badbg)} .fmsg{color:var(--bad);font-size:12px;margin-top:3px} .fmsg.fwarn{color:var(--warn)} input.warnin{border-color:var(--warn)} .ex{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:18px;height:18px;padding-top:2px;margin-right:6px;border-radius:50%;background:var(--warn);color:var(--card);font:800 12.5px/1 Pretendard,system-ui,sans-serif;vertical-align:1px} .l1 .ex{margin:0 0 0 6px} .priv{line-height:1.6;margin-bottom:6px}
 ol.notes{padding-left:20px;font-size:13px;color:var(--sub)} ol.notes li{margin:4px 0}
 /* PDF용 종이(화면 밖에서 그림) */
 .paper{position:fixed;left:-10000px;top:0;color:#000;background:#fff}
@@ -303,7 +303,7 @@ body.lec .wrap{max-width:none;padding:0}
   .lg{padding:24px 16px 20px;max-width:520px;margin:0 auto;background:var(--card);border-bottom:1px solid var(--line)}
 }
 .cf-c>[hidden]{display:none!important} .okt{color:var(--ok);font-weight:600;white-space:nowrap}
-.cfm{display:grid;grid-template-columns:88px minmax(0,1fr);margin:12px 0 0;font-size:15.5px} .cfm dt,.cfm dd{margin:0;padding:8px 0;border-top:1px solid var(--line)} .cfm dt{color:var(--sub);font-size:14px;line-height:1.75} .cfm dd{overflow-wrap:anywhere} .cfm dt:first-of-type,.cfm dd:first-of-type{border-top:0}
+.cfm{display:grid;grid-template-columns:88px minmax(0,1fr);margin:12px 0 0;font-size:15.5px} .cfm dt,.cfm dd{margin:0;padding:8px 0;border-top:1px solid var(--line)} .cfm dt{color:var(--sub);font-size:14px;line-height:1.75} .cfm dd{overflow-wrap:anywhere} .cfm dt:first-of-type,.cfm dd:first-of-type{border-top:0} .cfm dd .fmsg{margin:1px 0 0;font-size:13.5px;line-height:1.5}
 @media(min-width:1000px){#l-card>.ls:has(+.cf-t){margin-bottom:12px}}
 body.lec a.link{color:var(--pri);text-underline-offset:3px;white-space:nowrap}
 @media(min-width:1600px){#lh .in,.lv{max-width:1720px} .lv{grid-template-columns:420px minmax(0,1fr);gap:48px} .lv dl{font-size:16px;grid-template-columns:92px minmax(0,1fr)} .lv dt{font-size:15px} .lv h1{font-size:28px} #l-main{padding:30px 38px 32px} .cf-g{grid-template-columns:110px minmax(0,1fr)} .cf-r{grid-template-columns:132px minmax(0,1fr) 132px minmax(0,1fr)} .cf-g>h3{font-size:15px} .cf-l{font-size:14.5px;padding-left:14px} .cf-v{min-height:46px} .cf-c>input,.cf-c>select{height:46px;font-size:16px;padding-left:14px} .cf-f.ln .cf-v{padding-left:14px} .sigb{height:110px}}
@@ -325,7 +325,7 @@ body.lec .pevh{background:#14213d;color:#fff;border-bottom:0} body.lec .pevh but
 .sx{display:flex;align-items:center;position:relative} .sx .wd,.sx .ti,.sx .un{flex:none;color:var(--sub);font-size:14px} .sx .xb{flex:none;width:30px;height:30px;padding:0;border:0;background:none;color:var(--sub);font-size:19px;line-height:1} .sx .xb:hover{color:var(--bad)} .sx input::placeholder{color:var(--ph)}
 .sxa{display:flex;align-items:center;gap:6px} .md1{display:flex;align-items:center;gap:6px 12px} .md1 .dy{font-weight:600;white-space:nowrap} .md1 label{display:flex;align-items:center;gap:5px;white-space:nowrap} .md1 input{text-align:right} .md1 .pa{margin-left:auto;font-weight:600;white-space:nowrap} .mda{display:flex;gap:16px}
 label.fk{display:inline-flex;align-items:center;gap:7px;cursor:pointer} label.fk input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--pri)} label.fx{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px} label.fx select{width:auto}
-.gt,.lgb,.lgl{background:var(--card)} .gi{border-top:1px solid var(--line)} .gi:first-child{border-top:0} .gi>h3{margin:0;color:var(--ink);font-weight:700} .g1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px} .g1 .s{flex:1 1 180px;min-width:0} .g1 .due{margin:0} .gv p.sub{margin:3px 0 0;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere} .gv .file{flex-wrap:wrap;padding:6px 0} .gv .file .grow{overflow-wrap:anywhere;flex:1 1 260px} .gv .am:first-of-type{margin-top:6px} .gv .am .ah>.fa{margin-left:auto} .iv section{scroll-margin-top:72px} .cdm{margin-top:8px;padding-top:4px;border-top:1px dashed var(--line)} .cdm>.row{margin-top:8px} .cdm .row button,.cdm .row .btn{padding:5px 10px;font-size:13.5px}
+.gt,.lgb,.lgl{background:var(--card)} .gi{border-top:1px solid var(--line)} .gi:first-child{border-top:0} .gi>h3{margin:0;color:var(--ink);font-weight:700} .gv .wt{color:var(--warn)} .gv .ledck{font-size:14.5px} .g1+.ledck{margin-top:6px;border-top:1px dashed var(--line)} .gv .ledck button{padding:4px 10px;font-size:13.5px} @media(max-width:700px){.gv .ledck button{padding:8px 13px;font-size:14px}} .g1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px} .g1 .s{flex:1 1 180px;min-width:0} .g1 .due{margin:0} .gv p.sub{margin:3px 0 0;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere} .gv .file{flex-wrap:wrap;padding:6px 0} .gv .file .grow{overflow-wrap:anywhere;flex:1 1 260px} .gv .am:first-of-type{margin-top:6px} .gv .am .ah>.fa{margin-left:auto} .iv section{scroll-margin-top:72px} .cdm{margin-top:8px;padding-top:4px;border-top:1px dashed var(--line)} .cdm>.row{margin-top:8px} .cdm .row button,.cdm .row .btn{padding:5px 10px;font-size:13.5px}
 .lgb{display:block;width:100%;text-align:left;border:0;border-radius:0;font-weight:700} .lgl{list-style:none;margin:0;font-size:14.5px} .lgl li{display:grid;gap:0 14px;padding:8px 0;border-top:1px solid var(--line)} .lgl li:first-child{border-top:0} .lgl time{color:var(--sub);font-size:13.5px;line-height:1.8;white-space:nowrap} .lgl div{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0} .lgl .fa{display:inline-flex;margin-left:6px} .lgl .fa button,.lgl .fa .btn{padding:2px 8px}
 /* 오른쪽 */
 #d-side h2{font-size:17px;margin:0} ul.tl{list-style:none;margin:14px 0 0;padding:0} ul.tl li{position:relative;padding:0 0 15px 25px;line-height:1.5} ul.tl li:last-child{padding-bottom:2px}
@@ -411,11 +411,11 @@ const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { retu
 let busy = 0, toastT, wrote = 0;
 function load(d) { busy += d; $('#bar').classList.toggle('on', busy > 0); }
 // 위쪽 진행 막대는 저장·보내기처럼 바꾸는 작업 때만 움직인다(불러오기·자동 새로고침 때는 안 움직임, 11.29 사용자 요청)
-const QUIET = /^(adm_room|adm_rooms|adm_settings|adm_hub|adm_getFile|adm_confirmedList|adm_msInfo|adm_msAsk|adm_matList|pub_room|pub_getFile|pub_cardTemplate|pub_cardPdfBase|pub_gate)$/;
+const QUIET = /^(adm_room|adm_rooms|adm_settings|adm_hub|adm_getFile|adm_confirmedList|adm_msInfo|adm_msAsk|adm_matList|pub_room|pub_getFile|pub_cardTemplate|pub_cardPdfBase|pub_gate|pub_cardCheck|pub_filePart|adm_filePart)$/;
 // 강사 요청에는 '방주소~기기인증'을 붙인다(인증번호를 맞힌 기기만). 인증 전 화면용 기능은 그대로.
 const PIN_FN = /^pub_(gate|pinSet|pinCheck|pinMail|pinReset)$/;
 // 늦게 온 답 거르기: '새로 받기'를 부른 뒤에 저장·올리기가 끝났거나(wrote) 더 나중에 부른 답이 먼저 왔으면, 그 답은 옛 모습이라 버린다. any = 저장은 따지지 않음
-const READS = /^(adm_(room|rooms|roomsDoc|settings|setSite|hub|getFile|confirmedList|msInfo|matList|alerts|payInfo|fileList|preEdu)|led_(find|get)|pub_(room|getFile|cardTemplate|cardPdfBase|gate))$/, TURN = {};
+const READS = /^(adm_(room|rooms|roomsDoc|settings|setSite|hub|getFile|confirmedList|msInfo|matList|alerts|payInfo|fileList|preEdu|filePart)|led_(find|get)|pub_(room|getFile|cardTemplate|cardPdfBase|gate|cardCheck|filePart))$/, TURN = {};
 const turn = k => { const t = TURN[k] || (TURN[k] = { ask: 0, got: 0 }), n = ++t.ask, w = wrote; return any => n > t.got && (!!any || w === wrote) && !!(t.got = n); };
 function call(fn, ...a) {
   if (!BOOT.admin && BOOT.r && /^pub_/.test(fn) && !PIN_FN.test(fn) && a[0] === BOOT.r) a[0] = BOOT.r + '~' + (L.sess || '');
@@ -429,7 +429,7 @@ function call0(fn, a) {
   const ld = QUIET.test(fn) ? () => { } : load, end = () => { ld(-1); if (!READS.test(fn)) wrote++; };
   ld(1);
   if (IN_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(r => { end(); res(r); }).withFailureHandler(e => { end(); rej(e); })[fn](...a));
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^adm_(mat(Pub|Cfg|Open)|uploadDoc|bigDone|requestDocs|keepExtend|cardInfo)$/.test(fn) || (fn === 'adm_tell' && !!(a[2] || {}).mail), ybg: !!Adm.bg, keepalive: /^adm_(msAsk|tell)$/.test(fn) })
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }), yheavy: /^(adm_(mat(Pub|Cfg|Open)|uploadDoc|bigDone|requestDocs|keepExtend|cardInfo)|led_(chk|join))$/.test(fn) || (fn === 'adm_tell' && !!(a[2] || {}).mail), ybg: !!Adm.bg, keepalive: /^adm_(msAsk|tell)$/.test(fn) })
     .then(r => r.json()).then(j => { end(); if (j.error) throw noGo(j.error); return j.result; })
     .catch(e => { end(); throw (e instanceof Error && e.message === 'Failed to fetch' ? new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.') : e); });
 }
@@ -471,6 +471,17 @@ const saveBlob = (b, name) => {
 // (12.30 사용자 "pptx 가 구글 슬라이드로 바로 가더라, 다운로드 되게") 8MB 넘는 파일과 공개용 사본은 담당자 구글 드라이브에 있다. 드라이브 주소를 그대로 열면 구글 슬라이드·문서로 넘어가므로 내려받기 주소로 바꾼다
 const gDown = u => { const m = /^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([-\w]{20,})/.exec(u || ''); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : u; };
 const bigA = (u, t) => '<a class="btn" href="' + esc(safeUrl(gDown(u))) + '" target="_blank" rel="noopener noreferrer">' + (t || '내려받기') + '</a>', linkA = u => '<a class="btn" href="' + esc(safeUrl(u)) + '" target="_blank" rel="noopener noreferrer">열기</a>';
+// 그 큰 파일은 총괄의 구글 드라이브에 비공개로 있어 주소로는 총괄만 받을 수 있다. 다른 담당자와 강사 본인은 서버가 6MB씩 나눠 준 것을 이어 붙여 받는다(서버 v65부터)
+const bigOk = () => ((BOOT.admin ? Adm.settings || Adm.cur : L.room) || {}).sv >= 65;
+const bigBtn = (id, rid, t, cls, nm) => '<button' + (cls ? ' class="' + cls + '"' : '') + ' data-act="dlBig" data-id="' + id + '"' + (rid ? ' data-rid="' + rid + '"' : '') + (nm ? ' data-nm="' + esc(nm) + '"' : '') + '>' + (t || '내려받기') + '</button>';
+async function bigGet(ask, on) {   // 셋씩 함께 받고, 끊긴 조각은 두 번 더 해 본다
+  const one = async off => { for (let i = 0; ; i++) try { return await ask(off); } catch (e) { if (i > 1 || /없는 (파일|기능)|다른 담당자/.test(e.message || '')) throw e; await nap(1500); } };
+  let got = 0; const a = await one(0), u = new Uint8Array(a.size), put = p => { const s = atob(p.b64), n = p.off; for (let i = 0; i < s.length; i++) u[n + i] = s.charCodeAt(i); got += s.length; on(got / a.size); }; put(a);
+  const q = []; for (let o = a.part; o < a.size; o += a.part) q.push(o);
+  await Promise.all([0, 1, 2].map(async () => { while (q.length) put(await one(q.shift())); }));
+  if (got !== a.size) throw new Error('파일을 다 받지 못했어요. 다시 눌러 주세요.');
+  return { name: a.name, blob: new Blob([u], { type: a.mime }) };
+}
 function download(f, getter) {
   getter(f.id).then(async r => {
     const bin = atob(r.b64); let u = new Uint8Array(bin.length);
@@ -513,7 +524,8 @@ function notifyBtn() {
 // ── 이벤트 위임 ──
 /* LEDUI-START 강사 대장 창(12.16) — 미래인재 일정 앱·강사 초빙 포털 공용. 대장 = 「강좌·강사 대장」 구글 시트(포털 서버 led_*)
    LedUI.open({ call:(fn,...a)=>Promise, q:'처음 검색어', t:'T번호(바로 열기)', title:'창 위 설명', via:'등록 경로',
-                pickLabel:'이 강사로 정하기', onPick:async person=>{}, extra:(person)=>[{label, cls, run:async person=>{}}] }) */
+                pickLabel:'이 강사로 정하기', onPick:async person=>{}, extra:(person)=>[{label, cls, run:async person=>{}}], onChk:(person, 한 일, 합치고 없어진 번호)=>{} })
+   LedUI.ckHtml(확인할 것, 단추 속성) = 느낌표 줄(초빙 화면도 같은 말과 모양으로 씀) */
 const LedUI = (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KINDS = ['현재', '겸직', '이전', ''];
@@ -543,8 +555,31 @@ const LedUI = (() => {
 .ledm-sp tr.on td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 10%,transparent)}.ledm-sp tr{cursor:pointer}.ledm-sp td:first-child,.ledm-sp th:first-child{width:28px}.ledm-sp input[type=checkbox]{width:auto}
 .ledm-mg{border:1px solid var(--acc,var(--pri,#2456d6));border-radius:6px;padding:8px 10px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.ledm-mg input{flex:1 1 220px}.ledm-o input[type=checkbox]{width:auto;margin-top:7px}.ledm-o .gr{cursor:grab;color:var(--sub,#5b6476);user-select:none;padding-top:9px;touch-action:none}.ledm-o tr.drag td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 14%,transparent)}.ledm-h2 td{vertical-align:middle}.ledm-h2 td input{border-color:transparent;padding:3px 5px;font-size:12px}.ledm-h2 td input:hover,.ledm-h2 td input:focus{border-color:var(--line,#e2e5eb)}
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
+.ledx{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:18px;height:18px;padding-top:2px;border-radius:50%;background:var(--warn,#b45309);color:var(--panel,var(--card,#fff));font:800 12.5px/1 Pretendard,system-ui,sans-serif;vertical-align:1px}
+.ledck{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 9px;padding:7px 0}.ledck+.ledck{border-top:1px dashed var(--line,#e2e5eb)}.ledck .ledx{margin-top:1px}.ledck .tx{flex:1 1 250px;min-width:0;line-height:1.55;overflow-wrap:anywhere}.ledck .tx b{font-weight:600}.ledck .tx span{color:var(--sub,#5b6476)}.ledck .bt{display:flex;flex-wrap:wrap;gap:6px;margin-left:27px}
+.ledm-m{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12px;color:var(--sub,#5b6476);margin:0 0 4px}.ledm-m b{font-weight:500;color:var(--ink,#1c2230)}.ledm-m details{flex:1 0 100%}.ledm-m summary{cursor:pointer}.ledm-m p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
+  const sty = () => { if (!document.getElementById('ledm-css')) { const st = document.createElement('style'); st.id = 'ledm-css'; st.textContent = css; document.head.appendChild(st); } };
+  // ── 확인할 것(12.30 사용자 "번호나 이메일이 기존 정보와 겹치면 느낌표") ──
+  // 강사카드에 적은 것은 바로 대장에 들어가고, 있던 값과 다르거나 다른 강사와 겹치면 여기에 남는다. list = led_get 의 chk(raw 있음), 또는 저장하기 전에 서버가 알려 준 것(raw 없음)
+  const CKN = { name: '이름', phone: '휴대폰', email: '메일', account: '강사료 계좌' }, X = '<i class="ledx" title="확인해 주세요">!</i>';
+  const ga = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '이' : '가'), who = c => `${esc(c.t)} ${esc(c.name)}${c.org ? '(' + esc(c.org) + ')' : ''}`;
+  function ckRows(list) {   // 같은 분과 여러 칸이 겹치면 한 줄로 모은다
+    const out = [], by = {};
+    (list || []).forEach(c => { const o = c.how === 'same' && c.k !== 'name', g = o && by[c.t]; if (g) { g.ks.push(CKN[c.k]); g.raw += '\n' + c.raw; return; } const x = { c, t: c.t, raw: c.raw, ks: [CKN[c.k]] }; if (o) by[c.t] = x; out.push(x); });
+    return out.map(g => {
+      const c = g.c, old = !!g.raw, ask = [['join', '같은 분이에요'], ['ok', '다른 분이에요']]; let tx, bt = ask;
+      if (c.how === 'diff') {
+        tx = old ? `<b>${ga(CKN[c.k])} 바뀌었어요.</b><br><span>전 ${esc(c.was)}, 지금 ${esc(c.now)}</span>` : `<b>${ga(CKN[c.k])} 대장에 있는 것과 달라요.</b><br><span>대장 ${esc(c.was)}, 새로 적은 것 ${esc(c.now)}</span>`;
+        bt = [['ok', '맞아요']].concat(c.k === 'account' ? [] : [['back', { phone: '전 번호로', email: '전 메일로', name: '전 이름으로' }[c.k] + ' 되돌리기']]);
+      } else if (c.how === 'other') tx = `<b>초빙은 ${who(c)} 강사와 이어져 있는데 강사카드의 이름이 달라요.</b>` + (old ? ' 같은 분인가요?' : '');
+      else if (c.how === 'same') tx = c.k === 'name' ? `<b>이름이 같은 ${who(c)} 강사가 또 있어요.</b> 같은 분인가요?` : `<b>${who(c)} 강사와 ${ga(g.ks.join('·'))} 같아요.</b>` + (old ? ' 같은 분인가요?' : '');
+      else { tx = esc(c.raw); bt = [['ok', '확인했어요']]; }
+      return { t: g.t, raw: g.raw, tx, bt: old ? bt : [] };
+    });
+  }
+  const ckHtml = (list, at, cls) => { sty(); return ckRows(list).map((g, i) => `<div class="ledck">${X}<div class="tx">${g.tx}</div>${g.bt.length ? `<div class="bt">${g.bt.map(b => `<button type="button"${cls ? ` class="${cls}"` : ''} ${at} data-i="${i}" data-a="${b[0]}">${b[1]}</button>`).join('')}</div>` : ''}</div>`).join(''); };
   // 전화번호: 숫자만 쳐도 하이픈 자동(010-1234-5678, 02-123-4567, 031-123-4567, 1588-0000)
   function ledTel(raw) {
     const n = String(raw || '').replace(/[^0-9]/g, '').slice(0, 12);
@@ -556,8 +591,7 @@ const LedUI = (() => {
     return n;
   }
   function open(o) {
-    if (!document.getElementById('ledm-css')) { const st = document.createElement('style'); st.id = 'ledm-css'; st.textContent = css; document.head.appendChild(st); }
-    close();
+    sty(); close();
     S = { o, list: [], cur: null, form: null, dirty: false, busy: 0 };
     const ov = document.createElement('div'); ov.className = 'ledm-ov'; ov.id = 'ledm-ov';
     ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장" tabindex="-1" style="outline:none"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
@@ -565,7 +599,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. ${o.auto ? '맞는지 보고 [저장]이나 엔터를 누르면 대장과 일정에 한꺼번에 저장되고 창이 닫힙니다.' : '고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.'}</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.id === 'ledm-q') { if (S && S.o.later && S.o.later.ready() && e.target.value.trim()) live(e.target.value.trim()); return; } if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.id === 'ledm-q') { if (S && S.o.later && S.o.later.ready() && e.target.value.trim()) live(e.target.value.trim()); return; } if (e.target.closest('#ledm-r')) { S.dirty = true; if (S.ask && e.target.dataset.k) { S.ask = null; ckDraw(); } if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
     ov.addEventListener('keydown', e => { e.stopPropagation(); onKey(e); });
     // 창이 떠 있는 동안은 뒤 화면으로 키가 새지 않게(글자 칸 밖에서 누른 엔터·Esc도 이 창이 받음)
     if (!open.key) { open.key = 1; window.addEventListener('keydown', e => { const v = document.getElementById('ledm-ov'); if (!v || !S || v.contains(e.target)) return; e.stopImmediatePropagation(); onKey(e); }, true); }
@@ -604,28 +638,53 @@ const LedUI = (() => {
   function live(q) { Promise.resolve(S.o.call('led_find', q)).then(L => { const i = document.getElementById('ledm-q'); if (!S || !i || i.value.trim() !== q) return; S.list = L; list(); if (!S.busy) msg(L.length ? L.length + '명' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없습니다. 엔터를 누르면 새 강사로 적습니다.'); }).catch(() => { }); }
   function list() {
     const el = document.getElementById('ledm-list'); if (!el) return;
-    el.innerHTML = S.list.map(p => `<button class="ledm-it${S.cur && S.cur.t === p.t ? ' on' : ''}" data-l="pick" data-t="${esc(p.t)}"><span class="t">${esc(p.t)}${p.st === '임시' ? ' · 임시' : ''}</span><span class="n">${esc(p.name)}</span> <span class="sub">${esc([p.org, p.pos].filter(Boolean).join(' '))}</span><br><span class="sub">${p.phone ? '☎ ' + esc(p.phone) + ' · ' : ''}강의 ${p.n}건${p.last ? ' · 마지막 ' + esc(p.last) : ''}</span></button>`).join('') || '<div class="sub" style="padding:8px">찾은 강사가 없어요.</div>';
+    el.innerHTML = S.list.map(p => `<button class="ledm-it${S.cur && S.cur.t === p.t ? ' on' : ''}" data-l="pick" data-t="${esc(p.t)}"><span class="t">${esc(p.t)}${p.st === '임시' ? ' · 임시' : ''}</span><span class="n">${esc(p.name)}</span>${p.ck ? ' ' + X : ''} <span class="sub">${esc([p.org, p.pos].filter(Boolean).join(' '))}</span><br><span class="sub">${p.phone ? '☎ ' + esc(p.phone) + ' · ' : ''}강의 ${p.n}건${p.last ? ' · 마지막 ' + esc(p.last) : ''}</span></button>`).join('') || '<div class="sub" style="padding:8px">찾은 강사가 없어요.</div>';
   }
   async function load(t) {
     const s = S, n = s.ld = (s.ld || 0) + 1, p = await run('불러오는 중', () => S.o.call('led_get', t)).catch(() => null); if (!p || S !== s || s.ld !== n) return;
+    if (!S.list.length) S.list = [brf(p)];   // 번호로 바로 연 창의 왼쪽에 '찾은 강사가 없어요'가 뜨지 않게
     show(p); msg(''); focusBox();
   }
   // 대장에 없는 강사: 찾은 말에서 이름(맨 뒤 낱말)과 소속(앞)을 미리 채움
   function newForm(q) { const w = /\d/.test(q) ? [] : q.replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean), name = w.pop() || ''; show({ t: '', name, phone: '', email: '', memo: '', orgs: w.length ? [{ org: w.join(' '), pos: '', kind: '현재' }] : [] }); focusBox(); }
   function show(p, dup) {
-    S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null; S.ld = (S.ld || 0) + 1;
+    S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null; S.ask = null; S.ld = (S.ld || 0) + 1;
     const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
     let h = '';
     if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
+    h += '<div id="ledm-ck"></div>';
     // 메일 칸에 type·inputmode를 email(또는 url)로 두지 말 것: 윈도우 한글 입력기가 영어로 바뀌고 다음 소속 칸까지 영어로 남음(12.29 실측)
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
-<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
+<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>${more(p)}
 <h4>소속·직위 <span class="sub">(현직이 맨 위, 그 아래로 최근 순. ⠿를 끌어 차례를 바꿉니다)</span></h4><div id="ledm-hint"></div><table class="ledm-o"><thead><tr><th style="width:22px"></th><th style="width:26px"></th><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><div id="ledm-mg"></div><button class="b" data-l="org+" style="margin-top:6px">+ 소속 더하기</button> <button class="b" data-l="mg" id="ledm-mgb" style="margin-top:6px" disabled title="같은 소속인데 이름이 조금 달라 갈라진 줄을 골라 하나로 합칩니다. 강의 이력은 그대로 따라갑니다">고른 소속 합치기</button>`;
     if (!isNew && (p.orgs || []).length + (p.hist || []).length > 1) h += ` <button class="b" data-l="split" style="margin-top:6px" title="이름이 같은 다른 분의 소속·강의가 섞여 있을 때, 그분 것만 골라 다른 강사 번호로 옮깁니다">동명이인 나누기</button>`;
     if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table class="ledm-h2"><thead><tr><th style="width:96px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:24%">그때 소속 <span title="강의할 때의 소속입니다. 위에서 소속을 지워도 여기에는 남습니다. 눌러서 고칠 수 있습니다">ⓘ</span></th><th style="width:86px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${dt(x)}</td><td>${esc(crs(x))}</td><td>${esc(x.title || x.c)}</td><td><input data-ha="${esc(x.a)}" data-on="${esc(x.on || '')}" data-v="${esc(x.onT || '')}" value="${esc(x.onT || '')}" title="${esc(x.onT || '')}" list="ledm-ol" aria-label="그때 소속"></td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table><datalist id="ledm-ol">${(p.orgs || []).map(o => `<option value="${esc(o.org)}">`).join('')}</datalist>` : '<div class="sub">아직 없어요.</div>');
     document.getElementById('ledm-r').innerHTML = h;
-    list(); foot(); hint();
+    ckDraw(); list(); foot(); hint();
   }
+  // 강사카드에서 들어온 나머지(여기서는 보기만). 계좌는 은행과 끝 네 자리만
+  function more(p) {
+    const a = [['직장전화', p.office], ['강사 구분', p.grade], ['강사료 계좌', p.acct && p.acct + (p.holder ? ', 예금주 ' + p.holder : '')]].filter(x => x[1]), b = [['주요 경력', p.career], ['소개할 말', p.intro], ['이전 연락처', p.prev]].filter(x => x[1]);
+    return a.length || b.length ? `<div class="ledm-m">${a.map(x => `<span>${x[0]} <b>${esc(x[1])}</b></span>`).join('')}${b.length ? `<details><summary>${b.map(x => x[0]).join(', ')} 보기</summary>${b.map(x => `<p>${x[0]}<br><b>${esc(x[1])}</b></p>`).join('')}</details>` : ''}</div>` : '';
+  }
+  function ckDraw() { const el = document.getElementById('ledm-ck'), L = (S && S.cur && S.cur.chk) || []; if (el) el.innerHTML = L.length ? `<div class="ledm-dup">${ckHtml(L, 'data-l="ck"', 'b')}</div>` : ''; }
+  // 저장하기 전에 알릴 것이 있으면 적은 것은 그대로 두고 위에 느낌표로 보인다. [이대로 저장]을 눌러야 저장된다
+  function ckAsk(L, force) {
+    const el = document.getElementById('ledm-ck'); if (!el) return; S.ask = { force: !!force, at: Date.now() };
+    el.innerHTML = `<div class="ledm-dup"><b>저장하기 전에 확인해 주세요.</b>${ckHtml(L)}<div style="text-align:right"><button type="button" class="b pri" data-l="okd">이대로 저장</button></div></div>`;
+    document.getElementById('ledm-r').scrollTop = 0; foot(); msg('아직 저장하지 않았어요. 위의 느낌표를 확인해 주세요.', true); el.querySelector('[data-l=okd]').focus({ preventScroll: true });
+  }
+  async function ckGo(b) {   // 한 번 누르면 끝. 합치기만 두 번 누른다
+    const g = ckRows(S.cur.chk)[+b.dataset.i], a = b.dataset.a, s = S, t = S.cur.t; if (!g || S.busy) return;
+    if (a !== 'ok' && S.dirty) return msg('저장 안 한 내용이 있어요. 저장한 뒤에 눌러 주세요.', true);
+    if (a === 'join' && !b.dataset.arm) { b.dataset.arm = 1; const old = b.textContent; b.textContent = '한 번 더 누르면 합쳐요'; setTimeout(() => { delete b.dataset.arm; b.textContent = old; }, 3500); return; }
+    const r = await run(a === 'join' ? '합치는 중' : '저장하는 중', () => a === 'join' ? S.o.call('led_join', t, g.t) : S.o.call('led_chk', t, g.raw, a)).catch(() => null); if (!r || S !== s) return;
+    const gone = a === 'join' ? [t, g.t].find(x => x !== r.t) : ''; S.list = S.list.filter(x => x.t !== gone).map(x => x.t === r.t ? Object.assign({}, x, brf(r)) : x);
+    if (S.dirty) { S.cur.chk = r.chk; S.cur.ck = r.ck; ckDraw(); list(); } else { show(r); focusBox(); }
+    msg(a === 'join' ? `한 번호로 합쳤어요(${r.t}). 강의 이력과 초빙도 옮겼어요.` : a === 'back' ? '전 것으로 되돌렸어요. 바꾸려던 값은 이전 연락처에 남겨 두었어요.' : '확인했어요');
+    if (gone && S.o.onSplit) { try { await S.o.onSplit(r); } catch (e) { } } if (s.o.onChk) s.o.onChk(r, a, gone);
+  }
+  const brf = x => ({ t: x.t, st: x.st, name: x.name, org: x.org, pos: x.pos, phone: x.phone, n: x.n, last: x.last, ck: x.ck });
   // 동명이인 나누기(12.24): 다른 분의 소속·강의를 골라 새 번호(또는 같은 이름의 기존 번호)로 옮김. 소속을 고르면 그 소속의 강의도 함께 골라짐
   async function split() {
     const s = S, n = s.ld = (s.ld || 0) + 1, p = await run('불러오는 중', async () => { const [a, L] = await Promise.all([S.o.call('led_get', S.cur.t), S.o.call('led_find', S.cur.name)]); a._same = L.filter(x => x.t !== a.t && x.name.replace(/\s+/g, '') === a.name.replace(/\s+/g, '')); return a; }).catch(() => null); if (!p || S !== s || s.ld !== n) return;
@@ -640,8 +699,7 @@ const LedUI = (() => {
   function spMark() { document.querySelectorAll('#ledm-r .ledm-sp tbody tr').forEach(r => { const c = r.querySelector('input[type=checkbox]'); if (c) r.classList.toggle('on', c.checked); }); const a = spSel('so').length, b = spSel('sa').length; msg(a || b ? `소속 ${a}곳·강의 ${b}건을 옮깁니다` : ''); foot(); }
   async function splitGo() {
     const s = S, r = await run('나누는 중', () => S.o.call('led_splitMove', { t: S.split.t, orgs: spSel('so'), as: spSel('sa'), to: document.getElementById('ledm-to').value })).catch(() => null); if (!r || S !== s) return;
-    const br = x => ({ t: x.t, st: x.st, name: x.name, org: x.org, pos: x.pos, phone: x.phone, n: x.n, last: x.last });
-    S.list = [br(r.to), br(r.from)].concat(S.list.filter(x => x.t !== r.to.t && x.t !== r.from.t));
+    S.list = [brf(r.to), brf(r.from)].concat(S.list.filter(x => x.t !== r.to.t && x.t !== r.from.t));
     show(r.to); if (S.o.onSplit) { try { await S.o.onSplit(r); } catch (e) { } } if (!S) return; foot();
     msg(`나눴어요. ${r.from.t} ${r.from.org || ''}(강의 ${r.from.n}건) / ${r.to.t} ${r.to.org || ''}(강의 ${r.to.n}건)`);
   }
@@ -691,29 +749,30 @@ const LedUI = (() => {
       orgs: [...r.querySelectorAll('#ledm-orgs tr')].filter(tr => !tr.dataset.into).map(tr => ({ no: tr.dataset.no || '', merge: (tr.dataset.merge || '').split(',').filter(Boolean), org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value, del: tr.dataset.del === '1' })).filter(x => x.del ? x.no : (x.no || x.org || x.pos)) };
   }
   // 저장 한 번(12.25): 대장 → 연 자리(순위·차시)와 강좌까지 저장하고 창을 닫음
-  async function use(force) {
+  async function use(force, okd) {
     if (!S || S.busy) return; let p = S.cur; if (S.mg) mgGo(); if (S.mg) return;
-    if (S.o.later && ((!S.dirty && p.t) || S.o.later.ready())) return later(force === true);
-    if (S.dirty || !p.t) { p = await save(force === true); if (!p) return; }
+    if (S.o.later && ((!S.dirty && p.t) || S.o.later.ready())) return later(force === true, okd);
+    if (S.dirty || !p.t) { p = await save(force === true, okd); if (!p) return; }
     const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {}, o = S.o;
     try { const m = await run('저장하는 중', () => Promise.resolve(o.onPick(p, pk.role))); if (!S || S.o !== o) return; if (o.auto) return close(); foot(); msg(typeof m === 'string' ? m : '반영했어요'); } catch (err) { }
   }
   // (12.25 속도) 기다리지 않는 저장: 창에서 바로 확인할 것만 보고 닫은 뒤 뒤에서 저장. 실패하면 적은 내용 그대로 창을 다시 열어 이유를 알림
-  // o.later = { ready:()=>대장을 미리 받아 두었나, same:이름=>같은 이름 강사들, fail:(글)=>창을 다시 열 수 없을 때 알림, alive:()=>창을 다시 열어도 되나 }
-  function later(force) {
+  // o.later = { ready:()=>대장을 미리 받아 두었나, same:이름=>같은 이름 강사들, chk:적은 것=>휴대폰·메일이 같은 다른 강사들, fail:(글)=>창을 다시 열 수 없을 때 알림, alive:()=>창을 다시 열어도 되나 }
+  function later(force, okd) {
     const o = S.o, base = S.cur, pk = S.pk || 0, ps = o.picks || [{}], role = (ps[Math.min(pk, ps.length - 1)] || {}).role, need = S.dirty || !base.t, f = need ? readForm() : null, dg = x => String(x || '').replace(/\D/g, '');
     let p = base;
     if (need) {
-      if (force) f.force = true;
+      if (force) f.force = true; f.chk = 1; if (okd) f.ok = 1;
       if (!f.name) return msg('강사 이름을 적어 주세요.', true);
       if (f.phone && !/^01\d-\d{3,4}-\d{4}$/.test(f.phone) && dg(f.phone).length < 9) return msg('휴대폰 번호를 확인해 주세요.', true);
       if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) return msg('메일 형식을 확인해 주세요.', true);
       if (!f.t) { const same = o.later.same(f.name), ex = f.phone ? same.filter(x => dg(x.phone) === dg(f.phone)) : []; if (ex.length || (same.length && !force)) return dupShow(f, { dup: ex.length ? ex : same, exact: !!ex.length }); }
+      const ck = !okd && o.later.chk ? o.later.chk(f) : []; if (ck.length) return ckAsk(ck, force);
       const rk = ['현재', '겸직', '', '이전'], os = f.orgs.filter(x => !x.del && (x.org || x.pos)).map((x, i) => [x, rk.indexOf(x.kind), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]), top = os.find(x => x.kind !== '이전') || os[0] || {};
       p = Object.assign({}, base, { name: f.name, phone: f.phone, email: f.email, memo: f.memo, orgs: os, org: top.org || '', pos: top.pos || '' });
     }
     let done = need ? null : base;
-    const job = need ? o.call('led_save', f).then(r => { if (r.dup) { const e = new Error(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.'); e.dup = r; throw e; } done = r; return r; }) : Promise.resolve(base);
+    const job = need ? o.call('led_save', f).then(r => { if (r.dup) { const e = new Error(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.'); e.dup = r; throw e; } if (r.chk && !r.t) { const e = new Error('다른 강사와 겹치는 번호나 메일이 있어요.'); e.chk = r.chk; throw e; } done = r; return r; }) : Promise.resolve(base);
     job.catch(() => { });
     close();
     new Promise(ok => ok(o.onPick(p, role, job))).catch(err => {
@@ -725,6 +784,7 @@ const LedUI = (() => {
         show(Object.assign({}, base, { name: f.name, phone: f.phone, email: f.email, memo: f.memo, orgs: f.orgs })); S.dirty = true;
         const tr = [...document.querySelectorAll('#ledm-orgs tr')]; f.orgs.forEach((x, i) => { if (x.del && tr[i]) { tr[i].dataset.del = '1'; tr[i].style.display = 'none'; } });
         f.hist.forEach(h => { const el = [...document.querySelectorAll('#ledm-r [data-ha]')].find(x => x.dataset.ha === h.a); if (el) el.value = h.on; });
+        if (err && err.chk) { ckAsk(err.chk, force); return; }
       }
       foot(); msg(t + (/다시/.test(t) ? '' : ' · [저장]을 다시 눌러 주세요.'), true); focusBox();
     });
@@ -733,15 +793,16 @@ const LedUI = (() => {
   // 뒤에서 새로 받은 대장 내용이 지금 보는 것과 다르면 바꿔 보여 줌(고치는 중이면 알리기만)
   function sync(p) {
     if (!S || !S.cur || !p || S.cur.t !== p.t || S.split || S.busy) return;
-    const k = x => JSON.stringify([x.name, x.phone, x.email, x.memo, (x.orgs || []).map(o => [o.no, o.org, o.pos, o.kind]), (x.hist || []).map(h => [h.a, h.onT, h.st])]);
-    if (k(S.cur) === k(p)) return; if (S.dirty) return msg('그사이 대장에서 이 강사 정보가 바뀌었습니다. 저장하면 지금 적은 내용으로 덮어씁니다.', true); show(p);
+    const k = x => JSON.stringify([x.name, x.phone, x.email, x.memo, (x.orgs || []).map(o => [o.no, o.org, o.pos, o.kind]), (x.hist || []).map(h => [h.a, h.onT, h.st])]), ck = x => (x.chk || []).map(c => c.raw).join('\n');
+    if (k(S.cur) === k(p)) { if (ck(S.cur) !== ck(p)) { S.cur.chk = p.chk; S.cur.ck = p.ck; if (!S.ask) ckDraw(); } return; } if (S.dirty) return msg('그사이 대장에서 이 강사 정보가 바뀌었습니다. 저장하면 지금 적은 내용으로 덮어씁니다.', true); show(p);
   }
-  async function save(force) {
-    const s = S, f = readForm(); if (force) f.force = true;
+  async function save(force, okd) {
+    const s = S, f = readForm(); if (force) f.force = true; f.chk = 1; if (okd) f.ok = 1;
     const r = await run('대장에 저장하는 중', () => S.o.call('led_save', f)).catch(() => null); if (!r || S !== s) return null;
     if (r.dup) { show(Object.assign({}, S.cur, f, { orgs: f.orgs }), { list: r.dup, exact: !!r.exact }); S.dirty = true; foot(); msg(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.', true); return null; }
+    if (r.chk && !r.t) { ckAsk(r.chk, force); return null; }   // 저장하지 않고 먼저 알려 준 것
     show(r); msg('대장에 저장했어요 (' + r.t + ')'); focusBox();
-    if (!S.list.some(x => x.t === r.t)) S.list.unshift({ t: r.t, st: r.st, name: r.name, org: r.org, pos: r.pos, phone: r.phone, n: r.n, last: r.last }); else S.list = S.list.map(x => x.t === r.t ? Object.assign(x, { name: r.name, org: r.org, pos: r.pos, phone: r.phone, st: r.st }) : x);
+    if (!S.list.some(x => x.t === r.t)) S.list.unshift(brf(r)); else S.list = S.list.map(x => x.t === r.t ? Object.assign({}, x, brf(r)) : x);
     list(); return r;
   }
   function foot() {
@@ -778,6 +839,8 @@ const LedUI = (() => {
     if (l === 'split1') return splitGo();
     if (l === 'save') return save(false);
     if (l === 'force') return S.o.auto ? use(true) : save(true);
+    if (l === 'okd') { const k = S.ask; if (!k || Date.now() - k.at < 500) return; return S.o.auto ? use(k.force, true) : save(k.force, true); }   // 엔터를 길게 눌러 못 보고 넘어가지 않게
+    if (l === 'ck') return ckGo(b);
     if (l === 'use') return use();
     if (l === 'ex') {
       const x = (S.o.extra(S.cur) || [])[+b.dataset.i]; if (!x) return;
@@ -785,7 +848,7 @@ const LedUI = (() => {
       try { const m = await run(x.busy || '처리하는 중', () => Promise.resolve(x.run(p))); if (S) { foot(); msg(typeof m === 'string' ? m : ''); } } catch (err) { }
     }
   }
-  return { open, close, msg, sync, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
+  return { open, close, msg, sync, ckHtml, ckRows, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
 })();
 /* LEDUI-END */
 
@@ -1131,7 +1194,7 @@ const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
 function lecFileRow(f) {
   const isLink = !!f.url && !f.size, mine = f.by === 'lecturer';
   return '<div class="lr"><span class="t">' + esc(f.name) + ' <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + (mine ? '' : ', 담당자가 받아 등록함') + '</span></span>' +
-    (isLink ? '<a class="link" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : f.big || !mine ? '' : '<button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>') +
+    (isLink ? '<a class="link" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : !mine ? '' : f.big ? (bigOk() ? bigBtn(f.id, '', '', 'link') : '') : '<button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>') +
     (mine ? '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button>' : '') + '</div>';
 }
 // ── 그 밖의 서류: 담당자가 더 요청한 서류와 증빙 같은 다른 파일(강의를 맡은 뒤에만) ──
@@ -1210,7 +1273,7 @@ function msFileHtml(r, f, d, i) {   // i = 연수생 공개 설명(ⓘ)을 이 �
   const isLink = !!f.url && !f.size, st = (f.mat || {}).st, nm = d && msName(f, d), wh = d && msWhen(r, [d]), mine = f.by === 'lecturer', many = (r.ms || []).length > 1;
   const say = !d ? ((r.ms || []).length ? '일정에서 빠진 날의 원고예요.' : '') : st === 'hold' ? '담당자가 확인한 뒤 연수생에게 공개돼요.' : st === 'off' ? '연수생 공개를 멈춘 원고예요. 궁금한 점은 담당자에게 문의해 주세요.' : wh ? wh + ' 연수생에게 공개돼요' + (i ? ib('msShare') : '') + (nm ? '<br>' + esc(nm) : '') : nm ? '연수생에게 공개됨' + (i ? ib('msShare') : '') + '<br>' + esc(nm) : '연수생 강의자료로 정리하고 있어요.';
   return '<div class="mf"><div class="fn">' + esc(f.name) + ' <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + (mine ? '' : ', 담당자가 받아 등록함') + '</span></div>' + (say ? '<div class="sub">' + say + '</div>' : '') + '<div class="ma">' +
-    (isLink ? '<a class="link" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : f.big ? '' : '<button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>') +
+    (isLink ? '<a class="link" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener noreferrer">열기</a>' : f.big ? (mine && bigOk() ? bigBtn(f.id, '', '', 'link') : '') : '<button class="link" data-act="dl" data-id="' + f.id + '">내려받기</button>') +
     (mine ? (isLink || !d ? '' : msUpBtn(d, '새 파일로 바꾸기', 'link', { rep: f.id })) + (many ? '<button class="link" data-act="msEdit" data-id="' + f.id + '">날짜 고치기</button>' : '') + '<button class="link bad" data-act="msDel" data-id="' + f.id + '" data-d="' + (d || '') + '">삭제</button>' : '') + '</div></div>';
 }
 function lecMs(r) {
@@ -1353,6 +1416,10 @@ async function lecUpRun(slot, key, items, opt) {
   }
   upBad(bad, items.length);
 }
+A.dlBig = b => {
+  if (b.dataset.on) return; const id = b.dataset.id, rid = b.dataset.rid, nm = b.dataset.nm, old = b.innerHTML, end = () => { delete b.dataset.on; b.innerHTML = old; }; b.dataset.on = 1; b.textContent = '받는 중…';
+  bigGet(off => BOOT.pv ? parent.__pvFile('part', id, off) : BOOT.admin ? bg('adm_filePart', Adm.tok, rid, id, off) : bg('pub_filePart', BOOT.r, id, off), x => { b.textContent = '받는 중 ' + Math.round(x * 100) + '%'; }).then(x => { end(); return saveBlob(x.blob, nm || x.name); }).catch(e => { end(); (BOOT.admin ? admErr : fail)(e); });
+};
 A.dl = b => download({ id: b.dataset.id }, id => (BOOT.pv ? parent.__pvFile('file', id) : BOOT.admin ? call('adm_getFile', Adm.tok, Adm.cur.id, id) : call('pub_getFile', BOOT.r, id)));
 A.delf = b => arm(b, '한 번 더 누르면 지워요', () => (BOOT.admin ? fileDel(b.dataset.id, Adm.cur.id).then(r => { admKeep(r); admRenderLive(true); }).catch(admErr) : fileDel(b.dataset.id).then(r => lecGot(r, '지웠어요')).catch(fail)));
 /* CARDGEN-START — 강사카드 hwpx 채우기(화면·시험 공용, DOM 안 씀) */
@@ -2395,14 +2462,35 @@ A.cardSubmit = () => {
   if (a.length) { a.forEach(x => cfErr(x.el, x.msg)); cfLeft(); toast('남은 칸 ' + a.length + '곳을 확인해 주세요: ' + a.slice(0, 4).map(x => x.nm).join(', ') + (a.length > 4 ? ' 등' : '')); return cfTo(a[0].el); }
   CF.sign = sigExport(); cardAsk();
 };
+// (12.30 사용자 "번호나 이메일이 기존 정보와 겹치면 느낌표를 띄워서 확인하고 저장") 연수원에 적혀 있던 것과 다르거나(diff) 다른 분에게도 있는 값(same)이면 그 칸에 느낌표를 붙인다.
+// 서버는 칸마다 '다름·겹침'만 알려 준다(다른 사람의 이름이나 번호는 이 화면에 오지 않는다). 답을 못 받아도 제출은 막지 않는다
+const CF_CK = {
+  phone: { diff: '연수원에 적혀 있는 번호와 달라요. 이 번호가 맞으면 그대로 제출해 주세요.', same: '이미 등록돼 있는 번호예요. 본인 번호가 맞는지 확인해 주세요.' },
+  email: { diff: '연수원에 적혀 있는 메일과 달라요. 이 주소가 맞으면 그대로 제출해 주세요.', same: '이미 등록돼 있는 메일이에요. 본인 메일이 맞는지 확인해 주세요.' },
+  account: { diff: '전에 알려 주신 계좌와 달라요. 이 계좌가 맞으면 그대로 제출해 주세요.', same: '이미 등록돼 있는 계좌예요. 본인 계좌가 맞는지 확인해 주세요.' }
+};
+const nmBare = x => String(x || '').replace(/\(.*?\)|\s/g, ''), nmDiff = (a, b) => { a = nmBare(a); b = nmBare(b); return !!a && !!b && a.indexOf(b) !== 0 && b.indexOf(a) !== 0; };   // '김하나'와 '김하나 교수님'은 같은 이름으로
+function cardChk(d) {
+  if (BOOT.pv || !(L.room.sv >= 65)) return Promise.resolve({});
+  const x = { name: d.name, phone: d.phone, email: d.email, org: d.org, bank: d.bank, account: d.account, holder: d.holder }, k = JSON.stringify(x);
+  if (!CF.ck || CF.ck.k !== k) { Adm.bg = 1; try { CF.ck = { k, p: call0('pub_cardCheck', [BOOT.r + '~' + (L.sess || ''), x]).catch(() => { CF.ck = null; return {}; }) }; } finally { Adm.bg = 0; } }   // 뒤에서 조용히 보는 것이라 call 을 거치지 않는다(인증이 풀렸어도 적던 화면을 그대로 두고, 제출할 때 알린다)
+  return CF.ck.p;
+}
+function cardFlag(m, f) {
+  const ks = Object.keys(CF_CK).filter(k => CF_CK[k][(f || {})[k]]); if (!ks.length) return; m.__fl = Date.now();
+  ks.forEach(k => { const el = $('dd[data-f=' + k + ']', m); el.classList.add('on'); el.innerHTML = '<i class="ex" aria-hidden="true">!</i>' + el.innerHTML + '<p class="fmsg fwarn">' + CF_CK[k][f[k]] + '</p>'; });
+}
 function cardAsk() {   // 자릿수가 맞아도 숫자 하나 틀린 것은 여기서만 잡힌다
-  const d = CF.d, v = acctCheck(d.bank, d.account), t = x => esc(String(x || '').trim()), row = (k, x) => '<dt>' + k + '</dt><dd>' + x + '</dd>';
-  const m = pop('이대로 제출할까요?', '<dl class="cfm">' + row('강사료 계좌', '<b>' + t(d.bank) + ' ' + esc(acctFmt(String(d.bank).trim(), v.digits)) + '</b>') + row('예금주', '<b>' + t(d.holder) + '</b>') + row('휴대폰', t(d.phone)) + row('메일', t(d.email)) + '</dl>' +
+  const d = CF.d, v = acctCheck(d.bank, d.account), t = x => esc(String(x || '').trim()), nm = String(L.room.lecName || '').trim(), row = (k, x, f, on) => '<dt>' + k + '</dt><dd' + (f ? ' data-f="' + f + '"' : '') + (on ? ' class="on"' : '') + '>' + x + '</dd>';
+  const m = pop('이대로 제출할까요?', '<dl class="cfm">' + (nmDiff(nm, d.name) ? row('성명', '<i class="ex" aria-hidden="true">!</i>' + t(d.name) + '<p class="fmsg fwarn">초빙 안내에는 ' + esc(nm) + ' 선생님으로 되어 있어요. 성명이 맞으면 그대로 제출해 주세요.</p>', 'name', 1) : '') +
+    row('강사료 계좌', '<b>' + t(d.bank) + ' ' + esc(acctFmt(String(d.bank).trim(), v.digits)) + '</b>', 'account') + row('예금주', '<b>' + t(d.holder) + '</b>') + row('휴대폰', t(d.phone), 'phone') + row('메일', t(d.email), 'email') + '</dl>' +
     (v.level === 'warn' ? '<p class="fmsg fwarn">' + esc(v.message) + '</p>' : '') + (String(d.holder).replace(/\s/g, '') !== String(d.name).replace(/\s/g, '') ? '<p class="fmsg fwarn">예금주가 성명과 달라요. 맞는지 확인해 주세요.</p>' : '') +
     (canEdit(L.room) ? '<p style="margin:14px 0 0">제출하시면 강의를 맡아 주시는 것으로 알고 준비할게요.</p>' : '') +
-    '<div class="row mgo"><span class="sub grow">미리 받아 보기 <button class="link" data-act="cardHwpx">한글</button> <button class="link" data-act="cardPdf">PDF</button></span><button data-act="infoClose">고치기</button><button class="pri" data-act="cardSend">제출하기</button></div>', 480, 'cfmM', false);
+    '<div class="row mgo"><span class="sub grow">미리 받아 보기 <button class="link" data-act="cardHwpx">한글</button> <button class="link" data-act="cardPdf">PDF</button></span><button data-act="cardFix">고치기</button><button class="pri" data-act="cardSend">제출하기</button></div>', 480, 'cfmM', false);
   $('.pri', m).focus();
+  m.__ck = cardChk(d).then(f => { m.__ck = null; cardFlag(m, f); });
 }
+A.cardFix = b => { const m = b.closest('.ipop'), f = $('dd.on', m); m.remove(); const el = f && cfEl(f.dataset.f); if (el) cfTo(el); };   // 느낌표가 붙은 첫 칸으로
 // 강의 이름·일정은 늘 지금 초빙 내용대로(적는 동안 담당자가 고쳤을 수 있음)
 function cardNow() { const d = CF.d, r = L.room; Object.assign(d, { sessions: r.sessions, date: today() }); ['course', 'training'].forEach(k => { if (!cfEl(k)) d[k] = fitK(k, r[k + 'Name'] || ''); }); }
 const cardFile = (make, ext, mime) => {
@@ -2412,8 +2500,14 @@ const cardFile = (make, ext, mime) => {
 };
 A.cardHwpx = () => cardFile(cardMakeHwpx, '.hwpx', 'application/hwp+zip');
 A.cardPdf = () => cardFile(cardMakePdf, '.pdf', 'application/pdf');
-A.cardSend = () => {
-  const m = $('#cfmM'); if (m) m.remove();
+A.cardSend = b => {
+  const m = $('#cfmM');
+  if (m && m.__ck) {   // 느낌표를 붙일 것이 있는지 아직 보는 중이면 잠깐 기다린다(5초까지). 붙을 것이 없으면 이어서 제출
+    if (b.disabled) return; b.disabled = true; b.textContent = '확인 중…';
+    return void Promise.race([m.__ck, nap(5000)]).then(() => { m.__ck = null; b.disabled = false; b.textContent = '제출하기'; if (document.contains(m) && !m.__fl) A.cardSend(b); });
+  }
+  if (m && m.__fl && Date.now() - m.__fl < 700) return;   // 느낌표가 막 뜬 순간에 누르던 손가락으로 그대로 제출되지 않게
+  if (m) m.remove();
   L.hold = 1; CF.part = 1;
   YBusy.track(cardSend(), '제출하는 중…').then(() => {
     L.hold = CF.part = CF.touch = L.write = 0; CF.d = null; CF.sent = null; lecRender(); scrollTo(0, 0);
@@ -2442,7 +2536,7 @@ async function cardSend() {
     if (note.length) L.room = await call('pub_send', BOOT.r, '[강사카드 제출]\n' + note.join('\n'));
   }
   // (12.18) 연락처·소속·계좌는 강사 대장, 주민번호는 서버에서 암호화해 보관(품의 엑셀 자동 채움용). 안 되면 두 번 더 해 보고, 그래도 안 되면 담당자 화면에 남긴다(강사에게는 카드가 제대로 갔으므로 막지 않음)
-  const pay = () => call('pub_cardInfo', BOOT.r, { name: d.name, phone: d.phone, email: d.email, org: d.org, rank: d.rank, rrn: d.rrn, bank: d.bank, account: d.account, holder: d.holder, career: d.career || [], intro: d.intro || '', shareTel: false, msKind: d.manuscript }).then(() => { S.pay = 1; }, () => nap(1500));
+  const pay = () => call('pub_cardInfo', BOOT.r, { name: d.name, phone: d.phone, email: d.email, org: d.org, rank: d.rank, office: d.officePhone || '', grade: d.grade || '', rrn: d.rrn, bank: d.bank, account: d.account, holder: d.holder, career: d.career || [], intro: d.intro || '', shareTel: false, msKind: d.manuscript }).then(() => { S.pay = 1; }, () => nap(1500));
   for (let i = 0; i < 3 && !S.pay; i++) await pay();
   if (!S.pay && !said(true)) L.room = await call('pub_send', BOOT.r, '[강사카드 제출]\n' + PAY_LOST + ' 강사카드 파일을 보고 대신 입력해 주세요.');
   // 강사카드 안의 「강사 유의사항 및 강사 사전 교육자료 숙지·확인」(제출 필수)으로 사전 교육자료 확인을 갈음
@@ -2499,7 +2593,7 @@ const admOut = () => { Adm.opn++; if ($('#newBox')) Adm.ly = scrollY; };
 function admRow(r) {   // 방금 보던 초빙은 목록의 그 줄도 지금 내용으로(새 소식은 본 것으로)
   if (!Adm.got || !r || !r.id || r.id === Adm.del) return;
   const o = { id: r.id, firstDate: ((r.sessions || [])[0] || {}).date || '', opened: r.privAck || '', sent: (sentOf(r).pop() || {}).at || '', unread: 0 }, i = Adm.list.findIndex(x => x.id === r.id), me = Adm.me || {};
-  ['status', 'statusLabel', 'trainingName', 'courseName', 'lecName', 'lecOrg', 'lecT', 'place', 'expected', 'sessions', 'fee', 'msKind', 'createdAt'].forEach(k => { o[k] = r[k]; });
+  ['status', 'statusLabel', 'trainingName', 'courseName', 'lecName', 'lecOrg', 'lecT', 'place', 'expected', 'sessions', 'fee', 'msKind', 'createdAt'].forEach(k => { o[k] = r[k]; }); if (ledOf(r.lecT).ok) o.ck = (ledOf(r.lecT).chk || []).length;
   if (i >= 0) Adm.list[i] = Object.assign({}, Adm.list[i], o); else Adm.list.unshift(Object.assign(o, { ms: [], ownerEmail: isSuper() ? '' : me.email || '', ownerName: isSuper() ? '총괄' : me.name || me.email || '' }));
   Adm.alerts = (Adm.alerts || []).filter(a => a.roomId !== r.id); badgeTitle(Adm.list.reduce((a, x) => a + (x.unread || 0), 0), '강사 초빙 포털');
 }
@@ -2598,7 +2692,7 @@ function roomRow(r, multi, byDay) {
   const d = r.firstDate, dd = byDay ? '' : '<span class="dd">' + (/^\d{4}-\d\d-\d\d$/.test(d || '') ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.(' + W[new Date(d + 'T00:00:00').getDay()] + ')' : '미정') + '</span>';
   const sub = [r.courseName, r.trainingName].filter(Boolean).map(esc).join(' · ') + (Adm.sort === 'req' && r.createdAt ? ' · 요청 ' + Number(String(r.createdAt).slice(5, 7)) + '/' + Number(String(r.createdAt).slice(8, 10)) : '');
   return '<li class="c' + (on ? ' sel' : '') + '" data-act="open" data-id="' + r.id + '"' + (r.lastText ? ' title="' + esc(r.lastText) + '"' : '') + '><input type="checkbox" class="pick" data-act="pick" data-id="' + r.id + '" aria-label="선택"' + (on ? ' checked' : '') + '>' +
-    '<div class="nm"><div class="l1">' + dd + '<b>' + esc(r.lecName) + '</b></div><div class="cs">' + sub + '</div></div><div class="tags">' + tags.join('') + '</div></li>';
+    '<div class="nm"><div class="l1">' + dd + '<b>' + esc(r.lecName) + '</b>' + (r.ck ? '<i class="ex" title="강사 대장에 확인할 것이 있어요" aria-label="강사 대장에 확인할 것이 있어요">!</i>' : '') + '</div><div class="cs">' + sub + '</div></div><div class="tags">' + tags.join('') + '</div></li>';
 }
 // 목록 하단 고정 줄: 강사를 체크했을 때만 품의·삭제 단추
 function dockList() {
@@ -2924,7 +3018,7 @@ A.saveSettings = () => call('adm_saveSettings', Adm.tok, { adminNotify: ($('inpu
 // (12.29 사용자 "강사용은 폰 기준 화면만 나가나봐?") 강사 화면 미리 보기: 진짜 강사 화면을 창 안에 띄워 PC 폭·폰 폭으로 바꿔 본다
 A.pvOpen = () => {
   if (!Adm.cur || $('#pv')) return; if (Adm.more) A.moreTog(); const r = admView(); window.__pv = Object.assign({}, r, { selfUrl: r.link, unread: 0 }); window.__pvClose = A.pvClose;
-  window.__pvFile = (k, id) => k === 'pre' ? call('adm_preEdu', Adm.tok) : call('adm_getFile', Adm.tok, r.id, id);
+  window.__pvFile = (k, id, off) => k === 'pre' ? call('adm_preEdu', Adm.tok) : k === 'part' ? bg('adm_filePart', Adm.tok, r.id, id, off) : call('adm_getFile', Adm.tok, r.id, id);
   const w = document.createElement('div'); w.id = 'pv'; const s = (v, t) => '<button data-act="pvSize" data-w="' + v + '" aria-pressed="false">' + t + '</button>';
   w.innerHTML = '<div class="pv-bar"><div class="pv-t"><b>강사 화면 미리 보기</b><span class="sub"><span>' + (edOn() || !r.id ? '저장하면 ' : '') + (r.lecName ? esc(r.lecName) + ' ' : '') + '강사에게 이렇게 보여요. </span>내려받기는 눌러 볼 수 있고, 적기와 제출은 막아 두었어요.</span></div>' + (innerWidth < 760 ? '' : s(1280, 'PC 화면') + s(390, '폰 화면')) + '<button data-act="pvClose">닫기</button></div><div class="pv-body"><iframe title="강사 화면" src="?pv=1"></iframe></div>';
   document.body.appendChild(w); document.body.classList.add('pvon'); Adm.pvW = innerWidth < 760 ? 390 : 1280; pvFit();
@@ -2943,7 +3037,7 @@ function pvStart() {
   let r = null; try { r = parent.__pv; } catch (e) { }
   if (!r) return lecNote('미리 볼 초빙이 없어요', '초빙 화면에서 다시 열어 주세요.');
   L.room = r; lecShell(); lecRender();
-  const free = t => t && t.closest && (t.closest('.ipop,.pev') || t.closest('[data-act=info],[data-act=innerHelp],[data-act=gradeHelp],[data-act=cfOpen],[data-act=ntView],[data-act=ntOpen],[data-act=dl],[data-act=preDl],a[target=_blank],a[download],.ysv,summary'));
+  const free = t => t && t.closest && (t.closest('.ipop,.pev') || t.closest('[data-act=info],[data-act=innerHelp],[data-act=gradeHelp],[data-act=cfOpen],[data-act=ntView],[data-act=ntOpen],[data-act=dl],[data-act=dlBig],[data-act=preDl],a[target=_blank],a[download],.ysv,summary'));
   ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown', 'dragover', 'drop'].forEach(n => addEventListener(n, e => {
     if (e.type === 'keydown') { if (e.key === 'Escape' && !$$('.ipop,.pev').length) { try { parent.__pvClose(); } catch (x) { } } if (e.key === 'Tab' || /^(Arrow|Page|Home|End| )/.test(e.key) || free(e.target)) return; }
     if (free(e.target)) return;
@@ -2960,7 +3054,7 @@ function admMsFile(r, f, d) {
   const isLink = !!f.url && !f.size, m = f.mat || {}, c = (m.n || {})[d], wh = d && msWhen(r, [d]), many = (r.ms || []).length > 1;
   return '<div class="file"><span class="grow" style="flex:1 1 260px"><span style="word-break:break-all">' + esc(f.name) + '</span> <span class="sub">' + (isLink ? '링크' : fsize(f.size)) + ', ' + fatK(f.at) + (f.by === 'admin' ? ', 담당자가 올림' : '') + '</span><br><span class="sub">' +
     (!d ? '일정에서 빠진 날의 원고라 연수생에게 보이지 않아요.' : m.st === 'on' ? (wh ? wh + ' 연수생에게 공개돼요' + (c ? ' · <span style="word-break:break-all">' + esc(c.n) + '</span>' : '') : c ? '연수생에게 공개됨 · <a href="' + esc(safeUrl(isLink ? c.u : gDown(c.u))) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(c.n) + '</a>' : '강의자료로 정리하는 중이에요.') : m.st === 'hold' ? '<span class="chip warn">확인 필요</span> ' + (MS_HOLD[m.hold] || MS_HOLD.text) : '<span class="chip">내림</span> 연수생에게 보이지 않아요.') + '</span></span>' +
-    '<span class="fa">' + (isLink ? linkA(f.url) : f.big ? bigA(f.url) : '<button data-act="dl" data-id="' + f.id + '">내려받기</button>') + (d ? matBtns(r.id, f.id, m.st, !wh) : '') + (many || !d ? '<button class="link" data-act="admMsDay" data-id="' + f.id + '">날짜</button>' : '') + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
+    '<span class="fa">' + fOpen(f) + (d ? matBtns(r.id, f.id, m.st, !wh) : '') + (many || !d ? '<button class="link" data-act="admMsDay" data-id="' + f.id + '">날짜</button>' : '') + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
 }
 A.msDueEd = () => { Adm.msEd = Adm.cur.id; admRenderLive(); const i = $('#d-got .am input'); if (i) i.focus(); };
 A.msDueX = () => { Adm.msEd = ''; admRenderLive(true); };
@@ -3070,7 +3164,7 @@ function matDraw() {
   const T = X.trains.find(t => t.t === D.t) || X.trains[0], its = X.items.filter(i => i.t === T.t), hold = [...new Map(its.filter(i => i.st === 'hold').map(i => [i.f, i])).values()], t0 = today(); D.t = T.t;
   const on = i => (T.wk[i.w] || {}).on, wkT = m => +m.slice(5, 7) + '월 ' + +m.slice(8) + '일 주', atT = w => dueText(w.at.slice(0, 10)) + ' ' + w.at.slice(11);
   const show = its.filter(i => i.st !== 'hold'), wait = [...new Set(show.filter(i => !on(i)).map(i => i.w))], live = show.filter(on), dsOf = a => [...new Set(a.map(i => i.d))], now = dsOf(live.filter(i => i.d >= t0)), past = dsOf(live.filter(i => i.d < t0)).reverse(), early = [...new Set(live.map(i => i.w))].filter(m => T.wk[m].on === 2 && !T.wk[m].due);
-  const src = i => i.link ? linkA(i.url) : i.url ? bigA(i.copy || i.url) : '<button data-act="matDl" data-rid="' + i.rid + '" data-id="' + i.f + '" data-nm="' + esc(i.made) + '">내려받기</button>';
+  const src = i => i.link ? linkA(i.url) : i.url ? (isSuper() || !bigOk() ? bigA(i.copy || i.url) : bigBtn(i.f, i.rid, '', '', i.made)) : '<button data-act="matDl" data-rid="' + i.rid + '" data-id="' + i.f + '" data-nm="' + esc(i.made) + '">내려받기</button>';
   const line = i => '<div class="mi"' + (i.st === 'on' && !i.gone ? '' : ' style="color:var(--sub)"') + '><span class="tm sub">' + esc(i.s) + '</span><span class="c">' + esc(i.course) + '</span><span class="l">' + esc(i.lec) + '</span><span class="fn">' + (i.st === 'off' ? '<span class="chip">' + (on(i) ? '내림' : '공개 안 함') + '</span> ' + esc(i.name) : i.gone ? esc(i.name) : esc(i.made || i.name) + (i.made ? '' : ' <span class="chip">정리 중</span>')) + '</span><span class="fa">' + src(i) + (i.gone ? '' : matBtns(i.rid, i.f, i.st, on(i))) + '<button class="link" data-act="open" data-id="' + i.rid + '">초빙 보기</button></span></div>';
   const list = (ds, a) => ds.map((d, n) => '<h3 class="mday"' + (n ? '' : ' style="margin-top:0"') + '>' + dueText(d) + (a.some(i => i.d === d && i.gone) ? ' <span class="chip">일정에서 빠짐</span>' : '') + '</h3>' + a.filter(i => i.d === d).map(line).join('')).join('');
   $('#sp-r').innerHTML = X.trains.length > 1 ? '<select data-chg="matT" aria-label="연수" style="width:auto;max-width:46vw">' + X.trains.map(t => '<option' + (t.t === T.t ? ' selected' : '') + '>' + esc(t.t) + '</option>').join('') + '</select>' : '';
@@ -3115,10 +3209,16 @@ addEventListener('beforeunload', e => { if (BOOT.admin && anyDirty()) { e.preven
 const bg = (fn, ...a) => { Adm.bg = 1; try { return call(fn, ...a); } finally { Adm.bg = 0; } };
 // 연결된 강사의 휴대폰·메일은 강사 대장에 있다(방 자료에는 없음)
 const ledOf = t => (t && Adm.led[t]) || {};
+const ledPut = (t, p) => { const n = (p.chk || []).length; Adm.list.forEach(r => { if (r.lecT === t) r.ck = n; }); return Adm.led[t] = { ok: 1, at: Date.now(), phone: p.phone || '', email: p.email || '', name: p.name || '', chk: p.chk || [] }; };
 function ledGet(t) {
   if (!t) return Promise.resolve({});
-  if (!Adm.led[t]) Adm.led[t] = { wait: bg('led_get', Adm.tok, t).then(p => (Adm.led[t] = { ok: 1, phone: p.phone || '', email: p.email || '', name: p.name || '' })).catch(() => { delete Adm.led[t]; return {}; }) };
+  if (!Adm.led[t]) Adm.led[t] = { wait: bg('led_get', Adm.tok, t).then(p => ledPut(t, p)).catch(() => { delete Adm.led[t]; return {}; }) };
   return Adm.led[t].wait || Promise.resolve(Adm.led[t]);
+}
+// 대장이 그사이 바뀌었을 수 있을 때(강사가 강사카드를 냈거나, 저장한 뒤) 뒤에서 다시 받아 달라진 칸만 바꾼다
+function ledRe(t) {
+  if (!t || (Adm.led[t] || {}).wait) return; const ok = turn('led' + t);
+  bg('led_get', Adm.tok, t).then(p => { if (!ok()) return; const a = JSON.stringify([ledOf(t).phone, ledOf(t).email, ledOf(t).chk]), b = ledPut(t, p); if (Adm.cur && $('#d-side') && admView().lecT === t && a !== JSON.stringify([b.phone, b.email, b.chk])) ivLedIn(); }).catch(() => { });
 }
 function admView() {
   const r = Adm.cur, e = Adm.ed, v = Object.assign({}, r, e);
@@ -3215,13 +3315,14 @@ function admDetail() {
   F.addEventListener('keydown', e => { const el = e.target; if (e.isComposing || !/^(INPUT|SELECT)$/.test(el.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') { e.preventDefault(); ivNext(el); }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el.tagName === 'INPUT' && !el.list && !/date|time|checkbox/.test(el.type)) { e.preventDefault(); cfArrow(el, e.key === 'ArrowDown' ? 1 : -1, ivFields()); } });
-  ledGet(admView().lecT); ivSheet(); admRenderLive(); stkOn(); scrollTo(0, 0); setTimeout(() => { if (Adm.cur) scrollTo(0, 0); }, 60);
+  { const t = admView().lecT; if (ledOf(t).ok && Date.now() - ledOf(t).at > 2e4) ledRe(t); else ledGet(t); } ivSheet(); admRenderLive(); stkOn(); scrollTo(0, 0); setTimeout(() => { if (Adm.cur) scrollTo(0, 0); }, 60);
   ivTelGet(); if (Adm.cur.isNew && ivWide()) { const el = $('#iv_lecName'); if (el) el.focus({ preventScroll: true }); }
 }
 function ivTelGet() {   // 대장의 휴대폰이 오면 그 칸만 채운다
   const t = admView().lecT; if (!t || ledOf(t).ok) return;
-  ledGet(t).then(() => { if (!Adm.cur || admView().lecT !== t) return; const el = $('#iv_lecPhone'), v = admView(); if (el && el !== document.activeElement) el.value = v.lecPhone; if (!el && $('.ivx')) ivSheet(); ivMailHint(); ivSide(); });
+  ledGet(t).then(() => { if (Adm.cur && $('#d-side') && admView().lecT === t) ivLedIn(); });
 }
+function ivLedIn() { const el = $('#iv_lecPhone'), v = admView(); if (el && el !== document.activeElement) el.value = v.lecPhone; if (!el && $('.ivx')) ivSheet(); ivTelHint(); ivMailHint(); ivSide(); if (!Adm.msEd) put('#d-got', ivGot(Adm.cur)); }
 A.back = b => anyDirty() ? arm(b, '←', () => { Adm.ed = {}; admList(); }) || toast('저장 안 한 내용이 있어요. 한 번 더 누르면 그냥 나가요.') : admList();
 function ivKey(e) {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyS') { e.preventDefault(); if (!$('.modal,#pv') && (edOn() || !Adm.cur.id)) A.ivSave(); return; }
@@ -3239,7 +3340,8 @@ function admPoll() {
   const id = Adm.cur && Adm.cur.id, ok = turn('poll'); if (!id) return;
   call('adm_room', Adm.tok, id).then(r => {
     if (!Adm.cur || Adm.cur.id !== r.id || !ok()) return;
-    const o = Adm.cur, e = Adm.ed, hit = ['courseName', 'syllabus'].filter(k => e[k] !== undefined && r[k] !== o[k]);
+    const o = Adm.cur, e = Adm.ed, hit = ['courseName', 'syllabus'].filter(k => e[k] !== undefined && r[k] !== o[k]), sg = x => JSON.stringify([x.lecT, x.lecEmail, x.status, (x.files || []).length, (x.msgs || []).length]);
+    if (sg(o) !== sg(r)) ledRe(r.lecT);   // 강사가 강사카드를 냈을 수 있다
     admKeep(r); if (hit.length) toast('강사가 ' + hit.map(k => IV_NM[k]).join('·') + '을 고쳤어요. 이대로 저장하면 지금 적은 내용으로 바뀌어요.', 6000);
     if (Adm.sig !== ivSig(r) && !$('#d-sheet').contains(document.activeElement)) ivSheet();   // 적는 중이면 다 적고 나서
     admRenderLive(true);
@@ -3284,7 +3386,7 @@ function ivSheet() {
   F.innerHTML = '<div class="gh"><h2>초빙 내용</h2>' + (r.from ? '<span class="sub">강의 내용은 지난 초빙에서 그대로 가져왔어요. 강사만 새로 적어 주세요.</span>' : r.isNew ? (Adm.dr ? '<span class="sub">적다 만 내용이 남아 있어요.</span><button class="link" data-act="ivFresh">처음부터 새로</button>' : '') + '<button data-act="ivFrom">지난 초빙에서 가져오기</button>' : '') + '</div>' +
     '<datalist id="iv-dt">' + uniq('trainingName') + '</datalist><datalist id="iv-dp">' + uniq('place') + '</datalist><div class="cf-t">' +
     grp('강사', row(fld('성명' + req, 'lecName', box('lecName') + '<button type="button" class="link" data-act="ivLed">' + (v.lecT ? esc(v.lecT) : '대장에서 찾기') + '</button><div class="cf-n" id="iv-nh"></div>'), fld('소속·직위', 'lecOrg', box('lecOrg', '소속', { m: '소속', c: 'a' }) + box('pos', '직위', { m: '직위', c: 'h2', f: 1 }), '', 'sg')) +
-      row(fld('휴대폰', 'lecPhone', box('lecPhone', '숫자만 적어 주세요', { at: ' inputmode="tel"' })), fld('메일', 'lecEmail', box('lecEmail', '', { at: ' inputmode="email"' }) + '<div class="cf-n" id="iv-mh"></div>'))) +
+      row(fld('휴대폰', 'lecPhone', box('lecPhone', '숫자만 적어 주세요', { at: ' inputmode="tel"' }) + '<div class="cf-n" id="iv-ph"></div>'), fld('메일', 'lecEmail', box('lecEmail', '', { at: ' inputmode="email"' }) + '<div class="cf-n" id="iv-mh"></div>'))) +
     grp('강의', row(fld('연수명', 'trainingName', box('trainingName', '예: 2027 미래인재 15기', { at: ' list="iv-dt"' })), fld('수강생', 'expected', box('expected', '예: 40명'))) + row(fld('강좌명' + req, 'courseName', box('courseName'), 'w')) +
       row(fld('일정', '', '<div id="iv-ses"></div>', 'w', 'mul')) +
       row(fld('장소', 'place', box('place', '예: 율곡연수원 배움누리', { at: ' list="iv-dp"' })), fld('방법', 'method', c1(sel('method', [['', '고르기'], ['대면', '대면'], ['비대면', '비대면'], ['혼합(대면+비대면)', '대면과 비대면 혼합']].concat(v.method && ['대면', '비대면', '혼합(대면+비대면)'].indexOf(v.method) < 0 ? [[v.method, v.method]] : []), v.method, 1)))) +
@@ -3294,7 +3396,7 @@ function ivSheet() {
       row(fld('세부 조건', '', '<div class="cf-x" id="iv-fx"></div>', 'w')) + (String(v.feeText || '').trim() || Adm.cur.feeText ? row(fld('예전 안내 문구', 'feeText', box('feeText'), 'w')) : '')) +
     grp('알릴 말', row(fld('강사에게', 'extra', area('extra', '준비물이나 주차처럼 강사가 알아 둘 것(강사 화면에 보여요)'), 'w')) + row(fld('내 메모', 'adminMemo', area('adminMemo', '나만 봐요. 강사에게는 안 보여요'), 'w'))) + '</div>' +
     (ivWide() ? '' : '<div class="ivb">' + (r.isNew ? '' : '<button data-act="ivReadGo">취소</button>') + '<button class="pri" data-act="ivSave">저장</button></div>');
-  ivSes(); ivFee(1); ivNameHint(); ivMailHint(); $$('textarea', F).forEach(ivGrow);
+  ivSes(); ivFee(1); ivNameHint(); ivTelHint(); ivMailHint(); $$('textarea', F).forEach(ivGrow);
   if (at >= 0) { const el = ivFields()[at]; if (el) el.focus({ preventScroll: true }); }
 }
 const ivGrow = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 420) + 'px'; };
@@ -3369,15 +3471,15 @@ function ivIn(el) {
     if (D.k === 'lecPhone') fmtKeep(el, telFmt);
     if (D.k === 'lecName') ivName(el.value); else edSet(D.k, el.value);
     if (el.tagName === 'TEXTAREA') ivGrow(el);
-    if (D.k === 'lecEmail') ivMailHint();
+    if (D.k === 'lecEmail') ivMailHint(1); if (D.k === 'lecPhone') ivTelHint(1);
   } else return;
   ivAfter();
 }
 function ivOut(el) {   // 칸을 벗어날 때만 알려 준다(적는 도중에 빨갛게 바뀌지 않게)
   if (!Adm.cur || !el.dataset) return; const k = el.dataset.k, v = admView(), say = m => { const c = el.closest('.cf-c'), f = c && $('.fmsg', c); if (f) { f.textContent = m; c.classList.toggle('bad', !!m); } };
   if (el.closest('.sx')) return ivSesChk();
-  if (k === 'lecPhone') say(v.lecPhone && !telOk(v.lecPhone) ? '번호가 덜 적혔어요.' : '');
-  if (k === 'lecEmail') say(String(v.lecEmail || '').trim() && !emailOk(v.lecEmail) ? '메일 주소를 다시 확인해 주세요.' : '');
+  if (k === 'lecPhone') { say(v.lecPhone && !telOk(v.lecPhone) ? '번호가 덜 적혔어요.' : ''); ivTelHint(); }
+  if (k === 'lecEmail') { say(String(v.lecEmail || '').trim() && !emailOk(v.lecEmail) ? '메일 주소를 다시 확인해 주세요.' : ''); ivMailHint(); }
   if (k === 'lecName') ivFind();
   if (k === 'expected' && /^\d+$/.test(el.value.trim())) { el.value = el.value.trim() + '명'; edSet(k, el.value); ivAfter(); }
   if (el.dataset.md !== undefined) setTimeout(() => { if (Adm.cur && !($('#iv-msd') || el).contains(document.activeElement)) ivFee(1); }, 0);
@@ -3396,25 +3498,49 @@ function ivNameHint() {
   put('#iv-nh', h.length === 1 ? '강사 대장에 ' + esc([h[0].name, h[0].org].filter(Boolean).join(', ')) + ' <button type="button" class="link" data-act="ivPick" data-t="' + esc(h[0].t) + '">이 분으로 채우기</button>' : h.length ? '강사 대장에 같은 이름이 ' + h.length + '명 있어요. <button type="button" class="link" data-act="ivLed">골라 넣기</button>' :
     lk.t && !v.lecT && n ? '강사 대장(' + esc(lk.n) + ')과 이어진 것을 풀었어요. 같은 분이면 <button type="button" class="link" data-act="ivRelink">다시 잇기</button>' : '');
 }
-function ivMailHint() { const el = $('#iv-mh'); if (!el) return; const v = admView(), m = ledOf(v.lecT).email; put('#iv-mh', m && !String(v.lecEmail || '').trim() ? '강사 대장에 ' + esc(m) + ' <button type="button" class="link" data-act="ivMailIn">넣기</button>' : ''); }
+// 대장에 있는 번호·메일과 다르면 칸 아래에 느낌표로 알린다(적는 도중에는 빼고). 저장할 때 서버가 다른 강사와 겹치는지까지 한 번 더 본다
+const ivDiff = (x, act) => '<i class="ex">!</i>강사 대장에는 ' + esc(x) + ' <button type="button" class="link" data-act="' + act + '">대장 것으로</button>', nums = x => String(x || '').replace(/\D/g, '');
+function ivMailHint(typing) { const el = $('#iv-mh'); if (!el) return; const v = admView(), m = ledOf(v.lecT).email, x = String(v.lecEmail || '').trim(); put('#iv-mh', m && !x ? '강사 대장에 ' + esc(m) + ' <button type="button" class="link" data-act="ivMailIn">넣기</button>' : m && !typing && x.toLowerCase() !== m.toLowerCase() && emailOk(x) ? ivDiff(m, 'ivMailIn') : ''); }
+function ivTelHint(typing) { if (!$('#iv-ph')) return; const v = admView(), m = ledOf(v.lecT).phone, x = Adm.ed.lecPhone; put('#iv-ph', m && !typing && telOk(x || '') && nums(x) !== nums(m) ? ivDiff(m, 'ivTelIn') : ''); }
+A.ivTelIn = () => { const m = ledOf(admView().lecT).phone, el = $('#iv_lecPhone'); if (!m || !el) return; el.value = m; edSet('lecPhone', m); ivTelHint(); ivAfter(); };
 A.ivMailIn = () => { const m = ledOf(admView().lecT).email, el = $('#iv_lecEmail'); if (!m || !el) return; el.value = m; edSet('lecEmail', m); ivMailHint(); ivAfter(); };
 A.ivRelink = () => { const v = admView(); Adm.lk.a.push(String(v.lecName || '').trim()); edSet('lecT', Adm.lk.t); if (v.lecPhone === ledOf(Adm.lk.t).phone) delete Adm.ed.lecPhone; ivNameHint(); ivTelGet(); ivAfter(); };
 function ivFind() {   // 이름을 적고 칸을 벗어나면 대장에 있는 분인지 조용히 찾아본다
   const v = admView(), n = String(v.lecName || '').trim(); if (!n || v.lecT || (Adm.hit && Adm.hit.q === n)) return;
-  bg('led_find', Adm.tok, n).then(a => { if (!Adm.cur || String(admView().lecName || '').trim() !== n) return; Adm.hit = { q: n, a: (a || []).filter(p => String(p.name || '').trim() === n && !/통합|파기/.test(p.st || '')) }; ivNameHint(); }).catch(() => { });
+  bg('led_find', Adm.tok, n).then(a => { if (!Adm.cur || String(admView().lecName || '').trim() !== n) return; Adm.hit = { q: n, a: (a || []).filter(p => String(p.name || '').trim() === n && !/통합|파기|합침/.test(p.st || '')) }; ivNameHint(); }).catch(() => { });
 }
 A.ivPick = b => { const ok = stay(), n = admView().lecName; return call('led_get', Adm.tok, b.dataset.t).then(p => { if (!ok() || admView().lecName !== n) return; ivFill(p); toast('강사 대장에서 채웠어요'); }).catch(e => { if (ok()) admErr(e); }); };
 function ivFill(p) {   // 고른 강사로 채운다(아직 저장 전). 다른 분이면 앞 사람의 소속·직위·메일은 남기지 않는다
   const v = admView(), other = v.lecT !== p.t && String(v.lecName || '').trim() !== String(p.name || '').trim(), set = (k, x) => { if (x || other) edSet(k, x || ''); };
-  Adm.lk = lkOf(p.t, p.name); Adm.led[p.t] = { ok: 1, phone: p.phone || '', email: p.email || '', name: p.name || '' };
+  Adm.lk = lkOf(p.t, p.name); ledPut(p.t, p);
   edSet('lecT', p.t); edSet('lecName', p.name || ''); set('lecOrg', p.org); set('lecEmail', p.email); delete Adm.ed.lecPhone; if (p.pos || other) edFee({ pos: p.pos || '' });
   ivDraft(); if (Adm.form || ivWide()) ivSheet(); admRenderLive(true);
 }
 A.ivLed = () => {
   const v = admView(); if (Adm.more) A.moreTog();
-  LedUI.open({ call: (fn, ...a) => call(fn, Adm.tok, ...a), t: v.lecT || '', q: v.lecName, title: v.lecT ? v.lecName + ' 강사' : '초빙할 강사', via: '강사 초빙 포털', auto: !v.lecT, pickLabel: v.lecT ? '이 정보로 초빙 내용 맞추기' : undefined,
-    onPick: p => { LedUI.close(); ivFill(p); toast(edOn() ? '강사 대장에서 채웠어요. 저장하면 반영돼요.' : '초빙 내용과 같아요'); } });
+  LedUI.open({ call: ivLedCall, t: v.lecT || '', q: v.lecName, title: v.lecT ? v.lecName + ' 강사' : '초빙할 강사', via: '강사 초빙 포털', auto: !v.lecT, pickLabel: v.lecT ? '이 정보로 초빙 내용 맞추기' : undefined,
+    onPick: p => { LedUI.close(); ivFill(p); toast(edOn() ? '강사 대장에서 채웠어요. 저장하면 반영돼요.' : '초빙 내용과 같아요'); }, onChk: ivLedDone });
 };
+// 대장 창에서 저장했으면 이 화면의 휴대폰·느낌표도 새로 받는다
+const ivLedCall = (fn, ...a) => call(fn, Adm.tok, ...a).then(x => { if (/^led_(save|splitMove)$/.test(fn) && Adm.cur && (x.t || x.to)) setTimeout(() => { if (Adm.cur) ledRe(admView().lecT); }, 0); return x; });
+// 느낌표를 마무리한 뒤: 메일을 되돌리거나 두 번호를 합치면 초빙에 적힌 메일과 대장 번호도 바뀌므로 초빙을 다시 읽는다
+function ivLedDone(p, a, gone) {   // gone = 합치고 없어진 번호
+  ledPut(p.t, p); if (gone) delete Adm.led[gone]; const r = Adm.cur; if (!r) return;
+  if (gone && Adm.ed.lecT === gone) { edSet('lecT', p.t); Adm.lk = lkOf(p.t, p.name); }
+  if (a === 'ok' || !r.id) { ivNameHint(); return ivLedIn(); }
+  const ok = stay(); bg('adm_room', Adm.tok, r.id, 1).then(x => { if (!ok()) return; admKeep(x); ivDone(); }).catch(() => { if (ok()) ivLedIn(); });
+}
+A.ivCk = b => {
+  const t = Adm.cur.lecT, g = LedUI.ckRows(ledOf(t).chk)[+b.dataset.i], a = b.dataset.a, ok = stay(); if (!g) return;
+  const go = () => (a === 'join' ? call('led_join', Adm.tok, t, g.t) : call('led_chk', Adm.tok, t, g.raw, a)).then(p => { if (ok()) ivLedDone(p, a, a === 'join' ? [t, g.t].find(x => x !== p.t) : ''); else ledPut(p.t, p); toast(a === 'join' ? '한 번호로 합쳤어요(' + p.t + '). 강의 이력과 초빙도 옮겼어요.' : a === 'back' ? '전 것으로 되돌렸어요. 강사카드에 적은 값은 강사 대장의 이전 연락처에 남아 있어요.' : '확인했어요', a === 'ok' ? 0 : 5000); }).catch(admErr);
+  return a === 'join' ? arm(b, '한 번 더 누르면 합쳐요', go) : go();
+};
+// 저장하기 전에 서버가 알려 준 것(대장과 다름, 다른 강사와 겹침)을 느낌표로 보이고, 확인하면 이어서 저장한다
+const ckErr = a => Object.assign(new Error('저장하기 전에 확인할 것이 있어요.'), { no: 1, chk: a });
+function ckPop(a, label, go) {
+  const m = pop('저장하기 전에 확인해 주세요', '<div style="margin-top:8px">' + LedUI.ckHtml(a) + '</div>' + (a.some(c => c.how === 'diff') ? '<p class="sub" style="margin:6px 0 0">저장하면 강사 대장도 새로 적은 것으로 바뀌고, 전 것은 대장의 이전 연락처에 남아요.</p>' : '') + '<div class="row mgo"><span class="grow"></span><button data-act="infoClose">고치기</button><button class="pri">' + label + '</button></div>', 520, 'ckM', false), b = $('.pri', m), at = Date.now();
+  b.onclick = () => { if (Date.now() - at < 500) return; m.remove(); go(); }; b.focus();   // 엔터를 길게 눌러 못 보고 넘어가지 않게
+}
 // ── 칸 옮겨 다니기 ──
 const ivFields = () => $$('#d-sheet input:not([type=file]),#d-sheet select,#d-sheet textarea').filter(x => !x.disabled && x.offsetParent);
 function ivNext(el) { const a = ivFields(), n = a[a.indexOf(el) + 1]; if (n) { n.focus({ preventScroll: true }); cfView(n); } }
@@ -3476,15 +3602,21 @@ function ivLine(r) {   // 지난 일과 남은 일. 채운 동그라미 = 끝남
 }
 // ── 받은 것 ──
 const upBtn = (t, attr, tip) => '<label class="btn"' + (tip ? ' title="' + tip + '"' : '') + '>' + t + '<input type="file" multiple hidden ' + attr + '></label>';
-const fOpen = (f, t) => f.url && !f.size ? linkA(f.url) : f.big ? bigA(f.url, t) : '<button data-act="dl" data-id="' + f.id + '">' + (t || '내려받기') + '</button>';
+const fOpen = (f, t) => f.url && !f.size ? linkA(f.url) : f.big ? (isSuper() || !bigOk() ? bigA(f.url, t) : bigBtn(f.id, Adm.cur.id, t)) : '<button data-act="dl" data-id="' + f.id + '">' + (t || '내려받기') + '</button>';
 const fRow = f => '<div class="file"><span class="grow">' + esc(f.name) + ' <span class="sub">' + (f.size ? fsize(f.size) : '링크') + ', ' + fatK(f.at) + (f.by === 'admin' ? ', 담당자가 올림' : '') + '</span></span><span class="fa">' + fOpen(f) + '<button class="link bad" data-act="delf" data-id="' + f.id + '">삭제</button></span></div>';
 function ivGot(r) {
   const fs = (r.files || []).filter(f => f.slot !== 'share').sort((a, b) => a.at < b.at ? 1 : -1);
-  if (!r.id || (unsent(r) && !Adm.gotOn && !fs.length && !r.cardOnFile) || (!fs.length && !Adm.gotOn && (r.status === 'declined' || r.status === 'cancelled'))) return '';
+  const none = (unsent(r) && !Adm.gotOn && !fs.length && !r.cardOnFile) || (!fs.length && !Adm.gotOn && (r.status === 'declined' || r.status === 'cancelled')); if (!r.id || (none && !(ledOf(r.lecT).chk || []).length)) return '';
   const live = LIVE.indexOf(r.status) >= 0, gr = (t, s, btn, sub) => '<div class="gi"><h3>' + t + '</h3><div class="gv"><div class="g1"><span class="s">' + s + '</span><span class="fa">' + btn + '</span></div>' + (sub || '') + '</div></div>', sub = a => a.filter(Boolean).map(x => '<p class="sub">' + x + '</p>').join('');
-  return '<div class="gh"><h2>받은 것</h2></div><div class="gt">' + ivCard(r, fs.filter(f => f.slot === 'card'), live, gr, sub) + ivMsRow(r, live, gr, sub) +
+  if (none) return '<div class="gh"><h2>확인할 것</h2></div><div class="gt">' + ivLedRow(r, gr, fs) + '</div>';
+  return '<div class="gh"><h2>받은 것</h2></div><div class="gt">' + ivCard(r, fs.filter(f => f.slot === 'card'), live, gr, sub) + ivLedRow(r, gr, fs) + ivMsRow(r, live, gr, sub) +
     (r.docs || []).filter(d => d.key !== 'card' && d.key !== 'manuscript').map(d => { const m = fs.filter(f => f.slot === d.key); return gr(esc(d.label), m.length ? '<b class="okt">' + fatK(m[0].at) + ' 받음</b>' : d.required ? dueHtml(r, d, false, true) || '아직이에요' : '있으면 냄', upBtn(m.length ? '더 올리기' : '받은 파일 올리기', 'data-chg="admDocUp" data-slot="' + esc(d.key) + '"'), m.map(fRow).join('')); }).join('') +
     (fs.some(f => f.slot === 'etc') ? gr('다른 파일', '강사가 따로 올린 파일이에요', '', fs.filter(f => f.slot === 'etc').map(fRow).join('')) : '') + '</div>';
+}
+// 강사카드에 적은 것은 강사 대장에 저절로 들어간다. 있던 것과 다르거나 다른 강사와 겹치면 느낌표로 알리고 단추 한 번으로 끝낸다
+function ivLedRow(r, gr, fs) {
+  const a = ledOf(r.lecT).chk || []; if (!r.lecT || !(a.length || (r.cardOnFile && r.cardOnFile.info && !payLost(r, fs.filter(f => f.slot === 'card'))))) return '';
+  return gr('강사 대장', a.length ? '<b class="wt">확인할 것이 있어요</b>' : '강사카드에 적은 내용이 들어가 있어요', '<button data-act="ivLed">대장 보기</button>', a.length ? LedUI.ckHtml(a, 'data-act="ivCk"') : '');
 }
 // 강사카드는 왔는데 계좌·주민등록번호가 대장에 없는 초빙: 강사 화면이 남긴 쪽지 뒤로 카드가 다시 오거나 대신 입력한 적이 없을 때, 또는 대장에 지급 정보가 아예 없을 때
 const cardSaid = r => (r.msgs || []).filter(m => m.from === 'lecturer' && /^\[강사카드 제출\]/.test(m.text));
@@ -3548,27 +3680,30 @@ async function ivMade(v) {
   const a = (await call('adm_rooms', Adm.tok)).filter(r => t.ids.indexOf(r.id) < 0 && eq(r.lecName, v.lecName) && eq(r.courseName, v.courseName) && Date.parse(r.createdAt) > t.at - 6e5);
   return a.length === 1 ? a[0].id : '';
 }
-async function ivPut() {   // 서버에 저장하고 이 화면을 새 자료로 바꾼다
+async function ivPut(okd) {   // 서버에 저장하고 이 화면을 새 자료로 바꾼다. 휴대폰·메일이 대장과 다르거나 다른 강사와 겹치면 저장하지 않고 ckErr 로 알린다(okd = 담당자가 확인함)
   const v = admView(), c = Adm.cur, ok = stay(), p = ivPatch(v), made = c.id ? '' : await ivMade(v); if (made) p.id = made;
   if (c.from) {   // 다른 강사에게: 지난 초빙을 복제한 뒤 적은 내용을 얹는다. 두 번째가 실패해도 만든 초빙은 남고 [저장]으로 이어 간다
     const x = made ? await call('adm_room', Adm.tok, made, 1) : await call('adm_cloneRoom', Adm.tok, c.from, p.lecName, p.lecEmail);
     if (ok()) { Adm.cur = x; Adm.ed = {}; IV_TXT.forEach(k => edSet(k, v[k] || '')); edSet('sessions', v.sessions); edFee(v.fee); if (v.lecT) edSet('lecT', v.lecT); if (p.lecPhone !== undefined) Adm.ed.lecPhone = p.lecPhone; }
     p.id = x.id;
   }
-  const r = await call('adm_saveRoom', Adm.tok, p);
+  p.chk = 1; if (okd) p.ok = 1; const r = await call('adm_saveRoom', Adm.tok, p);
+  if (r.chk && !r.id) { Adm.mk = null; throw ckErr(r.chk); }
   if (!c.id) { if (!c.from) lstore.del(IV_DR); if (r.trainingName) lstore.set('admTr', r.trainingName); }
-  if (r.lecT && p.lecPhone !== undefined) Adm.led[r.lecT] = { ok: 1, phone: p.lecPhone, email: ledOf(r.lecT).email || r.lecEmail || '', name: r.lecName };
+  if (r.lecT && p.lecPhone !== undefined) Adm.led[r.lecT] = Object.assign({ chk: [], at: 0 }, ledOf(r.lecT), { ok: 1, wait: null, phone: p.lecPhone, email: ledOf(r.lecT).email || r.lecEmail || '', name: r.lecName });
+  if (r.lecT && ledOf(r.lecT).ok && (p.lecPhone !== undefined || p.lecEmail !== undefined || p.lecName !== undefined)) ledRe(r.lecT);
   if (!ok()) return r;   // 저장하는 사이 뒤로 가기로 다른 화면에 가 있으면 그 화면은 그대로 둔다
   Adm.ed = {}; Adm.lk = lkOf(r.lecT, r.lecName); Adm.hit = null; Adm.cur = r; Adm.dr = 0; Adm.mk = null; if (!ivWide()) Adm.form = 0;
   return r;
 }
 const ivDone = () => { if (Adm.cur && $('#d-sheet')) { ivSheet(); admRenderLive(true); ivTelGet(); } };
-A.ivSave = () => {
+A.ivSave = () => ivSaveGo();
+function ivSaveGo(okd) {
   const v = admView(), bad = ivBad(v), nw = !Adm.cur.id; if (bad.length) return ivBadGo(bad);
   if (!nw && !edOn()) return toast('이미 저장돼 있어요');
   const ml = edMailed(v), ok = stay();
-  return hold(ivPut(), '저장 중…').then(() => { if (ok()) ivDone(); toast(nw ? '저장했어요. 강사에게는 아직 안 보냈어요.' : ml.length ? '저장했어요. 바뀐 ' + eul(ml.join('·')) + ' 강사에게 메일로 알렸어요.' : '저장했어요'); }).catch(e => { if (ok()) { ivDone(); admErr(e); } else toast('저장하지 못했어요. ' + e.message, 7000); });
-};
+  return hold(ivPut(okd), '저장 중…').then(() => { if (ok()) ivDone(); toast(nw ? '저장했어요. 강사에게는 아직 안 보냈어요.' : ml.length ? '저장했어요. 바뀐 ' + eul(ml.join('·')) + ' 강사에게 메일로 알렸어요.' : '저장했어요'); }).catch(e => { if (!ok()) return toast('저장하지 못했어요. ' + e.message, 7000); ivDone(); if (e.chk) ckPop(e.chk, '이대로 저장', () => ivSaveGo(1)); else admErr(e); });
+}
 A.ivUndo = b => arm(b, '한 번 더 누르면 되돌려요', () => { const r = Adm.cur; Adm.ed = {}; Adm.lk = lkOf(r.lecT, r.lecName); Adm.hit = null; ivDone(); toast('저장돼 있던 내용으로 되돌렸어요'); });
 // 보낼 글: 지금 단계에 맞는 글을 저절로 만들고, 고치면 고친 글로 보낸다
 const LINK_PH = '(강사 전용 주소가 들어갈 자리)';
@@ -3614,10 +3749,10 @@ A.ivSend = b => {
   if (!b.dataset.armed) toast(lack.join(', ') + ' 칸이 비어 있어요. 이대로 보내시려면 한 번 더 눌러 주세요.', 5000);
   arm(b, '한 번 더 누르면 이대로 보내요', () => ivSendGo(admView(), ch));
 };
-function ivSendGo(v, ch) {
+function ivSendGo(v, ch, okd) {
   const mob = isMob(), ok = stay(); let ready, copied = null; const txt = new Promise(ok => { ready = ok; }); if (ch.sms && !mob) copied = copyOf(txt);
   const job = (async () => {
-    if (edOn() || !Adm.cur.id) await ivPut();
+    if (edOn() || !Adm.cur.id) await ivPut(okd);
     if (!ok()) throw new Error('저장은 했어요. 그사이 다른 화면으로 가셔서 강사에게 보내지는 않았어요.');
     const m = ivTxOf(admView()); ready(m.t);
     return { m, r: ch.mail || (ch.sms && !mob) ? await ivTell({ mail: ch.mail ? 1 : 0, subject: m.s, text: m.t, sms: ch.sms && !mob ? 'copy' : '' }) : null };
@@ -3629,7 +3764,7 @@ function ivSendGo(v, ch) {
     const cp = copied ? await copied : null; if (copied && !cp) copyBox('문자로 보낼 글', x.m.t);
     if (r.mailErr) return toast(r.mailErr, 7000);
     if (!mob) toast((ml ? '메일을 보냈어요. ' : '') + (cp ? '문자 글도 복사했어요. ' + smsTo(ph) : ''), cp ? 7000 : 0);
-  }).catch(e => { ready(''); if (ok()) ivDone(); admErr(e); });
+  }).catch(e => { ready(''); if (ok()) ivDone(); if (ok() && e.chk) ckPop(e.chk, '이대로 저장하고 보내기', () => ivSendGo(admView(), ch, 1)); else admErr(e); });
 }
 const smsGo = t => { const v = admView(), d = String(v.lecPhone || '').replace(/\D/g, ''); location.href = 'sms:' + d + '?&body=' + encodeURIComponent(t); if (!d) toast('강사 휴대폰 번호가 없어요. 문자 앱에서 받는 사람을 골라 주세요.'); ivMark({ sms: 'open' }); };   // ?& = 아이폰·안드로이드 모두
 A.ivSmsGo = () => { const w = $('#smsM'); if (w) w.remove(); smsGo(Adm.sms); };
@@ -3745,9 +3880,12 @@ A.cardProxySave = b => {
   if (!x.name) { toast('성명을 적어 주세요.'); return $('#cp_name').focus(); }
   if (x.rrn && !/^\d{6}(-[\d*]{1,7})?$/.test(x.rrn)) { toast('주민등록번호는 숫자 13자리(또는 생년월일 6자리)로 적어 주세요.'); return $('#cp_rrn').focus(); }
   if (edOn()) return toast('초빙 내용에 저장 안 한 칸이 있어요. 먼저 저장해 주세요.');
-  b.disabled = true; const ok = stay();
-  call('adm_cardInfo', Adm.tok, Adm.cur.id, x).then(r => { if (r.lecT) delete Adm.led[r.lecT]; if (ok()) { A.cardProxyClose(); admKeep(r); Adm.lk = lkOf(r.lecT, r.lecName); ivDone(); } toast('강사카드 정보를 저장했어요(강사 대장 ' + (r.lecT || '') + ')'); }).catch(admErr).finally(() => { b.disabled = false; });
+  x.chk = 1; cpSave(b, x);
 };
+function cpSave(b, x) {
+  b.disabled = true; const ok = stay();
+  call('adm_cardInfo', Adm.tok, Adm.cur.id, x).then(r => { if (r.chk && !r.id) { if (ok()) ckPop(r.chk, '이대로 저장', () => cpSave(b, Object.assign({ ok: 1 }, x))); return; } if (r.lecT) delete Adm.led[r.lecT]; if (ok()) { A.cardProxyClose(); admKeep(r); Adm.lk = lkOf(r.lecT, r.lecName); ivDone(); } toast('강사카드 정보를 저장했어요(강사 대장 ' + (r.lecT || '') + ')'); }).catch(admErr).finally(() => { b.disabled = false; });
+}
 
 // ── 시작 ──
 if (BOOT.pv) pvStart();

@@ -2308,7 +2308,8 @@ function showGate(msg){
 })();
 /* LEDUI-START 강사 대장 창(12.16) — 미래인재 일정 앱·강사 초빙 포털 공용. 대장 = 「강좌·강사 대장」 구글 시트(포털 서버 led_*)
    LedUI.open({ call:(fn,...a)=>Promise, q:'처음 검색어', t:'T번호(바로 열기)', title:'창 위 설명', via:'등록 경로',
-                pickLabel:'이 강사로 정하기', onPick:async person=>{}, extra:(person)=>[{label, cls, run:async person=>{}}] }) */
+                pickLabel:'이 강사로 정하기', onPick:async person=>{}, extra:(person)=>[{label, cls, run:async person=>{}}], onChk:(person, 한 일, 합치고 없어진 번호)=>{} })
+   LedUI.ckHtml(확인할 것, 단추 속성) = 느낌표 줄(초빙 화면도 같은 말과 모양으로 씀) */
 const LedUI = (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KINDS = ['현재', '겸직', '이전', ''];
@@ -2338,8 +2339,31 @@ const LedUI = (() => {
 .ledm-sp tr.on td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 10%,transparent)}.ledm-sp tr{cursor:pointer}.ledm-sp td:first-child,.ledm-sp th:first-child{width:28px}.ledm-sp input[type=checkbox]{width:auto}
 .ledm-mg{border:1px solid var(--acc,var(--pri,#2456d6));border-radius:6px;padding:8px 10px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.ledm-mg input{flex:1 1 220px}.ledm-o input[type=checkbox]{width:auto;margin-top:7px}.ledm-o .gr{cursor:grab;color:var(--sub,#5b6476);user-select:none;padding-top:9px;touch-action:none}.ledm-o tr.drag td{background:color-mix(in srgb,var(--acc,var(--pri,#2456d6)) 14%,transparent)}.ledm-h2 td{vertical-align:middle}.ledm-h2 td input{border-color:transparent;padding:3px 5px;font-size:12px}.ledm-h2 td input:hover,.ledm-h2 td input:focus{border-color:var(--line,#e2e5eb)}
 .ledm-dup{border:1px solid var(--warn,#b45309);border-radius:6px;padding:8px 10px;margin-bottom:10px}
+.ledx{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:18px;height:18px;padding-top:2px;border-radius:50%;background:var(--warn,#b45309);color:var(--panel,var(--card,#fff));font:800 12.5px/1 Pretendard,system-ui,sans-serif;vertical-align:1px}
+.ledck{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 9px;padding:7px 0}.ledck+.ledck{border-top:1px dashed var(--line,#e2e5eb)}.ledck .ledx{margin-top:1px}.ledck .tx{flex:1 1 250px;min-width:0;line-height:1.55;overflow-wrap:anywhere}.ledck .tx b{font-weight:600}.ledck .tx span{color:var(--sub,#5b6476)}.ledck .bt{display:flex;flex-wrap:wrap;gap:6px;margin-left:27px}
+.ledm-m{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12px;color:var(--sub,#5b6476);margin:0 0 4px}.ledm-m b{font-weight:500;color:var(--ink,#1c2230)}.ledm-m details{flex:1 0 100%}.ledm-m summary{cursor:pointer}.ledm-m p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
 @media (max-width:760px){.ledm-b{grid-template-columns:1fr}.ledm-l{max-height:40%}.ledm-g{grid-template-columns:64px 1fr}}`;
   let S = null;
+  const sty = () => { if (!document.getElementById('ledm-css')) { const st = document.createElement('style'); st.id = 'ledm-css'; st.textContent = css; document.head.appendChild(st); } };
+  // ── 확인할 것(12.30 사용자 "번호나 이메일이 기존 정보와 겹치면 느낌표") ──
+  // 강사카드에 적은 것은 바로 대장에 들어가고, 있던 값과 다르거나 다른 강사와 겹치면 여기에 남는다. list = led_get 의 chk(raw 있음), 또는 저장하기 전에 서버가 알려 준 것(raw 없음)
+  const CKN = { name: '이름', phone: '휴대폰', email: '메일', account: '강사료 계좌' }, X = '<i class="ledx" title="확인해 주세요">!</i>';
+  const ga = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '이' : '가'), who = c => `${esc(c.t)} ${esc(c.name)}${c.org ? '(' + esc(c.org) + ')' : ''}`;
+  function ckRows(list) {   // 같은 분과 여러 칸이 겹치면 한 줄로 모은다
+    const out = [], by = {};
+    (list || []).forEach(c => { const o = c.how === 'same' && c.k !== 'name', g = o && by[c.t]; if (g) { g.ks.push(CKN[c.k]); g.raw += '\n' + c.raw; return; } const x = { c, t: c.t, raw: c.raw, ks: [CKN[c.k]] }; if (o) by[c.t] = x; out.push(x); });
+    return out.map(g => {
+      const c = g.c, old = !!g.raw, ask = [['join', '같은 분이에요'], ['ok', '다른 분이에요']]; let tx, bt = ask;
+      if (c.how === 'diff') {
+        tx = old ? `<b>${ga(CKN[c.k])} 바뀌었어요.</b><br><span>전 ${esc(c.was)}, 지금 ${esc(c.now)}</span>` : `<b>${ga(CKN[c.k])} 대장에 있는 것과 달라요.</b><br><span>대장 ${esc(c.was)}, 새로 적은 것 ${esc(c.now)}</span>`;
+        bt = [['ok', '맞아요']].concat(c.k === 'account' ? [] : [['back', { phone: '전 번호로', email: '전 메일로', name: '전 이름으로' }[c.k] + ' 되돌리기']]);
+      } else if (c.how === 'other') tx = `<b>초빙은 ${who(c)} 강사와 이어져 있는데 강사카드의 이름이 달라요.</b>` + (old ? ' 같은 분인가요?' : '');
+      else if (c.how === 'same') tx = c.k === 'name' ? `<b>이름이 같은 ${who(c)} 강사가 또 있어요.</b> 같은 분인가요?` : `<b>${who(c)} 강사와 ${ga(g.ks.join('·'))} 같아요.</b>` + (old ? ' 같은 분인가요?' : '');
+      else { tx = esc(c.raw); bt = [['ok', '확인했어요']]; }
+      return { t: g.t, raw: g.raw, tx, bt: old ? bt : [] };
+    });
+  }
+  const ckHtml = (list, at, cls) => { sty(); return ckRows(list).map((g, i) => `<div class="ledck">${X}<div class="tx">${g.tx}</div>${g.bt.length ? `<div class="bt">${g.bt.map(b => `<button type="button"${cls ? ` class="${cls}"` : ''} ${at} data-i="${i}" data-a="${b[0]}">${b[1]}</button>`).join('')}</div>` : ''}</div>`).join(''); };
   // 전화번호: 숫자만 쳐도 하이픈 자동(010-1234-5678, 02-123-4567, 031-123-4567, 1588-0000)
   function ledTel(raw) {
     const n = String(raw || '').replace(/[^0-9]/g, '').slice(0, 12);
@@ -2351,8 +2375,7 @@ const LedUI = (() => {
     return n;
   }
   function open(o) {
-    if (!document.getElementById('ledm-css')) { const st = document.createElement('style'); st.id = 'ledm-css'; st.textContent = css; document.head.appendChild(st); }
-    close();
+    sty(); close();
     S = { o, list: [], cur: null, form: null, dirty: false, busy: 0 };
     const ov = document.createElement('div'); ov.className = 'ledm-ov'; ov.id = 'ledm-ov';
     ov.innerHTML = `<div class="ledm" role="dialog" aria-label="강사 대장" tabindex="-1" style="outline:none"><div class="ledm-h"><b>강사 대장</b><span class="sub">${esc(o.title || '')}</span><span class="sp"></span><a class="sub" href="https://docs.google.com/spreadsheets/d/1LZL19YnDOeSllVNtRWhs0b161MypLj2fdBCDLRYo-tI/edit" target="_blank" rel="noopener">대장 시트 열기</a><button class="b" data-l="x">닫기</button></div>
@@ -2360,7 +2383,7 @@ const LedUI = (() => {
 <div class="ledm-r" id="ledm-r"><div class="sub">왼쪽에서 강사를 고르면 대장 정보가 여기 나옵니다. ${o.auto ? '맞는지 보고 [저장]이나 엔터를 누르면 대장과 일정에 한꺼번에 저장되고 창이 닫힙니다.' : '고친 내용은 [대장에 저장]을 눌러야 대장(구글 시트)에 들어가고, 일정 앱·초빙 포털이 모두 이 정보를 씁니다.'}</div></div></div>
 <div class="ledm-f"><span class="msg" id="ledm-msg"></span><span id="ledm-act"></span></div></div>`;
     document.body.appendChild(ov);
-    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.id === 'ledm-q') { if (S && S.o.later && S.o.later.ready() && e.target.value.trim()) live(e.target.value.trim()); return; } if (e.target.closest('#ledm-r')) { S.dirty = true; if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
+    ov.addEventListener('click', onClick); ov.addEventListener('change', e => { if (S && S.split && e.target.type === 'checkbox') { if (e.target.dataset.so) document.querySelectorAll('#ledm-r [data-sa]').forEach(x => { if (x.dataset.on === e.target.dataset.so) x.checked = e.target.checked; }); spMark(); } if (e.target.id === 'ledm-role' && S) { S.pk = +e.target.value; foot(); } }); ov.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'phone') { const v = ledTel(e.target.value); if (v !== e.target.value) e.target.value = v; } if (S && S.split) return; if (e.target.dataset.o === 'ck') { hint(); return; } if (e.target.closest('#ledm-mg')) return; if (e.target.id === 'ledm-q') { if (S && S.o.later && S.o.later.ready() && e.target.value.trim()) live(e.target.value.trim()); return; } if (e.target.closest('#ledm-r')) { S.dirty = true; if (S.ask && e.target.dataset.k) { S.ask = null; ckDraw(); } if (e.target.dataset.o === 'kind') orgSort(); foot(); } }); ov.addEventListener('pointerdown', orgDrag);
     ov.addEventListener('keydown', e => { e.stopPropagation(); onKey(e); });
     // 창이 떠 있는 동안은 뒤 화면으로 키가 새지 않게(글자 칸 밖에서 누른 엔터·Esc도 이 창이 받음)
     if (!open.key) { open.key = 1; window.addEventListener('keydown', e => { const v = document.getElementById('ledm-ov'); if (!v || !S || v.contains(e.target)) return; e.stopImmediatePropagation(); onKey(e); }, true); }
@@ -2399,28 +2422,53 @@ const LedUI = (() => {
   function live(q) { Promise.resolve(S.o.call('led_find', q)).then(L => { const i = document.getElementById('ledm-q'); if (!S || !i || i.value.trim() !== q) return; S.list = L; list(); if (!S.busy) msg(L.length ? L.length + '명' + (L.length >= 40 ? '(앞 40명만)' : '') : '대장에 없습니다. 엔터를 누르면 새 강사로 적습니다.'); }).catch(() => { }); }
   function list() {
     const el = document.getElementById('ledm-list'); if (!el) return;
-    el.innerHTML = S.list.map(p => `<button class="ledm-it${S.cur && S.cur.t === p.t ? ' on' : ''}" data-l="pick" data-t="${esc(p.t)}"><span class="t">${esc(p.t)}${p.st === '임시' ? ' · 임시' : ''}</span><span class="n">${esc(p.name)}</span> <span class="sub">${esc([p.org, p.pos].filter(Boolean).join(' '))}</span><br><span class="sub">${p.phone ? '☎ ' + esc(p.phone) + ' · ' : ''}강의 ${p.n}건${p.last ? ' · 마지막 ' + esc(p.last) : ''}</span></button>`).join('') || '<div class="sub" style="padding:8px">찾은 강사가 없어요.</div>';
+    el.innerHTML = S.list.map(p => `<button class="ledm-it${S.cur && S.cur.t === p.t ? ' on' : ''}" data-l="pick" data-t="${esc(p.t)}"><span class="t">${esc(p.t)}${p.st === '임시' ? ' · 임시' : ''}</span><span class="n">${esc(p.name)}</span>${p.ck ? ' ' + X : ''} <span class="sub">${esc([p.org, p.pos].filter(Boolean).join(' '))}</span><br><span class="sub">${p.phone ? '☎ ' + esc(p.phone) + ' · ' : ''}강의 ${p.n}건${p.last ? ' · 마지막 ' + esc(p.last) : ''}</span></button>`).join('') || '<div class="sub" style="padding:8px">찾은 강사가 없어요.</div>';
   }
   async function load(t) {
     const s = S, n = s.ld = (s.ld || 0) + 1, p = await run('불러오는 중', () => S.o.call('led_get', t)).catch(() => null); if (!p || S !== s || s.ld !== n) return;
+    if (!S.list.length) S.list = [brf(p)];   // 번호로 바로 연 창의 왼쪽에 '찾은 강사가 없어요'가 뜨지 않게
     show(p); msg(''); focusBox();
   }
   // 대장에 없는 강사: 찾은 말에서 이름(맨 뒤 낱말)과 소속(앞)을 미리 채움
   function newForm(q) { const w = /\d/.test(q) ? [] : q.replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean), name = w.pop() || ''; show({ t: '', name, phone: '', email: '', memo: '', orgs: w.length ? [{ org: w.join(' '), pos: '', kind: '현재' }] : [] }); focusBox(); }
   function show(p, dup) {
-    S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null; S.ld = (S.ld || 0) + 1;
+    S.split = null; S.cur = p; S.dirty = false; S.dup = dup || null; S.ask = null; S.ld = (S.ld || 0) + 1;
     const isNew = !p.t, orgs = (p.orgs && p.orgs.length ? p.orgs : []).concat(isNew && !(p.orgs || []).length ? [{ org: '', pos: '', kind: '현재' }] : []);
     let h = '';
     if (dup) h += `<div class="ledm-dup"><b>${dup.exact ? '이름·휴대폰이 같은 강사가 이미 있어요.' : '이름이 같은 강사가 대장에 있어요. 같은 분인가요?'}</b><table>${dup.list.map(d => `<tr><td>${esc(d.t)}</td><td>${esc(d.name)}</td><td>${esc([d.org, d.pos].filter(Boolean).join(' '))}</td><td>${esc(d.phone || '휴대폰 없음')}</td><td>${d.last ? '마지막 ' + esc(d.last) : ''}</td><td><button class="b" data-l="pick" data-t="${esc(d.t)}">이 분이에요</button></td></tr>`).join('')}</table>${dup.exact ? '' : '<div style="margin-top:6px"><button class="b" data-l="force">다른 사람이에요 · 새로 등록</button></div>'}</div>`;
+    h += '<div id="ledm-ck"></div>';
     // 메일 칸에 type·inputmode를 email(또는 url)로 두지 말 것: 윈도우 한글 입력기가 영어로 바뀌고 다음 소속 칸까지 영어로 남음(12.29 실측)
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
-<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>
+<div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>${more(p)}
 <h4>소속·직위 <span class="sub">(현직이 맨 위, 그 아래로 최근 순. ⠿를 끌어 차례를 바꿉니다)</span></h4><div id="ledm-hint"></div><table class="ledm-o"><thead><tr><th style="width:22px"></th><th style="width:26px"></th><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><div id="ledm-mg"></div><button class="b" data-l="org+" style="margin-top:6px">+ 소속 더하기</button> <button class="b" data-l="mg" id="ledm-mgb" style="margin-top:6px" disabled title="같은 소속인데 이름이 조금 달라 갈라진 줄을 골라 하나로 합칩니다. 강의 이력은 그대로 따라갑니다">고른 소속 합치기</button>`;
     if (!isNew && (p.orgs || []).length + (p.hist || []).length > 1) h += ` <button class="b" data-l="split" style="margin-top:6px" title="이름이 같은 다른 분의 소속·강의가 섞여 있을 때, 그분 것만 골라 다른 강사 번호로 옮깁니다">동명이인 나누기</button>`;
     if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table class="ledm-h2"><thead><tr><th style="width:96px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:24%">그때 소속 <span title="강의할 때의 소속입니다. 위에서 소속을 지워도 여기에는 남습니다. 눌러서 고칠 수 있습니다">ⓘ</span></th><th style="width:86px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${dt(x)}</td><td>${esc(crs(x))}</td><td>${esc(x.title || x.c)}</td><td><input data-ha="${esc(x.a)}" data-on="${esc(x.on || '')}" data-v="${esc(x.onT || '')}" value="${esc(x.onT || '')}" title="${esc(x.onT || '')}" list="ledm-ol" aria-label="그때 소속"></td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table><datalist id="ledm-ol">${(p.orgs || []).map(o => `<option value="${esc(o.org)}">`).join('')}</datalist>` : '<div class="sub">아직 없어요.</div>');
     document.getElementById('ledm-r').innerHTML = h;
-    list(); foot(); hint();
+    ckDraw(); list(); foot(); hint();
   }
+  // 강사카드에서 들어온 나머지(여기서는 보기만). 계좌는 은행과 끝 네 자리만
+  function more(p) {
+    const a = [['직장전화', p.office], ['강사 구분', p.grade], ['강사료 계좌', p.acct && p.acct + (p.holder ? ', 예금주 ' + p.holder : '')]].filter(x => x[1]), b = [['주요 경력', p.career], ['소개할 말', p.intro], ['이전 연락처', p.prev]].filter(x => x[1]);
+    return a.length || b.length ? `<div class="ledm-m">${a.map(x => `<span>${x[0]} <b>${esc(x[1])}</b></span>`).join('')}${b.length ? `<details><summary>${b.map(x => x[0]).join(', ')} 보기</summary>${b.map(x => `<p>${x[0]}<br><b>${esc(x[1])}</b></p>`).join('')}</details>` : ''}</div>` : '';
+  }
+  function ckDraw() { const el = document.getElementById('ledm-ck'), L = (S && S.cur && S.cur.chk) || []; if (el) el.innerHTML = L.length ? `<div class="ledm-dup">${ckHtml(L, 'data-l="ck"', 'b')}</div>` : ''; }
+  // 저장하기 전에 알릴 것이 있으면 적은 것은 그대로 두고 위에 느낌표로 보인다. [이대로 저장]을 눌러야 저장된다
+  function ckAsk(L, force) {
+    const el = document.getElementById('ledm-ck'); if (!el) return; S.ask = { force: !!force, at: Date.now() };
+    el.innerHTML = `<div class="ledm-dup"><b>저장하기 전에 확인해 주세요.</b>${ckHtml(L)}<div style="text-align:right"><button type="button" class="b pri" data-l="okd">이대로 저장</button></div></div>`;
+    document.getElementById('ledm-r').scrollTop = 0; foot(); msg('아직 저장하지 않았어요. 위의 느낌표를 확인해 주세요.', true); el.querySelector('[data-l=okd]').focus({ preventScroll: true });
+  }
+  async function ckGo(b) {   // 한 번 누르면 끝. 합치기만 두 번 누른다
+    const g = ckRows(S.cur.chk)[+b.dataset.i], a = b.dataset.a, s = S, t = S.cur.t; if (!g || S.busy) return;
+    if (a !== 'ok' && S.dirty) return msg('저장 안 한 내용이 있어요. 저장한 뒤에 눌러 주세요.', true);
+    if (a === 'join' && !b.dataset.arm) { b.dataset.arm = 1; const old = b.textContent; b.textContent = '한 번 더 누르면 합쳐요'; setTimeout(() => { delete b.dataset.arm; b.textContent = old; }, 3500); return; }
+    const r = await run(a === 'join' ? '합치는 중' : '저장하는 중', () => a === 'join' ? S.o.call('led_join', t, g.t) : S.o.call('led_chk', t, g.raw, a)).catch(() => null); if (!r || S !== s) return;
+    const gone = a === 'join' ? [t, g.t].find(x => x !== r.t) : ''; S.list = S.list.filter(x => x.t !== gone).map(x => x.t === r.t ? Object.assign({}, x, brf(r)) : x);
+    if (S.dirty) { S.cur.chk = r.chk; S.cur.ck = r.ck; ckDraw(); list(); } else { show(r); focusBox(); }
+    msg(a === 'join' ? `한 번호로 합쳤어요(${r.t}). 강의 이력과 초빙도 옮겼어요.` : a === 'back' ? '전 것으로 되돌렸어요. 바꾸려던 값은 이전 연락처에 남겨 두었어요.' : '확인했어요');
+    if (gone && S.o.onSplit) { try { await S.o.onSplit(r); } catch (e) { } } if (s.o.onChk) s.o.onChk(r, a, gone);
+  }
+  const brf = x => ({ t: x.t, st: x.st, name: x.name, org: x.org, pos: x.pos, phone: x.phone, n: x.n, last: x.last, ck: x.ck });
   // 동명이인 나누기(12.24): 다른 분의 소속·강의를 골라 새 번호(또는 같은 이름의 기존 번호)로 옮김. 소속을 고르면 그 소속의 강의도 함께 골라짐
   async function split() {
     const s = S, n = s.ld = (s.ld || 0) + 1, p = await run('불러오는 중', async () => { const [a, L] = await Promise.all([S.o.call('led_get', S.cur.t), S.o.call('led_find', S.cur.name)]); a._same = L.filter(x => x.t !== a.t && x.name.replace(/\s+/g, '') === a.name.replace(/\s+/g, '')); return a; }).catch(() => null); if (!p || S !== s || s.ld !== n) return;
@@ -2435,8 +2483,7 @@ const LedUI = (() => {
   function spMark() { document.querySelectorAll('#ledm-r .ledm-sp tbody tr').forEach(r => { const c = r.querySelector('input[type=checkbox]'); if (c) r.classList.toggle('on', c.checked); }); const a = spSel('so').length, b = spSel('sa').length; msg(a || b ? `소속 ${a}곳·강의 ${b}건을 옮깁니다` : ''); foot(); }
   async function splitGo() {
     const s = S, r = await run('나누는 중', () => S.o.call('led_splitMove', { t: S.split.t, orgs: spSel('so'), as: spSel('sa'), to: document.getElementById('ledm-to').value })).catch(() => null); if (!r || S !== s) return;
-    const br = x => ({ t: x.t, st: x.st, name: x.name, org: x.org, pos: x.pos, phone: x.phone, n: x.n, last: x.last });
-    S.list = [br(r.to), br(r.from)].concat(S.list.filter(x => x.t !== r.to.t && x.t !== r.from.t));
+    S.list = [brf(r.to), brf(r.from)].concat(S.list.filter(x => x.t !== r.to.t && x.t !== r.from.t));
     show(r.to); if (S.o.onSplit) { try { await S.o.onSplit(r); } catch (e) { } } if (!S) return; foot();
     msg(`나눴어요. ${r.from.t} ${r.from.org || ''}(강의 ${r.from.n}건) / ${r.to.t} ${r.to.org || ''}(강의 ${r.to.n}건)`);
   }
@@ -2486,29 +2533,30 @@ const LedUI = (() => {
       orgs: [...r.querySelectorAll('#ledm-orgs tr')].filter(tr => !tr.dataset.into).map(tr => ({ no: tr.dataset.no || '', merge: (tr.dataset.merge || '').split(',').filter(Boolean), org: tr.querySelector('[data-o=org]').value.trim(), pos: tr.querySelector('[data-o=pos]').value.trim(), kind: tr.querySelector('[data-o=kind]').value, del: tr.dataset.del === '1' })).filter(x => x.del ? x.no : (x.no || x.org || x.pos)) };
   }
   // 저장 한 번(12.25): 대장 → 연 자리(순위·차시)와 강좌까지 저장하고 창을 닫음
-  async function use(force) {
+  async function use(force, okd) {
     if (!S || S.busy) return; let p = S.cur; if (S.mg) mgGo(); if (S.mg) return;
-    if (S.o.later && ((!S.dirty && p.t) || S.o.later.ready())) return later(force === true);
-    if (S.dirty || !p.t) { p = await save(force === true); if (!p) return; }
+    if (S.o.later && ((!S.dirty && p.t) || S.o.later.ready())) return later(force === true, okd);
+    if (S.dirty || !p.t) { p = await save(force === true, okd); if (!p) return; }
     const ps = S.o.picks || [{}], pk = ps[Math.min(S.pk || 0, ps.length - 1)] || {}, o = S.o;
     try { const m = await run('저장하는 중', () => Promise.resolve(o.onPick(p, pk.role))); if (!S || S.o !== o) return; if (o.auto) return close(); foot(); msg(typeof m === 'string' ? m : '반영했어요'); } catch (err) { }
   }
   // (12.25 속도) 기다리지 않는 저장: 창에서 바로 확인할 것만 보고 닫은 뒤 뒤에서 저장. 실패하면 적은 내용 그대로 창을 다시 열어 이유를 알림
-  // o.later = { ready:()=>대장을 미리 받아 두었나, same:이름=>같은 이름 강사들, fail:(글)=>창을 다시 열 수 없을 때 알림, alive:()=>창을 다시 열어도 되나 }
-  function later(force) {
+  // o.later = { ready:()=>대장을 미리 받아 두었나, same:이름=>같은 이름 강사들, chk:적은 것=>휴대폰·메일이 같은 다른 강사들, fail:(글)=>창을 다시 열 수 없을 때 알림, alive:()=>창을 다시 열어도 되나 }
+  function later(force, okd) {
     const o = S.o, base = S.cur, pk = S.pk || 0, ps = o.picks || [{}], role = (ps[Math.min(pk, ps.length - 1)] || {}).role, need = S.dirty || !base.t, f = need ? readForm() : null, dg = x => String(x || '').replace(/\D/g, '');
     let p = base;
     if (need) {
-      if (force) f.force = true;
+      if (force) f.force = true; f.chk = 1; if (okd) f.ok = 1;
       if (!f.name) return msg('강사 이름을 적어 주세요.', true);
       if (f.phone && !/^01\d-\d{3,4}-\d{4}$/.test(f.phone) && dg(f.phone).length < 9) return msg('휴대폰 번호를 확인해 주세요.', true);
       if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) return msg('메일 형식을 확인해 주세요.', true);
       if (!f.t) { const same = o.later.same(f.name), ex = f.phone ? same.filter(x => dg(x.phone) === dg(f.phone)) : []; if (ex.length || (same.length && !force)) return dupShow(f, { dup: ex.length ? ex : same, exact: !!ex.length }); }
+      const ck = !okd && o.later.chk ? o.later.chk(f) : []; if (ck.length) return ckAsk(ck, force);
       const rk = ['현재', '겸직', '', '이전'], os = f.orgs.filter(x => !x.del && (x.org || x.pos)).map((x, i) => [x, rk.indexOf(x.kind), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]), top = os.find(x => x.kind !== '이전') || os[0] || {};
       p = Object.assign({}, base, { name: f.name, phone: f.phone, email: f.email, memo: f.memo, orgs: os, org: top.org || '', pos: top.pos || '' });
     }
     let done = need ? null : base;
-    const job = need ? o.call('led_save', f).then(r => { if (r.dup) { const e = new Error(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.'); e.dup = r; throw e; } done = r; return r; }) : Promise.resolve(base);
+    const job = need ? o.call('led_save', f).then(r => { if (r.dup) { const e = new Error(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.'); e.dup = r; throw e; } if (r.chk && !r.t) { const e = new Error('다른 강사와 겹치는 번호나 메일이 있어요.'); e.chk = r.chk; throw e; } done = r; return r; }) : Promise.resolve(base);
     job.catch(() => { });
     close();
     new Promise(ok => ok(o.onPick(p, role, job))).catch(err => {
@@ -2520,6 +2568,7 @@ const LedUI = (() => {
         show(Object.assign({}, base, { name: f.name, phone: f.phone, email: f.email, memo: f.memo, orgs: f.orgs })); S.dirty = true;
         const tr = [...document.querySelectorAll('#ledm-orgs tr')]; f.orgs.forEach((x, i) => { if (x.del && tr[i]) { tr[i].dataset.del = '1'; tr[i].style.display = 'none'; } });
         f.hist.forEach(h => { const el = [...document.querySelectorAll('#ledm-r [data-ha]')].find(x => x.dataset.ha === h.a); if (el) el.value = h.on; });
+        if (err && err.chk) { ckAsk(err.chk, force); return; }
       }
       foot(); msg(t + (/다시/.test(t) ? '' : ' · [저장]을 다시 눌러 주세요.'), true); focusBox();
     });
@@ -2528,15 +2577,16 @@ const LedUI = (() => {
   // 뒤에서 새로 받은 대장 내용이 지금 보는 것과 다르면 바꿔 보여 줌(고치는 중이면 알리기만)
   function sync(p) {
     if (!S || !S.cur || !p || S.cur.t !== p.t || S.split || S.busy) return;
-    const k = x => JSON.stringify([x.name, x.phone, x.email, x.memo, (x.orgs || []).map(o => [o.no, o.org, o.pos, o.kind]), (x.hist || []).map(h => [h.a, h.onT, h.st])]);
-    if (k(S.cur) === k(p)) return; if (S.dirty) return msg('그사이 대장에서 이 강사 정보가 바뀌었습니다. 저장하면 지금 적은 내용으로 덮어씁니다.', true); show(p);
+    const k = x => JSON.stringify([x.name, x.phone, x.email, x.memo, (x.orgs || []).map(o => [o.no, o.org, o.pos, o.kind]), (x.hist || []).map(h => [h.a, h.onT, h.st])]), ck = x => (x.chk || []).map(c => c.raw).join('\n');
+    if (k(S.cur) === k(p)) { if (ck(S.cur) !== ck(p)) { S.cur.chk = p.chk; S.cur.ck = p.ck; if (!S.ask) ckDraw(); } return; } if (S.dirty) return msg('그사이 대장에서 이 강사 정보가 바뀌었습니다. 저장하면 지금 적은 내용으로 덮어씁니다.', true); show(p);
   }
-  async function save(force) {
-    const s = S, f = readForm(); if (force) f.force = true;
+  async function save(force, okd) {
+    const s = S, f = readForm(); if (force) f.force = true; f.chk = 1; if (okd) f.ok = 1;
     const r = await run('대장에 저장하는 중', () => S.o.call('led_save', f)).catch(() => null); if (!r || S !== s) return null;
     if (r.dup) { show(Object.assign({}, S.cur, f, { orgs: f.orgs }), { list: r.dup, exact: !!r.exact }); S.dirty = true; foot(); msg(r.exact ? '같은 분이 이미 있어요. 그 분을 고르세요.' : '이름이 같은 강사가 있어요. 확인해 주세요.', true); return null; }
+    if (r.chk && !r.t) { ckAsk(r.chk, force); return null; }   // 저장하지 않고 먼저 알려 준 것
     show(r); msg('대장에 저장했어요 (' + r.t + ')'); focusBox();
-    if (!S.list.some(x => x.t === r.t)) S.list.unshift({ t: r.t, st: r.st, name: r.name, org: r.org, pos: r.pos, phone: r.phone, n: r.n, last: r.last }); else S.list = S.list.map(x => x.t === r.t ? Object.assign(x, { name: r.name, org: r.org, pos: r.pos, phone: r.phone, st: r.st }) : x);
+    if (!S.list.some(x => x.t === r.t)) S.list.unshift(brf(r)); else S.list = S.list.map(x => x.t === r.t ? Object.assign({}, x, brf(r)) : x);
     list(); return r;
   }
   function foot() {
@@ -2573,6 +2623,8 @@ const LedUI = (() => {
     if (l === 'split1') return splitGo();
     if (l === 'save') return save(false);
     if (l === 'force') return S.o.auto ? use(true) : save(true);
+    if (l === 'okd') { const k = S.ask; if (!k || Date.now() - k.at < 500) return; return S.o.auto ? use(k.force, true) : save(k.force, true); }   // 엔터를 길게 눌러 못 보고 넘어가지 않게
+    if (l === 'ck') return ckGo(b);
     if (l === 'use') return use();
     if (l === 'ex') {
       const x = (S.o.extra(S.cur) || [])[+b.dataset.i]; if (!x) return;
@@ -2580,7 +2632,7 @@ const LedUI = (() => {
       try { const m = await run(x.busy || '처리하는 중', () => Promise.resolve(x.run(p))); if (S) { foot(); msg(typeof m === 'string' ? m : ''); } } catch (err) { }
     }
   }
-  return { open, close, msg, sync, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
+  return { open, close, msg, sync, ckHtml, ckRows, refresh: () => foot(), reload: () => S && S.cur && S.cur.t && load(S.cur.t), get cur() { return S && S.cur; } };
 })();
 /* LEDUI-END */
 
@@ -2590,7 +2642,7 @@ const LedUI = (() => {
 const PORTAL_URL='https://script.google.com/macros/s/AKfycbxw7K5ziHrwhfupH2_F4vv-bt88gzD0xo8pS8jhVIHliBP4d02NrdXlS2249SoBQlZF/exec';
 const PORTAL_SITE='https://ttorwai-stack.github.io/yulgok-fever/instructor/';
 let PTOK=null;try{const o=JSON.parse(localStorage.getItem('mirae_ptok')||'null');if(o&&o.exp>Date.now())PTOK=o.t}catch(e){}
-async function pcall0(fn,args,opt){let r;try{r=await fetch(PORTAL_URL,Object.assign({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})},opt))}catch(e){throw new Error('강사 초빙 서버에 연결하지 못했습니다')}const j=await r.json();if(j.error)throw new Error(j.error);return j.result}
+async function pcall0(fn,args,opt){let r;try{r=await fetch(PORTAL_URL,Object.assign({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),yheavy:fn==='led_chk'},opt))}catch(e){throw new Error('강사 초빙 서버에 연결하지 못했습니다')}const j=await r.json();if(j.error)throw new Error(j.error);return j.result}
 let PTJ=null;function ptok(force){if(PTOK&&!force)return Promise.resolve(PTOK);return PTJ||(PTJ=ptok0().finally(()=>{PTJ=null}))}
 async function ptok0(){if(!SESS)throw new Error('강사 대장은 율곡FEVER!에서 연 일정 앱 화면에서 쓸 수 있습니다');const o=await pcall0('mir_login',[SESS]);PTOK=o.token;try{localStorage.setItem('mirae_ptok',JSON.stringify({t:PTOK,exp:Date.now()+5*3600e3}))}catch(e){}return PTOK}
 async function pcallBg(fn,...a){return pcall0(fn,[await ptok(),...a],{ybg:true})} // 뒤에서 조용히 받기(처리 중 표시 없음)
@@ -2608,13 +2660,15 @@ function ledFindL(q){q=String(q||'').slice(0,60).trim();const w=q.toLowerCase().
 async function ledCall(fn,...a){
   if(fn==='led_find'){if(LEDA)return ledFindL(a[0]);return Promise.any([pcall(fn,...a),ledAll().then(x=>x?ledFindL(a[0]):Promise.reject(new Error('')))]).catch(e=>{throw (e.errors&&e.errors[0])||e})}
   if(fn==='led_get'){if(LEDA&&LEDA.m.has(a[0]))return clone(LEDA.m.get(a[0]));return pcall(fn,...a)}
-  if(fn==='led_save'||fn==='led_splitMove'){LEDAV++;try{const r=await pcall(fn,...a);if(r&&r.t)ledPut(r);if(r&&r.to)ledPut(r.to,r.from);return r}finally{LEDAV++}}
+  if(/^led_(save|splitMove|chk|join)$/.test(fn)){LEDAV++;try{const r=await pcall(fn,...a);if(r&&r.t)ledPut(r);if(r&&r.to)ledPut(r.to,r.from);if(fn==='led_join'&&LEDA)a.forEach(t=>{if(t!==r.t)LEDA.m.delete(t)});return r}finally{LEDAV++}}
   return pcall(fn,...a)}
 // 뒤에서 저장하는 동안 교시 창 머리에 표시하고, 그사이 화면을 닫으면 한 번 물어봄
 let BGN=0;function bgSave(p){const e=$('#drSt');BGN++;clearTimeout(bgSave.t);e.className='status';e.textContent='저장 중…';
   return p.then(r=>{if(!--BGN){e.textContent='✓ 저장했습니다';bgSave.t=setTimeout(()=>{e.textContent=''},4000)}return r},x=>{BGN--;e.className='status err';e.textContent='저장하지 못했습니다';throw x})}
 window.addEventListener('beforeunload',e=>{if(BGN||SAVES||CKP.length){e.preventDefault();e.returnValue=''}});
-const ledLater=(g,date)=>({ready:()=>!!LEDA,same:nm=>[...LEDA.m.values()].filter(p=>p.name.replace(/\s+/g,'')===nm.replace(/\s+/g,'')),alive:()=>!!edit&&edit.g===g&&edit.date===date,fail:t=>setSt(t,true)});
+// 새로 적은 휴대폰·메일이 다른 강사에게도 있으면 저장하기 전에 느낌표로 알림(서버 ckOf_ 와 같은 규칙)
+function ledSame(f){const p0=f.t&&LEDA.m.get(f.t),out=[];[['phone',x=>String(x||'').replace(/\D/g,''),9],['email',x=>String(x||'').trim().toLowerCase(),5]].forEach(([k,n,min])=>{const v=n(f[k]);if(v.length<min||(p0&&n(p0[k])===v))return;LEDA.m.forEach(p=>{if(p.t!==f.t&&n(p[k])===v)out.push({k,how:'same',now:f[k],t:p.t,name:p.name,org:[p.org,p.pos].filter(Boolean).join(' ')})})});return out}
+const ledLater=(g,date)=>({ready:()=>!!LEDA,chk:ledSame,same:nm=>[...LEDA.m.values()].filter(p=>p.name.replace(/\s+/g,'')===nm.replace(/\s+/g,'')),alive:()=>!!edit&&edit.g===g&&edit.date===date,fail:t=>setSt(t,true)});
 const ledWait=(p,job)=>{const k=p.name;LEDF[k]=job.then(r=>LEDA?ledFindL(k):[r]).catch(()=>{delete LEDF[k];return null});tcPaint()};
 const LEDC={}; // 강좌별 대장 배정 줄 {at,rows}  key = 기수|L코드
 const ledKey=(g,id)=>g+'|'+id;
