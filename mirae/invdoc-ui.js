@@ -70,7 +70,7 @@ function one(o,mk){const {c,p,ss}=o,v=S.ov[o.k]||{},g=S.g;o.fx=[];
   if(!y.length&&!syl.length)o.fx.push(['w','교수요목 없음']);if(!place)o.fx.push(['','장소가 비어 본원으로 적음']);
   if(lv)o.fx.push(['p','포털 '+(A.INV_LB[lv.roomSt]||lv.roomSt)]);else if(no)o.fx.push(['w','포털에서 어렵다고 답함']);
   const at=uniq(ss.map(s=>mk[mKey(s,name)])).sort().pop();if(at)o.fx.push(['p',`${+at.slice(5,7)}/${+at.slice(8)} 만듦`,'이 PC에서 이 강의의 공문 파일을 만든 날입니다']);return o}
-function opt(){const s=S.set,on=S.it.filter(o=>o.on).map(o=>o.r);return {...s,month:S.man.month!==undefined?S.man.month:I.monthLabel(on),due:S.man.due||(on.length?I.dueDefault(on):'')}}
+function opt(){const s=S.set,on=S.it.filter(o=>o.on).map(o=>o.r);return {...s,month:S.man.month!==undefined?S.man.month:I.monthLabel(on),period:S.man.period!==undefined?S.man.period:I.periodLabel(on,null,Object.keys(S.day)),due:S.man.due||(on.length?I.dueDefault(on):'')}}
 
 // ---------- 그리기: 달력 ----------
 const full=a=>a.length>0&&a.every(s=>S.sel.has(s.k)),some=a=>a.some(s=>S.sel.has(s.k)),st3=a=>full(a)?'on':some(a)?'hf':'';
@@ -99,7 +99,7 @@ function tick(){const put=(i,a)=>{i.checked=full(a);i.indeterminate=!i.checked&&
   for(const i of $$('.il input[data-day]'))put(i,(S.day[i.dataset.day]||[]).filter(hit));for(const e of $$('.il [data-dn]'))num(e,(S.day[e.dataset.dn]||[]).filter(hit))}
 
 // ---------- 그리기: 오른쪽(강사 확인 → 들어갈 내용 → 공문) ----------
-const F=(k,l,ph,w,t)=>`<label${w?` style="grid-column:span ${w}"`:''}>${l}<input data-set="${k}"${t?` type="${t}"`:''} value="${esc(k==='month'||k==='due'?S.o[k]:S.set[k])}"${ph?` placeholder="${esc(ph)}"`:''}></label>`;
+const F=(k,l,ph,w,t)=>`<label${w?` style="grid-column:span ${w}"`:''}>${l}<input data-set="${k}"${t?` type="${t}"`:''} value="${esc(k==='month'||k==='period'||k==='due'?S.o[k]:S.set[k])}"${ph?` placeholder="${esc(ph)}"`:''}></label>`;
 function drawRight(){const R=$('.ir'),y=R.scrollTop,a=document.activeElement,fk=a&&R.contains(a)?[a.dataset.f,a.dataset.k,a.dataset.set,a.selectionStart]:null,det=$('.more',R),mo=det?det.open:null,pre=new Set($$('.gr details[open]',R).map(e=>e.dataset.g));
   S.it=items();S.o=opt();const on=S.it.filter(o=>o.on);S.gs=I.groups(on.map(o=>({r:o.r,kind:o.kind,recv:o.recv,o})),{});
   drawBar();
@@ -110,8 +110,8 @@ function drawRight(){const R=$('.ir'),y=R.scrollTop,a=document.activeElement,fk=
 <td><div class="kd"><select data-f="kind" data-k="${esc(o.k)}" aria-label="구분">${I.KINDS.map(k=>`<option value="${k}"${o.kind===k?' selected':''}>${I.KIND_LABEL[k]}</option>`).join('')}</select>${many?'':inp(o,'recv',o.recv,'수신: ○○초등학교장',14)}</div></td><td class="fx">${o.fx.map(([c,t,h])=>`<span class="${c}"${h?` title="${esc(h)}"`:''}>${esc(t)}</span>`).join('')}</td></tr>`}).join('');
   const bl=[['c1n','과정담당 이름'],['c1p','과정담당 전화'],['c2n','서류담당 이름'],['c2p','서류담당 전화']].filter(([k])=>!String(s[k]||'').trim()).map(x=>x[1]),ck=(k,l)=>`<label class="iak"><input type="checkbox" data-set="${k}"${s[k]?' checked':''}> ${l}</label>`;
   R.innerHTML=`<section><h3>1. 강사 확인 <span class="sub">소속을 보고 구분과 수신을 미리 채웠습니다. 틀린 칸은 바로 고치세요. 여기서 고친 것은 이 공문에만 쓰입니다.</span></h3><div class="itb"><table><thead><tr><th></th><th>날짜·시간</th><th>강좌</th><th>강사</th><th>소속</th><th>직위</th><th>구분·수신</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
-<section><h3>2. 공문에 들어갈 내용</h3><div class="gd">${F('train','연수명','',2)}${F('month','제목 괄호(달)','예: 1월')}${F('due','강사카드 제출 기한','',0,'date')}${F('rel','관련 문서(공문 1번 줄)','예: 행정연수부-0000(2027. 1. 5.)「제15기 6급 미래인재 성장과정 1월 세부운영계획 수립」',4)}</div>
-<details class="more"${(mo==null?bl.length>0:mo)?' open':''}><summary>담당자·제출 안내·붙임${bl.length?` <b class="b">빈칸: ${esc(bl.join(', '))}</b>`:` <span class="sub">${esc([s.c1n,s.c1p].filter(Boolean).join(' '))}</span>`}</summary><div class="gd">${F('c1n','과정담당 이름')}${F('c1p','과정담당 전화','031)950-0000')}${F('c2n','서류담당 이름')}${F('c2p','서류담당 전화')}${F('target','수강대상')}<label>수강 인원<input data-set="ppl" value="${esc(s.ppl||S.n||'')}" placeholder="예: 40" inputmode="numeric"></label>${F('content','제출 내용','',2)}${F('sub1','제출 안내 1줄','',2)}${F('sub2','제출 안내 2줄','',2)}${F('note','안내문 ※ 글','',4)}${F('how','공문 제출 방법(내부·보조강사)','',2)}${F('goal','협조 요청 공문의 운영 목적','',2)}<label style="grid-column:span 2">본원 장소와 주소(2줄)<textarea rows="2" data-set="place">${esc(s.place)}</textarea></label><div class="iat" style="grid-column:span 2">붙임에 넣기 ${ck('attCard','강사카드 등 작성 안내 양식')}${ck('attPre','강사 사전교육자료')}</div></div><p class="sub">이 칸들은 이 PC에 기억되어 다음에도 그대로 나옵니다.</p></details></section>
+<section><h3>2. 공문에 들어갈 내용</h3><div class="gd">${F('train','연수명','',2)}${F('period','공문 제목 괄호(기간)','예: 1월 1~13일')}${F('month','본문·안내문 괄호(달)','예: 1월')}${F('due','강사카드 제출 기한','',0,'date')}${F('rel','관련 문서(공문 1번 줄)','예: 행정연수부-0000(2027. 1. 5.)「제15기 6급 미래인재 성장과정 1월 세부운영계획 수립」',4)}</div>
+<details class="more"${(mo==null?bl.length>0:mo)?' open':''}><summary>담당자·제출 안내·붙임${bl.length?` <b class="b">빈칸: ${esc(bl.join(', '))}</b>`:` <span class="sub">${esc([s.c1n,s.c1p].filter(Boolean).join(' '))}</span>`}</summary><div class="gd">${F('c1n','과정담당 이름')}${F('c1p','과정담당 전화','031)950-0000')}${F('c2n','서류담당 이름')}${F('c2p','서류담당 전화')}${F('target','수강대상')}<label>수강 인원<input data-set="ppl" value="${esc(s.ppl||S.n||'')}" placeholder="예: 40" inputmode="numeric"></label>${F('content','제출 내용','',2)}${F('sub1','제출 안내 1줄','',2)}${F('sub2','제출 안내 2줄','',2)}${F('note','안내문 ※ 글','',4)}${F('goal','협조 요청 공문의 운영 목적','',2)}<label style="grid-column:span 2">본원 장소와 주소(2줄)<textarea rows="2" data-set="place">${esc(s.place)}</textarea></label><div class="iat" style="grid-column:span 2">붙임에 넣기 ${ck('attCard','강사카드 등 작성 안내 양식')}${ck('attPre','강사 사전교육자료')}</div></div><p class="sub">이 칸들은 이 PC에 기억되어 다음에도 그대로 나옵니다.</p></details></section>
 <section class="gr"><h3>3. 공문 ${S.gs.length}건 <span class="sub">[본문 복사]를 눌러 기안 본문에 붙여 넣고, ${DIR?'폴더에 넣은':'[파일 받기]로 받은'} 붙임을 차례로 올리세요. 강사와 보조강사는 각각 한 건, 협조 요청은 기관마다 한 건입니다.</span></h3>${S.gs.map((g,i)=>grH(g,i,pre)).join('')||'<p class="em">1번에서 공문에 넣을 강사를 골라 주세요.</p>'}</section>`;
   R.scrollTop=y;if(fk){const e=fk[2]?$(`[data-set="${fk[2]}"]`,R):$$(`[data-f="${fk[0]}"]`,R).find(x=>x.dataset.k===fk[1]);if(e){e.focus({preventScroll:true});try{if(fk[3]!=null)e.setSelectionRange(fk[3],fk[3])}catch(x){}}}}
 function grH(g,i,pre){const o=S.o,b=I.body(g,o),first=S.gs.findIndex(x=>x.kind===g.kind)===i,one=g.recv==='수신자 참조';
@@ -177,7 +177,7 @@ async function zip(i,noPre,how,rest){flush();const gs=rest?S.gs.filter(g=>rest.k
 
 // ---------- 뒤에서 받아 채우는 것: 포털 초빙 방(소속·직위), 강사 대장, [강사 명단]·인원 ----------
 async function extra(force){const T=S,bad=[];say('강사 소속·직위를 불러오는 중…');
-  const plan=(MEM.plan&&!force?Promise.resolve(MEM.plan):A.post_({sess:A.SESS,fn:'apiPlanGet',args:[]},{ybg:true}).then(r=>MEM.plan=(typeof r==='string'?JSON.parse(r):r)||{})).then(db=>{const x=k=>{const c=db[`${T.g}||${k}`];return c&&c.v&&c.v.x};T.X.ros=x('명단')||{};T.n=x('인원')||''}).catch(()=>{});
+  const plan=(MEM.plan&&!force?Promise.resolve(MEM.plan):A.post_({sess:A.SESS,fn:'apiPlanGet',args:[]},{ybg:true}).then(r=>MEM.plan=(typeof r==='string'?JSON.parse(r):r)||{})).then(db=>{const x=k=>{const c=db[`${T.g}||${k}`];return c&&c.v&&c.v.x};T.X.ros=x('명단')||{};T.n=x('인원')||'';const rel=x('관련문서');if(rel&&!T.relOn){T.relOn=1;T.set.rel=rel;if(S===T)setSave('rel')}}).catch(()=>{});
   try{if(!A.INVOK||force)await A.invLoad();if(!A.INVOK)throw new Error('응답 없음')}catch(e){bad.push('초빙 진행 상태')}
   if(MEM.rooms&&!force&&Date.now()-MEM.at<3e5)T.X.rooms=MEM.rooms;
   else try{const r=await A.pcallBg('adm_rooms'),o={};(Array.isArray(r)?r:Object.values(r||{})).forEach(x=>{if(x&&x.id)o[x.id]=x});MEM.rooms=T.X.rooms=o;MEM.at=Date.now()}catch(e){if(MEM.rooms)T.X.rooms=MEM.rooms;bad.push('포털에 적힌 소속')}
@@ -204,7 +204,7 @@ function shell(){if(!document.getElementById('ivdCss')){const s=document.createE
     if(u.s){const s=S.by.get(u.s);if(s)pick([s],t.checked);return}if(u.c){const c=S.C.find(c=>c.id===u.c);if(c)pick(c.ss.filter(hit),t.checked);return}if(u.day){pick((S.day[u.day]||[]).filter(hit),t.checked);return}
     if(t.classList.contains('iy')){S.ym=t.value;drawList();$('.il').scrollTop=0;return}
     if(u.f){const v=S.ov[u.k]=S.ov[u.k]||{},x=t.type==='checkbox'?t.checked:t.value.trim();v[u.f]=x;if(u.f==='kind'||u.f==='org')delete v.recv;if((u.f==='name'||u.f==='org')&&x&&v.on===undefined)v.on=true;setTimeout(()=>S&&D.open&&drawRight());return}
-    if(u.set){const k=u.set,x=t.type==='checkbox'?(t.checked?1:0):t.value;if(k==='month'||k==='due')S.man[k]=k==='due'&&!x?undefined:x;else{S.set[k]=k==='ppl'?String(x).replace(/\D/g,''):x;setSave(k)}setTimeout(()=>S&&D.open&&drawRight())}});
+    if(u.set){const k=u.set,x=t.type==='checkbox'?(t.checked?1:0):t.value;if(k==='month'||k==='period'||k==='due')S.man[k]=k==='due'&&!x?undefined:x;else{S.set[k]=k==='ppl'?String(x).replace(/\D/g,''):x;setSave(k)}setTimeout(()=>S&&D.open&&drawRight())}});
   let tq=0;$('.iq').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.q=e.target.value.trim();drawList();$('.il').scrollTop=0},120)});
   // 전화번호 칸은 숫자만 적어도 031)950-0000 꼴로
   D.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&/^c[12]p$/.test(t.dataset.set||'')){const n=t.value.replace(/\D/g,''),m=/^(02|0\d{2})(\d{3,4})(\d{4})$/.exec(n);if(m&&/^[\d\s-]+$/.test(t.value)){t.value=/^01/.test(m[1])?`${m[1]}-${m[2]}-${m[3]}`:`${m[1]})${m[2]}-${m[3]}`;t.dispatchEvent(new Event('change',{bubbles:true}))}}});
@@ -220,7 +220,7 @@ function shell(){if(!document.getElementById('ivdCss')){const s=document.createE
   D.addEventListener('keydown',e=>{e.stopPropagation();keys(e)});D.addEventListener('cancel',e=>{e.preventDefault()});
   window.addEventListener('keydown',e=>{if(!D.open||D.contains(e.target)||document.querySelector('dialog.ysv[open]'))return;e.stopImmediatePropagation();keys(e)},true);
   D.addEventListener('close',()=>{dg=null})}
-function open(){if(!D)shell();const g=A.G;S=ST[g]||(ST[g]={g,sel:new Set(),ov:{},man:{},view:'crs',q:'',ym:'',X:{rooms:MEM.rooms,ros:{}},n:'',led:null,imp:''});S.set=setLoad(g);scan();S.lost=null;
+function open(){if(!D)shell();const g=A.G;S=ST[g]||(ST[g]={g,sel:new Set(),ov:{},man:{},view:'crs',q:'',ym:'',X:{rooms:MEM.rooms,ros:{}},n:'',led:null,imp:''});S.set=setLoad(g);S.relOn=0;scan();S.lost=null;
   const sl=A.selList().map(o=>A.sKey(o.date,o.s)).filter(k=>S.by.has(k)),im=sl.join('\n');if(sl.length&&im!==S.imp){S.sel=new Set(sl);S.man={}}S.imp=im; // 타임라인에서 Ctrl로 묶어 둔 교시가 있으면 그것부터
   if(!D.open)D.showModal();say('');dirLoad();drawAll();D.focus({preventScroll:true});
   const f=$$('.il .c').find(e=>{const i=e.querySelector('[data-s]');return i&&i.dataset.s.slice(0,10)>=today()});if(f&&!S.scr){S.scr=1;$('.il').scrollTop=Math.max(0,f.offsetTop-$('.il').offsetTop)}

@@ -82,6 +82,21 @@
   const yearOf = r => { const s = sessOf(r)[0]; return s ? s.date.slice(0, 4) : String(new Date().getFullYear()); };
 
   // 기간 안 날짜들의 달: '11월' / '7~8월' / '2026. 12.~2027. 1.'
+  // 공문 제목 괄호(12.30 사용자 '1월 1~13일'). all = 그 달들의 초빙 강의 날짜 전부: 사이에 빠진 강의가 없으면 달의 첫 강의를 1일부터, 마지막 강의를 말일까지로 보고, 한 달 모두면 '1월'
+  function periodLabel(rooms, rg, all) {
+    let ds = [...new Set(rooms.flatMap(r => sessOf(r).map(s => s.date)))].sort();
+    if (rg) { const w = ds.filter(x => x >= rg[0] && x <= rg[1]); if (w.length) ds = w; }
+    if (!ds.length) return '';
+    let a = ds[0], b = ds[ds.length - 1]; const end = d => ymd(new Date(+d.slice(0, 4), +d.slice(5, 7), 0));
+    if (rg) { a = rg[0]; b = rg[1]; }
+    else if (a !== b && all) {
+      const A = [...new Set(all)].sort(), on = new Set(ds), ma = a.slice(0, 7), mb = b.slice(0, 7);
+      if (A.every(d => d < a || d > b || on.has(d))) { if (!A.some(d => d < a && d.slice(0, 7) === ma)) a = ma + '-01'; if (!A.some(d => d > b && d.slice(0, 7) === mb)) b = end(b); }
+    }
+    const M = d => +d.slice(5, 7) + '월', N = d => +d.slice(8), one = a.slice(0, 7) === b.slice(0, 7);
+    if (N(a) === 1 && b === end(b)) return one ? M(a) : a.slice(0, 4) === b.slice(0, 4) ? +a.slice(5, 7) + '~' + M(b) : M(a) + '~' + M(b);
+    return a === b ? M(a) + ' ' + N(a) + '일' : one ? M(a) + ' ' + N(a) + '~' + N(b) + '일' : M(a) + ' ' + N(a) + '일~' + M(b) + ' ' + N(b) + '일';
+  }
   function monthLabel(rooms, rg) {
     let ds = rooms.flatMap(r => sessOf(r).map(s => s.date)).sort();
     if (rg) { const w = ds.filter(x => x >= rg[0] && x <= rg[1]); if (w.length) ds = w; }   // 주·월·기간으로 고르면 그 안 날짜로만(여러 달 강의가 1~5월로 늘지 않게)
@@ -136,7 +151,7 @@
   }
   const cardFormName = k => k === '보조' ? '보조강사카드' : '강사카드 등 작성 안내 양식';
   function titleOf(g, o) {
-    const ml = o.month ? '(' + o.month + ')' : '';
+    const pl = o.period === undefined ? o.month : o.period, ml = pl ? '(' + pl + ')' : '';
     if (g.kind === '협조') return o.train + ' 강의 협조 요청' + ml;
     return o.train + ' ' + KIND_LABEL[g.kind] + ' 초빙 협조 요청' + ml;   // (12.30 사용자) 소속 기관에 보내는 공문은 '초빙 의뢰'가 아니라 '초빙 협조 요청'
   }
@@ -167,8 +182,7 @@
       let k = 0; const sub = () => '    ' + (++k) + ') ';
       L.push(sub() + '강사카드 및 강사 유의사항 확인서 제출기한: ' + due + dueLater(g.items.map(it => it.r), o.due));
       if (g.kind !== '보조') L.push(sub() + '강의 원고 제출기한: ' + DUE2);
-      if (o.how) L.push(sub() + '제출 방법: ' + o.how);
-      L.push(sub() + '제출 형식: ' + (g.kind === '보조' ? '보조강사카드' : '제출자료명') + '_강의일자_강사명');
+      L.push(sub() + '제출 방법 및 형식: [붙임 1] 참고');
     }
     const table = g.kind === '협조' ? g.items.map(it => {
       const r = it.r, ss = sessOf(r), pl = placeLines(r.place, o.place);
@@ -179,7 +193,8 @@
     if (table) text += '\n\n' + ['강의명', '강의일시', '강의장소', '소속 및 강사명', '비고'].join('\t') + '\n' + table.map(r => r.map(c => c.replace(/\n/g, ' ')).join('\t')).join('\n');
     text += '\n\n' + attTxt;
     const he = s => xesc(s).replace(/\n/g, '<br>');
-    let html = L.map(l => '<p style="margin:0">' + he(l).replace(/^( +)/, m => '&nbsp;'.repeat(m.length)) + '</p>').join('');
+    const cols = t => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 0x2E80 ? 2 : 1), 0), hang = l => { const m = /^ *(?:\d+\. 관련: |\d+[.)] |[가-하]\. )/.exec(l), n = m ? cols(m[0]) / 2 : 0; return n ? 'margin:0 0 0 ' + n + 'em;text-indent:-' + n + 'em' : 'margin:0'; };   // 둘째 줄은 번호 뒤 글에 맞춰 내어쓰기
+    let html = L.map(l => '<p style="' + hang(l) + '">' + he(l).replace(/^( +)/, m => '&nbsp;'.repeat(m.length)) + '</p>').join('');
     if (table) html += '<p></p><table border="1" style="border-collapse:collapse;text-align:center"><tr>' + ['강의명', '강의일시', '강의장소', '소속 및 강사명', '비고'].map(h => '<th style="padding:4px 8px">' + h + '</th>').join('') + '</tr>' +
       table.map(r => '<tr>' + r.map(c => '<td style="padding:4px 8px">' + he(c) + '</td>').join('') + '</tr>').join('') + '</table>';
     html += '<p></p><p style="margin:0">' + he(attTxt).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length)) + '</p>';
@@ -431,5 +446,5 @@
     return { folder: clean(titleOf(g, o) + (g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, isInner, recvOf, rcptOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueOne, dueLater, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, noticeHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
+  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, isInner, recvOf, rcptOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, periodLabel, dueOne, dueLater, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, cardVals, noticeHwpx, groupFiles, gianXml, gianOdt, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);

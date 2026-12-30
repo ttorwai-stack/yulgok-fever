@@ -1027,12 +1027,19 @@ function lecFeeInfo(r) {
 }
 // (12.29 사용자) 원고가 있을지는 담당자도 미리 모른다 → 누구에게나 같은 말: 있으면 언제까지, 제출 여부는 따로 협의
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+// 원고 기한 원칙(12.30 사용자): 강의 전주 목요일(쉬는 날이면 그 앞 근무일). 서버 weekThu_ 와 같은 셈. 그전에 만든 초빙(r.thu 없음)은 7일 전 그대로
+const msDue0 = (r, d) => {
+  if (!r.thu && !r.isNew) return dayAdd(d, -7);
+  const w = x => new Date(x + 'T00:00:00').getDay(), off = x => w(x) % 6 === 0 || ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'].includes(x.slice(5));
+  let x = dayAdd(d, -4 - (w(d) + 6) % 7); while (off(x)) x = dayAdd(x, -1); return x;
+};
+const msRule = r => r.thu || r.isNew ? '강의 전주 목요일까지' : '강의 7일 전까지';
 function msBy(r, left) {   // 언제까지: '1월 6일(수)까지' / '강의 날짜마다 7일 전까지(첫 강의는 1월 6일(수)까지)'. 남은 강의가 없으면 ''. left = 아직 안 낸 날만
   const t = today(), all = msAll(r), ls = all.filter(l => l.d >= t && !(left && l.ok)), u = l => l.due < t ? '강의 전까지' : dueText(l.due) + '까지';
-  if (!all.length) return (r.ms || []).length ? '' : (r.docs || []).some(d => d.key === 'manuscript') ? '강의 7일 전까지' : '';
+  if (!all.length) return (r.ms || []).length ? '' : (r.docs || []).some(d => d.key === 'manuscript') ? msRule(r) : '';
   if (!ls.length) return '';
   if (new Set(ls.map(u)).size === 1) return u(ls[0]);
-  if (ls.every(l => l.due === dayAdd(l.d, -7))) return '강의 날짜마다 7일 전까지(' + (left ? '다음' : '첫') + ' 강의는 ' + dueText(ls[0].due) + '까지)';
+  if (ls.every(l => l.due === msDue0(r, l.d))) return (r.thu ? '강의 날짜마다 그 전주 목요일까지(' : '강의 날짜마다 7일 전까지(') + (left ? '다음' : '첫') + ' 강의는 ' + dueText(ls[0].due) + '까지)';
   return ls.map(l => dueText(l.d) + ' 강의는 ' + u(l)).join(', ');
 }
 // (12.30 사용자 "원고를 냈으면 냈다고 떠야지") 낸 만큼 제목과 안내가 바뀐다. st 0 아직, 1 일부, 2 다 냄(앞으로 남은 날이 없음)
@@ -1285,7 +1292,7 @@ function lecMs(r) {
   const lk2 = '<button class="link" data-act="msLink">링크로 더 내기</button>', foot = (fin2 ? '' : '<p class="sub">파일이 크거나 이미 올려 둔 곳이 있으면 <button class="link" data-act="msLink">링크로 내기</button>' + ib('ms') + '</p>') + '</section>';
   if (!all.length) {   // 날짜가 아직 없는 강의
     if (days.length || !(r.docs || []).some(d => d.key === 'manuscript')) return fs.length ? head + '<div class="mrs">' + fs.map((f, i) => '<div class="mr ok">' + msFileHtml(r, f, '', !i) + '</div>').join('') + '</div></section>' : '';
-    return head + '<div class="mrs">' + fs.map((f, i) => '<div class="mr ok">' + msFileHtml(r, f, '', !i) + '</div>').join('') + '<div class="mr"><div class="grow">' + (fin2 ? lk2 : '강의 7일 전까지') + upProg('manuscript') + '</div><label class="btn">' + (fin2 ? '원고 더 올리기' : '원고 올리기') + '<input type="file" multiple hidden data-chg="up" data-slot="manuscript"></label></div></div>' + foot;
+    return head + '<div class="mrs">' + fs.map((f, i) => '<div class="mr ok">' + msFileHtml(r, f, '', !i) + '</div>').join('') + '<div class="mr"><div class="grow">' + (fin2 ? lk2 : msRule(r)) + upProg('manuscript') + '</div><label class="btn">' + (fin2 ? '원고 더 올리기' : '원고 올리기') + '<input type="file" multiple hidden data-chg="up" data-slot="manuscript"></label></div></div>' + foot;
   }
   const row = l => { const d = { due: l.due, label: dueText(l.d) + ' 강의 원고' };
     return '<div class="mr"><div class="grow"><span class="d">' + dueText(l.d) + '</span> <span class="sub">' + msTime(l) + ' 강의</span><div class="sub">' + (l.d < t ? '지난 강의' : l.due < t ? '강의 전까지' : dueText(l.due) + '까지 <a class="link" href="' + esc(gcalUrl(r, d, false)) + '" target="_blank" rel="noopener noreferrer">캘린더에 넣기</a>') + '</div>' + upProg(msKey(l.d)) + '</div>' + msUpBtn(l.d, '원고 올리기', 'btn') + '</div>'; };
@@ -2790,7 +2797,7 @@ A.docLoad = async () => {
   if (!rooms.length) { last(1); $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=11');
+    await lib2('invdoc.js?v=12');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     if (!on() || !last(1)) return;   // 기다리는 사이 목록으로 갔거나 다른 달을 불러왔으면 버린다
     const by = {}; (full || []).forEach(x => by[x.id] = x);
@@ -2800,7 +2807,7 @@ A.docLoad = async () => {
     const set = docSetLoad(), tc = {};
     rooms.forEach(r => { if (r.trainingName) tc[r.trainingName] = (tc[r.trainingName] || 0) + 1; });
     set.train = Object.keys(tc).sort((a, b) => tc[b] - tc[a])[0] || '';
-    set.month = InvDoc.monthLabel(rooms, d.mode === 'pick' ? null : rg); set.due = InvDoc.dueDefault(rooms);
+    set.month = InvDoc.monthLabel(rooms, d.mode === 'pick' ? null : rg); set.period = InvDoc.periodLabel(rooms, d.mode === 'pick' ? null : rg); set.due = InvDoc.dueDefault(rooms);
     d.set = set;
     docRestRender();
   } catch (e) { if (on()) admErr(e); } finally { load(-1); }
@@ -2822,9 +2829,9 @@ function docRestRender() {
     '<div class="card"><h2 style="margin:0 0 4px">2. 강사별 구분 확인</h2><div class="sub" style="margin-bottom:8px">소속을 보고 구분을 미리 골라 뒀어요. 강사와 보조강사는 각각 공문 한 건으로, 협조 요청은 수신 기관마다 한 건씩 나와요.</div>' +
     '<div style="overflow-x:auto"><table class="doc-t"><thead><tr><th></th><th>강의일</th><th>강좌</th><th>강사</th><th>소속</th><th>구분</th><th>수신</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
     '<div class="card"><h2 style="margin:0 0 4px">3. 공문·안내문에 들어갈 내용</h2><div class="sub" style="margin-bottom:8px">연수명·달·기한은 고른 강의에서 채웠어요. 나머지는 이 PC에 기억돼 다음에도 그대로 나와요.</div>' +
-    '<div class="doc-g">' + f('train', '연수명') + f('month', '제목 괄호(달)', '예: 1월') + '<label class="f" style="margin:0">강사카드 제출 기한<input type="date" data-chg="docSet" data-k="due" value="' + esc(s.due) + '"></label>' + f('rel', '관련 문서(공문 1.)', '예: 행정연수부-0000(2027. 1. 5.)「제15기 … 1월 세부운영계획 수립」', 3) +
+    '<div class="doc-g">' + f('train', '연수명') + f('period', '공문 제목 괄호(기간)', '예: 1월 1~13일') + f('month', '본문·안내문 괄호(달)', '예: 1월') + '<label class="f" style="margin:0">강사카드 제출 기한<input type="date" data-chg="docSet" data-k="due" value="' + esc(s.due) + '"></label>' + f('rel', '관련 문서(공문 1.)', '예: 행정연수부-0000(2027. 1. 5.)「제15기 … 1월 세부운영계획 수립」', 3) +
     f('target', '수강대상(뒤에 예상 인원이 붙어요)') + f('c1n', '과정담당 이름') + f('c1p', '과정담당 전화', '031)950-0000') + f('c2n', '서류담당 이름') + f('c2p', '서류담당 전화') + f('content', '제출 내용') +
-    f('sub1', '제출 안내 1줄') + f('sub2', '제출 안내 2줄') + f('note', '안내문 ※ 문구') + f('how', '공문 제출 방법', '', 2) + f('goal', '협조 요청 공문의 운영 목적') + ta('place', '장소가 빈 강의의 기본 장소(2줄)') + '</div>' +
+    f('sub1', '제출 안내 1줄') + f('sub2', '제출 안내 2줄') + f('note', '안내문 ※ 문구') + f('goal', '협조 요청 공문의 운영 목적') + ta('place', '장소가 빈 강의의 기본 장소(2줄)') + '</div>' +
     '<div style="margin-top:10px">' + ck('attCard', '붙임 강사카드 등 작성 안내 양식') + ck('attPre', '붙임 강사 사전교육자료') + '</div></div>' +
     '<div id="doc-g"></div>';
   docGroupsRender();
@@ -3048,7 +3055,7 @@ function pvStart() {
     e.preventDefault(); e.stopImmediatePropagation(); if (n === 'click') toast('미리 보기에서는 막아 두었어요. 강사 화면에서는 눌러져요.');
   }, { capture: true, passive: false }));
 }
-// ── (12.29) 담당자: 강의 날짜별 원고(받은 것). 기한은 강의일 7일 전이 기본, [기한 고치기]로 한 번에 고침 ──
+// ── (12.29) 담당자: 강의 날짜별 원고(받은 것). 기한은 강의 전주 목요일이 기본(12.30 전 초빙은 7일 전), [기한 고치기]로 한 번에 고침 ──
 const MS_HOLD = { name: '파일 이름이 강사카드·통장 같은 개인 서류로 보여 공개를 미뤘어요.', img: '사진 파일이라 공개를 미뤘어요.', text: '주민등록번호나 계좌가 든 서류로 보여 공개를 미뤘어요.' };
 const mdw = d => InvDocLite.fmt(d);
 const dLeft = d => { const n = dDay(d); return n > 0 ? ' D-' + n : n === 0 ? ' 오늘까지' : ' ' + -n + '일 지남'; };
@@ -3231,12 +3238,12 @@ function admView() {
   if (v.lecPhone === undefined) v.lecPhone = ledOf(v.lecT).phone || '';
   return v;
 }
-// 일정을 고치는 동안의 날짜별 원고 줄(서버와 같은 셈: 강의 7일 전까지). 있던 날짜는 정해 둔 기한과 받은 표시를 그대로 둔다
+// 일정을 고치는 동안의 날짜별 원고 줄(서버와 같은 셈: msDue0). 있던 날짜는 정해 둔 기한과 받은 표시를 그대로 둔다
 function ivMs(r, ses, grade) {
   if (!(r.docs || []).some(d => d.key === 'manuscript')) return [];
   const old = {}, by = {}; (r.ms || []).forEach(l => { old[l.d] = l; }); ses.forEach(s => { if (isYmd(s.date)) (by[s.date] = by[s.date] || []).push(s); });
   return Object.keys(by).sort().map((d, i) => { const t = by[d], s = t.map(x => x.start || '').filter(String).sort()[0] || '', e = t.map(x => x.end || '').filter(String).sort().pop() || '';
-    return Object.assign({ d, due: dayAdd(d, -7), ok: false, no: grade === '보조' || grade === '진행' }, old[d], { n: i + 1, s, e }); });
+    return Object.assign({ d, due: msDue0(r, d), ok: false, no: grade === '보조' || grade === '진행' }, old[d], { n: i + 1, s, e }); });
 }
 function edSet(k, v) {
   const r = Adm.cur, e = Adm.ed, o = k === 'lecPhone' ? ledOf(e.lecT === undefined ? r.lecT : e.lecT).phone || '' : r[k];
@@ -3860,7 +3867,7 @@ A.docsOpen = () => {
   if (Adm.more) A.moreTog();
   const r = Adm.cur, cur = r.docs || [], has = k => cur.find(d => d.key === k), rest = cur.filter(d => ['card', 'manuscript', 'photo'].indexOf(d.key) < 0), def = dayAdd(today(), 7), mail = mailOn(r);
   const line = (k, l, fix) => { const d = has(k); return '<div class="dcl"><label class="fk"><input type="checkbox" class="dk" data-k="' + k + '" data-l="' + l + '"' + (d || fix ? ' checked' : '') + (fix ? ' disabled' : '') + '>' + l + '</label>' + (fix ? '<span class="sub">꼭 내야 함</span>' : '<label class="fk"><input type="checkbox" class="dr" data-k="' + k + '"' + (d && d.required ? ' checked' : '') + '>꼭 내야 함</label>') + '<label class="sub">기한 <input type="date" class="dd" data-k="' + k + '" value="' + esc((d && d.due) || def) + '"></label></div>'; };
-  pop('받을 서류와 기한', line('card', '강사카드', 1) + line('photo', '사진') + '<label class="f">그 밖의 서류(쉼표로 나눠 적어요)<input id="d_more" autocomplete="off" value="' + esc(rest.map(d => d.label).join(', ')) + '"></label><label class="f">함께 보낼 말(선택)<textarea id="d_msg" rows="3"></textarea></label><p class="sub" style="margin:12px 0 0">원고는 여기서 고르지 않아요. 있으면 강의 7일 전까지 내 달라고 저절로 안내돼요.</p><div class="row mgo"><span class="sub grow">' + (mail ? '저장하면 강사에게 메일로 알려요.' : '') + '</span><button class="pri" data-act="docsGo">' + (mail ? '저장하고 알리기' : '저장') + '</button></div>', 560, 'docsM');
+  pop('받을 서류와 기한', line('card', '강사카드', 1) + line('photo', '사진') + '<label class="f">그 밖의 서류(쉼표로 나눠 적어요)<input id="d_more" autocomplete="off" value="' + esc(rest.map(d => d.label).join(', ')) + '"></label><label class="f">함께 보낼 말(선택)<textarea id="d_msg" rows="3"></textarea></label><p class="sub" style="margin:12px 0 0">원고는 여기서 고르지 않아요. 있으면 ' + msRule(Adm.cur || {}) + ' 내 달라고 저절로 안내돼요.</p><div class="row mgo"><span class="sub grow">' + (mail ? '저장하면 강사에게 메일로 알려요.' : '') + '</span><button class="pri" data-act="docsGo">' + (mail ? '저장하고 알리기' : '저장') + '</button></div>', 560, 'docsM');
 };
 A.docsGo = () => {
   const cur = Adm.cur.docs || [], M = $('#docsM'), docs = $$('.dk', M).filter(c => c.checked).map(c => { const k = c.dataset.k, q = $('.dr[data-k=' + k + ']', M); return { key: k, label: c.dataset.l, required: q ? q.checked : true, due: $('.dd[data-k=' + k + ']', M).value }; });
