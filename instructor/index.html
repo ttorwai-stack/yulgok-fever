@@ -2949,42 +2949,69 @@ function trainSel(id) {
 }
 A.zipOpen = () => {
   $('#newBox').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">서류 일괄 받기</h2><button data-act="newClose">닫기 ✕</button></div>' +
-    '<div class="sub">강사가 낸 서류와 메일로 받아 등록한 서류를 강사별 폴더로 묶은 압축 파일로 받아요. 링크로 낸 서류·8MB 넘는 파일은 「링크목록.txt」에 주소만 적어요.</div>' +
+    '<div class="sub">강사가 낸 서류와 메일로 받아 등록한 서류를 강사별 폴더로 묶은 압축 파일로 받아요. 링크로 낸 서류·8MB 넘는 파일은 「링크목록.txt」에 주소만 적어요. 강의일이 정한 기간에 든 것만 받아요.</div>' +
+    '<div class="row" style="margin-top:8px;flex-wrap:wrap"><label class="sub">강의일 <input type="date" id="zp_a" style="width:auto" aria-label="시작일"></label><label class="sub">~ <input type="date" id="zp_b" style="width:auto" aria-label="끝일"></label>' +
+    [['w0', '이번 주'], ['w1', '다음 주'], ['m0', '이번 달'], ['m1', '다음 달'], ['all', '전체 기간']].map(x => '<button class="link" data-act="zpSet" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
     '<div class="row" style="margin-top:8px;flex-wrap:wrap">' + trainSel('zp_t') + '<select id="zp_k" style="width:auto"><option value="">모든 서류</option><option value="card">강사카드만</option><option value="manuscript">원고만</option></select><button data-act="zipGo">압축 파일 받기</button><button class="pri" data-act="csOpen">강사카드 취합</button></div><div id="csBox"></div></div>';
+  // 처음에는 다가오는 첫 강의가 있는 달(지난 강의뿐이면 이번 달). 기간·연수를 바꾸면 아래 취합 결과는 지운다
+  const next = Adm.list.filter(r => r.status !== 'cancelled' && r.status !== 'declined').flatMap(r => (r.sessions || []).map(x => x.date)).filter(d => d && d >= today()).sort()[0] || today();
+  zpMonth(new Date(next + 'T00:00'));
+  ['zp_a', 'zp_b', 'zp_t'].forEach(id => { $('#' + id).onchange = () => { $('#csBox').innerHTML = ''; }; });
 };
-A.zipGo = () => { const t = $('#zp_t').value; docsZip(Adm.list.filter(r => !t || r.trainingName === t), $('#zp_k').value, t); };
+const zpPut = (a, b) => { $('#zp_a').value = a; $('#zp_b').value = b; $('#csBox').innerHTML = ''; };
+const zpMonth = d => zpPut(ymdOf(new Date(d.getFullYear(), d.getMonth(), 1)), ymdOf(new Date(d.getFullYear(), d.getMonth() + 1, 0)));
+A.zpSet = el => {
+  const v = el.dataset.v, n = new Date();
+  if (v === 'all') return zpPut('', '');
+  if (v[0] === 'm') return zpMonth(new Date(n.getFullYear(), n.getMonth() + Number(v[1]), 1));
+  const mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getDay() + 6) % 7 + 7 * Number(v[1]));   // 월~일
+  zpPut(ymdOf(mon), ymdOf(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)));
+};
+// 창에서 정한 기간·연수. 끝을 비우면 그쪽은 끝이 없는 것
+function zpPick() {
+  const a = $('#zp_a').value, b = $('#zp_b').value, t = $('#zp_t').value;
+  if (a && b && a > b) { toast('기간을 확인해 주세요. 시작일이 끝일보다 늦어요.'); return null; }
+  const inR = d => (!a || d >= a) && (!b || d <= b);
+  const rooms = Adm.list.filter(r => (!t || r.trainingName === t) && (!(a || b) || (r.sessions || []).map(x => x.date).concat(r.firstDate).some(d => d && inR(d))));
+  const md = d => d ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.' : '';
+  return { a, b, t, rooms, inR, label: a || b ? md(a) + '~' + md(b) : '', file: [t, a || b ? a.replace(/-/g, '') + '-' + b.replace(/-/g, '') : ''].filter(Boolean).join('_') };
+}
+A.zipGo = () => { const p = zpPick(); if (!p) return; if (!p.rooms.length) return toast('이 기간에 강의가 있는 초빙이 없어요.'); docsZip(p.rooms, $('#zp_k').value, p.file); };
 A.docsZipPicked = () => docsZip(pickedRooms(), '', '');
 // ── 강사카드 취합(12.30 사용자): 강의일 순으로 이어 붙인 합본 PDF 하나. 직접 받아 올린 서명 원본이 있으면 그것을 넣고, 못 넣은 사람은 화면에 알린다 ──
 const csDate = r => (r.sessions || []).map(x => x.date).filter(Boolean).sort()[0] || r.firstDate || '';
 const csExt = f => (String(f.name).match(/\.([^.]*)$/) || ['', ''])[1].toLowerCase();
 const csCan = f => !f.big && !(f.url && !Number(f.size)) && /^(pdf|jpe?g|png|gif|bmp|webp)$/.test(csExt(f));
-const csDay = r => { const d = csDate(r); return d ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.' : '날짜 미정'; };
+const csDay = d => { return d ? Number(d.slice(5, 7)) + '.' + Number(d.slice(8)) + '.' : '날짜 미정'; };
 // 원본(담당자가 올린 것)은 여러 장이면 모두, 포털로 낸 카드는 가장 뒤의 PDF(없으면 사진)
 function csPick(fs) {
   const own = fs.filter(f => f.by === 'admin'), mine = fs.filter(f => f.by !== 'admin' && csCan(f)), pdf = mine.filter(f => csExt(f) === 'pdf'), sub = pdf.length ? [pdf[pdf.length - 1]] : mine;
   if (own.filter(csCan).length) return { files: own.filter(csCan), own: true };
   return { files: sub, own: false, lost: own.length > 0 };
 }
-function csPlan(rooms, lst) {
+function csPlan(rooms, lst, inR) {
+  const day = r => (inR && (r.sessions || []).map(x => x.date).filter(d => d && inR(d)).sort()[0]) || csDate(r);
   const cards = id => (lst[id] || []).filter(f => f.slot === 'card');
-  return rooms.filter(r => r.status !== 'cancelled' && r.status !== 'declined').sort((a, b) => (csDate(a) || '9999').localeCompare(csDate(b) || '9999') || String(a.lecName).localeCompare(String(b.lecName), 'ko')).map(r => {
+  return rooms.filter(r => r.status !== 'cancelled' && r.status !== 'declined').sort((a, b) => (day(a) || '9999').localeCompare(day(b) || '9999') || String(a.lecName).localeCompare(String(b.lecName), 'ko')).map(r => {
     let from = r.id, fs = cards(r.id);
     if (!fs.length && r.lecT) { const o = Adm.list.find(x => x.id !== r.id && x.lecT === r.lecT && cards(x.id).length); if (o) { from = o.id; fs = cards(o.id); } }
-    return Object.assign({ r, from, any: fs.length > 0 }, csPick(fs));
+    return Object.assign({ r, from, day: day(r), any: fs.length > 0 }, csPick(fs));
   });
 }
-const csNames = ps => ps.map(p => '<button type="button" class="link" data-act="open" data-id="' + p.r.id + '" style="margin-right:12px">' + esc(p.r.lecName) + ' (' + csDay(p.r) + ')</button>').join('');
+const csNames = ps => ps.map(p => '<button type="button" class="link" data-act="open" data-id="' + p.r.id + '" style="margin-right:12px">' + esc(p.r.lecName) + ' (' + csDay(p.day) + ')</button>').join('');
 const csN = ps => new Set(ps.map(p => p.r.lecT || p.r.lecName)).size;   // 같은 강사의 초빙이 여러 건이어도 한 명
 const csList = (t, ps) => ps.length ? '<p class="sub" style="margin:8px 0 2px">' + t + '</p><p style="margin:0;line-height:2">' + csNames(ps) + '</p>' : '';
 A.csOpen = async () => {
-  const picked = pickedRooms(), t = $('#zp_t').value, rooms = picked.length ? picked : Adm.list.filter(r => !t || r.trainingName === t), box = $('#csBox');
-  if (!rooms.length) return toast('고른 초빙이 없어요.');
+  const picked = pickedRooms(), per = zpPick(), box = $('#csBox');
+  if (!per) return;
+  const rooms = picked.length ? picked : per.rooms;   // 목록에서 골라 둔 것이 있으면 그것이 먼저
+  if (!rooms.length) return toast('이 기간에 강의가 있는 초빙이 없어요.');
   load(1);
   try {
-    const lst = await call('adm_fileList', Adm.tok, Adm.list.map(r => r.id)), plan = csPlan(rooms, lst), has = plan.filter(p => p.files.length), own = csN(has.filter(p => p.own));
+    const lst = await call('adm_fileList', Adm.tok, Adm.list.map(r => r.id)), plan = csPlan(rooms, lst, picked.length ? null : per.inR), has = plan.filter(p => p.files.length), own = csN(has.filter(p => p.own));
     if (!box.isConnected) return;
-    Adm.cs = { plan, title: picked.length ? '' : t };
-    box.innerHTML = '<p style="margin:14px 0 4px"><b>' + (picked.length ? '고른 초빙' : t ? esc(t) : '연수 전체') + ' ' + csN(plan) + '명 중 ' + csN(has) + '명의 카드를 합본에 넣어요.</b> <span class="sub">포털로 낸 카드 ' + (csN(has) - own) + '명, 직접 받아 올린 원본 ' + own + '명</span></p>' +
+    Adm.cs = { plan, title: picked.length ? '' : per.file };
+    box.innerHTML = '<p style="margin:14px 0 4px"><b>' + (picked.length ? '목록에서 고른 초빙' : esc([per.t || '연수 전체', per.label].filter(Boolean).join(' '))) + ' ' + csN(plan) + '명 중 ' + csN(has) + '명의 카드를 합본에 넣어요.</b> <span class="sub">포털로 낸 카드 ' + (csN(has) - own) + '명, 직접 받아 올린 원본 ' + own + '명</span></p>' +
       csList('카드 파일이 없어 빠지는 강사. 이름을 누르면 [받은 카드 올리기]를 할 수 있어요.', plan.filter(p => !p.any)) +
       csList('파일은 있지만 합본에 넣을 수 없어 빠지는 강사(한글 파일, 8MB 넘는 파일, 링크). PDF나 사진으로 다시 올려 주세요.', plan.filter(p => p.any && !p.files.length)) +
       csList('올린 원본이 PDF·사진이 아니라서 포털에서 낸 카드가 대신 들어가는 강사', plan.filter(p => p.lost && p.files.length)) +
