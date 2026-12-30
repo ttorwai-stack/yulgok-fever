@@ -3577,14 +3577,14 @@ function ivPre(r, v) {
     li('grade', '강사료', c && c.rows.length ? FeeCalc.won(c.total.pay) + '원' + (c.rows.some(x => x.ms) ? ' (원고료 포함)' : '') : c ? v.fee.grade : '') + li('syllabus', '교수요목', one(v.syllabus)) + '</ul>' +
     '<div class="chs"><h3>보낼 곳</h3>' + cb('mail', ch.mail, !ch.m, '메일', ch.m ? esc(v.lecEmail) : '주소를 적으면 보낼 수 있어요') + cb('sms', ch.sms, 0, '문자', ph ? esc(ph) + (isMob() ? '' : '<small>글을 복사해 드려요</small>') : isMob() ? '받는 번호는 문자 앱에서' : '글을 복사해 드려요') + '<button class="link" data-act="ivTx">보낼 글 보기</button></div>' +
     '<div class="go"><button class="pri" data-act="ivSend">' + (sv ? '저장하고 보내기' : '보내기') + '</button>' + (sv ? '<button data-act="ivSave">저장만 하기</button>' : '') + '</div>' +
-    (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p>' : '');
+    (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>' : '');
 }
 function ivPost(r, v) {
   const nm = edNames(), ml = nm.length ? edMailed(v) : [], off = r.status === 'declined' || r.status === 'cancelled', done = r.status === 'docs_submitted' && !(msCare(r) && msLeft(r).length), ph = String(v.lecPhone || '').trim();
   return (nm.length ? '<div class="dty"><h2>저장 안 한 내용</h2><p>' + esc(nm.join(', ')) + '</p>' + (ml.length ? '<p class="sub">저장하면 바뀐 ' + esc(eul(ml.join('·'))) + ' 강사에게 메일로 알려요.</p>' : '') + '<div class="go"><button class="pri" data-act="ivSave">저장</button><button data-act="ivUndo">되돌리기</button></div></div>' : '') +
     '<h2>지금 어디까지</h2><ul class="tl">' + ivLine(r) + '</ul>' +
     (off ? '<div class="go"><button class="' + (nm.length ? '' : 'pri') + '" data-act="cloneOpen">다른 강사에게 초빙</button><button data-act="reopen">이 강사에게 다시 부탁하기</button></div>' :
-      '<div class="go"><button class="' + (nm.length || done ? '' : 'pri') + '" data-act="smsOpen">문자로 알리기</button><button data-act="ivMail">메일로 알리기</button></div><p class="ft1">' + (isMob() ? '문자 앱에 받는 번호와 글, 강사 주소가 채워진 채로 열려요.' : '문자는 글을 복사해 드려요. ' + (ph ? '<span class="nw">받는 번호 ' + esc(ph) + '</span>' : v.lecT && ledOf(v.lecT).wait && !ledOf(v.lecT).ok ? '받는 번호를 불러오고 있어요.' : '받는 번호는 아직 안 적혀 있어요.')) + '</p>');
+      '<div class="go"><button class="' + (nm.length || done ? '' : 'pri') + '" data-act="smsOpen">문자로 알리기</button><button data-act="ivMail">메일로 알리기</button></div><p class="ft1">' + (isMob() ? '문자 앱에 받는 번호와 글, 강사 주소가 채워진 채로 열려요.' : '문자는 글을 복사해 드려요. ' + (ph ? '<span class="nw">받는 번호 ' + esc(ph) + '</span>' : v.lecT && ledOf(v.lecT).wait && !ledOf(v.lecT).ok ? '받는 번호를 불러오고 있어요.' : '받는 번호는 아직 안 적혀 있어요.')) + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>');
 }
 function ivLine(r) {   // 지난 일과 남은 일. 채운 동그라미 = 끝남, 금빛 = 지금 기다리는 것
   const out = [], ev = r.msgs || [], st = r.status, live = LIVE.indexOf(st) >= 0, sent = sentOf(r), l = sent[sent.length - 1], how = m => esc(String(m.text).replace(/^[^:]*:\s*/, '')); let now = 0;
