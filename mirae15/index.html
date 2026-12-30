@@ -326,7 +326,22 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .cd .cn{display:flex;gap:6px;align-items:baseline;margin:0 0 4px}.cd .cn b{font-size:.95rem}.cd .cn span{font-size:.75rem;font-weight:700}
 .cw.sun,.cd.sun .cn{color:#c0392b}.cw.sat,.cd.sat .cn{color:#2456b5}
 .cd.today{box-shadow:inset 0 0 0 2px var(--acc)}
-.cd ul{list-style:none}.cd li{padding:2px 4px;margin-bottom:3px;border-radius:5px;background:var(--acc-t);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cd ul{list-style:none}.cd li{padding:2px 4px;margin-bottom:3px;border-radius:5px;background:var(--acc-t);overflow:hidden}
+.cd li .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.cd li .iw{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.74rem;color:var(--muted)}
+/* (12.30) 일정의 수업을 누르면 강사·교수요목 카드 */
+[data-ev]{cursor:pointer}[data-ev]:hover{filter:brightness(.95)}[data-ev]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.sheet.lec:not([hidden]){background:rgba(8,14,32,.55);display:flex;justify-content:center;align-items:center;padding:16px}
+.sheet.lec>.page{width:100%;max-width:540px;margin:0;padding:0}
+.lecc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 18px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-wrap:anywhere}
+.lecc:focus{outline:0}
+.lech{display:flex;align-items:center;justify-content:space-between;gap:12px}.lech p{margin:0}
+.lecx{border:0;background:none;color:var(--muted);font-size:1.15rem;width:40px;height:40px;cursor:pointer;margin:-6px -10px 0 0}
+.lecc h2{margin:2px 0 2px;font-size:1.2rem;line-height:1.35}.lecsub{margin:0;color:var(--muted)}
+.lecc dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 10px;margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}
+.lecc dt{font-weight:800;font-size:.86rem;color:var(--muted)}.lecc dd{margin:0}.lecc dd ul{list-style:disc;padding-left:18px;margin:0}
+.lecnav{display:flex;gap:8px;margin-top:12px}.lecnav button{flex:1}
+@media (max-width:760px){.sheet.lec:not([hidden]){align-items:flex-end;padding:0}.sheet.lec>.page{max-width:none}.lecc{border-radius:16px 16px 0 0;border-width:1px 0 0;max-height:85vh;max-height:85dvh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
 .cd li.rm{background:transparent;border:1px dashed var(--line)}.cd li.rm em{font-style:normal;font-size:.72em;color:var(--muted);margin-left:4px;white-space:nowrap}
 .cd time{font-weight:800;color:var(--acc);margin-right:4px;font-variant-numeric:tabular-nums}
 .calm{display:none}
@@ -622,14 +637,37 @@ function halfCard(k){
   else if(s.st==='open')v='출석 전';else if(s.st==='before')v=s.w.from+' 열림';else if(s.st==='closed'){v='미출석';c='c-no'}else if(s.st==='none')v='없음';
   return `<div class="card"><span class="small muted">${k}</span><b class="${c}">${esc(v)}</b></div>`;
 }
-function tlItems(items,isToday){
+/* (12.30 사용자) 일정의 수업을 누르면 예상 강사·교수요목 카드. 자료는 서버가 강의목록에서 붙여 줌(who·goals·way) */
+const LEC=new Map(),LEC_IN=/^(교수요원|자치회|연수생 주도|원격 콘텐츠|연수생 선택)$/;
+let LEC_CUR='',LEC_FROM=null;
+const lecWho=x=>x.who&&!LEC_IN.test(x.who)?x.who:'';
+function lecAttr(date,x){const k=date+'|'+x.s+'|'+(x.code||x.subj||x.title);LEC.set(k,{date,x});return `data-ev="${esc(k)}" tabindex="0" role="button"`}
+const lecList=()=>[...new Set([...$('#pg').querySelectorAll('[data-ev]')].filter(e=>e.offsetParent).map(e=>e.dataset.ev))];
+function openLec(k){
+  const o=LEC.get(k);if(!o)return;LEC_CUR=k;const x=o.x,L=lecList(),i=L.indexOf(k),inner=x.who&&LEC_IN.test(x.who);
+  const row=(t,v)=>v?`<dt>${t}</dt><dd>${v}</dd>`:'';
+  const s=sheet(`<div class="lecc" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="lecT">
+  <div class="lech"><p class="small muted">${fmtD(o.date)} · ${esc(x.s)}${x.e?' ~ '+esc(x.e):''}</p><button type="button" class="lecx" data-esc aria-label="닫기">✕</button></div>
+  <h2 id="lecT">${esc(x.subj||x.title)}</h2>${x.sub&&x.sub!==x.subj?`<p class="lecsub">${esc(x.sub)}</p>`:''}
+  <dl>${row(inner?'진행':'예상 강사',x.who?esc(x.who):('who' in x?'아직 정해지지 않았습니다':''))}${row('교수요목',x.goals&&x.goals.length?`<ul>${x.goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:'')}${row('수업 방법',esc(x.way||''))}${row('장소',x.f2f?esc(x.room||''):'비대면')}</dl>
+  <p class="small muted">강사와 내용은 사정에 따라 바뀔 수 있습니다.</p>
+  <div class="lecnav"><button type="button" class="b3 gh" data-lec="-1" ${i>0?'':'disabled'}>‹ 이전 수업</button><button type="button" class="b3 gh" data-lec="1" ${i>=0&&i<L.length-1?'':'disabled'}>다음 수업 ›</button></div></div>`);
+  s.classList.add('lec');s.querySelector('.lecc').focus({preventScroll:true});
+}
+function lecStep(d){const L=lecList(),i=L.indexOf(LEC_CUR);if(i>=0&&L[i+d])openLec(L[i+d])}
+function lecClose(){closeSheet();if(LEC_FROM&&LEC_FROM.isConnected)LEC_FROM.focus({preventScroll:true})}
+$('#pg').addEventListener('click',e=>{const el=e.target.closest('[data-ev]');if(el){LEC_FROM=el;openLec(el.dataset.ev)}});
+$('#pg').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-ev]')){e.preventDefault();LEC_FROM=e.target;openLec(e.target.dataset.ev)}});
+$('#sheet').addEventListener('click',e=>{if(!$('#sheet').classList.contains('lec'))return;const n=e.target.closest('[data-lec]');if(n){lecStep(+n.dataset.lec);return}if(e.target.closest('.lecx')||!e.target.closest('.lecc'))lecClose()});
+document.addEventListener('keydown',e=>{if($('#sheet').hidden||!$('#sheet').classList.contains('lec'))return;const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(d){e.preventDefault();lecStep(d)}});
+function tlItems(items,isToday,date){
   const t=nowHM();
   return `<ul class="tl">${items.map(x=>{const cls=isToday?(x.e&&t>x.e?'past':(t>=x.s&&(!x.e||t<=x.e)?'now':'')):'';
-    return `<li class="${cls} ${x.f2f?'':'remote'}"><time>${esc(x.s)}${x.e?' ~ '+esc(x.e):''}</time><b>${esc(x.subj||x.title)}${x.f2f?'':'<span class="tag">비대면</span>'}</b>${x.sub&&x.sub!==x.subj?`<small>${esc(x.sub)}</small>`:''}${x.room&&x.f2f?`<small>${esc(x.room)}</small>`:''}</li>`}).join('')}</ul>`;
+    return `<li class="${cls} ${x.f2f?'':'remote'}" ${date?lecAttr(date,x):''}><time>${esc(x.s)}${x.e?' ~ '+esc(x.e):''}</time><b>${esc(x.subj||x.title)}${x.f2f?'':'<span class="tag">비대면</span>'}</b>${x.sub&&x.sub!==x.subj?`<small>${esc(x.sub)}</small>`:''}${x.room&&x.f2f?`<small>${esc(x.room)}</small>`:''}</li>`}).join('')}</ul>`;
 }
 function dLeft(d){const t=new Date(todayStr()+'T00:00:00'),x=new Date(d+'T00:00:00');return Math.round((x-t)/864e5)}
 function tbUser(){const st=ME&&ME.st||{};$('#tbu').innerHTML=ME?`${esc(st.name||ME.name)}님<a href="#" id="out2">로그아웃</a>`:''}
-function udCard(d){return `<div class="ud"><p class="dh">${fmtD(d.date)} <span class="small muted">${dLeft(d.date)===1?'내일':dLeft(d.date)+'일 뒤'}</span></p>${d.holiday?`<p class="small muted">${esc(d.holiday)}</p>`:`<ul>${d.items.map(x=>`<li><time>${esc(x.s)}</time>${esc(x.subj||x.title)}${x.f2f?(x.room?` <span class="small muted">· ${esc(x.room)}</span>`:''):'<span class="tag">비대면</span>'}</li>`).join('')}</ul>`}</div>`}
+function udCard(d){return `<div class="ud"><p class="dh">${fmtD(d.date)} <span class="small muted">${dLeft(d.date)===1?'내일':dLeft(d.date)+'일 뒤'}</span></p>${d.holiday?`<p class="small muted">${esc(d.holiday)}</p>`:`<ul>${d.items.map(x=>`<li ${lecAttr(d.date,x)}><time>${esc(x.s)}</time>${esc(x.subj||x.title)}${x.f2f?(x.room?` <span class="small muted">· ${esc(x.room)}</span>`:''):'<span class="tag">비대면</span>'}</li>`).join('')}</ul>`}</div>`}
 function renderHome(){
   tbUser();
   const H=HOME,st=ME.st||{},s=H.sched||{items:[]},sp=H.span||{},up=H.up||[];
@@ -654,8 +692,8 @@ function renderHome(){
   const tHas=s.items&&s.items.length,tmHas=tm&&(tm.holiday||tm.items.length);
   const dayBlk=(lb,d,items)=>`<h3 class="hday">${lb}${d?` <span class="small muted">${fmtD(d)}</span>`:""}</h3>${items}`;
   const today=tHas||tmHas||(!pre&&!over)?`<section class="bx hday-bx"><h2>🗓️ 오늘·내일 일정<button class="lk" data-go="sched">전체 일정 ›</button></h2>
-   ${dayBlk('오늘',H.date,tHas?tlItems(s.items,true):`<p class="empty sm">${H.sess&&H.sess.holiday?esc(H.sess.holiday):'오늘은 교육 일정이 없어요.'}</p>`)}
-   ${dayBlk('내일',tm?tm.date:'',tm?(tm.holiday?`<p class="empty sm">${esc(tm.holiday)}</p>`:tlItems(tm.items,false)):'<p class="empty sm">내일은 교육 일정이 없어요.</p>')}</section>`:'';
+   ${dayBlk('오늘',H.date,tHas?tlItems(s.items,true,H.date):`<p class="empty sm">${H.sess&&H.sess.holiday?esc(H.sess.holiday):'오늘은 교육 일정이 없어요.'}</p>`)}
+   ${dayBlk('내일',tm?tm.date:'',tm?(tm.holiday?`<p class="empty sm">${esc(tm.holiday)}</p>`:tlItems(tm.items,false,tm.date)):'<p class="empty sm">내일은 교육 일정이 없어요.</p>')}</section>`:'';
   const ups=rest.length?`<section class="bx hups${pre?' hpre':''}"><h2>${pre?'첫 주 일정':'다가오는 교육일'}<button class="lk" data-go="sched">전체 일정 ›</button></h2><div class="updays">${rest.map(udCard).join('')}</div></section>`:'';
   // 오른쪽: 공지 · 과제 · 게시판
   const hw=(H.hwTodo||[]).length?`<section class="bx hhw"><h2>📝 낼 과제</h2>${H.hwTodo.map(h=>`<div class="card fl"><div><b>${esc(h.title)}</b><br><span class="small muted">${h.cls?clsTxt(h.cls)+' 수업 · ':''}마감 ${dueTxt(h.due)}</span></div><button class="b2" data-go="hw">내기</button></div>`).join('')}</section>`:'';
@@ -699,9 +737,9 @@ async function renderSched(){
   const n=new Date(y,m,0).getDate(),lead=new Date(y,m-1,1).getDay(),cells=[];
   for(let i=0;i<lead;i++)cells.push('<div class="cd out"></div>');
   for(let i=1;i<=n;i++){const ds=ym(y,m)+'-'+String(i).padStart(2,'0'),w=(lead+i-1)%7,x=by[ds],hol=x&&x.holiday,inP=(!R.first||ds>=R.first)&&(!R.last||ds<=R.last);
-    cells.push(`<div class="cd${w===0||hol?' sun':w===6?' sat':''}${ds===today?' today':''}${inP?'':' off'}"><p class="cn"><b>${i}</b>${hol?`<span>${esc(hol)}</span>`:''}</p>${x&&x.items.length?`<ul>${x.items.map(it=>`<li class="${it.f2f?'':'rm'}"><time>${esc(it.s)}</time>${esc(it.subj||it.title)}${it.f2f?'':'<em>비대면</em>'}</li>`).join('')}</ul>`:''}</div>`)}
+    cells.push(`<div class="cd${w===0||hol?' sun':w===6?' sat':''}${ds===today?' today':''}${inP?'':' off'}"><p class="cn"><b>${i}</b>${hol?`<span>${esc(hol)}</span>`:''}</p>${x&&x.items.length?`<ul>${x.items.map(it=>`<li class="${it.f2f?'':'rm'}" ${lecAttr(ds,it)}><span class="t"><time>${esc(it.s)}</time>${esc(it.subj||it.title)}${it.f2f?'':'<em>비대면</em>'}</span>${lecWho(it)?`<span class="iw">${esc(lecWho(it))}</span>`:''}</li>`).join('')}</ul>`:''}</div>`)}
   while(cells.length%7)cells.push('<div class="cd out"></div>');
-  const list=R.days.filter(d=>d.items.length||d.holiday).map(d=>`<div class="wd${d.date===today?' today':''}"><p class="dh">${fmtD(d.date)}${d.date===today?' · 오늘':''}</p>${d.holiday?`<p class="small c-no">${esc(d.holiday)}</p>`:`<ul>${d.items.map(i=>`<li><time>${esc(i.s)}~${esc(i.e||'')}</time>${esc(i.subj||i.title)}${i.f2f?'':'<span class="tag">비대면</span>'}${i.room&&i.f2f?`<small>${esc(i.room)}</small>`:''}</li>`).join('')}</ul>`}</div>`).join('');
+  const list=R.days.filter(d=>d.items.length||d.holiday).map(d=>`<div class="wd${d.date===today?' today':''}"><p class="dh">${fmtD(d.date)}${d.date===today?' · 오늘':''}</p>${d.holiday?`<p class="small c-no">${esc(d.holiday)}</p>`:`<ul>${d.items.map(i=>`<li ${lecAttr(d.date,i)}><time>${esc(i.s)}~${esc(i.e||'')}</time>${esc(i.subj||i.title)}${i.f2f?'':'<span class="tag">비대면</span>'}${lecWho(i)?`<small>강사 · ${esc(lecWho(i))}</small>`:''}${i.room&&i.f2f?`<small>${esc(i.room)}</small>`:''}</li>`).join('')}</ul>`}</div>`).join('');
   $('#pg').innerHTML=head+`<div class="calh"><h1>📅 ${y}년 ${m}월</h1><span class="small muted">${R.first?'연수 기간 '+fmtD(R.first)+' ~ '+fmtD(R.last):''}</span><span class="cs"></span><button class="b3 gh" data-cal="${prev}" ${canP?'':'disabled'}>‹ 지난달</button><button class="b3 gh" data-cal="${today.slice(0,7)}">이번 달</button><button class="b3 gh" data-cal="${next}" ${canN?'':'disabled'}>다음 달 ›</button></div>
   <div class="cal" id="cal"><div class="cw sun">일</div><div class="cw">월</div><div class="cw">화</div><div class="cw">수</div><div class="cw">목</div><div class="cw">금</div><div class="cw sat">토</div>${cells.join('')}</div>
   <div class="calm">${list||'<p class="empty">이 달에는 일정이 없어요.</p>'}</div>
@@ -1002,11 +1040,11 @@ function getLoc(ms){return new Promise(res=>{if(!navigator.geolocation)return re
 
 /* ---------- 스캐너(앱 안에서만 QR 읽기) ---------- */
 let CAM=null,SCAN_RAF=0;
-function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';YNav.done('s')}
+function closeSheet(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}cancelAnimationFrame(SCAN_RAF);clearTimeout(QR_T);clearInterval(QR_I);if(QR_WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(QR_WATCH);QR_WATCH=null;if(WAKE){try{WAKE.release()}catch(e){}WAKE=null}$('#sheet').hidden=true;$('#sheet').innerHTML='';$('#sheet').className='sheet';document.body.style.overflow='';YNav.done('s')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!e.defaultPrevented&&!e.isComposing){e.preventDefault();escSheet()}}); /* (12.22) Esc로 창 닫기 */
 /* 글을 쓰는 창([data-esc] 닫기 단추가 있는 창)은 그 단추를 눌러 닫음 → 저장 안 한 내용이 있으면 먼저 물음 */
 function escSheet(){const c=$('#sheet [data-esc]');c?c.click():closeSheet();return $('#sheet').hidden}
-function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';YNav.go('s');return s}
+function sheet(html){const s=$('#sheet');s.className='sheet';s.innerHTML=`<div class="page">${html}</div>`;s.hidden=false;document.body.style.overflow='hidden';YNav.go('s');return s}
 async function openScanner(){
   const half=['오전','오후'].find(k=>halfState(k).st==='open')||'';
   const s=sheet(`<p class="org">${fmtD(HOME.date)} ${half}</p><h1>📷 QR 출석</h1>
