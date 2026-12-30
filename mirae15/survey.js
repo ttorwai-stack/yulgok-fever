@@ -95,10 +95,13 @@ function openSvyAdm(w,id){
   f.src=SVY_ADM+'?mirae='+encodeURIComponent(ADM_GEN)+(id?'&open='+encodeURIComponent(id)+'&which='+o.which:'')+(o.neu?'&new=1':'');
   document.body.classList.add('svadm-on');
 }
-function closeSvyAdm(silent){const d=$('#svAdm');if(!d)return;d.remove();document.body.classList.remove('svadm-on');if(!silent&&ADM_TAB==='svy')aSvy()}
+/* (12.30) 그 창에 저장하지 않은 설문 설정이 있으면 닫기 전에 물어봄(같은 주소라 창 안의 함수를 바로 부름) */
+const svyWin=()=>{try{return $('#svAdm iframe').contentWindow}catch(e){return null}};
+function closeSvyAdm(silent){const d=$('#svAdm');if(!d)return;if(!silent)try{const w=svyWin();if(w&&w.YSvyLeave&&!w.YSvyLeave())return}catch(e){}d.remove();document.body.classList.remove('svadm-on');if(!silent&&ADM_TAB==='svy')aSvy()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-svadm]');if(!b)return;e.preventDefault();openSvyAdm(b.dataset.svadm,b.dataset.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#svAdm')){e.preventDefault();closeSvyAdm()}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.svy==='close')closeSvyAdm()});
+addEventListener('beforeunload',e=>{try{const w=svyWin();if(w&&w.YSvyDirty&&w.YSvyDirty()){e.preventDefault();e.returnValue=''}}catch(x){}});
 document.head.insertAdjacentHTML('beforeend',`<style>.svadm-bar{display:flex;gap:8px;margin:0 0 12px}.svadm-a{white-space:nowrap}.svadm-a .b2{margin-right:4px}
 #svAdm{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#f3f4f7}#svAdm .svadm-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;background:#14213d;color:#fff;border-bottom:2px solid #c9a227}#svAdm .svadm-h .b2{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}#svAdm iframe{flex:1;width:100%;border:0;background:#f3f4f7}body.svadm-on{overflow:hidden}</style>`);
 /* (12.25 사용자) 설문은 앱 밖 새 창이 아니라 앱 안 화면으로: 같은 github.io 주소라 창(iframe)으로 띄움.
