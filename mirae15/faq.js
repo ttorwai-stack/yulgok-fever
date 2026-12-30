@@ -33,7 +33,7 @@ async function aFaq(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
   const at=admAt();try{L=await api('apiFaqAdmin',ADM_GEN)}catch(e){if(at!==admAt())return;B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(at!==admAt())return;
-  FAQ_DIRTY=false;
+  FAQ_DIRTY=false;const g=ADM_GEN,cp=A=>A.map(x=>({id:x.id,cat:x.cat||'',q:x.q,a:x.a,show:x.show})),KN={cat:'분류',q:'질문',a:'답',show:'보임'};let L0=cp(L); /* L0=마지막으로 서버에서 받은 목록 */
   const mark=()=>{FAQ_DIRTY=true;const m=$('#fqMsg');if(m)m.textContent='저장 안 됨'};
   const draw=()=>{const cats=[...new Set(L.map(x=>x.cat).filter(Boolean))];
     B.innerHTML=`<div class="tools"><b>${esc(ADM_GEN)} 질문 ${L.length}개</b><button class="b2" id="fqAdd">+ 질문 추가</button><button class="b2" id="fqPst">여러 개 붙여 넣기</button><span style="flex:1"></span><span class="small muted" id="fqMsg">${FAQ_DIRTY?'저장 안 됨':''}</span><button class="b2 pri" id="fqSave">저장</button></div>
@@ -54,8 +54,13 @@ async function aFaq(){
     $('#fqTX').onclick=()=>{$('#fqP').hidden=true};
     $('#fqTGo').onclick=()=>{const add=faqParse($('#fqT').value);if(!add.length){$('#fqTMsg').textContent='Q. 로 시작하는 줄을 찾지 못했어요.';return}
       const noA=add.filter(x=>!x.a).length;L.push(...add);FAQ_DIRTY=true;draw();toast(`${add.length}개를 더했어요${noA?` (답 없는 것 ${noA}개)`:''}. 저장을 눌러야 반영돼요.`,3500)};
+    /* (12.30) 목록을 통째로 저장하므로, 그사이 다른 사람이 넣거나 고친 질문이 사라지지 않게 지금 목록을 다시 받아 합침(TW) */
     $('#fqSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
-      try{L=await api('apiFaqSave',ADM_GEN,L.map(x=>({id:x.id,cat:x.cat,q:x.q,a:x.a,show:x.show})));FAQ_DIRTY=false;FAQ=null;draw();toast('저장했습니다')}catch(x){toast(x.message,4000);b.disabled=false}};
+      try{const r=await YBusy.track((async()=>{const n=cp(await api('apiFaqAdmin',g)),m=cp(L),r=TW.list(L0,m,n,['cat','q','a','show']);
+          if(r.hit.length&&!TW.ask('다른 사람이','같은 질문을',r.hit.map(h=>`「${h.n.q.slice(0,30)}」의 ${KN[h.k]}${TW.cut(h.n[h.k])}`),'저장'))return null;
+          L=await api('apiFaqSave',g,r.v);L0=cp(L);return{back:r.back,more:TW.h(n)!==TW.h(m)&&TW.h(cp(r.v))!==TW.h(m)}})());
+        if(!r){b.disabled=false;return}
+        FAQ_DIRTY=false;FAQ=null;draw();toast('저장했습니다'+(r.back?`. 빼려던 질문 ${r.back}개는 그사이 다른 사람이 고쳐서 남겼습니다`:r.more?'. 그사이 다른 사람이 고친 것도 함께 남겼습니다':''),r.back||r.more?6000:0)}catch(x){toast(x.message,4000);b.disabled=false}};
   };draw();
 }
 (()=>{const st=document.createElement('style');st.textContent=`

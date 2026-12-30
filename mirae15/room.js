@@ -167,7 +167,7 @@ const RmDnD = (() => {
 })();
 
 /* ───────── 관리자 [생활관] 탭 ───────── */
-let RMA = null, RMT = 'assign', RM_EDIT = null, RM_PCH = {}, RM_MGRS = [], RM_UMODE = 'mine'; /* (12.21) RM_MGRS = 방 배정 맡은 사람(못 받았으면 null: 빈 명단으로 보이면 저장할 때 맡긴 사람이 모두 빠지므로 칸을 열지 않음, 12.30), RM_UMODE = 맡은 연수생 화면 '내 신청'|'방 배정' */
+let RMA = null, RMT = 'assign', RM_EDIT = null, RM_BASE = null, RM_PCH = {}, RM_MGRS = [], RM_UMODE = 'mine'; /* (12.21) RM_MGRS = 방 배정 맡은 사람(못 받았으면 null: 빈 명단으로 보이면 저장할 때 맡긴 사람이 모두 빠지므로 칸을 열지 않음, 12.30), RM_UMODE = 맡은 연수생 화면 '내 신청'|'방 배정' */
 const rmIsAdm = () => !!(ME && ME.admin);
 const rmDirty = () => !!RM_EDIT || Object.keys(RM_PCH).length > 0;
 async function aRoom(fresh) {
@@ -278,11 +278,21 @@ async function rmAdmDrop(id, target) {
   await rmAct('apiRoomMove', id, rid);
 }
 function rmMark() { const b = $('#rmSave'), m = $('#rmDirtyMsg'); if (b) b.disabled = !rmDirty(); if (m) m.textContent = rmDirty() ? '저장하지 않은 변경이 있어요' : '바꾼 뒤 저장을 누르세요'; }
-function rmEditCfg() { if (!RM_EDIT) RM_EDIT = JSON.parse(JSON.stringify(RMA.config)); return RM_EDIT; }
+function rmEditCfg() { if (!RM_EDIT) { RM_EDIT = JSON.parse(JSON.stringify(RMA.config)); RM_BASE = JSON.parse(JSON.stringify(RMA.config)); } return RM_EDIT; }
+/* (12.30) 설정은 통째로 저장되므로, 보내기 직전에 지금 설정을 다시 받아 칸마다 합침(TW). 같은 칸을 둘이 고쳤으면 물어보고, 그만두면 null */
+async function rmMixCfg() {
+  const b = RM_BASE, m = RM_EDIT, n = (await api('apiRoomState', ADM_GEN)).config, hit = [];
+  const K = { open: '신청 화면 열기', courseName: '과정명', deadline: '마감', perRoom: '방당 인원', ondolCap: '온돌방 정원', allowCross: '다른 성별 층 빈방 쓰기', undecided: '미응답자', floorOrder: '층 채움 순서' }, ks = Object.keys(K);
+  const r = TW.mix(TW.mark(b, ks), m, n, ks), v = r.v; r.hit.forEach(k => hit.push(K[k] + (k === 'floorOrder' ? '' : TW.cut(k === 'undecided' ? (n[k] === 'stay' ? '숙박으로 보고 배정' : '배정에서 빼기') : typeof n[k] === 'string' ? n[k].replace('T', ' ') : n[k]))));
+  const fg = [b, m, n].map(c => c.floorGender || {}), fs = [...new Set(fg.flatMap(Object.keys))], g = TW.mix(TW.mark(fg[0], fs), fg[1], fg[2], fs); v.floorGender = g.v; g.hit.forEach(f => hit.push(f + '층 ' + ({ M: '남자 층', F: '여자 층' }[fg[2][f]] || '남녀 혼용')));
+  const R = TW.list(b.rooms, m.rooms, n.rooms, ['use', 'cap', 'note']); v.rooms = R.v; R.hit.forEach(h => hit.push(h.n.id + '호 ' + ({ use: '사용', cap: '정원', note: '메모' })[h.k] + TW.cut(h.n[h.k])));
+  const O = TW.list(b.options, m.options, n.options, ['title', 'desc', 'kind', 'traits', 'use']); v.options = O.v; if (O.hit.length) [...new Set(O.hit.map(h => h.n.title))].forEach(t => hit.push('선택지' + TW.cut(t)));
+  return hit.length && !TW.ask('다른 사람이', '생활관 설정을', hit, '저장') ? null : v;
+}
 function rmBind() {
   const B = $('#aBody'), on = (id, f) => { const e = B.querySelector('#' + id); if (e) e.onclick = f; };
   on('rmSave', async () => {
-    if (RMT === 'cfg' && RM_EDIT) { if (await rmAct('apiRoomSaveCfg', RM_EDIT)) { RM_EDIT = null; rmADraw(); toast('저장했어요'); } }
+    if (RMT === 'cfg' && RM_EDIT) await YBusy.track((async () => { let c; try { c = await rmMixCfg(); } catch (e) { toast(e.message, 4000); return; } if (c && await rmAct('apiRoomSaveCfg', c)) { const more = TW.h(c) !== TW.h(RM_EDIT); RM_EDIT = null; rmADraw(); toast(more ? '저장했어요. 그사이 다른 사람이 고친 것도 함께 남겼어요' : '저장했어요', more ? 5000 : 0); } })());
     else if (RMT === 'status') { const L = Object.keys(RM_PCH).map(id => Object.assign({ email: id }, RM_PCH[id])), was = RM_PCH; RM_PCH = {}; if (await rmAct('apiRoomSetChoices', L)) toast(L.length + '명 저장했어요'); else { RM_PCH = was; rmMark(); } /* 저장이 안 되면 바꾼 것을 그대로 두고 다시 저장할 수 있게 */ }
   });
   /* 설정 화면 */
@@ -300,7 +310,7 @@ function rmBind() {
       rmMark();
     }));
     on('rmMgRe', () => { if (rmDirty() && !confirm('저장하지 않은 변경이 있어요. 버리고 다시 불러올까요?')) return; RM_EDIT = null; RM_PCH = {}; aRoom(true); });
-    on('rmMgSave', async () => { const L = [...B.querySelectorAll('[data-mg]')].filter(x => x.checked).map(x => x.dataset.mg); try { RM_MGRS = await api('apiRoomSetMgrs', ADM_GEN, L); toast(L.length ? L.length + '명에게 맡겼어요' : '맡긴 사람을 모두 뺐어요'); } catch (e) { toast(e.message, 4000); } });
+    on('rmMgSave', async () => { const L = [...B.querySelectorAll('[data-mg]')].filter(x => x.checked).map(x => x.dataset.mg); try { await YBusy.track((async () => { /* 명단을 통째로 저장 → 그사이 다른 사람이 넣거나 뺀 사람은 그대로 두고 내가 바꾼 것만 */ const was = RM_MGRS, n = await api('apiRoomMgrs', ADM_GEN); RM_MGRS = await api('apiRoomSetMgrs', ADM_GEN, n.filter(x => L.includes(x) || !was.includes(x)).concat(L.filter(x => !was.includes(x) && !n.includes(x)))); })()); B.querySelectorAll('[data-mg]').forEach(x => { x.checked = RM_MGRS.includes(x.dataset.mg); }); toast(RM_MGRS.length ? RM_MGRS.length + '명에게 맡겼어요' : '맡긴 사람을 모두 뺐어요'); } catch (e) { toast(e.message, 4000); } });
     on('rmDlX', () => { upd(c => { c.deadline = ''; }); $('#rmDl').value = ''; });
     on('rmOptAdd', () => { upd(c => c.options.push({ id: 'o' + Date.now().toString(36), title: '새 선택지', desc: '', kind: 'stay', traits: [], use: true })); rmADraw(); });
     B.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => { const i = +b.closest('[data-oi]').dataset.oi; upd(c => { const o = c.options, a = b.dataset.oa; if (a === 'del') o.splice(i, 1); else { const j = a === 'up' ? i - 1 : i + 1; [o[i], o[j]] = [o[j], o[i]]; } }); rmADraw(); });

@@ -486,6 +486,25 @@ async function api(fn,...args){return apiAs(PVGEN,fn,...args)}
 /* pv = 관리자가 연수생 화면을 볼 기수. 서버는 이때 본인이 든 명단(기수)을 따지지 않음 */
 let API_BG=false;const apiBg=(fn,...a)=>{API_BG=true;return api(fn,...a)};
 async function apiAs(pv,fn,...args){const bg=API_BG;API_BG=false;try{return await post(pv?{sess:SESS,fn,args,pv}:{sess:SESS,fn,args},0,bg)}catch(e){if(e.relogin){LS.del('stu_sess');SESS=null;login(e.message)}throw e}}
+/* (12.30) 두 사람이 같이 고칠 때: 글·질문 목록·생활관 설정은 통째로 저장되므로, 보내기 직전에 지금 서버 값을 다시 받아 칸마다 합침.
+   남만 고친 칸 = 남의 것, 나만 고친 칸 = 내 것, 같은 칸을 둘이 다르게 고쳤으면 hit 에 담고 일단 내 것(부른 쪽이 물어봄) */
+const TW={
+  h:v=>{const s=JSON.stringify(v)||'';let a=5381;for(let i=0;i<s.length;i++)a=(a*33^s.charCodeAt(i))>>>0;return a.toString(36)+'.'+s.length}, /* 값의 지문(긴 글을 통째로 들고 있지 않으려고) */
+  mark:(b,ks,m0)=>Object.fromEntries(ks.map(k=>[k,[TW.h(b[k]),TW.h((m0||b)[k])]])), /* 고치기 시작할 때 = [서버 값, 화면이 처음 만든 내 값] */
+  mix(H,m,n,ks){const v={...m},hit=[];ks.forEach(k=>{const s=TW.h(n[k]),x=TW.h(m[k]);if(!H[k]||s===H[k][0]||s===x)return;if(x===H[k][1])v[k]=n[k];else hit.push(k)});return{v,hit}},
+  /* 줄마다 id 가 있는 목록(순서도 값). b=고치기 전, m=내 것, n=지금 서버 것 → {v, hit:[{k,n:서버 줄}], back:빼려 했지만 그사이 남이 고쳐서 남긴 줄 수} */
+  list(b,m,n,ks){
+    const by=L=>new Map(L.filter(x=>x.id).map(x=>[x.id,x])),B=by(b),M=by(m),N=by(n),key=x=>x.id||x,same=(x,y)=>ks.every(k=>TW.h(x[k])===TW.h(y[k])),V=new Map(),hit=[];let back=0;
+    m.forEach(x=>{const o=B.get(x.id),s=N.get(x.id);if(!x.id||!o||!s){if(!x.id||!o||!same(x,o))V.set(key(x),x);return} /* 내가 새로 넣은 줄과, 남이 뺐지만 내가 고친 줄은 남김 */
+      const r=TW.mix(TW.mark(o,ks),x,s,ks);r.hit.forEach(k=>hit.push({k,n:s}));V.set(x.id,r.v)});
+    n.forEach(s=>{if(M.has(s.id))return;const o=B.get(s.id);if(!o)V.set(s.id,s);else if(!same(s,o)){V.set(s.id,s);back++}});
+    const ids=(L,S)=>L.map(x=>x.id).filter(i=>S.has(i)).join(),mine=ids(b,M)!==ids(m,B),A=(mine?m:n).map(key).filter(k=>V.has(k)),W=(mine?n:m).map(key); /* 내가 순서를 바꿨으면 내 순서, 아니면 서버 순서. 남은 줄은 앞줄을 따라 끼움 */
+    W.forEach((k,i)=>{if(!V.has(k)||A.includes(k))return;let p=-1;for(let j=i-1;j>=0&&p<0;j--)p=A.indexOf(W[j]);A.splice(p+1,0,k)});
+    return{v:A.map(k=>V.get(k)),hit,back}},
+  who:by=>!by?'다른 사람이':by===ME.name?'다른 창에서':by+' 님이',
+  cut:v=>{const s=typeof v==='boolean'?(v?'켬':'끔'):String(v==null?'':v).replace(/\s+/g,' ').trim();return s?' 「'+(s.length>90?s.slice(0,90)+'…':s)+'」':' (비움)'},
+  ask:(who,what,L,go)=>confirm(`그사이 ${who} ${what} 먼저 고쳤습니다.\n${L.slice(0,6).map(x=>'- '+x).join('\n')}${L.length>6?`\n- 그 밖에 ${L.length-6}곳`:''}\n\n지금 작성한 것으로 바꿔 ${go}할까요?\n[취소]를 누르면 ${go}하지 않고, 작성하던 내용은 그대로 둡니다.`)
+};
 const fmtD=d=>{const[y,m,dd]=d.split('-').map(Number);return m+'. '+dd+'.('+'일월화수목금토'[new Date(y,m-1,dd).getDay()]+')'};
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const sc=s=>s==='출석'?'c-ok':s==='지각'?'c-late':s==='결석'?'c-no':'';
@@ -1365,14 +1384,23 @@ async function aHw(only){
       w.innerHTML=y.hidden?`<div class="tools">${hidTag(y)}${y.pubAt?`<span class="small">${esc(pubTxt(y))}</span>`:''}<button type="button" class="b2 mini pri">${y.pubAt?'예약 바꾸기':'공개하기'}</button></div><div></div>`
         :`<div class="tools"><span class="small">연수생에게 공개된 과제예요.</span>${past?'':'<button type="button" class="b2 mini">폰 알림 보내기</button>'}</div><div></div>`;if(past)return;const b=w.querySelector('button');b.onclick=()=>{const q=w.lastChild;if(q.firstChild){q.innerHTML='';return}pubAsk(h.id,q,()=>{pubBox();draw()},()=>{q.innerHTML='';b.focus()})}};pubBox();
     $('#eCancel').onclick=()=>{if(dirty&&!confirm('저장하지 않은 내용이 있어요. 닫을까요?'))return;closeSheet()};
+    /* (12.30) 과제도 통째로 저장됨 → HK 칸마다 지금 서버 값과 합침(TW) */
+    const HK={gen:'기수',title:'과제 제목',due:'마감',cls:'관련 수업일',how:'내는 방식이나 서식',desc:'과제 안내'},hv=()=>({gen:$('#eGen').value,title:$('#eTitle').value.trim(),due:$('#eDate').value+' '+($('#eTime').value||'23:59'),cls:$('#eCls').value||'',how:F()==='서식'?se.value():F(),desc:$('#eDesc').value});let H=null;
     $('#eSave').onclick=async e=>{const title=$('#eTitle').value.trim(),d=$('#eDate').value;
       if(!title){toast('과제 제목을 넣어 주세요');$('#eTitle').focus();return}if(!d){toast('마감 날짜를 골라 주세요');$('#eDate').focus();return}
-      let how=F();if(how==='서식'){try{how=se.value()}catch(err){toast(err.message,4000);return}}
+      let v;try{v=hv()}catch(err){toast(err.message,4000);return}
       const b=e.currentTarget;b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
-      const hid=!ed&&!!($('#eHid')&&$('#eHid').checked);try{await api('apiSaveHw',{id:h.id,gen:$('#eGen').value,how,title,desc:$('#eDesc').value,due:d+' '+($('#eTime').value||'23:59'),cls:$('#eCls').value||'',push:!!($('#ePush')&&$('#ePush').checked),hidden:ed?undefined:!!($('#eHid')&&$('#eHid').checked)});
-        const k=await relist();dirty=false;closeSheet();draw();toast((ed?'저장했습니다.':(hid?'비공개로 올렸습니다. 미리보기로 본 뒤 [공개하기]를 눌러 주세요.':'올렸습니다.'))+k,k?6000:4000)}
+      const push=!!($('#ePush')&&$('#ePush').checked);let hid=!ed&&!!($('#eHid')&&$('#eHid').checked);try{
+        const r=await YBusy.track((async()=>{let id=h.id,got=[];
+          if(ed){L=await api('apiHwAdmin');const n=L.find(y=>y.id===h.id);
+            if(!n){if(!confirm('그사이 이 과제가 지워졌습니다. 지금 작성한 것을 새 과제로 올릴까요? 비공개로 올라갑니다.\n[취소]를 누르면 올리지 않고, 작성하던 내용은 그대로 둡니다.'))return null;id=undefined;hid=true}
+            else if(H){const q=TW.mix(H,v,n,Object.keys(HK));if(q.hit.length&&!TW.ask(TW.who(n.by),'이 과제를',q.hit.map(k=>HK[k]+(k==='how'?'':TW.cut(k==='due'?dueTxt(n.due):n[k]))),'저장'))return null;got=Object.keys(HK).filter(k=>TW.h(q.v[k])!==TW.h(v[k])).map(k=>HK[k]);v=q.v}}
+          await api('apiSaveHw',{...v,id,push:id?false:push&&!hid,hidden:id?undefined:hid});return{id,got,k:await relist()}})());
+        if(!r){b.disabled=false;b.textContent=t0;return}
+        dirty=false;closeSheet();draw();toast((r.id?'저장했습니다.'+(r.got.length?` 그사이 다른 사람이 고친 ${r.got.join(', ')}도 그대로 두었습니다.`:''):(hid?'비공개로 올렸습니다. 미리보기로 본 뒤 [공개하기]를 눌러 주세요.':'올렸습니다.'))+r.k,r.k||r.got.length?6000:4000)}
       catch(err){toast(err.message,4000);b.disabled=false;b.textContent=t0}};
-    side();setTimeout(()=>{if(!ed)$('#eTitle').focus()},50);
+    side();if(ed)try{H=TW.mark(x,Object.keys(HK),hv())}catch(e){}
+    setTimeout(()=>{if(!ed)$('#eTitle').focus()},50);
   }
   const hwSubs=async x=>{const W=$('#hwL');W.innerHTML='<p class="muted">불러오는 중…</p>';let R;W.dataset.id=x.id;const gone=()=>!W.isConnected||W.dataset.id!==x.id;
     try{R=await api('apiHwSubs',x.id)}catch(e){if(gone())return;W.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
@@ -1510,10 +1538,10 @@ const reFresh=()=>{if(document.visibilityState!=='visible'||!SESS||$('#stu').hid
 setInterval(reFresh,60000);document.addEventListener('visibilitychange',reFresh);
 if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=h.me}}catch(e){}if(!ME){try{const m=JSON.parse(LS.get('stu_me')||'null');if(m&&m.reg&&!m.admin&&!m.st){ME=m;showReg()}else if(m&&m.duty&&!m.admin&&!m.st)ME=m}catch(e){}}if(ME&&ME.reg){}else if(ME)start();else firstLoad()}else login();
 </script>
-<script src="room.js?v=5"></script>
+<script src="room.js?v=6"></script>
 <script src="lec.js?v=2"></script>
 <script src="lecmat.js?v=1"></script>
-<script src="faq.js?v=6"></script>
+<script src="faq.js?v=7"></script>
 <script src="../common/inbox.js?v=1"></script>
 <script src="push.js?v=10"></script>
 <script src="survey.js?v=12"></script>
@@ -1521,6 +1549,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="hwform.js?v=12"></script>
 <script src="album.js?v=4"></script>
 <script src="rich.js?v=2"></script>
-<script src="write.js?v=6"></script>
+<script src="write.js?v=7"></script>
 </body>
 </html>
