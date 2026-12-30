@@ -1,6 +1,6 @@
 /* 강사 초빙 공문 만들기(12.29) — 화면·시험 공용, DOM 안 씀.
    14기 실제 공문(행정연수부-3264·3265·3367·1713)과 붙임 안내문 서식을 그대로 따른다.
-   틀: forms/invite_tpl_a.hwpx(강사), forms/assist_tpl_a.hwpx(보조강사, 둘 다 12.30 사용자가 고른 시안 A·맑은 고딕), forms/card_*.hwpx(붙임2 양식). */
+   틀: forms/invite_tpl_s.hwpx(붙임1 안내문), forms/assist_tpl_a.hwpx(보조강사, 둘 다 12.30 사용자가 고른 시안 A·맑은 고딕), forms/card_*.hwpx(붙임2 양식). */
 (function (root) {
   const W = ['일', '월', '화', '수', '목', '금', '토'];
   const KINDS = ['강사', '보조', '협조'];   // (12.30 사용자) 외부·내부를 나누지 않고 '강사' 하나로
@@ -128,8 +128,11 @@
     return o.train + ' ' + KIND_LABEL[g.kind] + ' 초빙 협조 요청' + ml;   // (12.30 사용자) 소속 기관에 보내는 공문은 '초빙 의뢰'가 아니라 '초빙 협조 요청'
   }
   // 붙임 목록(켜고 끈 것만, 번호는 차례로)
+  // 안내문을 나눌 때의 내부강사: 교육청 소속이거나 '내부지도강사' 강좌
+  const inside = r => isInner(r.lecOrg) || /내부지도/.test(r.courseName || '');
   function attachList(g, o) {
-    const a = ['강사 초빙 안내문 1부'];
+    const sides = g.kind === '강사' ? new Set((g.items || []).map(it => inside(it.r))).size : 1;
+    const a = [sides > 1 ? '외부강사·내부강사 초빙 안내문 각 1부' : '강사 초빙 안내문 1부'];
     if (o.attCard) a.push(cardFormName(g.kind) + ' 1부');
     if (o.attPre) a.push('강사 사전교육자료(안내용) 1부');
     return a;
@@ -247,88 +250,117 @@
   }
   const clean = s => String(s || '').replace(/[\\/:*?"<>|\n\r\t]/g, '_').trim();
 
-  // 붙임 1: 강사 전체를 표 하나에 모은 안내문 한 장(12.30 사용자: "다 합쳐서 표 하나로, 붙임 1을 한 장으로"). 안내문 틀의 제목 표는 두고 아래 표를 통째로 바꿔 끼움.
-  // 글자는 한 장에 들어가는 가장 큰 크기를 골라 씀(10.5 → 7pt, 그래도 넘치면 교수요목을 한 줄로 이어 적음)
-  const SIZES = [1000, 950, 900, 850, 800, 750, 700], ROOM = 70000, LH = 1.15;   // A4 세로 본문 높이(여백을 조금 줄임)에서 제목을 뺀 것(hwpunit), 줄 높이
+  // 붙임 1: 확정한 안내문 서식(12.30 사용자가 고친 '1. 연수 개요 + 현황' 모양, invite_tpl_s.hwpx) 그대로. 강사가 여럿이어도 같은 서식이고,
+  // '2. 강의 및 강사 현황' 표 하나에 강좌별로 묶어 적는다(12.30 "표는 하나로"). 외부강사·내부강사는 안내문을 나눠 만든다(12.30).
   const widthOf = (t, fs) => { let w = 0; for (const c of t) w += c.charCodeAt(0) > 0x2E80 ? fs : fs * 0.55; return w; };
-  const rowsOf = (t, w, fs) => String(t).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(widthOf(l, fs) / (w - 700))), 0);
+  const rowsOf = (t, w, fs) => Math.max(1, Math.ceil(widthOf(String(t), fs) / (w - 650)));
   function whenText(r, o) {
     const ss = sessOf(r).filter(s => !o.rg || (s.date >= o.rg[0] && s.date <= o.rg[1])), list = ss.length ? ss : sessOf(r);
     const day = d => fmtDate(d).replace(/^\d+\. /, ''), tm = s => s.start && s.end ? s.start + '~' + s.end : s.start || '';
-    if (!list.length) return '일정 미정';
-    if (list.every(s => tm(s) === tm(list[0]))) return [...list.map(s => day(s.date)), tm(list[0])].filter(Boolean).join('\n');
-    return list.map(s => day(s.date) + '\n' + tm(s)).join('\n');
+    if (!list.length) return ['일정 미정'];
+    if (list.length > 1 && list.every(s => tm(s) === tm(list[0]))) return [list.map(s => day(s.date)).join(', '), tm(list[0])].filter(Boolean);
+    return list.map(s => (day(s.date) + ' ' + tm(s)).trim());
   }
   function placeText(r, o) {
     const p = placeLines(r.place, o.place)[0].replace(/^.*율곡연수원 본원\s*/, '') || '율곡연수원 본원', m = String(r.method || '');
-    return m && m !== '대면' && !p.includes(m) ? p + '\n(' + m + ')' : p;
+    return m && m !== '대면' && !p.includes(m) ? p + '(' + m + ')' : p;
   }
-  function joinSection(xml, g, o, inline) {
-    const aid = g.kind === '보조', first = g.items[0].r, v = aid ? assistVals(first, o) : inviteVals(first, o);
+  // 교수요목 가운데 날짜별 세부 줄(1. 14.(목) …)은 빼고 요약 줄만
+  const sylShort = s => String(s || '').split(/\n/).map(x => x.trim().replace(/^[◦○ㅇ•\-∙·]\s*/, '')).filter(x => x && !/^\d+\.\s*\d+\./.test(x));
+  const lectures = (items, o) => {
+    const m = new Map();
+    items.forEach(it => {
+      const r = it.r, k = [r.courseName, whenText(r, o).join('/'), r.syllabus, placeText(r, o)].join('|');
+      if (!m.has(k)) m.set(k, { r, at: (sessOf(r)[0] || {}).date || '9', tm: (sessOf(r)[0] || {}).start || '', people: [] });
+      m.get(k).people.push([r.lecOrg || '', r.lecName || '']);
+    });
+    return [...m.values()].sort((x, y) => (x.at + x.tm).localeCompare(y.at + y.tm));
+  };
+  // 현황 표. 칸 테두리 번호는 틀(invite_tpl_s)의 것: [가운데 줄, 맨 아래 줄]
+  const COLS = [['강좌명', 21600], ['일시 · 장소', 12400], ['소속', 9990], ['이름', 4200]], BF = [[15, 20], [16, 21], [23, 19], [8, 11]], HEAD = [12, 13, 13, 14];
+  function listRows(list, many, fs, o) {
+    const small = fs.small, size = fs.size, LH = 1.18;
+    const P = (t, cp) => '<hp:p id="2147483648" paraPrIDRef="{T}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="{' + cp + '}"><hp:t>' + xesc(t) + '</hp:t></hp:run></hp:p>';
+    let at = 0, total = 0, out = '';
+    const cell = (body, col, rs, h, bf, head) => '<hp:tc name="" header="' + (head ? 1 : 0) + '" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="' + bf + '"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">'
+      + body + '</hp:subList><hp:cellAddr colAddr="' + col + '" rowAddr="' + at + '"/><hp:cellSpan colSpan="1" rowSpan="' + rs + '"/><hp:cellSz width="' + COLS[col][1] + '" height="' + h + '"/><hp:cellMargin left="283" right="283" top="50" bottom="50"/></hp:tc>';
+    const hh = Math.round(size * LH) + 100;
+    out += '<hp:tr>' + COLS.map((c, i) => cell(P(c[0], 'B'), i, 1, hh, HEAD[i], 1)).join('') + '</hp:tr>'; at++; total += hh;
+    list.forEach((L, li) => {
+      const r = L.r, n = L.people.length, last = li === list.length - 1 ? 1 : 0;
+      const name = r.courseName || '', syl = many ? sylShort(r.syllabus).join(' · ') : '', when = whenText(r, o), place = placeText(r, o);
+      const lh = (t, w, s) => rowsOf(t, w, s) * Math.round(s * LH);
+      const need = Math.max(lh(name, COLS[0][1], size) + (syl ? lh(syl, COLS[0][1], small) : 0),
+        when.reduce((a, t) => a + lh(t, COLS[1][1], size), 0) + lh(place, COLS[1][1], small)) + 100;
+      const each = L.people.map(p => Math.max(lh(p[0], COLS[2][1], size), lh(p[1], COLS[3][1], size)) + 100);
+      let sum = each.reduce((a, b) => a + b, 0);
+      if (sum < need) { const add = Math.ceil((need - sum) / n); each.forEach((v, i) => each[i] = v + add); sum = each.reduce((a, b) => a + b, 0); }
+      total += sum;
+      L.people.forEach((p, i) => {
+        const end = last && i === n - 1 ? 1 : 0;
+        let t = '';
+        if (!i) t += cell(P(name, 'R') + (syl ? P(syl, 'S') : ''), 0, n, sum, BF[0][last]) + cell(when.map(x => P(x, 'R')).join('') + P(place, 'S'), 1, n, sum, BF[1][last]);
+        t += cell(P(p[0], 'R'), 2, 1, each[i], BF[2][end]) + cell(P(p[1], 'R'), 3, 1, each[i], BF[3][end]);
+        out += '<hp:tr>' + t + '</hp:tr>'; at++;
+      });
+    });
+    return { xml: out, rows: at, h: total };
+  }
+  async function noticeHwpx(JSZip, tpl, g, o, side) {
+    const z = await JSZip.loadAsync(tpl), out = new JSZip();
+    let sec = await z.file('Contents/section0.xml').async('string'), head = await z.file('Contents/header.xml').async('string');
+    const aid = g.kind === '보조', v = inviteVals(g.items[0].r, o), list = lectures(g.items, o), one = list.length === 1, solo = g.items.length === 1;
+    const r = list[0].r, see = '[2. 강의 및 강사 현황] 참고';
     const ppl = Math.max(0, ...g.items.map(it => peopleOf(it.r) || 0));
-    const target = (aid && o.targetA) || o.target + (ppl ? ' ' + ppl + '명' : '');
-    const cols = aid ? [['순', 2300], ['일시', 7400], ['강좌명', 17500], ['강사', 14990], ['장소', 6000]] : [['순', 2300], ['일시', 6900], ['강좌명', 9400], ['교수요목', 16590], ['소속·성명', 8300], ['장소', 4700]];
-    const rows = g.items.map(it => {
-      const r = it.r, who = [r.lecOrg, [(r.fee && r.fee.pos) || r.lecPos, r.lecName].filter(Boolean).join(' ')].filter(Boolean).join('\n');
-      const c = [whenText(r, o), r.courseName || ''];
-      if (!aid) c.push(sylLines(r.syllabus).join(inline ? ' ' : '\n'));
-      c.push(who, placeText(r, o));
-      return { at: (sessOf(r)[0] || {}).date || '9', c };
-    }).sort((x, y) => (x.at + x.c[0]).localeCompare(y.at + y.c[0]));
-    const n = cols.length, lw = cols[0][1] + cols[1][1], vw = cols.reduce((s, c) => s + c[1], 0) - lw;
-    const info = [['연수명', o.train], ['수강 대상', target]];
-    const sub = [v.SUB1, v.SUB2, v.C1N || v.C1P ? '과정담당: ' + v.C1N + '  ' + v.C1P : '', v.C2N || v.C2P ? '서류담당: ' + v.C2N + '  ' + v.C2P : '', v.NOTE].filter(Boolean).join('\n');
-    const tail = [['제출 기한', v.DUE], ['제출', sub], ['제출 내용', v.CONTENT]];
-    if (!aid) tail.push(['원고 방법', '국문 시간당 A4용지 ' + v.KOR + '매(이내), PPT 시간당 슬라이드 9매(이내)']);
-    const note = aid ? '' : '강사료 및 원고료는 ' + v.YEAR + ' 경기도교육비특별회계예산편성기본지침 및 우리 연수원 산정기준에 의해 지급함.';
-    // 높이 어림: 가장 큰 글자부터 넣어 보고 한 장에 드는 것을 고름
-    const hOf = (cells, fs) => Math.max(...cells.map(([t, w]) => rowsOf(t, w, fs))) * fs * LH + 260;
-    const total = fs => [...info, ...tail].reduce((s, [a, b]) => s + hOf([[a, lw], [b, vw]], fs), 0) + hOf(cols.map(c => [c[0], c[1]]), fs)
-      + rows.reduce((s, r) => s + hOf([['0', cols[0][1]], ...r.c.map((t, i) => [t, cols[i + 1][1]])], fs), 0) + (note ? hOf([[note, lw + vw]], fs) : 0);
-    const fit = SIZES.find(fs => total(fs) <= ROOM), size = fit || SIZES[SIZES.length - 1];
-    const para = (t, pp, cp) => String(t).split('\n').map(l => '<hp:p id="2147483648" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + xesc(l) + '</hp:t></hp:run></hp:p>').join('');
-    let at = 0;
-    const cell = (t, col, span, w, bf, pp, cp, head) => '<hp:tc name="" header="' + (head ? 1 : 0) + '" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="' + bf + '"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">'
-      + para(t, pp, cp) + '</hp:subList><hp:cellAddr colAddr="' + col + '" rowAddr="' + at + '"/><hp:cellSpan colSpan="' + span + '" rowSpan="1"/><hp:cellSz width="' + w + '" height="' + Math.round(size * LH + 260) + '"/><hp:cellMargin left="283" right="283" top="70" bottom="70"/></hp:tc>';
-    const tr = cells => { const x = '<hp:tr>' + cells() + '</hp:tr>'; at++; return x; };
-    const R = '{R}', B = '{B}', L = '{L}', C = '{C}';   // 본문·굵은 글자 모양(머리글에 새로 만든 번호로 바꿈)
-    let t = '';
-    info.forEach(([a, b]) => { t += tr(() => cell(a, 0, 2, lw, 31, C, R) + cell(b, 2, n - 2, vw, 32, L, a === '연수명' ? B : R)); });
-    t += tr(() => cols.map((c, i) => cell(c[0], i, 1, c[1], 31, C, B, 1)).join(''));
-    rows.forEach((r, k) => { t += tr(() => [String(k + 1), ...r.c].map((x, i) => cell(x, i, 1, cols[i][1], 33, (aid ? i === 2 : i === 2 || i === 3) ? L : C, R)).join('')); });
-    tail.forEach(([a, b]) => { t += tr(() => cell(a, 0, 2, lw, 31, C, R) + cell(b, 2, n - 2, vw, 32, L, a === '제출 기한' ? B : R)); });
-    if (note) t += tr(() => cell(note, 0, n, lw + vw, 36, L, R));
-    xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
-    const a = xml.lastIndexOf('<hp:tbl ', xml.indexOf('{{TRAIN}}')), b = xml.indexOf('</hp:tbl>', a) + 9;
-    const open = /<hp:tbl [^>]*>/.exec(xml.slice(a))[0].replace(/rowCnt="\d+"/, 'rowCnt="' + at + '"').replace(/colCnt="\d+"/, 'colCnt="' + n + '"');
-    const rest = /<hp:sz [^>]*\/><hp:pos [^>]*\/><hp:outMargin [^>]*\/><hp:inMargin [^>]*\/>/.exec(xml.slice(a))[0].replace(/width="\d+"/, 'width="' + (lw + vw) + '"').replace(/height="\d+"/, 'height="' + Math.round(total(size)) + '"');
-    let out = xml.slice(0, a) + open + (fit ? rest : rest.replace('treatAsChar="1"', 'treatAsChar="0"')) + t + '</hp:tbl>' + xml.slice(b);   // 한 장을 넘으면 표가 쪽을 넘겨 이어지게
-    out = out.replace(/<hp:margin header="0" footer="\d+" gutter="0" left="\d+" right="\d+" top="\d+" bottom="\d+"\/>/, '<hp:margin header="0" footer="1417" gutter="0" left="4252" right="4252" top="4252" bottom="2834"/>');
-    return { xml: out, size, fit: !!fit };
-  }
-  // 고른 크기의 글자 모양(보통·굵게)과 줄 간격을 좁힌 문단 모양(왼쪽·가운데)을 머리글에 더함
-  function addStyles(head, size) {
+    // 한 장에 들도록 글자 크기를 고름(10.5pt → 9pt). 그래도 넘치면 표가 다음 쪽으로 이어짐
+    const ROOM = 72800 - 4000 - 7000 - (aid ? 17000 : 27000) - (one ? 2500 : 0);
+    let fs, tb;
+    for (const k of [1, 0.95, 0.9, 0.86]) {
+      fs = { k, size: Math.round(950 * k / 10) * 10, small: Math.round(850 * k / 10) * 10 };
+      tb = listRows(list, !one, fs, o);
+      if (tb.h <= ROOM) break;
+    }
+    const fit = tb.h <= ROOM;
+    if (!fit) { fs = { k: 1, size: 950, small: 850 }; tb = listRows(list, !one, fs, o); }
+    if (fit && fs.k < 1) {   // 글자 크기를 줄일 때는 위 표의 줄 높이도 같이
+      head = head.replace(/(<hh:charPr id="(?:9|10|11)" height=")(\d+)"/g, (m, a, h) => a + Math.round(h * fs.k / 10) * 10 + '"');
+      sec = sec.replace(/(<hp:cellSz width="\d+" height=")(\d+)"/g, (m, a, h) => a + Math.round(h * fs.k) + '"');
+    }
+    // 현황 표의 글자 모양(보통 R·굵게 B·작게 S)과 줄 간격 좁힌 문단 모양(T)을 머리글에 더함
     const clone = (tag, box, from, edit) => {
       const next = Math.max(...[...head.matchAll(new RegExp('<hh:' + tag + ' id="(\\d+)"', 'g'))].map(m => +m[1])) + 1;
       const src = new RegExp('<hh:' + tag + ' id="' + from + '"[\\s\\S]*?</hh:' + tag + '>').exec(head)[0];
       head = head.replace('</hh:' + box + '>', edit(src.replace('id="' + from + '"', 'id="' + next + '"')) + '</hh:' + box + '>').replace(new RegExp('(<hh:' + box + ' itemCnt=")(\\d+)"'), (m, a, c) => a + (+c + 1) + '"');
       return next;
     };
-    const font = x => x.replace(/height="\d+"/, 'height="' + size + '"'), tight = x => x.replace(/(<hh:lineSpacing type="PERCENT" value=")\d+"/g, '$1115"');
-    const R = clone('charPr', 'charProperties', 34, font), B = clone('charPr', 'charProperties', 35, font), L = clone('paraPr', 'paraProperties', 27, tight), C = clone('paraPr', 'paraProperties', 31, tight);
-    return { R, B, L, C, head };
-  }
-  async function noticeHwpx(JSZip, tpl, g, o) {
-    const z = await JSZip.loadAsync(tpl), out = new JSZip(), sec = await z.file('Contents/section0.xml').async('string');
-    let j = joinSection(sec, g, o, false); if (!j.fit) j = joinSection(sec, g, o, true);
-    const f = addStyles(await z.file('Contents/header.xml').async('string'), j.size);
-    const x = fillSection(j.xml.replace(/(charPrIDRef|paraPrIDRef)="\{([RBLC])\}"/g, (m, a, k) => a + '="' + f[k] + '"'),
-      { TITLE: o.train + (g.kind === '보조' ? ' 보조 강사' : ' 강사') + ' 초빙 안내문' + (o.month ? '(' + o.month + ')' : '') });
+    const tall = h => x => x.replace(/height="\d+"/, 'height="' + h + '"');
+    const id = { R: clone('charPr', 'charProperties', 9, tall(fs.size)), B: clone('charPr', 'charProperties', 10, tall(fs.size)), S: clone('charPr', 'charProperties', 11, tall(fs.small)),
+      T: clone('paraPr', 'paraProperties', 17, x => x.replace(/(<hh:lineSpacing type="PERCENT" value=")\d+"/g, '$1115"')) };
+    tb.xml = tb.xml.replace(/\{([RBST])\}/g, (m, k) => id[k]);
+    // 현황 표의 줄 수·높이를 여는 꼬리표에 적고 줄을 끼워 넣음
+    const at = sec.lastIndexOf('<hp:tbl ', sec.indexOf('{{LIST}}'));
+    let open = sec.slice(at, sec.indexOf('{{LIST}}')).replace(/rowCnt="\d+"/, 'rowCnt="' + tb.rows + '"').replace(/(<hp:sz [^>]*height=")\d+"/, '$1' + tb.h + '"');
+    if (!fit) open = open.replace('treatAsChar="1"', 'treatAsChar="0"');   // 한 장을 넘으면 표가 다음 쪽으로 이어지게
+    sec = sec.slice(0, at) + open + tb.xml + sec.slice(sec.indexOf('{{LIST}}') + 8);
+    if (aid) {   // 보조강사: 원고료 줄 셋(국문·PPT·지급 기준)은 빼고 줄 번호를 맞춤
+      const rows = sec.match(/<hp:tr>(?:(?!<\/hp:tr>)[\s\S])*<\/hp:tr>/g);
+      rows.filter(x => /원고료 지급 기준|>PPT<|>강사료 및 원고료는/.test(x)).forEach(x => sec = sec.replace(x, ''));
+      sec = sec.replace('rowCnt="12"', 'rowCnt="9"').replace(/<hp:p [^>]*><hp:run [^>]*><hp:t>원고 및<\/hp:t><\/hp:run><\/hp:p>/, '');
+    }
+    const who = [r.lecOrg, (r.fee && r.fee.pos) || r.lecPos, r.lecName].filter(Boolean).join(' ');
+    const x = fillSection(sec, {
+      TITLE: o.train + ' ' + (aid ? '보조강사' : (side || '') + '강사') + ' 초빙 안내문' + (o.month ? '(' + o.month + ')' : ''),
+      TRAIN: o.train, TARGET: (aid && o.targetA) || o.target + (ppl ? ' ' + ppl + '명' : ''), WHO: solo ? who : see,
+      WHEN: one ? [sessOf(r).map(sessLine).join(', '), r.courseName || ''] : see, PLACE: one ? placeText(r, o) : see,
+      SYL: one ? sylLines(r.syllabus) : see,
+      DUE: v.DUE, SUB1: v.SUB1, SUB2: v.SUB2, C1N: v.C1N, C1P: v.C1P, C2N: v.C2N || null, C2P: v.C2P, NOTE: v.NOTE,
+      CONTENT: aid ? '강사카드' : v.CONTENT, KOR: v.KOR, YEAR: v.YEAR
+    });
     out.file('mimetype', await z.file('mimetype').async('uint8array'), { compression: 'STORE' });
     for (const name of Object.keys(z.files)) {
       const file = z.files[name]; if (file.dir || name === 'mimetype') continue;
       if (name === 'Contents/section0.xml') out.file(name, x);
-      else if (name === 'Contents/header.xml') out.file(name, f.head);
+      else if (name === 'Contents/header.xml') out.file(name, head);
       else if (name === 'Preview/PrvText.txt') out.file(name, prvText(x));
       else if (name !== 'Preview/PrvImage.png') out.file(name, await file.async('uint8array'));
     }
@@ -401,7 +433,12 @@
     const files = [], b = body(g, o), att = attachList(g, o);
     files.push({ name: '00_공문 본문(복사해 기안에 붙여 넣기).txt', data: '제목: ' + titleOf(g, o) + '\r\n수신: ' + g.recv + (g.recv === '수신자 참조' ? '\r\n수신자: ' + g.recipients.join(',') : '') + '\r\n\r\n' + b.text.replace(/\n/g, '\r\n') });
     if (T.gian) files.unshift({ name: '00_기안문.odt', data: await gianOdt(JSZip, T.gian, g, o) });
-    files.push({ name: '붙임1_' + (g.kind === '보조' ? '보조강사' : '강사') + ' 초빙 안내문.hwpx', data: await noticeHwpx(JSZip, T.invite, g, o) });
+    // 붙임1: 보조강사는 한 장, 강사는 외부강사·내부강사를 나눠 각 한 장
+    for (const side of g.kind === '보조' ? [''] : ['외부', '내부']) {
+      const items = side ? g.items.filter(it => inside(it.r) === (side === '내부')) : g.items;
+      if (!items.length) continue;
+      files.push({ name: '붙임1_' + (g.kind === '보조' ? '보조강사' : side + '강사') + ' 초빙 안내문.hwpx', data: await noticeHwpx(JSZip, T.invite, { ...g, items }, o, side) });
+    }
     let n = 1;
     if (o.attCard) files.push({ name: '붙임' + (++n) + '_' + cardFormName(g.kind) + '.hwpx', data: await fillZip(JSZip, g.kind === '보조' ? T.cardA : T.cardI, cardVals(g, o)) });
     if (o.attPre && T.pre) files.push({ name: '붙임' + (++n) + '_강사 사전교육자료(안내용).pdf', data: T.pre });
