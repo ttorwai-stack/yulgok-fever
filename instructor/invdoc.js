@@ -197,7 +197,7 @@
     const z = await JSZip.loadAsync(tpl), out = new JSZip(); let prv = '';
     for (const name of Object.keys(z.files)) {
       const f = z.files[name]; if (f.dir) continue;
-      if (/^Contents\/section\d+\.xml$/.test(name)) { const x = fillSection(await f.async('string'), vals); out.file(name, x); if (/section0/.test(name)) prv = prvText(x); }
+      if (/^Contents\/section\d+\.xml$/.test(name)) { const x = fillSection((await f.async('string')).replace('A4용지 2.5매', vals.KOR ? 'A4용지 {{KOR}}매' : '$&'), vals); out.file(name, x); if (/section0/.test(name)) prv = prvText(x); }
       else out.file(name, await f.async('uint8array'), name === 'mimetype' ? { compression: 'STORE' } : {});
     }
     if (prv) out.file('Preview/PrvText.txt', prv);
@@ -213,7 +213,7 @@
       ORG: r.lecOrg || '', POS: (r.fee && r.fee.pos) || r.lecPos || '', NAME: r.lecName || '',
       DATE: sessOf(r).map(sessLine), COURSE: r.courseName || '', PLACE1: pl[0], PLACE2: pl[1], SYL: sylLines(r.syllabus),
       METHOD: methodOf(r.method), DUE: fmtDate(o.due) + ' 17:00', SUB1: o.sub1 || '', SUB2: o.sub2 || '',
-      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || '', CONTENT: o.content || '강사카드 및 동의서, 원고', YEAR: yearOf(r)
+      C1N: o.c1n || '', C1P: o.c1p || '', C2N: o.c2n || '', C2P: o.c2p || '', NOTE: o.note || '', CONTENT: o.content || '강사카드 및 동의서, 원고', YEAR: yearOf(r), KOR: +yearOf(r) >= 2027 ? '3.5' : '2.5'   // 국문 원고 시간당 매수(예산편성 기본지침: 2026년 2.5매, 2027년 3.5매)
     };
   }
   function assistVals(r, o) {
@@ -235,7 +235,7 @@
   // 붙임: 강의 일정표 — 안내문 틀의 표를 날짜·시간·강좌·강사·장소 표로 바꿔 끼운다
   function scheduleSection(xml, g, o) {
     xml = xml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
-    const a = xml.indexOf('<hp:tbl '), b = xml.indexOf('</hp:tbl>') + 9;
+    const a = xml.lastIndexOf('<hp:tbl ', xml.indexOf('{{TRAIN}}')), b = xml.indexOf('</hp:tbl>', a) + 9;   // 제목도 표인 틀이 있어 연수명이 든 표를 찾음
     if (a < 0 || b < 9) return xml;
     const open = /<hp:tbl [^>]*>/.exec(xml.slice(a))[0];
     const cols = [['연번', 3600, 18], ['일자', 8800, 18], ['시간', 8000, 18], ['강좌명', 11000, 27], ['소속·성명', 8800, 18], ['강의장소', 7029, 18]];
