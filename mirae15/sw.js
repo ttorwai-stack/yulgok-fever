@@ -18,5 +18,5 @@ self.addEventListener('push',e=>{e.waitUntil((async()=>{
 })())});
 self.addEventListener('notificationclick',e=>{e.notification.close();const nid=e.notification.data&&e.notification.data.id;if(nid&&self.YInbox)e.waitUntil(YInbox.read(nid).catch(()=>{}));const url=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
   e.waitUntil((async()=>{const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    for(const c of cs){if(c.url.split('?')[0]===url.split('?')[0]&&'focus' in c){await c.focus();try{c.postMessage({go:new URL(url).searchParams.get('t')||''})}catch(err){}return}}
+    for(const c of cs){if(c.url.split('?')[0]===url.split('?')[0]&&'focus' in c){await c.focus();try{const q=new URL(url).searchParams;c.postMessage({go:q.get('t')||'',m:q.get('m')||''})}catch(err){}return}}
     return self.clients.openWindow(url)})())});

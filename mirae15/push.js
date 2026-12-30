@@ -3,7 +3,7 @@
 const OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const ALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const KN={'공지':'새 공지','과제':'새 과제','수업':'수업 시작 전'};
+const KN={'공지':'새 공지','과제':'새 과제','일정':'일정 확정','수업':'수업 시작 전'};
 let REG=null,ST=null;
 const reg=async()=>{if(!OK)return null;if(!REG)REG=await navigator.serviceWorker.register('sw.js',{scope:'./'});return REG};
 const curSub=async()=>{const r=await reg();return r?r.pushManager.getSubscription():null};
@@ -29,7 +29,7 @@ async function openBell(btn){
   const draw=()=>{const s=ST||{};let h='<b>🔔 폰 알림</b>';
     if(!OK)h+=IOS&&!ALONE?'<p class="small">아이폰·아이패드는 Safari 공유 단추 → [홈 화면에 추가]로 만든 아이콘에서 열면 켤 수 있어요.</p>':'<p class="small">이 브라우저는 알림을 받을 수 없어요.</p>';
     else if(Notification.permission==='denied')h+='<p class="small">이 사이트 알림이 막혀 있어요. 브라우저(또는 폰) 설정에서 알림을 허용해 주세요.</p>';
-    else if(!s.on)h+=`<p class="small">이 기기로 ${PVGEN?esc(PVGEN)+' ':''}새 공지·새 과제·수업 시작 전 알림을 받아요.</p><button class="btn sm" id="bOn">알림 켜기</button>`;
+    else if(!s.on)h+=`<p class="small">이 기기로 ${PVGEN?esc(PVGEN)+' ':''}새 공지·새 과제·일정 확정·수업 시작 전 알림을 받아요.</p><button class="btn sm" id="bOn">알림 켜기</button>`;
     else h+=`<div class="bk">${(s.kinds||Object.keys(KN)).map(k=>`<label><input type="checkbox" data-kind="${k}" ${s.off.includes(k)?'':'checked'}> ${KN[k]||k}${k==='수업'&&s.lead?` <span class="small muted">(${s.lead}분 전)</span>`:''}</label>`).join('')}</div>
       <div class="row" style="gap:8px;margin-top:10px"><button class="b2" id="bTest">시험 알림</button><button class="b2" id="bOff">이 기기 끄기</button></div>`;
     p.innerHTML=h+'<button class="bx0" id="bX" aria-label="닫기">✕</button>';
@@ -60,10 +60,11 @@ wrap('renderNotice',stuBadges);
 async function inboxSeen(){if(!PVGEN||!window.YInbox||!window.indexedDB||$('#stu').hidden||document.visibilityState!=='visible')return;try{for(const n of await YInbox.list())if(n.app==='m15'&&!n.read)await YInbox.read(n.id);await YInbox.badge()}catch(e){}}
 wrap('loadHome',inboxSeen);document.addEventListener('visibilitychange',inboxSeen);
 wrap('renderHw',stuBadges);
-/* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴 */
+/* 알림을 눌러 열린 경우: ?t=notice 등 → 그 메뉴. (12.30) 일정 확정 알림은 ?t=sched&m=2027-01 → 일정을 그 달로 */
+const goM=(t,m)=>{if(t!=='sched'||!/^20\d\d-(0[1-9]|1[0-2])$/.test(m||''))return false;const c=CALYM!==m;CALYM=m;return c};
 const TABS=['notice','hw','svy','sched','home','guide','board','duty','meal','album'];
-function goT(){const t=new URLSearchParams(location.search).get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden||(t==='album'&&!HOME.alb))return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/[?&]$/,'')+location.hash);if(TAB!==t){showTab(t);if(t!=='notice')loadHome(true)}}
-if(OK)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&!PVGEN)return;const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden)showTab(t);else if(!$('#stu').hidden)loadHome(true)});
+function goT(){const q=new URLSearchParams(location.search),t=q.get('t');if(!t||!TABS.includes(t)||!HOME||$('#stu').hidden||(t==='album'&&!HOME.alb))return;history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])t=\w+&?/,'$1').replace(/([?&])m=[\d-]*&?/,'$1').replace(/[?&]$/,'')+location.hash);const mv=goM(t,q.get('m'));if(TAB!==t){showTab(t);if(t!=='notice')loadHome(true)}else if(mv)renderSched()}
+if(OK)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&!PVGEN)return;const t=e.data&&e.data.go;if(t&&TABS.includes(t)&&!$('#stu').hidden){goM(t,e.data.m);showTab(t)}else if(!$('#stu').hidden)loadHome(true)});
 if(OK&&SESS)reg().then(()=>{if(bellOk())bellState()}).catch(()=>{});
 const st=document.createElement('style');st.textContent=`
 .nb{position:absolute;top:-4px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--no,#d33);color:var(--on-acc,#fff);font:700 .68rem/17px Pretendard,sans-serif;text-align:center;font-style:normal}
