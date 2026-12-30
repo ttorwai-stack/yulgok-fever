@@ -2772,8 +2772,8 @@ function mirSync(r, quiet) {
       if (e.key !== 'ivSyncDone' || !e.newValue) return; end(); if (quiet) return; let o = {}; try { o = JSON.parse(e.newValue); } catch (x) { }
       const h = (o.hold || []).find(x => x.id === id); toast(h ? '일정에는 아직 안 넣었어요. ' + h.t : (o.bad || []).length ? '일정에 넣지 못했어요. ' + o.bad[0] : (o.did || []).length ? '일정에도 넣었어요.' : '일정과 맞춰져 있어요.', h ? 7000 : undefined);
     };
-    addEventListener('storage', on); tm = setTimeout(end, 120000); lsS('ivSync', t);
-    setTimeout(() => { if (lsG('ivSyncAck', '') === t) return; fr = document.createElement('iframe'); fr.title = ''; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;left:-9999px;width:900px;height:600px;border:0;visibility:hidden'; fr.src = '../mirae/'; document.body.appendChild(fr); }, 1500);
+    addEventListener('storage', on); tm = setTimeout(() => { end(); if (!quiet) toast('일정에 넣었는지 확인하지 못했어요. 일정 앱을 열면 저절로 맞춰져요.', 7000); }, 120000); lsS('ivSync', t);
+    setTimeout(() => { if (lsG('ivSyncAck', '') === t) return; fr = document.createElement('iframe'); fr.title = ''; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;left:-9999px;width:900px;height:600px;border:0;visibility:hidden'; fr.src = '../mirae/?pc=1'; document.body.appendChild(fr); }, 1500);
   }, 1200);
 }
 const docGo = () => {
