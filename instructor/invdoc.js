@@ -1,6 +1,6 @@
 /* 강사 초빙 공문 만들기(12.29) — 화면·시험 공용, DOM 안 씀.
    14기 실제 공문(행정연수부-3264·3265·3367·1713)과 붙임 안내문 서식을 그대로 따른다.
-   틀: forms/invite_tpl.hwpx(강사), forms/assist_tpl.hwpx(보조강사), forms/card_*.hwpx(붙임2 양식). */
+   틀: forms/invite_tpl_a.hwpx(강사), forms/assist_tpl_a.hwpx(보조강사, 둘 다 12.30 사용자가 고른 시안 A·맑은 고딕), forms/card_*.hwpx(붙임2 양식). */
 (function (root) {
   const W = ['일', '월', '화', '수', '목', '금', '토'];
   const KINDS = ['외부', '내부', '보조', '협조'];
@@ -123,7 +123,7 @@
   function titleOf(g, o) {
     const ml = o.month ? '(' + o.month + ')' : '';
     if (g.kind === '협조') return o.train + ' 강의 협조 요청' + ml;
-    return o.train + ' ' + KIND_LABEL[g.kind] + ' 초빙 의뢰' + ml;
+    return o.train + ' ' + KIND_LABEL[g.kind] + ' 초빙 협조 요청' + ml;   // (12.30 사용자) 소속 기관에 보내는 공문은 '초빙 의뢰'가 아니라 '초빙 협조 요청'
   }
   // 붙임 목록(켜고 끈 것만, 번호는 차례로)
   function attachList(g, o) {
@@ -139,7 +139,7 @@
     let n = 0; const num = () => (++n) + '. ';
     if (g.kind === '외부') {
       L.push(num() + '귀 기관의 무궁한 발전을 기원합니다.');
-      L.push(num() + '경기도교육청율곡연수원에서 운영하는「' + o.train + ml + '」의 원활한 운영을 위해 다음과 같이 강사 초빙을 의뢰하오니 대상자가 참석할 수 있도록 협조하여 주시기 바랍니다.');
+      L.push(num() + '경기도교육청율곡연수원에서 운영하는「' + o.train + ml + '」의 원활한 운영을 위해 다음과 같이 강사를 초빙하고자 하오니 대상자가 참석할 수 있도록 협조하여 주시기 바랍니다.');
       L.push('  가. 연수명: ' + o.train);
       L.push('  나. 강의일시 및 방법: 붙임1 강사초빙 안내문 참고');
       if (o.attCard) L.push('  다. 제출서류 안내: 붙임2 강사카드 등 작성 안내 양식 참고');
@@ -149,7 +149,7 @@
       L.push(num() + '귀 기관의 전문성과 현장 경험이 풍부한 전문가를 강사로 모시고자 하오니, 적극적인 협조 부탁드립니다.');
     } else {
       if (o.rel) L.push(num() + '관련: ' + o.rel);
-      L.push(num() + o.train + ml + '의 원활한 연수 운영을 위해 다음과 같이 강사 초빙을 의뢰하오니 적극 협조하여 주시기 바랍니다.');
+      L.push(num() + o.train + ml + '의 원활한 연수 운영을 위해 다음과 같이 강사를 초빙하고자 하오니 적극 협조하여 주시기 바랍니다.');
       const an = g.kind === '보조' ? '[붙임 1] 보조강사 초빙 안내문 참고' : '[붙임 1] 강사 초빙 안내문 참고';
       L.push('  가. 강의 일시 및 장소: ' + an);
       L.push('  나. 초빙 대상: ' + an);

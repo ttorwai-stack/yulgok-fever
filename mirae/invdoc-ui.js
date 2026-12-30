@@ -139,7 +139,7 @@ const paintOff=()=>$$('.ic .dr').forEach(e=>e.classList.remove('dr'));
 async function copy(text,html){try{if(html&&window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);else await navigator.clipboard.writeText(text);say('복사했습니다. 기안 화면에 붙여 넣으세요','ok')}catch(e){say('복사하지 못했습니다. [본문 보기]의 글을 직접 골라 복사해 주세요','bad')}}
 const js=u=>js[u]||(js[u]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete js[u];e.remove();no(new Error('압축 도구를 불러오지 못했습니다'))};document.head.appendChild(e)}));
 async function tpls(){if(MEM.T)return MEM.T;const get=n=>fetch('../instructor/forms/'+n+'?v=2',{ybg:true}).then(r=>{if(!r.ok)throw new Error(`서식 파일(${n})을 불러오지 못했습니다`);return r.arrayBuffer()});
-  const [invite,assist,cardE,cardI,cardA]=await Promise.all(['invite_tpl.hwpx','assist_tpl.hwpx','card_ext.hwpx','card_int.hwpx','card_assist.hwpx'].map(get));return MEM.T={invite,assist,cardE,cardI,cardA}}
+  const [invite,assist,cardE,cardI,cardA]=await Promise.all(['invite_tpl_a.hwpx','assist_tpl_a.hwpx','card_ext.hwpx','card_int.hwpx','card_assist.hwpx'].map(get));return MEM.T={invite,assist,cardE,cardI,cardA}}
 const bytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 async function tool(o,noPre){if(!window.JSZip)await js('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const T={...await tpls()};
   if(o.attPre&&!noPre){if(!MEM.pre)try{MEM.pre=bytes((await A.pcallBg('adm_preEdu')).b64)}catch(e){const x=new Error(`강사 사전교육자료를 초빙 포털에서 받지 못했습니다(${e.message||e})`);x.pre=true;throw x}T.pre=MEM.pre}return T}
