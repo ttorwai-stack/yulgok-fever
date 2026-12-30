@@ -601,7 +601,8 @@ const mkOf=(id,g)=>id&&MARK[g||G]&&MARK[g||G][id]||null;
 const mkMine=m=>!!(m&&ME&&ME.email&&m.emails.includes(String(ME.email).toLowerCase()));
 /* (12.29 사용자) 준비 진행은 단계 막대가 아니라 체크로 봅니다. 사람이 누름: 요청 보냄(문자 등으로 보냈는지), 결재·공문(12.30: 내부결재와 공문 결재를 하나로. 만든 공문 묶음의 [결재 완료] 한 번으로도 체크 = invappr.js).
    초빙 포털에서 저절로: 강사 수락, 강사카드, 원고(강의 날짜마다). 포털 말고 따로 받은 것은 눌러서 체크.
-   강사가 여럿이면 모두 끝나야 체크되고 그 전에는 3/8처럼 셉니다. 체크에는 그때 강사 이름을 함께 적어, 강사가 바뀌면 그 사람 몫은 다시 빈칸이 됩니다.
+   강사가 여럿이면 모두 끝나야 체크되고 그 전에는 3/8처럼 셉니다.
+   (12.30 사용자) 완료는 강사별: 전원이 완료여야 강좌가 완료이고, 상태 글은 가장 늦은 분의 것. 분임의 한 분 [완료]는 '요청 보냄' 명단에 '✓이름'으로 적음(서버는 그대로). 체크에는 그때 강사 이름을 함께 적어, 강사가 바뀌면 그 사람 몫은 다시 빈칸이 됩니다.
    무엇이 체크되고 무엇이 남았는지로 상태 글을 만들고, 다 체크되면 완료입니다. 강사를 안 부르는 강좌는 [완료]만 누릅니다. */
 const CKS=[['snd','요청 보냄'],['acc','강사 수락'],['card','강사카드'],['ms','원고'],['fix','결재·공문']];
 const mkCk=m=>{if(!m)return {};if(m.ck)return m.ck;const n=['초빙 요청','강사 수락','서류 접수'].indexOf(m.st),o={};['snd','acc','card'].forEach((k,i)=>{if(i<=n)o[k]=[m.at||'','',[]]});return o};
@@ -610,24 +611,35 @@ const todayS=()=>new Date(Date.now()+324e5).toISOString().slice(0,10);
 let PRC=new Map(); // 한 번 그리는 동안 다시 쓰는 계산(render가 비움)
 const prep=(id,g)=>{const k=(g||G)+'|'+id;let o=PRC.get(k);if(!o)PRC.set(k,o=prep0(id,g||G));return o},prepN=(id,g)=>{PRC.delete((g||G)+'|'+id);return prep(id,g)};
 function prep0(id,g){const m=mkOf(id,g),L=lecById(id,g),ck=mkCk(m),rows=invRowsOf(g,id),live=rows.filter(x=>INV_STG[x.roomSt]),grp=g===G&&BUN[id]||[];
-  const o={m,L,ck,rows,live:live.length,P:[],miss:[],bad:[],k:{},t:'',c:'s0',done:!!m&&m.st==='완료',all:false,non:!L||noInv(L)};if(PUB||o.non)return o;
+  const o={m,L,ck,rows,live:live.length,P:[],miss:[],bad:[],k:{},t:'',c:'s0',done:false,all:false,legacy:false,non:!L||noInv(L)};if(PUB||o.non){o.done=!!m&&m.st==='완료';return o}
   // 사람: 묶음 전원 + 초빙 중인 분. 초빙이 하나도 없으면 강의 목록에 적힌 강사
   const P=o.P=grp.map(v=>({s:tcName(v),x:live.find(x=>nmIs(v,x.name))}));live.forEach(x=>{if(!grp.some(v=>nmIs(v,x.name)))P.push({s:x.name,x})});
   if(!P.length){const ib=insOf(L);new Set((ib.some(Boolean)?ib.filter(Boolean):[linesOf(L.tc)[0]||'']).flatMap(v=>insParse(v).map(p=>tcName(p.name)))).forEach(n=>P.push({s:n}))}
   if(!P.length)P.push({s:''});
   const da=window.IVA&&IVA.of(g,id),dl=new Set();const N=P.length,hand=(k,p)=>{const v=ck[k];return !!v&&(!Array.isArray(v[2])||!v[2].length||v[2].includes(p.s))};
-  const of=(p,no)=>{const h=k=>k!==no&&hand(k,p),q=pMs(p.x),r={};r.card=pCard(p.x)||h('card');r.ms=!!q&&q[0]>=q[1]||h('ms');r.acc=pAcc(p.x)||r.card||h('ms')||h('acc');r.snd=r.acc||h('snd');const w=da&&da(p.s);if(w)w.left.forEach(d=>dl.add(d));r.fix=!!w&&!w.left.length||h('fix');return r};
-  const F=P.map(p=>of(p)),q=P.map(p=>pMs(p.x)),kn=q.filter(Boolean);
+  const of=(p,no)=>{const h=k=>k!==no&&hand(k,p),q=pMs(p.x),r={};r.card=pCard(p.x)||h('card');r.ms=!!q&&q[0]>=q[1]||h('ms');r.acc=pAcc(p.x)||r.card||h('ms')||h('acc');r.snd=r.acc||h('snd');const w=da&&da(p.s);if(w)w.left.forEach(d=>dl.add(d));r.fix=!!w&&!w.left.length||h('fix');r.all=r.snd&&r.acc&&r.card&&r.ms&&r.fix;return r};
+  o.legacy=!!m&&m.st==='완료'&&(N===1||!m.ck);
+  const F=P.map(p=>of(p));F.forEach((r,i)=>{r.fin=o.legacy||!!(ck.snd&&Array.isArray(ck.snd[2])&&ck.snd[2].includes('✓'+P[i].s));r.done=r.fin||r.all});o.F=F;o.of=of;
+  const q=P.map(p=>pMs(p.x)),kn=q.filter(Boolean);
   for(const [k] of CKS){const a=F.filter(r=>r[k]).length;o.k[k]={on:a===N,auto:P.every(p=>of(p,k)[k]),a,N,no:P.filter((p,i)=>!F[i][k]).map(p=>p.s)}}
   const S=o.k.snd,A=o.k.acc,C=o.k.card,M=o.k.ms,X=o.k.fix;M.na=kn.length===N&&kn.every(v=>!v[1]);M.unk=live.length>0&&!kn.length;if(N===1&&q[0]&&q[0][1]>1){M.a=q[0][0];M.N=q[0][1]} // 한 분이 여러 날 강의하면 날짜로 셈
   if(N===1&&!X.on&&dl.size){X.a=da(P[0].s).have.size;X.N=X.a+dl.size} // 공문도 달마다 나가면 날짜로 셈(1/2)
   o.dl=[...dl].sort();if(grp.length)o.miss=P.filter(p=>!p.x).map(p=>p.s);
   const dead=rows.filter(x=>x.roomSt==='declined').map(x=>x.name);o.bad=P.filter(p=>!p.x&&dead.includes(p.s)).map(p=>p.s);if(!P[0].s&&dead.length)o.bad=dead;
-  if(!o.done&&S.on&&A.on&&C.on&&M.on&&X.on)o.done=o.all=true;
+  o.all=!o.legacy&&F.every(r=>r.all);o.done=F.every(r=>r.done);
   const n=z=>N>1&&z.a?` ${z.a}/${N}`:'',left=!C.on&&!M.on?'서류접수 중':!C.on?'강사카드 대기':!M.on?(M.unk?'원고 확인 전':'원고 대기'):'';
   const part=o.miss.length&&live.length&&!A.on?`초빙 ${N-o.miss.length}/${N}`:''; // 묶음에서 몇 명만 초빙을 만든 상태
   const cf=P.every(p=>p.x&&INV_STG[p.x.roomSt]>=3); // 포털에서 확정된 초빙(12.30 사용자 "초빙이 확정되면 일정에도 확정")
   if(g===G&&ENDD[id]&&ENDD[id]<todayS()&&(A.on||o.done)){o.past=o.done=true} // 강의가 끝난 뒤에는 기록으로 남김
+  // 한 분의 상태 [글, 색, 늦은 정도(작을수록 늦음)]
+  o.one=i=>{const p=P[i],r=F[i],st=p.x&&INV_STG[p.x.roomSt]||0,cf1=st>=3,no=!p.x&&dead.includes(p.s),lf=!r.card&&!r.ms?'서류접수 중':!r.card?'강사카드 대기':!r.ms?(p.x&&!pMs(p.x)?'원고 확인 전':'원고 대기'):'';
+    if(o.past)return ['강의 마침','s5',10];if(r.done)return ['완료','s5',9];
+    if(!INVOK)return r.fix?['확정','s3',6]:r.acc?['수락','s2',4]:r.snd?['요청 보냄','s1',3]:['','s0',1];
+    if(no&&!r.acc)return ['다시 섭외','sx',0];
+    const n2=4+(r.card?1:0)+(r.ms?1:0)+(cf1?.5:0);
+    if(r.fix)return ['확정 · '+(r.acc?lf:'수락 대기'),'s3',r.acc?n2+2:3.5];
+    if(r.acc)return [(cf1?'확정 · ':lf?'수락 · ':'')+(lf||(cf1?'결재 전':'서류 완료 · 결재 전')),cf1?'s3':'s2',n2];
+    return r.snd?['수락 대기','s1',3]:p.x?['요청 전','s0',2]:[m&&m.st==='섭외 중'?'섭외 중':'초빙 전','s0',1]};
   [o.t,o.c]=o.past?['강의 마침','s5']:o.done?['완료','s5']:!INVOK?(X.on?['확정','s3']:A.on?['수락','s2']:S.on?['요청 보냄','s1']:['','s0'])
     :o.bad.length&&!A.on?[N>1?`${o.bad.length}명 불가`:'다시 섭외','sx']
     :X.on?['확정 · '+(A.on?left:part||'수락'+(n(A)||' 대기')),'s3']
@@ -635,6 +647,7 @@ function prep0(id,g){const m=mkOf(id,g),L=lecById(id,g),ck=mkCk(m),rows=invRowsO
     :part?[part,S.on||A.a?'s1':'s0']
     :A.a?['수락'+n(A),'s1']:S.on?['수락 대기','s1']:S.a?['요청'+n(S),'s1']
     :[live.length?'요청 전':m&&m.st==='섭외 중'?'섭외 중':'초빙 전','s0'];
+  if(N>1&&!o.done&&!(o.bad.length&&!A.on))[o.t,o.c]=P.map((p,i)=>o.one(i)).sort((a,b)=>a[2]-b[2])[0]; // 분임은 가장 늦은 분의 상태가 대표
   return o}
 const mkDone=s=>!PUB&&!!s.id&&prep(s.id).done,thin=s=>mins(s.en)-mins(s.st)<=70; // thin: 한 시간짜리 좁은 막대
 const ckN=z=>!z.on&&z.N>1&&z.a?`${z.a}/${z.N}`:'',ckShow=o=>o.non||!o.k.ms?[]:CKS.filter(([k])=>!(k==='ms'&&o.k.ms.na)),ckD=v=>{const m=/^\d{4}-(\d\d)-(\d\d)/.exec(v&&v[0]||'');return m?`${+m[1]}.${+m[2]}.`:''};
@@ -653,12 +666,21 @@ function ckPut(j){const M=MARK[j.g]=MARK[j.g]||{},m=M[j.id]=M[j.id]||{st:'작업
 function ckDraw(){render();const f=document.activeElement,fk=f&&f.classList.contains('ckb')?[f.closest('dialog')?'#invT':'#drB',f.dataset.id,f.dataset.k]:null;
   if(edit)document.querySelectorAll('#drB .mkbx').forEach(b=>{b.innerHTML=mkPanel(b.dataset.id,edit.g)});
   if($('#invDlg').open)invDraw();if(fk){const n=[...document.querySelectorAll(fk[0]+' button.ckb')].find(x=>x.dataset.id===fk[1]&&x.dataset.k===fk[2]);if(n)n.focus({preventScroll:true})}}
-function ckSet(id,g,k){const o=prepN(id,g),on=k==='fin'?!o.done:!o.k[k].on,d=new Date(),z=n=>String(n).padStart(2,'0'),j={id,g,k,on,w:o.P.map(p=>p.s).filter(Boolean),at:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
-  CKE=null;CKP.push(j);ckPut(j);setSt('체크 저장 중…');ckDraw();
-  CKQ=CKQ.then(async()=>{const a=k==='fin'?(on?[g,id,'stage','완료']:[g,id,'reopen']):[g,id,'check',{k,on,w:j.w}];let r=null,er='';
+/* who = 그분 한 분만(초빙 포털). 없으면 강좌의 전원(일정 화면) */
+function ckSet(id,g,k,who){const o=prepN(id,g),m=o.m,all=o.P.map(p=>p.s).filter(Boolean),d=new Date(),z=n=>String(n).padStart(2,'0'),at=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+  const many=o.P.length>1,wi=who?o.P.findIndex(p=>p.s===who):-1,tg=wi<0?all:[who],ops=[];
+  const have=key=>{const v=o.ck[key];if(!v)return [];const w=Array.isArray(v[2])?v[2]:[],nm=w.filter(x=>x[0]!=='✓');return (nm.length||w.length?nm:all).concat(w.filter(x=>x[0]==='✓'))};
+  const put=(key,w)=>ops.push({id,g,k:key,on:w.length>0,w,at});
+  if(!many){const on=k==='fin'?!o.done:!o.k[k].on;ops.push({id,g,k,on,w:all,at})}
+  else{const on=k==='fin'?!(wi<0?o.done:o.F[wi].done):!(wi<0?o.k[k].on:o.F[wi][k]),key=k==='fin'?'snd':k,mark=key==='snd'&&k==='fin'?tg.map(x=>'✓'+x):tg;
+    let w=have(key).filter(x=>!mark.includes(x));if(on)w=w.concat(mark);
+    if(o.legacy){const keep=all.filter(x=>!(k==='fin'&&!on&&tg.includes(x))).map(x=>'✓'+x);if(key==='snd')w=[...new Set(w.filter(x=>x[0]!=='✓').concat(keep))];else put('snd',[...new Set(have('snd').concat(keep))])}
+    put(key,w);if(m&&m.st==='완료')ops.push({id,g,k:'fin',on:false,w:[],at})}
+  CKE=null;ops.forEach(j=>{CKP.push(j);ckPut(j)});setSt('체크 저장 중…');ckDraw();
+  ops.forEach(j=>{CKQ=CKQ.then(async()=>{const a=j.k==='fin'?(j.on?[g,id,'stage','완료']:[g,id,'reopen']):[g,id,'check',{k:j.k,on:j.on,w:j.w}];let r=null,er='';
     try{r=GAS?await api('apiMarkSet',...a):await post_({sess:SESS,fn:'apiMarkSet',args:a},{ybg:true})}catch(e){er=e.message||'서버에 연결하지 못했습니다'}
     CKP.splice(CKP.indexOf(j),1);mkTake(r||MARK0||{'15':{},'16':{}});if(er)CKE={id,g,t:'저장하지 못해 되돌렸습니다: '+er};
-    setSt(er?CKE.t:CKP.length?'체크 저장 중…':'체크를 저장했습니다',!!er);ckDraw()})}
+    setSt(er?CKE.t:CKP.length?'체크 저장 중…':'체크를 저장했습니다',!!er);ckDraw()})})}
 async function markLoad(){if(PUB||SNAPV)return;try{let r=await api('apiMarkList');if(typeof r==='string')r=JSON.parse(r);if(r&&JSON.stringify(r)!==JSON.stringify(MARK0)){mkTake(r);render()}}catch(e){}}
 // (12.25) 준비 담당: 담당 정하기 + 체크(12.29). 관리자는 일정 앱 권한(보기 포함)이 있는 사람 가운데 누구든 정하고 바꿈, 나머지는 자기 이름만
 const mkAdm=()=>!!(ME&&ME.role==='관리자');let MKP=null,mkOpen='';
@@ -2954,21 +2976,22 @@ let MPB=false;
 window.MIRPREP=(function(){
   const wait=async f=>{for(let i=0;i<150&&!f();i++)await new Promise(r=>setTimeout(r,400));return f()};
   const inG=(g,f)=>{const g0=G;if(g!==G){G=g;srBuild()}try{return f()}finally{if(G!==g0){G=g0;srBuild()}}};
-  const view=(g,id)=>inG(g,()=>{const o=prepN(id,g),L=lecById(id,g);return {g,id,title:L?L.t:'',t:o.t,done:o.done,all:o.all,past:!!o.past,non:o.non,ro:RO,
-    items:ckShow(o).map(([k,lb])=>{const z=o.k[k],v=o.ck[k];return {k,lb,on:z.on,auto:z.auto,n:ckN(z),d:v&&(z.on&&!z.auto||k==='snd')?ckD(v):'',tip:z.auto?CK_AUTO[k]:z.on?'다시 누르면 풀려요':CK_OFF[k]}})}});
+  const view=(g,id,room)=>inG(g,()=>{const o=prepN(id,g),L=lecById(id,g),i=(o.P||[]).findIndex(p=>p.x&&p.x.r===room),base={g,id,title:L?L.t:'',ro:RO,non:o.non||i<0};if(base.non)return Object.assign(base,{items:[]});
+    const r=o.F[i],p=o.P[i];return Object.assign(base,{who:p.s,t:o.one(i)[0],done:r.done||!!o.past,all:r.all,past:!!o.past,N:o.P.length,fin:o.F.filter(x=>x.done).length,
+      items:ckShow(o).map(([k,lb])=>{const v=o.ck[k],on=r[k],auto=o.of(p,k)[k],q=k==='ms'&&pMs(p.x);return {k,lb,on,auto,n:!on&&q&&q[1]>1&&q[0]?`${q[0]}/${q[1]}`:'',d:v&&on&&!auto?ckD(v):'',tip:auto?CK_AUTO[k]:on?'다시 누르면 풀려요':CK_OFF[k]}})})});
   const of=room=>Object.keys(INV).filter(k=>(INV[k]||[]).some(x=>x.r===room)).map(k=>k.split('|'));
   const ready=async fresh=>{
     if(!await wait(()=>PUB||MPB))return 'slow';if(PUB||!SESS)return 'login';
     if(fresh){INVJ=null}await invLoad();await markLoad();if(!INVFRESH||!MARK0)return 'slow';if(window.IVA)await IVA.load();return ''};
   return {
-    async get(room,fresh){const err=await ready(fresh);return err?{err}:{list:of(room).map(([g,id])=>view(g,id))}},
+    async get(room,fresh){const err=await ready(fresh);return err?{err}:{list:of(room).map(([g,id])=>view(g,id,room))}},
     /* 포털 목록용: 초빙마다 일정의 상태(완료·확정). 강좌가 여럿이면 모두 그래야 함 */
-    async all(ids){const err=await ready(true);if(err)return {err};const seen={},map={};
-      ids.forEach(r=>{const L=of(r).map(([g,id])=>seen[g+'|'+id]||(seen[g+'|'+id]=view(g,id))).filter(c=>!c.non);if(!L.length)return;
+    async all(ids){const err=await ready(true);if(err)return {err};const map={};
+      ids.forEach(r=>{const L=of(r).map(([g,id])=>view(g,id,r)).filter(c=>!c.non);if(!L.length)return;
         const done=L.every(c=>c.done),conf=L.every(c=>c.done||c.t.startsWith('확정'));
         if(conf)map[r]={done,t:done?(L.every(c=>c.past)?'강의 마침':'완료'):L.find(c=>!c.done).t}});
       return {map}},
-    async set(g,id,k){inG(g,()=>ckSet(id,g,k));await CKQ;return {err:CKE&&CKE.id===id?CKE.t:'',view:view(g,id)}}
+    async set(g,id,k,room){const v=view(g,id,room);if(v.non)return {err:'일정에서 이 강사를 찾지 못했어요',view:v};inG(g,()=>ckSet(id,g,k,v.who));await CKQ;return {err:CKE&&CKE.id===id?CKE.t:'',view:view(g,id,room)}}
   }})();
 const MPV='6',mpLoad=()=>mpLoad.p||(mpLoad.p=['../mirae15/hwform.js','mplan.js','mpauto.js','mpedit.js'].reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u+'?v='+MPV;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{mpLoad.p=null;throw e}));
 async function mpOpen(ym){setSt('세부운영계획을 여는 중…');await mpLoad();await window.MPE.open(ym);setSt('')}

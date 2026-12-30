@@ -3775,7 +3775,7 @@ function schHtml(r) {
   if (!s) return box('<p class="sub">일정 관리에서 불러오는 중…</p>');
   if (s.err) return box('<p class="sub">' + (s.err === 'login' ? '이 PC에서 일정 관리에 로그인되어 있지 않아요. <a href="' + MIRAE_GO + '" target="_blank" rel="noopener">일정 관리 열기</a> 뒤에 다시 불러와 주세요.' : '일정 관리에서 불러오지 못했어요.') + '</p><button class="link" data-act="schAgain">다시 불러오기</button>');
   if (!s.list.length) return box('<p class="sub">아직 일정에 이어지지 않은 초빙이에요.</p><button class="link" data-act="schAgain">다시 불러오기</button>');
-  return box(s.list.map(c => c.non ? '' : '<p class="sub sch-t">' + (s.list.length > 1 ? esc(c.title) + ' · ' : '') + '<b>' + esc(c.done ? (c.past ? '강의 마침' : '완료') : c.t || '준비 중') + '</b></p><div class="sch-l">' +
+  return box(s.list.map(c => c.non ? '' : '<p class="sub sch-t">' + (s.list.length > 1 ? esc(c.title) + ' · ' : '') + '<b>' + esc(c.done ? (c.past ? '강의 마침' : '완료') : c.t || '준비 중') + '</b>' + (c.N > 1 ? ' · ' + esc(c.who) + ' 강사 몫이에요(강좌 ' + c.N + '명 중 ' + c.fin + '명 완료)' : '') + '</p><div class="sch-l">' +
     c.items.map(i => { const t = '<i></i>' + esc(i.lb) + (i.n ? ' <b>' + i.n + '</b>' : '') + (i.d ? ' <small>' + i.d + '</small>' : ''), cls = 'ck1' + (i.on ? ' on' : ''); return c.ro || i.auto ? '<span class="' + cls + ' au" title="' + esc(i.tip || '') + '">' + t + '</span>' : '<button type="button" class="' + cls + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="' + i.k + '" aria-pressed="' + i.on + '" title="' + esc(i.tip || '') + '">' + t + '</button>'; }).join('') +
     (c.ro || c.all ? '<span class="ck1 au' + (c.done ? ' on' : '') + '"><i></i>완료</span>' : '<button type="button" class="ck1' + (c.done ? ' on' : '') + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="fin" aria-pressed="' + c.done + '" title="남은 것이 있어도 완료로 둘 때 누르세요"><i></i>완료</button>') + '</div>').join('') || '<p class="sub">강사를 따로 부르지 않는 강좌예요.</p>');
 }
@@ -3801,7 +3801,7 @@ A.schAgain = () => { const r = Adm.cur; if (!r) return; delete SCH.st[r.id]; sch
 A.schCk = async el => {
   const r = Adm.cur; if (!r || el.disabled) return; el.disabled = true; el.classList.toggle('on');
   try {
-    const x = await (await schApp()).set(el.dataset.g, el.dataset.id, el.dataset.k), s = SCH.st[r.id];
+    const x = await (await schApp()).set(el.dataset.g, el.dataset.id, el.dataset.k, r.id), s = SCH.st[r.id];
     if (s && s.list) s.list = s.list.map(c => c.g === x.view.g && c.id === x.view.id ? x.view : c);
     SCH.at[r.id] = Date.now(); if (x.err) toast(x.err, 7000);
     schList(true);
