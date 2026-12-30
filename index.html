@@ -511,6 +511,7 @@ function start(tab){
   $('#tab-mirae').classList.toggle('hidden',!canMirae());
   const h=(location.hash||'').slice(1);
   S.tab0=['home','mirae','files','board','admin','equip'].includes(h)?h:'home';render(S.tab0);
+  if(h==='push-set'){history.replaceState(null,'',location.pathname);pushSet()} // 앱에서 '휴대폰 알림 설정'으로 바로 온 경우
 }
 function who(){
   const m=S.me;if(!m)return;
@@ -845,18 +846,21 @@ function ibCount(){
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox)ibCount()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ibCount()});
+/* (12.30 사용자 "받은 알림 목록만 쭉, 설정은 설정 단추") 알림 창 = 받은 것만, 켜고 끄기는 [설정] */
 async function pushDlg(){
-  const IB=await ibHtml();
-  const box=b=>`<h3 style="margin:0 0 8px">🔔 받은 알림</h3>${IB}<h4 style="margin:16px 0 6px;font-size:14px">이 기기 알림 설정</h4>${b}<div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeM()">닫기</button></div>`;
+  ibShow(`<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><h3 style="margin:0;flex:1">🔔 받은 알림</h3><button class="btn" onclick="pushSet()">⚙ 설정</button></div>${await ibHtml()}<div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeM()">닫기</button></div>`);
+}
+async function pushSet(){
+  const box=b=>`<h3 style="margin:0 0 8px">⚙ 알림 설정 <small class="mu">이 기기의 휴대폰·PC 알림</small></h3>${b}<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button class="btn" onclick="pushDlg()">‹ 받은 알림</button><button class="btn" onclick="closeM()">닫기</button></div>`;
   const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-  if(!ok){ibShow(box(isIOS()&&!isStandalone()?`<p class="lead" style="margin:0 0 10px">아이폰·아이패드는 율곡FEVER!를 <b>홈 화면에 추가</b>한 뒤, 홈 화면 아이콘으로 열어야 알림을 켤 수 있어요(iOS 16.4 이상).</p><ol style="margin:0;padding-left:20px;line-height:1.8;font-size:14px"><li>사파리에서 이 페이지를 열고 아래쪽 <b>공유</b>(네모에 위쪽 화살표) 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>홈 화면의 율곡FEVER! 아이콘으로 열고 로그인 → 🔔 알림 → <b>알림 켜기</b></li></ol>`:`<p class="lead" style="margin:0">이 브라우저는 알림을 지원하지 않아요. 크롬·엣지·사파리(홈 화면 앱)에서 열어 주세요.</p>`));return}
-  if(Notification.permission==='denied'){ibShow(box(`<p class="lead" style="margin:0">이 기기에서 율곡FEVER! 알림이 <b>차단</b>되어 있어요. 브라우저(또는 폰 설정 → 알림)에서 율곡FEVER! 알림을 허용한 뒤 다시 눌러 주세요.</p>`));return}
-  ibShow(box(`<div class="spin" style="margin:20px auto"></div>`));
+  if(!ok){modal(box(isIOS()&&!isStandalone()?`<p class="lead" style="margin:0 0 10px">아이폰·아이패드는 율곡FEVER!를 <b>홈 화면에 추가</b>한 뒤, 홈 화면 아이콘으로 열어야 알림을 켤 수 있어요(iOS 16.4 이상).</p><ol style="margin:0;padding-left:20px;line-height:1.8;font-size:14px"><li>사파리에서 이 페이지를 열고 아래쪽 <b>공유</b>(네모에 위쪽 화살표) 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>홈 화면의 율곡FEVER! 아이콘으로 열고 로그인 → 🔔 알림 → <b>알림 켜기</b></li></ol>`:`<p class="lead" style="margin:0">이 브라우저는 알림을 지원하지 않아요. 크롬·엣지·사파리(홈 화면 앱)에서 열어 주세요.</p>`));return}
+  if(Notification.permission==='denied'){modal(box(`<p class="lead" style="margin:0">이 기기에서 율곡FEVER! 알림이 <b>차단</b>되어 있어요. 브라우저(또는 폰 설정 → 알림)에서 율곡FEVER! 알림을 허용한 뒤 다시 눌러 주세요.</p>`));return}
+  modal(box(`<div class="spin" style="margin:20px auto"></div>`));
   let sub=null,mine={on:false,off:[]};
   try{sub=await pushSubNow();if(sub)mine=await api('apiPushMine',sub.endpoint)}catch(e){fail(e)}
-  if(!sub||!mine.on){ibShow(box(`<p class="lead" style="margin:0 0 12px">이 기기(${esc(devName())})에서 알림을 켜면, 내가 챙길 일이 생길 때 바로 알려 드려요. 앱별로 받을지는 켠 뒤 고를 수 있어요.</p><button class="btn pri" id="pushOn">이 기기에서 알림 켜기</button>`));$('#pushOn').onclick=pushOn;return}
+  if(!sub||!mine.on){modal(box(`<p class="lead" style="margin:0 0 12px">이 기기(${esc(devName())})에서 알림을 켜면, 내가 챙길 일이 생길 때 바로 알려 드려요. 앱별로 받을지는 켠 뒤 고를 수 있어요.</p><button class="btn pri" id="pushOn">이 기기에서 알림 켜기</button>`));$('#pushOn').onclick=pushOn;return}
   const off=new Set(mine.off||[]);
-  ibShow(box(`<p class="lead" style="margin:0 0 10px">이 기기(${esc(devName())})에서 알림을 받고 있어요. 받을 앱을 고르세요.</p>
+  modal(box(`<p class="lead" style="margin:0 0 10px">이 기기(${esc(devName())})에서 알림을 받고 있어요. 받을 앱을 고르세요.</p>
   <div style="border:1px solid var(--line);border-radius:10px">${PUSH_APPS.map((a,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer${i?';border-top:1px solid var(--line)':''}"><input type="checkbox" class="pushApp" value="${a.id}"${off.has(a.id)?'':' checked'}><span><b>${esc(a.name)}</b><br><small class="mu">${esc(a.sub)}</small></span></label>`).join('')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="pushTest">시험 알림 보내기</button><span class="sp" style="flex:1"></span><button class="btn bad" id="pushOff">이 기기 알림 끄기</button></div>`));
   document.querySelectorAll('.pushApp').forEach(c=>c.onchange=async()=>{const offs=[...document.querySelectorAll('.pushApp')].filter(x=>!x.checked).map(x=>x.value);try{await api('apiPushOff',sub.endpoint,offs);toast('저장했어요')}catch(e){fail(e)}});
@@ -867,14 +871,14 @@ async function pushOn(){
   const b=$('#pushOn');if(b){b.disabled=true;b.textContent='켜는 중…'}
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요',true);return pushDlg()}
+    if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요',true);return pushSet()}
     const reg=await navigator.serviceWorker.register('sw.js',{scope:'./'});await navigator.serviceWorker.ready;
     const {pub}=await api('apiPushKey');
     let sub=await reg.pushManager.getSubscription();
     if(sub&&sub.options&&sub.options.applicationServerKey){const k=new Uint8Array(sub.options.applicationServerKey),w=u8key(pub);if(k.length!==w.length||k.some((v,i)=>v!==w[i])){await sub.unsubscribe();sub=null}}
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(pub)});
     await api('apiPushSub',sub.endpoint,devName());
-    toast('알림을 켰어요');pushDlg();
+    toast('알림을 켰어요');pushSet();
   }catch(e){fail(e);if(b){b.disabled=false;b.textContent='이 기기에서 알림 켜기'}}
 }
 /* (12.30) 도구함을 오래 열어 두었거나 다른 사람과 같이 고칠 때: 저장 직전에 지금 값을 다시 받아 칸마다 합침(내가 안 고친 주소 등이 옛 값으로 돌아가지 않게).

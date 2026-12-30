@@ -198,10 +198,11 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
    고르기(체크)·품의·서류 일괄·기준 단가·새 초빙·정렬은 PC에서만 */
 @media(max-width:700px){
   body.adm .a-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:8px 12px}
-  body.adm .a-head>.row{order:2;flex:none;gap:0} body.adm .a-head>.row h1,body.adm .a-head>.row [data-act=settings],body.adm .a-head>.row [data-act=newOpen]{display:none}
+  body.adm .a-head>.row{order:2;flex:none;gap:0} body.adm .a-head>.row h1,body.adm .a-head>.row [data-act=newOpen]{display:none}
   body.adm .a-head .fbar{order:1;flex:1;min-width:0;margin:0;padding:0;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--card)}
   body.adm .a-head .fbar button{flex:1 1 0;min-width:0;border:0;border-radius:0;padding:8px 0;font-size:13px;text-align:center;overflow:hidden;text-overflow:ellipsis}
-  body.adm .a-head .fbar button+button{border-left:1px solid var(--line)} body.adm .a-head .fbar button b{margin-left:3px}
+  body.adm .a-head .fbar button+button{border-left:1px solid var(--line)} body.adm .a-head .fbar button b{margin-left:2px}
+  body.adm .a-head .fbar button{flex:1 1 auto;font-size:12px;letter-spacing:-.3px} body.adm .a-head>.row .iconbtn{width:32px;padding:0}
   body.adm .a-head .fbar select,body.adm .a-head .fbar .sp{display:none}
   body.adm .a-head>:not(.row):not(.fbar){order:3;flex:0 0 100%}
   body.adm .ltools:has([data-act=pickAll]){display:none}
@@ -377,6 +378,13 @@ ul.ck li{padding:0 0 0 23px!important} ul.ck li::before{top:11px;left:0} ul.ck l
   body.adm .ltools select{border:1px solid var(--line);border-radius:8px;background-color:var(--card);padding:6px 26px 6px 10px;font-size:13.5px;color:var(--ink)}
   body.adm #newBox button[data-act=zpSet]{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 12px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none}
 }
+/* 일정 체크(일정 앱과 같은 것) */
+.sch{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)} .sch h2{margin:0 0 6px} .sch-t{margin:0 0 6px}
+.sch-l{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.sch .ck1{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13.5px}
+.sch .ck1 i{width:13px;height:13px;border:1.5px solid var(--sub);border-radius:3px;flex:none}
+.sch .ck1.on i{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 2px var(--card)}
+.sch .ck1 small{color:var(--sub)} .sch span.ck1.au{border-style:dashed;cursor:default} .sch button.ck1:hover{border-color:var(--pri)}
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
 </head>
@@ -2628,7 +2636,9 @@ function admList() {
   get('adm_settings', Adm.tok).then(s => { Adm.settings = s; Adm.feeStd = s.feeStd || null; const was = isSuper(), had = !!Adm.me; Adm.me = s.me || null; if ((was !== isSuper() || !had) && Adm.list.length) admListRender(); }).catch(() => { });
   const draw = () => { const ok = turn('list'), get = Adm.got ? bg : call, w = wrote; return Promise.all([get('adm_rooms', Adm.tok), get('adm_alerts', Adm.tok).catch(() => Adm.alerts || [])]).then(([rs, al]) => {
     if (!ok(1)) return; if (Adm.got && w !== wrote) return Adm.cur || Adm.doc ? 0 : draw();   // 기다리는 사이 저장·삭제가 끝났으면 옛 목록이라 다시 받는다
-    Adm.list = rs; Adm.got = 1; Adm.alerts = al || [];   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
+    Adm.list = rs; Adm.got = 1; Adm.alerts = alFresh(al || []);   // 알림함(12.18): 방을 연 뒤 생긴, 내가 챙길 일만
+    rs.forEach(r => { if (alHid()[r.id] && !Adm.alerts.some(x => x.roomId === r.id)) r.unread = 0; });
+    if (Adm.alOpen && Adm.alerts.length) alSee(Adm.alerts);
     const n = rs.reduce((a, r) => a + r.unread, 0);
     badgeTitle(n, '강사 초빙 포털'); browserNotify(n, '강사의 새 소식이 있어요');
     admListRender();
@@ -2734,12 +2744,23 @@ A.ownerSet = el => { Adm.owner = el.value; Adm.page = 0; admListRender(); };
 A.delPicked = b => { const n = Adm.picked.size; if (!n) return; arm(b, '한 번 더 누르면 ' + n + '건 영구 삭제', () => call('adm_deleteRooms', Adm.tok, [...Adm.picked]).then(x => { Adm.list = Adm.list.filter(r => !Adm.picked.has(r.id)); Adm.picked.clear(); toast(x.deleted + '건을 지웠어요'); admList(); }).catch(admErr)); };
 A.delRoom = b => arm(b, '한 번 더 누르면 영구 삭제(대화·파일 포함)', () => { const id = Adm.del = Adm.cur.id; call('adm_deleteRooms', Adm.tok, [id]).then(() => { Adm.picked.delete(id); Adm.list = Adm.list.filter(r => r.id !== id); toast('초빙을 지웠어요'); admList(); }).catch(e => { Adm.del = ''; admErr(e); }); });
 A.filter = b => { Adm.filter = b.dataset.k; Adm.page = 0; admListRender(); };
-// 알림함(12.18): 누르면 그 방이 열리고(읽음), 다음 갱신 때 목록에서 빠진다
-A.alerts = () => { Adm.alOpen = !Adm.alOpen; admListRender(); };
+// 알림함(12.18). (12.30 사용자 "알림 그냥 보면은 사라지게") 알림함을 열면 그때 있는 것은 본 것: 숫자는 바로 없어지고, 창을 닫으면 목록도 비워진다
+const alHid = () => { try { return JSON.parse(lsG('ivAlSeen', '{}')) || {}; } catch (e) { return {}; } };
+const alFresh = a => { const h = alHid(); return a.filter(x => !(h[x.roomId] && String(x.at) <= h[x.roomId])); };
+function alSee(items) {
+  const h = alHid(), me = String((Adm.me || {}).email || '').toLowerCase(), ids = [];
+  items.forEach(x => { if (!(h[x.roomId] >= String(x.at))) h[x.roomId] = String(x.at); if (ids.indexOf(x.roomId) < 0) ids.push(x.roomId); if (!(Adm.alShown || []).some(y => y.roomId === x.roomId && y.at === x.at && y.text === x.text)) (Adm.alShown = Adm.alShown || []).unshift(x); });
+  lsS('ivAlSeen', JSON.stringify(h));
+  Adm.alerts = []; Adm.list.forEach(r => { if (ids.indexOf(r.id) >= 0) r.unread = 0; }); badgeTitle(Adm.list.reduce((a, r) => a + (r.unread || 0), 0), '강사 초빙 포털');
+  // 서버에도 읽음으로 남겨 다른 기기에서도 사라지게. 다른 담당자의 초빙은 그분 알림이 남아 있어야 해서 이 기기에서만 숨긴다
+  ids.filter(id => { const r = Adm.list.find(x => x.id === id), o = String((r || {}).ownerEmail || '').toLowerCase(); return r && (!isSuper() || !o || o === me); })
+    .reduce((p, id) => p.then(() => bg('adm_room', Adm.tok, id)).catch(() => { }), Promise.resolve());
+}
+A.alerts = () => { Adm.alOpen = !Adm.alOpen; Adm.alShown = []; if (Adm.alOpen) alSee((Adm.alerts || []).slice().reverse()); admListRender(); };
 function alertPanel() {
   if (!Adm.alOpen) return '';
-  const a = Adm.alerts || [];
-  return '<div class="alp">' + (a.length ? a.map(x => '<button class="al" data-act="open" data-id="' + esc(x.roomId) + '"><b>' + esc(x.lecName || '강사') + '</b><span class="t">' + esc(x.text) + (x.courseName ? ' · ' + esc(x.courseName) : '') + '</span><small>' + esc(String(x.at || '').slice(5, 16).replace('-', '.').replace(' ', ' ')) + '</small></button>').join('') : '<div class="none">새로 챙길 일이 없어요.</div>') + '</div>';
+  const a = Adm.alShown || [];
+  return '<div class="alp">' + (a.length ? a.map(x => '<button class="al" data-act="open" data-id="' + esc(x.roomId) + '"><b>' + esc(x.lecName || '강사') + '</b><span class="t">' + esc(x.text) + (x.courseName ? ' · ' + esc(x.courseName) : '') + '</span><small>' + esc(String(x.at || '').slice(5, 16).replace('-', '.').replace(' ', ' ')) + '</small></button>').join('') : '<div class="none">새로 챙길 일이 없어요.</div>') + '<div style="text-align:right;padding:6px 10px"><button class="link" data-act="settings">⚙ 알림 설정(메일·휴대폰)</button></div></div>';
 }
 // ── 강사료 산출·품의 ──
 A.pick = (b, e) => { e && e.stopPropagation(); b.checked ? Adm.picked.add(b.dataset.id) : Adm.picked.delete(b.dataset.id); const li = b.closest('li'); if (li) li.classList.toggle('sel', b.checked); const pa = $('[data-act=pickAll]'), rs = visibleRooms(); if (pa) pa.textContent = rs.length && rs.every(r => Adm.picked.has(r.id)) ? '선택 해제' : '모두 선택(' + rs.length + ')'; dockList(); };
@@ -3159,11 +3180,13 @@ A.stdSave = () => {
 };
 A.stdReset = b => arm(b, '한 번 더 누르면 기본값으로', () => call('adm_saveFeeStd', Adm.tok, null).then(() => { Adm.feeStd = null; toast(FeeCalc.STD.year + ' 지침 기본값으로 되돌렸어요'); A.stdOpen(); }).catch(admErr));
 A.newClose = () => { $('#newBox').innerHTML = ''; };
+const PUSH_SET = 'https://ttorwai-stack.github.io/yulgok-fever/#push-set';
 A.settings = () => { const ok = stay(), was = $('#newBox').innerHTML; return call('adm_settings', Adm.tok).then(s => {
   Adm.settings = s; if (s.me) Adm.me = s.me;
   if (!ok() || $('#newBox').innerHTML !== was) return;   // 기다리는 사이 초빙이나 다른 상자를 열었으면 그대로 둔다
-  $('#newBox').innerHTML = '<div class="card"><h2>내 설정</h2><div class="sub">강사가 강사카드를 내거나, 어렵다고 알려 오거나, 강좌명·교수요목을 고치면 어떻게 알려 드릴지 정해요.</div>' +
-    '<div class="row" style="margin:8px 0">' + [['app', '앱(이 화면)만'], ['email', '이메일만'], ['both', '둘 다']].map(x => '<label><input type="radio" name="am" value="' + x[0] + '" style="width:auto"' + (s.adminNotify === x[0] ? ' checked' : '') + '> ' + x[1] + '</label>').join('') + '</div>' +
+  $('#newBox').innerHTML = '<div class="card"><h2>내 설정</h2><div class="sub">강사가 강사카드를 내거나, 어렵다고 알려 오거나, 강좌명·교수요목을 고치면 알려 드려요.</div>' +
+    '<h3 style="margin:12px 0 2px">메일 알림</h3><div class="row" style="margin:4px 0">' + [['both', '메일로 받기'], ['app', '메일 안 받기']].map(x => '<label><input type="radio" name="am" value="' + x[0] + '" style="width:auto"' + ((s.adminNotify === 'app' ? 'app' : 'both') === x[0] ? ' checked' : '') + '> ' + x[1] + '</label>').join('') + '</div><div class="sub">고른 뒤 아래 [저장]을 눌러 주세요.</div>' +
+    '<h3 style="margin:12px 0 2px">휴대폰 알림</h3><div class="sub">휴대폰에서 이 화면을 열고 누르면 그 휴대폰의 알림을 켜고 끌 수 있어요.</div><p style="margin:6px 0 12px"><a class="btn" style="display:inline-block;text-decoration:none" href="' + PUSH_SET + '"' + (isMob() ? ' target="_top"' : ' target="_blank" rel="noopener"') + '>휴대폰 알림 설정 열기</a></p>' +
     '<label class="f">강사에게 보일 내 이름(예: 김율곡 주무관)<input id="a_n" value="' + esc(s.adminName || '') + '" placeholder="비우면 \'연수 담당자\'로 보여요"></label>' +
     '<label class="f">내 메일(알림을 받고, 강사가 메일에 답장하면 이리로 와요)<input id="a_e" type="' + tyIn('email') + '" value="' + esc(s.adminEmail) + '"></label>' +
     (isSuper() ? '<label class="f">강사카드 파일 보관 기간(마지막 강의일부터, 일)<input id="a_rd" type="number" min="1" max="365" value="' + esc(s.retainDays || 30) + '" style="max-width:120px"></label><div class="sub">지나면 강사카드 파일(주민번호·계좌 포함)을 서버에서 자동 삭제해요. 7일 전에 담당자 메일로 알려 드려요.</div>' : '<div class="sub" style="margin-top:8px">강사카드 파일은 마지막 강의일부터 ' + esc(s.retainDays || 30) + '일 뒤 자동 삭제돼요(총괄 관리자가 정함).</div>') +
@@ -3733,10 +3756,48 @@ function ivPre(r, v) {
     '<div class="go"><button class="pri" data-act="ivSend">' + (sv ? '저장하고 보내기' : '보내기') + '</button>' + (sv ? '<button data-act="ivSave">저장만 하기</button>' : '') + '</div>' +
     (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>' : '');
 }
+// ── (12.30 사용자) 일정 앱의 준비 체크(요청 보냄·수락·강사카드·원고·결재·공문·완료)를 초빙 화면에서도. 안 보이는 창의 일정 앱이 계산·저장한다 ──
+const SCH = { st: {}, at: {}, fr: null, on: false };   // on: 시험이 끝나면 켬
+function schApp() {
+  return SCH.fr || (SCH.fr = new Promise((ok, no) => {
+    let s = null; try { s = JSON.parse(lsG('mirae_sess', 'null') || 'null'); } catch (e) { }
+    if (!s || !(s.exp > Date.now())) return no(new Error('login'));
+    const fr = document.createElement('iframe'); fr.title = ''; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;left:-9999px;width:900px;height:600px;border:0;visibility:hidden'; fr.src = '../mirae/?pc=1'; document.body.appendChild(fr);
+    let n = 0; const t = setInterval(() => { let b = null; try { b = fr.contentWindow.MIRPREP; } catch (e) { } if (b) { clearInterval(t); ok(b); } else if (++n > 150) { clearInterval(t); fr.remove(); no(new Error('slow')); } }, 400);
+  }).catch(e => { SCH.fr = null; throw e; }));
+}
+function schHtml(r) {
+  if (!SCH.on || !r || !r.id || !isMirae(r) || r.status === 'cancelled' || r.status === 'declined') return '';
+  const s = SCH.st[r.id];
+  if (!(Date.now() - (SCH.at[r.id] || 0) < 20000)) setTimeout(() => schLoad(r), 0);
+  const box = h => '<div class="sch" data-r="' + r.id + '"><h2>일정 체크</h2>' + h + '</div>';
+  if (!s) return box('<p class="sub">일정 관리에서 불러오는 중…</p>');
+  if (s.err) return box('<p class="sub">' + (s.err === 'login' ? '이 PC에서 일정 관리에 로그인되어 있지 않아요. <a href="' + MIRAE_GO + '" target="_blank" rel="noopener">일정 관리 열기</a> 뒤에 다시 불러와 주세요.' : '일정 관리에서 불러오지 못했어요.') + '</p><button class="link" data-act="schAgain">다시 불러오기</button>');
+  if (!s.list.length) return box('<p class="sub">아직 일정에 이어지지 않은 초빙이에요.</p><button class="link" data-act="schAgain">다시 불러오기</button>');
+  return box(s.list.map(c => c.non ? '' : '<p class="sub sch-t">' + (s.list.length > 1 ? esc(c.title) + ' · ' : '') + '<b>' + esc(c.done ? (c.past ? '강의 마침' : '완료') : c.t || '준비 중') + '</b></p><div class="sch-l">' +
+    c.items.map(i => { const t = '<i></i>' + esc(i.lb) + (i.n ? ' <b>' + i.n + '</b>' : '') + (i.d ? ' <small>' + i.d + '</small>' : ''), cls = 'ck1' + (i.on ? ' on' : ''); return c.ro || i.auto ? '<span class="' + cls + ' au" title="' + esc(i.tip || '') + '">' + t + '</span>' : '<button type="button" class="' + cls + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="' + i.k + '" aria-pressed="' + i.on + '" title="' + esc(i.tip || '') + '">' + t + '</button>'; }).join('') +
+    (c.ro || c.all ? '<span class="ck1 au' + (c.done ? ' on' : '') + '"><i></i>완료</span>' : '<button type="button" class="ck1' + (c.done ? ' on' : '') + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="fin" aria-pressed="' + c.done + '" title="남은 것이 있어도 완료로 둘 때 누르세요"><i></i>완료</button>') + '</div>').join('') || '<p class="sub">강사를 따로 부르지 않는 강좌예요.</p>');
+}
+const schPaint = r => $$('.sch[data-r="' + r.id + '"]').forEach(el => { el.outerHTML = schHtml(r); });
+async function schLoad(r, fresh) {
+  if (!fresh && Date.now() - (SCH.at[r.id] || 0) < 20000) return; SCH.at[r.id] = Date.now();
+  try { const s = await (await schApp()).get(r.id, fresh); SCH.st[r.id] = s; } catch (e) { SCH.st[r.id] = { err: e.message === 'login' ? 'login' : 'slow' }; }
+  SCH.at[r.id] = Date.now(); schPaint(r);
+}
+A.schAgain = () => { const r = Adm.cur; if (!r) return; delete SCH.st[r.id]; schPaint(r); SCH.at[r.id] = 0; schLoad(r, true); };
+A.schCk = async el => {
+  const r = Adm.cur; if (!r || el.disabled) return; el.disabled = true; el.classList.toggle('on');
+  try {
+    const x = await (await schApp()).set(el.dataset.g, el.dataset.id, el.dataset.k), s = SCH.st[r.id];
+    if (s && s.list) s.list = s.list.map(c => c.g === x.view.g && c.id === x.view.id ? x.view : c);
+    SCH.at[r.id] = Date.now(); if (x.err) toast(x.err, 7000);
+  } catch (e) { toast('저장하지 못했어요. 다시 눌러 주세요.'); }
+  schPaint(r);
+};
 function ivPost(r, v) {
   const nm = edNames(), ml = nm.length ? edMailed(v) : [], off = r.status === 'declined' || r.status === 'cancelled', done = r.status === 'docs_submitted' && !(msCare(r) && msLeft(r).length), ph = String(v.lecPhone || '').trim();
   return (nm.length ? '<div class="dty"><h2>저장 안 한 내용</h2><p>' + esc(nm.join(', ')) + '</p>' + (ml.length ? '<p class="sub">저장하면 바뀐 ' + esc(eul(ml.join('·'))) + ' 강사에게 메일로 알려요.</p>' : '') + '<div class="go"><button class="pri" data-act="ivSave">저장</button><button data-act="ivUndo">되돌리기</button></div></div>' : '') +
-    '<h2>지금 어디까지</h2><ul class="tl">' + ivLine(r) + '</ul>' +
+    '<h2>지금 어디까지</h2><ul class="tl">' + ivLine(r) + '</ul>' + schHtml(r) +
     (off ? '<div class="go"><button class="' + (nm.length ? '' : 'pri') + '" data-act="cloneOpen">다른 강사에게 초빙</button><button data-act="reopen">이 강사에게 다시 부탁하기</button></div>' :
       '<div class="go"><button class="' + (nm.length || done ? '' : 'pri') + '" data-act="smsOpen">문자로 알리기</button><button data-act="ivMail">메일로 알리기</button></div><p class="ft1">' + (isMob() ? '문자 앱에 받는 번호와 글, 강사 주소가 채워진 채로 열려요.' : '문자는 글을 복사해 드려요. ' + (ph ? '<span class="nw">받는 번호 ' + esc(ph) + '</span>' : v.lecT && ledOf(v.lecT).wait && !ledOf(v.lecT).ok ? '받는 번호를 불러오고 있어요.' : '받는 번호는 아직 안 적혀 있어요.')) + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>');
 }
