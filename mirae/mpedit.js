@@ -272,19 +272,19 @@ const ACT={
   back:()=>close(),done:()=>close(),dl:b=>download(b),lt:()=>letter(),px:()=>popX(),grade:()=>grade(),
   ros:b=>ros(b.dataset.v),ros0:b=>{const id=b.closest('tr').dataset.n;setRos(id,'');rosR(id)},rosf:b=>{const tr=b.closest('tr[data-n]'),id=tr?tr.dataset.n:b.dataset.v,q=cand(id);if(q)setRos(id,q.v);if(tr)rosR(id);else redo()},
   go(b){const x=S.L.find(z=>z.id===b.closest('li').dataset.c);if(x){if(x.u==='grade')grade();else if(x.u==='ros')ros(x.v);else go(x)}},
-  cd(b){const x=S.L.find(z=>z.id===b.closest('li').dataset.c);if(x)A.openDay(x.d)},
+  cd(b){const x=S.L.find(z=>z.id===b.closest('li').dataset.c);if(x)day(x.d)},
   cf(b){const id=b.closest('li').dataset.c,x=S.L.find(z=>z.id===id),v=clone((cur(ckK())||{}).x||{}),h=hash(x.t+x.s);if(v[id]===h)delete v[id];else v[id]=h;put(ckK(),{x:v});drawChecks()},
   ok:b=>okKeep(b.dataset.k),
   bon:b=>{boxSet(b.dataset.v,v=>{delete v.x;v.on=1});focusP(`행사:${b.dataset.v}:t`)},boff:b=>boxSet(b.dataset.v,v=>{delete v.on;v.x=1}),bno:b=>{put('공통||과제없음',{x:{...(cur('공통||과제없음')||{}).x,[b.dataset.v]:1}});redo()},
   nk:b=>setN(b.dataset.v),
   bfr:b=>{boxSet(b.dataset.v,v=>{v.f='remote'});focusP(`행사:${b.dataset.v}:t`)},bff:b=>{const s=S.pp.querySelector(`select[data-u="bform"][data-id="${CSS.escape(b.dataset.v)}"]`);if(s){s.scrollIntoView({block:'center',behavior:'smooth'});s.focus({preventScroll:true});s.classList.remove('fl');void s.offsetWidth;s.classList.add('fl')}},bx:b=>boxSet(b.dataset.id,v=>{delete v.on;v.x=1}),
   bfx:b=>boxSet(b.dataset.id,v=>{v.f=v.f===0?undefined:0}),b0:b=>{const x=S.P.B.find(q=>q.id===b.dataset.id),o=(cur(x.k)||{}).x||{};put(x.k,o.on?{x:{on:1}}:x.from==='prev'?{x:{on:1}}:null);redo()},
-  bday:b=>{const x=S.P.B.find(q=>q.id===b.dataset.id),z=P.courses(S.g,S.ym).find(c=>c.id===x.id);if(z)A.openDay(z.xs[0].date,z.xs[0].i)},
+  bday:b=>{const x=S.P.B.find(q=>q.id===b.dataset.id),z=P.courses(S.g,S.ym).find(c=>c.id===x.id);if(z)day(z.xs[0].date,z.xs[0].i)},
   sadd:b=>{const id=b.dataset.id,c=S.E.행사[id];c.secs.push({h:'행정사항',li:['']});commitRaw(id);drawSec('행사:'+id);focusP(`행사:${id}:s:${c.secs.length-1}:h`)},
   sdel:b=>{const id=b.dataset.id;S.E.행사[id].secs.splice(+b.dataset.i,1);commit('행사',id);drawSec('행사:'+id)},
   aadd:()=>{S.E.보조.push({md:'',title:'',who:'',n:''});drawSec('보조');focusP(`보조:${S.E.보조.length-1}:md`)},adel:b=>{S.E.보조.splice(+b.dataset.i,1);commit('보조');drawSec('보조')},
   staff0:()=>{put(S.P.S.k,null);redo()},
-  cday:b=>A.openDay(b.dataset.d,+b.dataset.i),c0:b=>{const c=b.closest('.cx'),e=c.querySelector('.e'),q=e.dataset.p.split(':');if(q[0]==='일정'){const id=q.slice(1,-1).join(':'),z=S.E.일정[id];z.v=clone(z.a);commit('일정',id)}else{const z=S.E.요목[q[1]];z.v[q[2]]=clone(z.a[q[2]]);commit('요목',q[1])}drawSec(q[0])},
+  cday:b=>day(b.dataset.d,+b.dataset.i),c0:b=>{const c=b.closest('.cx'),e=c.querySelector('.e'),q=e.dataset.p.split(':');if(q[0]==='일정'){const id=q.slice(1,-1).join(':'),z=S.E.일정[id];z.v=clone(z.a);commit('일정',id)}else{const z=S.E.요목[q[1]];z.v[q[2]]=clone(z.a[q[2]]);commit('요목',q[1])}drawSec(q[0])},
   o1:b=>old(b.dataset.v,1),o0:b=>old(b.dataset.v,0),
   hx:b=>{const v=clone((cur('공통||숙제')||{}).x||[]);v.splice(+b.dataset.v,1);put('공통||숙제',{x:v});drawChecks()},ha:()=>homeAdd(),
   mc:()=>{const ym=S.ym;close().then(()=>{const b=document.querySelector(`#tl [data-mcf="${ym}"]`);if(b)b.click()})},
@@ -307,9 +307,11 @@ function onChange(e){const t=e.target,u=t.dataset.u;if(t.dataset.m!=null&&t.clas
 function mark(e){const s=e.closest('[data-s]');if(s){s.querySelectorAll('.dft').forEach(x=>x.remove());s.querySelectorAll('.dr').forEach(x=>x.classList.remove('dr'))}
   const c=e.closest('.cx');if(!c)return;const q=e.dataset.p.split(':'),z=q[0]==='일정'?S.E.일정[q.slice(1,-1).join(':')]:null,ch=z?!same(z.v,z.a):!same(clean(S.E.요목[q[1]].v[q[2]]),S.E.요목[q[1]].a[q[2]]);const f=c.querySelector('.fx');if(ch&&!f)c.insertAdjacentHTML('afterbegin',FX);else if(!ch&&f)f.remove();const b=c.querySelector('[data-u="c0"]');if(b)b.hidden=!ch}
 function mini(e){S.pp.querySelectorAll('.mmb').forEach(x=>x.remove());const c=e&&e.closest('.cx');if(!c||!S.on)return;const b=document.createElement('div');b.className='ui mmb';const q=e.dataset.p.split(':'),it=q[0]==='일정'&&q[q.length-1]==='1'?S.P.D.days.flatMap(d=>d.items||[]).find(x=>x.k===q.slice(1,-1).join(':').replace(/@\d$/,'')):null,id=it?it.id:q[0]==='요목'&&q[2]==='t1'?q[1]:'',L=id&&A.lecById(id,S.g);b.innerHTML=`<span>이 문서에서만 고쳐집니다</span>${L&&!A.noInv(L)?`<button data-u="ros" data-v="${esc(id)}" title="강사 전원을 적으면 이 기수의 모든 칸에 함께 들어갑니다">강사 명단</button>`:''}<button data-u="cday" data-d="${c.dataset.d}" data-i="${c.dataset.i}">일정에서 고치기</button><button data-u="c0"${c.querySelector('.fx')?'':' hidden'}>원래대로</button>`;b.addEventListener('mousedown',x=>x.preventDefault());c.appendChild(b)}
+// 교시 창을 위에 띄움: 커서도 이 화면에서 빼야 Esc·Enter가 교시 창으로 감(전에는 Esc에 교시 창 대신 계획서가 닫혔음)
+function day(d,i){const a=document.activeElement;if(a&&S.el.contains(a))a.blur();A.openDay(d,i)}
 function bind(el){
   el.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b&&b.tagName==='BUTTON'){const f=ACT[b.dataset.u];if(f){e.preventDefault();f(b)}return}
-    if(e.target.classList.contains('mpo')){popX();return}const d=e.target.closest('td.d,td.md');if(d&&!e.target.closest('.e,button'))A.openDay(d.dataset.d);
+    if(e.target.classList.contains('mpo')){popX();return}const d=e.target.closest('td.d,td.md');if(d&&!e.target.closest('.e,button'))day(d.dataset.d);
     const l=e.target.closest('.ln');if(l&&!e.target.closest('.e')){const x=l.querySelector('.e');if(x)caret(x)}});
   el.addEventListener('change',onChange);
   el.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.u==='rosi'){const id=t.closest('tr').dataset.n,r=P.casts(S.g,S.ym,S.P.X).find(x=>x.id===id);setRos(id,r&&t.value.trim()===rosB(r)?'':t.value);return}if(!t.classList||!t.classList.contains('e'))return;setP(t.dataset.p,read(t));mark(t)});
@@ -318,7 +320,7 @@ function bind(el){
   el.addEventListener('paste',e=>{const t=e.target.closest&&e.target.closest('.e');if(!t)return;e.preventDefault();pasteL(t,e.clipboardData.getData('text/plain'))});
   el.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('e'))mini(t);else if(!t.closest('.mmb'))mini(null)});
   el.addEventListener('focusout',()=>setTimeout(()=>{if(S&&S.stale){const a=document.activeElement;if(!(a&&a.classList.contains('e')))refresh()}},60));
-  el.addEventListener('keydown',e=>{e.stopPropagation();keys(e)})}
+  el.addEventListener('keydown',e=>{if(!top())return;e.stopPropagation();keys(e)})}
 function keys(e){const t=e.target,ime=e.isComposing||e.keyCode===229,E1=t.classList&&t.classList.contains('e'),k=e.key;if(ime)return;const C=e.ctrlKey||e.metaKey;
   if(k==='Escape'){e.preventDefault();if(popX())return;if(E1||/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)){t.blur();mini(null);S.el.focus();return}close();return}
   if(C&&/^s$/i.test(k)){e.preventDefault();flush();return}
