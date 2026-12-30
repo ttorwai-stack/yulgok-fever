@@ -3295,7 +3295,7 @@ function ivPatch(v) {
 }
 // ── 열기 ──
 const ivBlank = o => Object.assign({ id: '', isNew: 1, status: 'proposed', trainingName: '', courseName: '', lecName: '', lecEmail: '', lecOrg: '', lecT: '', method: '', place: '', feeText: '', expected: '', syllabus: '', extra: '', adminMemo: '', sessions: [], fee: null, feeStd: Adm.feeStd,
-  docs: [{ key: 'card', label: '강사카드', required: true, due: '' }, { key: 'manuscript', label: '원고(강의자료)', required: true, due: '' }], ms: [], msgs: [], files: [], links: [], adminName: (Adm.settings || {}).adminName || '', link: '' }, o);
+  docs: [{ key: 'card', label: '강사카드', required: true, due: '' }, { key: 'manuscript', label: '원고(강의자료)', required: true, due: '' }], ms: [], msgs: [], files: [], links: [], adminName: (Adm.settings || {}).adminName || '', adminTel: (Adm.settings || {}).adminTel || '', link: '' }, o);
 const ivWide = () => matchMedia('(min-width:1000px)').matches;
 const IV_DR = 'admNewIv';   // 적다 만 새 초빙(이 기기에만, 만들면 지움)
 function admShow(r, d) {
