@@ -2956,7 +2956,7 @@ const IVV='13',ivLoad=()=>ivLoad.p||(ivLoad.p=[['../common/save.js?v=3','YSave']
 function syncLoad(){if(RO||PUB||!SESS||window.IVS)return;const e=document.createElement('script');e.src='invsync.js?v=1';e.onload=async()=>IVS.tell(await IVS.when());document.head.appendChild(e)}
 /* 포털의 [초빙 공문]이 남긴 부탁(ivDocGo, 1분 안의 것)을 받아 같은 화면을 엶 */
 async function ivFrom(){let q=null;try{q=JSON.parse(localStorage.getItem('ivDocGo')||'null')}catch(e){}if(!q||Date.now()-q.t>6e4||ivFrom.t===q.t)return;ivFrom.t=q.t;
-  for(let i=0;i<120&&!(ME&&months&&months.length&&!document.hidden);i++)await new Promise(r=>setTimeout(r,500));if(!ME)return;
+  for(let i=0;i<120&&!(ME&&gotData&&Object.keys(months).length&&!document.hidden);i++)await new Promise(r=>setTimeout(r,500));if(!ME)return;
   try{if(+q.g!==+G){const b=document.querySelector(`#gSeg [data-g="${+q.g}"]`);if(b)b.click()}setSt('초빙 공문 화면을 여는 중…');await ivLoad();setSt('');await window.IVD.from(q.p||[])}catch(e){setSt(e.message||String(e))}}
 window.addEventListener('storage',e=>{if(e.key==='ivDocGo'&&e.newValue)ivFrom()});ivFrom();
 $('#ivBtn').onclick=async()=>{const m=$('#invMsg'),t=m.textContent;m.textContent='초빙 공문 화면을 여는 중…';try{await ivLoad();m.textContent=t;await window.IVD.open()}catch(e){m.textContent=e.message||String(e)}};
