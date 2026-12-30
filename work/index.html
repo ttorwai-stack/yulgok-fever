@@ -161,6 +161,32 @@ html.wlock body{cursor:progress}html.wlock body>*:not(#ypill){pointer-events:non
 #tdr .cmp .btn{border-radius:18px;padding:8px 14px}
 .todo{grid-template-columns:20px 1fr}.todo .l1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}.todo .l1 b{display:inline}.todo .plus{display:flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;margin:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
 @media(max-width:700px){#tdr .r3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tdr .r3>label:nth-child(3){grid-column:1/-1}.todo .plus{display:none}#tdr .msg{max-width:88%}#tdr .msg.me .x{opacity:.6}#tdr .msg:not(.me) .x{display:none}}
+/* 메모(12.30): 목록은 다른 탭처럼 두 줄씩, 메모를 열면 화면 전체가 쓰는 자리로 바뀜 */
+#hd.nom .catw{display:none} /* 메모는 업무 분류와 상관없음 */
+.nt{padding:9px 18px;border-bottom:1px solid var(--line2);cursor:pointer;scroll-margin-top:60px}.nt:hover{background:color-mix(in srgb,var(--acc-t) 50%,transparent)}.nt:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.nt .l1{display:flex;align-items:center;gap:8px;min-width:0}.nt .l1 b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nt .tag{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.nt>span{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vctl .nq{color:var(--ink)}.vctl .nq input{width:220px;padding:4px 8px;font-size:12.5px;-webkit-appearance:none;appearance:none}
+#memo{min-width:0}#memo:focus{outline:0}#memo.ed{display:flex;flex-direction:column;overflow:hidden}
+.nh{flex:none}.nh small.c-no{color:var(--no);font-weight:700}
+.ner{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 18px;background:var(--no-t);color:var(--no);font-size:13px}
+.ns0{flex:1;min-height:0;overflow:auto;background:var(--paper)}
+.nb{max-width:960px;min-height:100%;margin:0 auto;padding:14px 34px 40px;background:var(--card);border:solid var(--line);border-width:0 1px;display:flex;flex-direction:column}
+.nsc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-bottom:12px;border-bottom:1px solid var(--line2);font-size:13px;color:var(--muted)}.nsc label{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}.nsc select.f{width:auto;max-width:240px;font-weight:600;color:var(--ink)}.nsc span{overflow-wrap:anywhere}
+.ntt{display:block;width:100%;min-width:0;margin:0;padding:18px 0 8px;border:0;background:none;color:var(--ink);font-size:22px;line-height:1.4;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}.ntt:focus-visible,.ngr textarea:focus-visible{outline:0}.ntt::placeholder,.ngr textarea::placeholder{color:var(--muted);opacity:.65}
+/* 글칸이 글 길이만큼 저절로 커짐: 같은 글을 안 보이게 겹쳐 놓아 높이를 맞춤(스크롤은 화면 하나만) */
+.ngr{flex:1;display:grid}.ngr::after{content:attr(data-v) " ";visibility:hidden;pointer-events:none}
+.ngr>textarea,.ngr::after,.ntx{grid-area:1/1/2/2;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:6px 0 28px;border:0;border-radius:0;background:none;color:var(--ink);resize:none;overflow:hidden;font-family:var(--sans);font-size:16px;font-weight:400;line-height:1.75;letter-spacing:-.2px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+.nlk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}.nlk:not(:empty){padding-top:12px;border-top:1px solid var(--line2)}.nlk a{word-break:break-all}
+dialog .whos.big{max-height:46vh;overflow:auto}dialog .whos.big .chk{color:var(--ink);font-size:13.5px}
+@media(max-width:1000px){#memo.ed,.ns0{overflow:visible}.nh{top:0;z-index:5}}
+@media(max-width:700px){
+  html.nw #hd{display:none}.nh{position:sticky;height:50px;padding:0 8px 0 2px;background:var(--head);border:0;z-index:30}.nh .btn{border:0;background:none;color:#fff;font-size:15px;font-weight:700;padding:10px}.nh .btn.dan{color:#ffb9b1;font-weight:600}.nh small{color:rgba(255,255,255,.75)}.nh small.c-no{color:#ffb9b1}
+  #memo.ed{display:block}.ns0{background:none}.nb{max-width:none;min-height:calc(100dvh - 50px);padding:12px 18px 32px;border:0}.ner{padding:8px 18px}
+  .nsc select.f{max-width:none;min-height:38px;font-size:16px}.nsc .btn{padding:8px 12px}.ntt{padding-top:14px}#mmt{font-size:20px!important}
+  dialog .whos.big{padding:4px 12px;gap:0 18px;max-height:56vh}dialog .whos.big .chk{padding:9px 0;font-size:15px;color:var(--ink)}dialog .whos.big input{width:18px;height:18px}
+  .vctl .nq input{width:100%;font-size:16px}.vctl #mmf{font-size:16px}
+}
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
 </head>
@@ -275,11 +301,11 @@ async function login(msg){
   if(window.YGate)await YGate($('#gbtn')); /* (12.30) 카카오톡 같은 앱 안 화면은 구글 로그인이 막혀 있어 다른 브라우저로 열게 함 */
   await gsiReady();
   google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{$('#gmsg').className='small muted';$('#gmsg').textContent='확인 중…';
-    try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('wk_sess',SESS);ME=o.me;load()}catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
+    try{const o=await post({fn:'login',idToken:r.credential});SESS=o.sess;LS.set('wk_sess',SESS);if(mmSwap(o.me.email))return;ME=o.me;load()}catch(e){$('#gmsg').className='small c-no';$('#gmsg').textContent=e.message}}});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:280});
   if(!msg)google.accounts.id.prompt();
 }
-function logout(){LS.del('wk_sess');LS.del('wk_last');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+async function logout(){if(!await mmBye())return;LS.del('wk_sess');LS.del('wk_last');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
 /* bg: 1 = 창에 돌아왔을 때(바뀐 것이 없으면 다시 그리지 않음), 2 = 쓰는 동안 뒤에서(표시 없이, 실패해도 말없이) */
 async function load(quiet,bg){
   /* 지난번 자료를 먼저 그리고(12.21) 새 자료가 오면 바꿈. 그동안 흑백·잠금 없이 바로 쓸 수 있음(12.30, 그사이 저장해도 지금 서버 값과 합침) */
@@ -293,12 +319,12 @@ async function load(quiet,bg){
 function gotD(d,bg){
   if(bg&&D){const a=document.activeElement;if(frame.day===today()&&JSON.stringify(d)===JSON.stringify(D)){DAT=Date.now();return} /* 바뀐 것이 없음 */
     if(bg===2&&(PDN||GDRAG||RDRAG||dlg.open||a&&a.tagName==='SELECT'&&!tdr.contains(a))||TAB==='cfg')return} /* 누르거나 끄는 중, 설정을 고치는 중에는 화면을 바꾸지 않음(다음에 다시 받음) */
-  DAT=Date.now();D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN()}
+  DAT=Date.now();D=d;ME=D.me;G=D.g||'';try{LS.set('wk_last',JSON.stringify(D))}catch(e){}if(QB){const b=QB;if(bOf(b)){QB=null;BID=b;TAB='one';FILES=null}else if(!load.sw){load.sw=1;G='';return load(true)}else{QB=null;return load(true)}}if(BID&&!bOf(BID)){BID=null;if(TAB==='one')TAB='home'}if(D.chn)CHN=D.chn;frame();if(!D.chn)loadChN();mmTick()}
 
 /* 쓰는 동안(마우스·손가락·키보드가 움직일 때만) 25초에 한 번쯤 조용히 새로 받아 둠: 다른 사람이 바꾼 것이 보이고, 저장할 때 다시 확인하느라 느려지지 않음 */
 let PDN=0,PKT=0;
 ['pointerdown','pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{PDN=k==='pointerdown'?1:0},true));addEventListener('blur',e=>{if(e.target===window)PDN=0});
-['pointermove','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,()=>{if(!D||!SESS||document.hidden||LD||LOCK||fresh()||Date.now()-PKT<25e3)return;PKT=Date.now();load(true,2)},{passive:true,capture:true}));
+['pointermove','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,()=>{if(!D||!SESS||document.hidden||LD||LOCK||fresh()||Date.now()-PKT<(TAB==='memo'?18e4:25e3))return;PKT=Date.now();load(true,2)},{passive:true,capture:true}));
 /* 같은 화면을 새로 그릴 때(12.30): 보던 자리(목록·달력 스크롤), 적던 글(진행 기록 등), 키보드로 고른 줄을 그대로. 전에는 끝냄을 누를 때마다 달력이 맨 위·오늘로 돌아가고, 적던 기록이 지워졌음 */
 function keepV(m){const S=[...m.querySelectorAll('section,.gtw')].map(x=>[x.scrollTop,x.scrollLeft]),c=$('#gtw'),c0=c&&{s:c.dataset.s,w:+c.dataset.cw,x:c.scrollLeft},V=[...m.querySelectorAll('input.f[id],textarea.f[id]')].filter(x=>x.value).map(x=>[x.id,x.value]),a=document.activeElement,
     f=!a||!m.contains(a)?'':a.id?'#'+a.id:a.dataset.todo?`[data-todo="${a.dataset.todo}"]`:a.dataset.gt&&a.classList.contains('gl')?`.gl[data-gt="${a.dataset.gt}"]`:a.dataset.chk?`[data-chk="${a.dataset.chk}"]`:'',sel=f&&a.id&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null;
@@ -310,14 +336,15 @@ function keepV(m){const S=[...m.querySelectorAll('section,.gtw')].map(x=>[x.scro
 let CHN={};async function loadChN(){try{const r=await api('apiChatN');const a=JSON.stringify(r||{});if(a!==JSON.stringify(CHN)){CHN=r||{};if(TAB==='home'||TAB==='one'||TAB==='cal')frame()}}catch(e){}}
 const myOrders=()=>D.orders.filter(o=>o.to.includes(ME.email)&&!o.ack[ME.email]);
 function frame(){
-  $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;
-  const PH=matchMedia('(max-width:700px)').matches;if(TAB==='ord'||PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';if(!PH&&TAB==='home')TAB='cal';const tabs=[PH?['home','할 일']:['cal','할 일'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],cur=TAB==='one'||TAB==='list'?'home':TAB;
+  $('#gate').hidden=true;const h=$('#hd');h.hidden=false;$('#app').hidden=false;if(MME!==ME.email)mmBoot();
+  const PH=matchMedia('(max-width:700px)').matches;if(TAB==='ord'||PH&&(TAB==='cal'||TAB==='cfg'||TAB==='list'))TAB='home';if(!PH&&TAB==='home')TAB='cal';const tabs=[PH?['home','할 일']:['cal','할 일'],['memo','메모'],['log','기록'],['doc','자료'],...(BOSS()&&!PH?[['cfg','설정']]:[])],cur=TAB==='one'||TAB==='list'?'home':TAB;
   h.innerHTML=`<a class="mback" href="${HUB}" title="도구함으로"><i>‹</i>워크스페이스</a>${PH?`<a class="logo" href="${HUB}" title="도구함으로"><img src="../icons/fever-192.png" alt="도구함"></a>`:''}<div class="app">워크스페이스</div>
    <nav role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${cur===k}">${t}</button>`).join('')}</nav><div class="sp"></div>
    <div class="catw"><select id="cat" aria-label="업무 분류"><option value="">전체 보기</option>${(D.cats||[]).map(c=>{const ic=c.team?'👥 ':'';return c.codes.length>1?`<option value="${esc(c.codes.join(','))}">${ic}${esc(c.name)}</option>`+c.codes.map(k=>`<option value="${esc(k)}">　${esc(lblOf(c,k))}</option>`).join(''):`<option value="${esc(c.codes[0])}">${ic}${esc(c.name)}${lblOf(c,c.codes[0])!=='일반'&&c.team?' · '+esc(lblOf(c,c.codes[0])):''}</option>`}).join('')}${CAN()?'<option value="__team">＋ 팀 만들기·관리…</option>':''}</select><button class="hb star" id="pref" title="${G===D.pref?'지금 화면이 처음 화면입니다':'이 화면을 처음 화면으로'}" aria-pressed="${G===D.pref}">${G===D.pref?'★':'☆'}</button></div>
    <select id="th" aria-label="화면 색"><option value="system">시스템</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
    <div class="me">${esc(ME.name)} 님 · ${esc(ME.role)}</div><button class="hb" id="out">나가기</button>`;
   $('#th').value=LS.get('wk_theme')||'system';$('#cat').value=G;$('#cat').onchange=async e=>{if(e.target.value==='__team'){e.target.value=G;return teamDlg()}G=e.target.value;BID=null;if(TAB==='one')TAB='home';DOCS=null;await load(true)};$('#pref').onclick=async()=>{try{const r=await api('apiPref',G);D.pref=r.pref;frame();toast('처음 화면을 「'+catLabel(G)+'」로 정했습니다')}catch(e){toast(e.message,4000)}};$('#th').onchange=e=>theme(e.target.value);$('#out').onclick=logout;
+  h.classList.toggle('nom',TAB==='memo');if(TAB==='memo'){frame.at='';frame.day=today();mmFrame($('#app'));tdrSync();return}document.documentElement.classList.remove('nw');
   const m=$('#app'),at=[TAB,TAB==='one'?BID:TAB==='doc'?DOCDIR:'',G].join('|'),kv=frame.at===at?keepV(m):null;frame.at=at;frame.day=today();m.className=TAB==='home'?'home':TAB==='one'?'one':TAB==='cal'?'wide cal':'wide';
   m.innerHTML=TAB==='cal'?vCal():TAB==='home'?vHome():TAB==='one'?vOne():TAB==='list'?vList():TAB==='log'?`<section>${logsH(D.logs,'기록',true)}</section>`:TAB==='doc'?vDocs():'<section><h2>설정</h2><div class="note">불러오는 중…</div></section>';
   if(TAB==='cal'){const c=$('#gtw'),i=+(c&&c.dataset.ti)||0;if(c)c.scrollLeft=Math.max(0,(i-3)*parseFloat(c.dataset.cw))}if(kv)kv();
@@ -325,7 +352,7 @@ function frame(){
   if(!BOSS()&&CAN()&&!(D.cats||[]).length&&!frame.tp){frame.tp=1;setTimeout(()=>{if(!dlg.open)teamDlg('')},300)}  // 다람쥐가 든 팀이 없으면 팀 만들기부터
   tdrSync();
 }
-function go(tab,bid){if(TDR!==null&&(tab!==TAB||bid!==undefined))closeTodo();if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='one'?BID||'':'');if(k!=='g:'+TAB+':'+(TAB==='one'?BID||'':''))YNav.go(k)}TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame.at='';frame();$('#app').scrollTop=0}
+function go(tab,bid){if(MID!==null){if(tab==='memo'&&!NAVB)return mmClose();mmLeave()}if(TDR!==null&&(tab!==TAB||bid!==undefined))closeTodo();if(!NAVB){const k='g:'+tab+':'+(bid!==undefined?bid:tab==='one'?BID||'':'');if(k!=='g:'+TAB+':'+(TAB==='one'?BID||'':''))YNav.go(k)}TAB=tab;if(tab==='doc')DOCS=null;if(bid!==undefined){if(bid!==BID)FILES=null;BID=bid}frame.at='';frame();$('#app').scrollTop=0;if(tab==='memo'&&Date.now()-MTRY>1e4)mmLoad()}
 
 /* ---------- 조각 ---------- */
 function todoRow(t,showB,d){d=d||0;const b=t.bid&&bOf(t.bid),K=kidsOf(t.id),kd=K.filter(k=>k.st==='끝').length,par=t.pid&&!d&&D.todos.find(x=>x.id===t.pid);
@@ -537,10 +564,11 @@ document.addEventListener('keydown',e=>{
   const el=L.find(x=>navId(x)===id);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
   if(TDR!==null){const o=D.todos.find(z=>z.id===id);if(o)openTodo(o)}
 });
-/* 뒤로 가기: 열린 할 일 카드를 먼저 닫고, 아니면 앞서 보던 탭·일 묶음으로 */
+/* 뒤로 가기: 열린 할 일 카드를 먼저 닫고, 아니면 앞서 보던 탭·일 묶음·메모로 */
 let NAVB=0;YNav.swipe('header nav [data-tab]');
 YNav.on(k=>{const op=tdr.classList.contains('on');if(op&&closeTodo()===false){YNav.go('d');return}if(k==='d'){if(!op)history.back();return}
   if(!D)return;const m=/^g:([a-z]+):(.*)$/.exec(k),tab=m?m[1]:'home',bid=m&&m[2]?m[2]:undefined;
+  if(k.startsWith('n:')&&k.slice(2)===MID)return;if(MID!==null&&(tab==='memo'||k.startsWith('n:')&&!mmGet(k.slice(2))))return mmClose(1);if(k.startsWith('n:')){NAVB=1;try{mmGet(k.slice(2))?mmOpen(k.slice(2)):go('memo')}finally{NAVB=0}return}
   if(tab==='one'&&!(bid&&bOf(bid)))return;NAVB=1;try{go(tab,bid)}finally{NAVB=0}});
 function tdSubs(t){const K=kidsOf(t.id).slice().sort((a,b)=>(a.st==='끝')-(b.st==='끝')||(a.due||'9').localeCompare(b.due||'9'));
   return `<div class="lbl">세부 업무 <small>${K.length?K.filter(k=>k.st==='끝').length+' / '+K.length+' 끝남 · 누르면 그 업무가 열립니다':'아직 없음'}</small></div><div class="box">${K.map(k=>`<div class="sk${k.st==='끝'?' done':''}" data-sub="${k.id}"><button type="button" class="cb" role="checkbox" aria-checked="${k.st==='끝'}" data-chk="${k.id}" aria-label="끝냄"${CAN()?'':' disabled'}></button><b>${esc(k.text)}${k.st==='하는 중'?' <span class="tag g">하는 중</span>':''}</b><small>${esc([k.who?nmsMe(k):'담당 미정',k.due?mdw(k.due):''].filter(Boolean).join(' · '))}</small></div>`).join('')}${CAN()?`<div class="ska"><input class="f" id="skt" maxlength="120" placeholder="세부 업무 적고 Enter (담당은 위와 같게 들어갑니다)"><button type="button" class="btn" id="skb">추가</button></div>`:''}</div>`}
@@ -703,6 +731,203 @@ function openOrder(){
   $('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await act('apiOrder',{g:f.get('g')||gDef(),text:f.get('text'),to:f.getAll('to'),bid:f.get('bid')})){dlg.close();toast('보냈습니다')}};
 }
 
+/* ---------- 메모(12.30 사용자 "메모 기능도 삽입, 볼 수 있는 범위도 설정 가능하도록") ----------
+   MM  = 서버에서 받은, 내가 볼 수 있는 메모 {notes, people, teams, sig}(part = 목록은 아직 못 받음). 볼 수 없는 메모는 서버가 보내지 않음
+         범위 s: '' 나만 / '팀' to=[팀ID] / '사람' to=[이메일]. 고치기·지우기는 쓴 사람만
+   MQ  = 아직 서버에 못 간 것 {메모ID: {t, x, s, to, b, …}}. 적는 대로 이 기기에도 남겨(wk_n:이메일:ID) 인터넷이 끊기거나 창이 닫혀도 다음에 이어서 저장함
+         b = 보고 시작한 값(새 메모는 null) · sn = 보냈지만 답을 못 받은 값 · ad = 지난번 창에서 남은 것 · err, tr = 저장이 안 된 까닭, 번 수
+   MID = 열려 있는 메모(null = 목록) · MW = 쓰는 칸에 마지막으로 그려 넣은 값 {t, x, v: 그 서버 판}
+   저장 단추 없음: 손을 멈추면 조용히 저장하고, 목록으로 나가거나 창을 떠날 때도 저장 */
+let MM=null,MQ={},MID=null,MW=null,MME='',MV={q:'',f:''},MSCR=[0,0],MLD=0,MAT=0,MTRY=0,MERR='',MSQ=Date.now(),MCMP=null,MLT=0;
+const MT={},MP={},MO={},MA={},MTAG='w'+mmRnd(4); /* 저장 예약 · 이 기기에 남기기 예약 · 보내는 중 · 방금 끝난 저장·지우기 · 이 창의 표시 */
+function mmRnd(n){return [...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+const mmNow=()=>{const d=new Date();return today()+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')},mmKey=id=>'wk_n:'+MME+':'+id;
+const mmV=q=>({t:q.t,x:q.x,s:q.s,to:q.to.slice()}),mmSc=q=>q.s+'|'+q.to.slice().sort().join(),mmSame=(a,b)=>a.t===b.t&&a.x===b.x&&mmSc(a)===mmSc(b),mmSent=q=>(q.sn||[]).length>0;
+const mmBlank=q=>!q.b&&!mmSent(q)&&!q.t.trim()&&!q.x.trim(),mmHas=()=>Object.keys(MQ).filter(id=>!mmBlank(MQ[id])),mmLoaded=()=>!!MM&&!MM.part,mmMine=n=>n.by===ME.email,mmOk=()=>!!D&&!!ME&&MME===ME.email;
+const mmOver=q=>q.t.length>200?'제목은 200자까지 저장됩니다. 줄여 주세요.':q.x.length>4e4?'메모 하나에는 4만 자까지 저장됩니다(지금 '+q.x.length.toLocaleString()+'자). 나눠서 적어 주세요.':'',mmBad=q=>mmOver(q)||q.err||'';
+/* 처음 그릴 때, 사람이 바뀌었을 때: 이 기기에 남겨 둔 내 것을 꺼냄. 새로 고친 것이면 쓰던 메모를 그대로 다시 엶 */
+function mmBoot(){
+  MME=ME.email;MM=MID=MW=MCMP=null;MQ={};MAT=MTRY=0;MERR='';for(const k in MT)clearTimeout(MT[k]);for(const k in MA)delete MA[k];
+  try{const c=JSON.parse(LS.get('wk_notes')||'null');if(c&&c.e===MME&&c.d&&c.d.notes)MM=c.d}catch(e){}
+  try{const p=mmKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),id=k.slice(p.length);if(k.startsWith(p)&&/^N[0-9a-f]{12}$/.test(id))try{const q=JSON.parse(LS.get(k));if(q&&Array.isArray(q.to))MQ[id]=Object.assign(q,{ad:1})}catch(e){}}}catch(e){}
+  const k=YNav.top();if(k.startsWith('n:')&&!QB&&mmGet(k.slice(2))){MID=k.slice(2);TAB='memo'}
+}
+/* 로그인한 사람이 지난번과 다르면 앞사람의 지난 자료를 지우고 새로 엶(앞사람 것이 잠깐이라도 보이지 않게) */
+function mmSwap(e){['wk_last','wk_notes'].forEach(k=>{try{const c=JSON.parse(LS.get(k)||'null'),w=c&&(c.e||c.me&&c.me.email);if(w&&w!==e)LS.del(k)}catch(x){}});if(!D||!D.me||D.me.email===e)return false;D=null;location.reload();return true}
+const mmCache=()=>{if(!mmLoaded())return;const s=JSON.stringify({e:MME,d:MM});if(s.length<15e5)LS.set('wk_notes',s);else LS.del('wk_notes')};
+function mmPut(id){clearTimeout(MP[id]);delete MP[id];const q=MQ[id];if(q&&!mmBlank(q)){const {again,told,hold,ad,ak,ch,fl,...o}=q;LS.set(mmKey(id),JSON.stringify(o))}}
+function mmDrop(id){clearTimeout(MT[id]);MT[id]=0;clearTimeout(MP[id]);delete MP[id];delete MQ[id];LS.del(mmKey(id))}
+function mmGet(id){const n=MM&&MM.notes.find(z=>z.id===id),q=MQ[id];return q?Object.assign({id,by:ME.email,at:q.at,rev:0},n,mmV(q),{up:q.up,q}):n||null}
+const mmAll=()=>[...new Set((MM?MM.notes.map(n=>n.id):[]).concat(mmHas()))].map(mmGet).sort((a,b)=>a.up<b.up?1:a.up>b.up?-1:0);
+/* 이름은 지금 이 앱 권한이 있는 사람만 나옴 → '실제로 볼 수 있는 사람'과 같음 */
+const mmName=e=>{if(e===ME.email)return '나';const p=(mmLoaded()?MM.people:D.pick||[]).find(x=>x.email===e);return p?p.name:''},mmBy=n=>mmName(n.by)||nmP(n.by);
+const mmTeam=id=>{const c=(D.cats||[]).find(c=>c.team===id);return c?{name:c.name,mem:c.mem||[]}:MM&&MM.teams&&MM.teams[id]||null};
+function mmSeers(n){const t=n.s==='팀'?mmTeam(n.to[0]):null;return (n.s==='팀'?t?t.mem:[]:n.s==='사람'?n.to:[]).filter(e=>e!==n.by).map(mmName).filter(Boolean).sort((a,b)=>(b==='나')-(a==='나')||a.localeCompare(b,'ko'))}
+const mmOut=n=>n.s==='팀'?!!mmTeam(n.to[0]):mmSeers(n).length>0;
+const mmScope=n=>{const L=mmSeers(n);return !mmOut(n)?'나만':n.s==='팀'?mmTeam(n.to[0]).name:L.length>1?L[0]+' 외 '+(L.length-1)+'명':L[0]};
+const mmNames=L=>L.length>12?L.slice(0,11).join(', ')+' 외 '+(L.length-11)+'명':L.join(', ');
+
+/* ----- 화면 ----- */
+const MF=[['','전체'],['me','나만 보는 것'],['out','내가 공유한 것'],['in','공유받은 것']];
+/* 두 줄: 제목(없으면 첫 줄) · 볼 수 있는 사람 / 고친 때 · 내용. 찾을 때는 찾은 낱말이 있는 곳부터 보임 */
+function mmRow(n,w){const L=n.x.trim().split('\n'),t=n.t.trim()||L.shift().trim()||'(빈 메모)',me=mmMine(n);let x=L.join(' ').replace(/\s+/g,' ').trim();
+  const at=w.map(k=>x.toLowerCase().indexOf(k)).filter(i=>i>40);if(at.length)x='… '+x.slice(Math.min(...at)-16);
+  return `<div class="nt" tabindex="0" role="button" data-note="${esc(n.id)}"><div class="l1"><b>${esc(t.slice(0,200))}</b><span class="tag${me?mmOut(n)?'':' n':' g'}">${esc(me?mmScope(n):mmBy(n)+' 님이 공유')}</span>${n.q?mmBad(n.q)?'<span class="tag r">저장 안 됨</span>':'<span class="tag n">저장 중</span>':''}</div><span>${esc([when(n.up),x.slice(0,300)].filter(Boolean).join(' · '))}</span></div>`}
+function mmList(){
+  const A=mmAll(),w=MV.q.trim().toLowerCase().split(/\s+/).filter(Boolean),L=A.filter(n=>{const me=mmMine(n),o=mmOut(n);return (MV.f==='me'?me&&!o:MV.f==='out'?me&&o:MV.f==='in'?!me:true)&&w.every(k=>(n.t+'\n'+n.x+'\n'+(me?'':mmBy(n))).toLowerCase().includes(k))});
+  return {c:!mmLoaded()?'':L.length===A.length?String(A.length):L.length+' / '+A.length,
+    h:(MERR?`<div class="note c-no">${mmLoaded()?'새로 받지 못해 지난번에 받은 목록입니다. ':''}${esc(MERR)} <button type="button" class="btn" data-mmre>다시 불러오기</button></div>`:'')+L.map(n=>mmRow(n,w)).join('')+
+      (!mmLoaded()?MERR?'':'<div class="note">불러오는 중…</div>':L.length?'':`<div class="note">${A.length?'찾는 메모가 없습니다.':CAN()?'아직 메모가 없습니다. [+ 메모]를 눌러 적으면 저절로 저장됩니다.':'공유받은 메모가 없습니다.'}</div>`)}}
+const mmK=()=>{const n=MID!==null&&mmGet(MID);return n?(mmMine(n)&&CAN()?'E':'R')+MID:CAN()?'L':'l'};
+/* 앱이 화면을 새로 그릴 때(frame): 보던 메모 화면 그대로면 틀은 두고 바뀐 곳만 고침(적는 중·찾는 중에 새 자료가 와도 글칸이 그대로) */
+function mmFrame(m){if(MID!==null&&!mmGet(MID))MID=MW=null;const s=$('#memo'),k=mmK();document.documentElement.classList.toggle('nw',MID!==null);m.className='wide';if(!s||s.dataset.k!==k){MW=null;m.innerHTML=vMemo(k)}mmPaint()}
+function vMemo(k){
+  if(k[0]==='L'||k==='l')return `<section id="memo" data-k="${k}"><h2 class="hv">메모 <small id="mmn"></small><span class="sp"></span><span class="vctl"><label class="nq"><input class="f" type="search" id="mmq" placeholder="메모 찾기" aria-label="메모 찾기" autocomplete="off" enterkeyhint="search" value="${esc(MV.q)}"></label>${CAN()?`<label><span class="lt">보기</span><select class="f" id="mmf" aria-label="보기">${MF.map(([v,t])=>`<option value="${v}"${v===MV.f?' selected':''}>${t}</option>`).join('')}</select></label>`:''}</span>${CAN()?'<button type="button" class="btn pri" data-new="memo">+ 메모</button>':''}</h2><div id="mmls"></div><p class="stamp">${STAMP}</p></section>`;
+  if(k[0]==='R')return `<section id="memo" class="ed" data-k="${esc(k)}" data-noswipe tabindex="-1"><h2 class="nh"><button type="button" class="btn" id="mmx">‹ 목록</button><small id="mms"></small></h2><div class="ns0"><div class="nb" id="mmro"></div></div></section>`;
+  return `<section id="memo" class="ed" data-k="${esc(k)}" data-noswipe tabindex="-1"><h2 class="nh"><button type="button" class="btn" id="mmx">‹ 목록</button><small id="mms" role="status"></small><span class="sp"></span><button type="button" class="btn dan" id="mmd">지우기</button></h2><div class="ner" id="mme" hidden></div>
+   <div class="ns0"><div class="nb"><div class="nsc"><label>볼 수 있는 사람<select class="f" id="mmc"></select></label><button type="button" class="btn" id="mmp">사람 고르기</button><span id="mmw"></span></div>
+    <input class="ntt" id="mmt" placeholder="제목" aria-label="제목" autocomplete="off" enterkeyhint="next"><div class="ngr"><textarea id="mmb" placeholder="내용" aria-label="내용"></textarea></div><div class="nlk" id="mmlk"></div></div></div></section>`}
+function mmPaint(){
+  const s=$('#memo');if(!s||TAB!=='memo'||s.dataset.k!==mmK())return;const set=(x,h)=>{if(x._h!==h){x._h=h;x.innerHTML=h}};
+  if(MID===null){const L=$('#mmls'),r=mmList(),a=document.activeElement,f=L.contains(a)&&a.dataset.note;set(L,r.h);$('#mmn').textContent=r.c;if(f&&!L.contains(document.activeElement)){const y=L.querySelector(`[data-note="${f}"]`);if(y)y.focus({preventScroll:true})}return}
+  if($('#mmro')){const n=mmGet(MID),t=n.s==='팀'&&mmTeam(n.to[0]);$('#mms').textContent=(mmMine(n)?'':mmBy(n)+' 님의 메모 · ')+when(n.up);
+    set($('#mmro'),`<div class="nsc"><b>볼 수 있는 사람</b><span>${esc((t?t.name+' · ':'')+[mmMine(n)?'':mmBy(n),mmNames(mmSeers(n))].filter(Boolean).join(', '))}</span></div>${n.t.trim()?`<div class="ntt" role="heading" aria-level="3">${esc(n.t)}</div>`:'<div class="ntt"></div>'}<div class="ntx">${mmLink(n.x)}</div>`);return}
+  if(MW)mmCatch();else MW={t:'',x:'',v:null};
+  const n=mmGet(MID),put=(x,k)=>{const v=n[k];if(x.value!==v){if(MCMP===x){MW.late=1;return}const f=document.activeElement===x,p=[x.selectionStart,x.selectionEnd];x.value=v;if(f)x.setSelectionRange(Math.min(p[0],v.length),Math.min(p[1],v.length))}MW[k]=x.value};
+  MW.late=0;put($('#mmt'),'t');put($('#mmb'),'x');if(!MW.late&&!n.q)MW.v=n;mmGrow();mmLinks();
+  const T=(D.cats||[]).filter(c=>c.team&&(c.mine||BOSS())).sort((p,q)=>!!q.mine-!!p.mine),cur=n.s==='팀'?'t:'+n.to[0]:n.s==='사람'?'p':'',L=mmSeers(n),t=n.s==='팀'?mmTeam(n.to[0]):null,c=$('#mmc');
+  set(c,'<option value="">나만</option>'+T.map(z=>`<option value="t:${esc(z.team)}">👥 ${esc(z.name)}</option>`).join('')+(n.s==='팀'&&!T.some(z=>z.team===n.to[0])?`<option value="${esc(cur)}">${t?'👥 '+esc(t.name):'없어진 팀 (나만 봄)'}</option>`:'')+`<option value="p">${n.s==='사람'?'고른 사람 '+L.length+'명':'사람 고르기…'}</option>`);c.value=cur;
+  $('#mmp').hidden=n.s!=='사람';$('#mmw').textContent=!n.s?'':L.length?mmNames(L)+' (보기만 가능)':n.s==='팀'?t?'아직 나 말고 다른 팀원이 없습니다':'':'지금 볼 수 있는 사람이 없습니다';
+  mmHead()}
+function mmHead(){
+  const s=$('#mms'),e=$('#mme');if(!s||!e||MID===null)return;const n=mmGet(MID),q=MQ[MID],bad=q&&!mmBlank(q)&&mmBad(q);
+  s.textContent=!n||q&&mmBlank(q)?'':bad?'저장 안 됨':q?'저장 중…':'저장됨 · '+when(n.up);s.className=bad?'c-no':'';
+  const h=!bad?'':mmOver(q)?esc(bad):`<span>${esc(bad)} 적은 글은 이 기기에 남아 있고, 잠시 뒤 다시 저장해 봅니다.</span><button type="button" class="btn" id="mmr">지금 저장</button>`;if(e._h!==h){e._h=h;e.innerHTML=h}e.hidden=!bad}
+const mmGrow=()=>{const b=$('#mmb');if(b&&b.parentNode.dataset.v!==b.value)b.parentNode.dataset.v=b.value};
+/* 맨 끝에 이어 적을 때 커서가 화면 아래로 숨지 않게(글칸이 커지기 전 자리까지만 브라우저가 따라가서 한 줄이 모자람) */
+function mmEye(b){if(b!==document.activeElement||b.selectionEnd<b.value.length)return;const s=b.closest('.ns0'),own=getComputedStyle(s).overflowY==='auto',v=window.visualViewport,d=b.getBoundingClientRect().bottom-4-(own?s.getBoundingClientRect().bottom:v?v.offsetTop+v.height:innerHeight);if(d>0)own?s.scrollTop+=d:scrollBy(0,d)}
+/* 주소는 누를 수 있게: 읽기 화면은 글 안에서, 쓰는 화면은 글 아래에 모아서 */
+const MURL=/(?:https?:\/\/|www\.)[^\s<>"'`“”‘’「」『』【】]+/gi,mmUrl=u=>{u=u.replace(/[.,;:!?…·]+$/,'');while(/[)\]}]$/.test(u)&&!/[([{]/.test(u))u=u.slice(0,-1).replace(/[.,;:!?…·]+$/,'');return u};
+const mmA=u=>`<a href="${esc(/^www/i.test(u)?'https://'+u:u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+function mmLink(x){let o='',i=0;for(const m of x.matchAll(MURL)){const u=mmUrl(m[0]);if(u.length<11)continue;o+=esc(x.slice(i,m.index))+mmA(u);i=m.index+u.length}return o+esc(x.slice(i))}
+function mmLinks(){clearTimeout(MLT);const L=$('#mmlk'),b=$('#mmb');if(!L||!b)return;const h=[...new Set([...b.value.matchAll(MURL)].map(m=>mmUrl(m[0])).filter(u=>u.length>=11))].slice(0,12).map(mmA).join('');if(L._h!==h){L._h=h;L.innerHTML=h}}
+
+/* ----- 열기·닫기 ----- */
+function mmOpen(id){
+  const nw=!id,s=$('#memo');if(nw&&!CAN())return;
+  if(MID===null)MSCR=TAB==='memo'&&s?[s.scrollTop,scrollY]:[0,0];else mmLeave();
+  if(nw){id='N'+mmRnd(6);const at=mmNow();MQ[id]={t:'',x:'',s:'',to:[],b:null,at,up:at}}
+  MID=id;TAB='memo';if(!NAVB)YNav.go('n:'+id);frame();scrollTo(0,0);
+  const a=nw&&$('#mmt')||$('#memo');if(a)a.focus({preventScroll:true})}
+/* 떠날 때: 적던 것을 저장으로 넘기고, 아무것도 안 적은 새 메모는 없던 것으로 */
+function mmLeave(){const id=MID;if(id===null)return;mmCatch();MID=MW=MCMP=null;const q=MQ[id];if(q)mmBlank(q)?mmDrop(id):mmSend(id)}
+function mmClose(nav){const id=MID;if(id===null)return;mmLeave();if(!nav)YNav.done('n:'+id);mmBack(id)}
+function mmBack(id){frame();const s=$('#memo');if(s)s.scrollTop=MSCR[0];scrollTo(0,MSCR[1]);const r=document.querySelector(`#memo [data-note="${id}"]`);if(r){if(!TOUCH())r.focus({preventScroll:true});r.scrollIntoView({block:'nearest'})}}
+
+/* ----- 저장 ----- */
+/* 쓰는 칸 → MQ. 마지막으로 그려 넣은 값과 달라진 칸만(그사이 다른 기기에서 온 값을 옛 글로 덮지 않게) */
+function mmCatch(){const a=$('#mmt'),b=$('#mmb'),v={};if(MID===null||!MW||!a||!b)return;if(a.value!==MW.t)v.t=MW.t=a.value;if(b.value!==MW.x)v.x=MW.x=b.value;if('t' in v||'x' in v)mmEdit(MID,v)}
+function mmEdit(id,v,now){let q=MQ[id];
+  if(!q){const n=id===MID&&MW&&MW.v||MM&&MM.notes.find(z=>z.id===id);if(!n||!mmMine(n)||!CAN())return;q=MQ[id]=Object.assign(mmV(n),{at:n.at,b:Object.assign(mmV(n),{rev:n.rev})})}
+  delete q.ad;Object.assign(q,v,{ch:1});q.up=mmNow();if(!q.t0)q.t0=Date.now();
+  if(q.b&&mmSame(q,q.b)&&!MO[id]&&!mmSent(q))mmDrop(id); /* 적었다가 도로 지워 처음과 같아짐 */
+  else{if(!MP[id])MP[id]=setTimeout(()=>mmPut(id),400);mmLater(id,now?0:Math.max(0,Math.min(1800,q.t0+12e3-Date.now())))}
+  mmHead()}
+function mmLater(id,ms){clearTimeout(MT[id]);MT[id]=setTimeout(()=>{MT[id]=0;mmSend(id)},ms)}
+/* bg = 창을 떠나는 중(보내던 것이 있어도 지금 값으로 한 번 더). 늦게 온 옛 저장은 서버가 순번(seq)을 보고 버림 */
+function mmSend(id,bg){
+  clearTimeout(MT[id]);MT[id]=0;const q=MQ[id];if(!q||q.hold||!SESS||!CAN()||mmBlank(q))return Promise.resolve();if(mmOver(q)){mmPut(id);return Promise.resolve()}
+  if(MO[id]&&!bg){q.again=1;return MO[id]}
+  if(q.ad){const s=LS.get(mmKey(id));if(!s){mmDrop(id);mmLoad();return Promise.resolve()}try{Object.assign(q,JSON.parse(s))}catch(e){}delete q.ad} /* 지난번 창에서 남은 것: 그사이 다른 창이 저장했으면 그만둠 */
+  const v=mmV(q),seq=++MSQ,o=Object.assign({id,rev:q.b?q.b.rev:0,tag:MTAG,seq},v),opt={ybg:true};q.sn=(q.sn||[]).concat(Object.assign({n:seq},v)).slice(-3);delete q.again;mmPut(id);
+  if(bg&&new Blob([JSON.stringify(o)]).size<6e4)opt.keepalive=true;
+  const p=apiO(opt,'apiNoteSave',o).then(r=>mmDone(id,q,v,seq,r)).catch(e=>mmFail(id,q,e)),all=MO[id]=Promise.all([MO[id],p]).then(()=>{if(MO[id]!==all)return;delete MO[id];const z=MQ[id];if(z&&!z.hold&&!MT[id])mmLater(id,z.err?Math.min(6e4,3e3*2**(z.tr-2)):z.tr?1e3:z.again?0:1200);mmPaint()});
+  return all}
+function mmDone(id,q,v,seq,r){
+  if(MQ[id]!==q||r.old)return;
+  if(r.gone){q.b=null;q.sn=[];q.again=1;toast('다른 기기에서 지운 메모인데, 여기서 고친 내용이 있어 다시 저장합니다',6000);return}
+  if(r.clash){if(MID===id)mmCatch();mmMix(q,r.clash);q.again=1;return}
+  delete q.err;delete q.told;q.tr=0;if(seq<(q.ak||0))return;q.ak=seq;q.b=Object.assign({},v,{rev:r.rev});q.sn=q.sn.filter(z=>z.n>seq);q.t0=Date.now();
+  mmSet(Object.assign({id,by:ME.email,at:r.at,up:r.up,rev:r.rev},v));if(mmSame(q,q.b))mmDrop(id);else mmPut(id)}
+/* 한 번 안 된 것은(폰을 껐다 켠 때, 서버가 잠깐 바쁠 때) 말없이 1초 뒤 다시. 또 안 되거나 인터넷이 끊겨 있으면 알림 */
+function mmFail(id,q,e){if(MQ[id]!==q||e.relogin)return;q.tr=(q.tr||0)+1;if(q.tr<2&&e.net&&navigator.onLine===false)q.tr=2;if(q.tr>1)q.err=e.message;mmPut(id);if(q.err&&MID!==id&&!q.told&&!q.hold){q.told=1;toast('메모를 저장하지 못했습니다. 적은 글은 이 기기에 남겨 두었고, 잠시 뒤 다시 저장해 봅니다',6000)}}
+/* 다른 기기가 먼저 고친 때: 내가 안 건드린 칸은 그쪽 것으로. 내용을 둘 다 고쳤으면 그쪽 내용을 따로 메모로 남겨 하나도 잃지 않게 */
+function mmMix(q,n){
+  const b=q.b||{t:'',x:'',s:'',to:[]};
+  if(!(q.sn||[]).some(v=>mmSame(v,n))){ /* 앞서 내가 보낸 것이 저장됐는데 답만 못 받은 경우가 아니면 */
+    const x0=q.x;if(q.t===b.t)q.t=n.t;if(mmSc(q)===mmSc(b)){q.s=n.s;q.to=n.to.slice()}
+    if(x0===b.x)q.x=n.x;else if(n.x!==b.x&&n.x!==x0&&n.x.trim()){const id='N'+mmRnd(6),at=mmNow(),t=(n.t.trim()||'메모').slice(0,170)+' (다른 기기에서 고친 것)';MQ[id]={t,x:n.x,s:'',to:[],b:null,at,up:at};mmSend(id);toast('같은 메모를 다른 기기에서도 고쳐서, 그 내용은 「'+t+'」로 따로 남겼습니다',9000)}}
+  q.b=Object.assign(mmV(n),{rev:n.rev});q.sn=[]}
+function mmSet(n){if(!MM)MM={notes:[],people:[],teams:{},sig:'',part:1};const i=MM.notes.findIndex(z=>z.id===n.id);if(i<0)MM.notes.push(n);else if(MM.notes[i].rev<=n.rev)MM.notes[i]=n;MA[n.id]={t:Date.now(),n};mmCache()}
+function mmNowSave(){mmCatch();const q=MQ[MID];if(!q)return;delete q.err;q.tr=0;mmHead();mmSend(MID)}
+
+/* ----- 새로 받기 ----- */
+async function mmLoad(){
+  if(MLD||!SESS||!mmOk())return;MLD=1;MTRY=Date.now();const t0=MTRY,me=MME;
+  try{const r=await apiO({ybg:true},'apiNotes',mmLoaded()?MM.sig:'');for(let i=0;PDN&&i<20;i++)await new Promise(f=>setTimeout(f,100)); /* 누르는 중에 목록이 바뀌어 엉뚱한 줄이 눌리지 않게 */
+    if(me!==MME)return;MAT=Date.now();MERR='';
+    if(!r.same){const L=r.notes;let mix=0; /* 이 요청을 보낸 뒤에 끝난 저장·지우기는 답에 없을 수 있어 내 것으로 덮음 */
+      for(const id in MA){const a=MA[id],i=L.findIndex(z=>z.id===id);if(a.t<t0){delete MA[id];continue}mix=1;if(i>=0&&a.n&&L[i].rev>=a.n.rev)continue;if(i>=0)L.splice(i,1);if(a.n)L.push(a.n)}
+      MM={notes:L,people:r.people,teams:r.teams,sig:mix?'':r.sig};mmCache()}
+    mmCatch();if(MID!==null&&!mmGet(MID)&&TAB==='memo'){const id=MID;MID=MW=null;YNav.done('n:'+id);mmBack(id);toast('그사이 지워졌거나 볼 수 없게 된 메모라 목록으로 돌아왔습니다',5000)}
+  }catch(e){if(me===MME&&!e.relogin)MERR=e.message}finally{MLD=0}
+  if(mmOk())mmPaint()}
+/* 앱이 새 자료를 받을 때마다: 메모 목록을 한 번 미리 받아 두고(탭을 누르면 바로 보이게), 남은 저장을 다시 보냄 */
+function mmTick(){if(!SESS||!mmOk())return;if(!MAT&&Date.now()-MTRY>8e3)mmLoad();mmHas().forEach(id=>{if(!MO[id]&&!MT[id])mmLater(id,MQ[id].ad?2500:300)})}
+/* 창을 떠날 때 */
+function mmFlush(){if(!mmOk())return;mmCatch();mmHas().forEach(id=>{const q=MQ[id];if(q.ad||!q.ch&&Date.now()-(q.fl||0)<5e3)return;q.ch=0;q.fl=Date.now();mmSend(id,1)})}
+/* 나가기(로그아웃): 남은 것을 먼저 저장하고, 안 되면 물어봄 */
+async function mmBye(){if(!mmOk())return true;mmCatch();const all=()=>Promise.all(mmHas().map(id=>mmSend(id)));
+  if(mmHas().length)await doing(()=>YBusy.track(Promise.race([all().then(()=>mmHas().length&&all()),new Promise(r=>setTimeout(r,15e3))]),'메모 저장 중…'));
+  const n=mmHas().length;if(n&&!confirm('저장하지 못한 메모가 '+n+'건 있습니다. 나가면 사라집니다. 나갈까요?'))return false;
+  Object.keys(MQ).forEach(mmDrop);MID=MW=null;LS.del('wk_notes');return true}
+
+/* ----- 볼 수 있는 사람·지우기 ----- */
+function mmScopeSet(s,to){mmEdit(MID,{s,to},1);mmPaint();const b=$('#mmb'),a=$('#mmt');if(!TOUCH()&&b)(a.value.trim()||b.value.trim()?b:a).focus({preventScroll:true})} /* 고른 뒤 글을 적으면 고르기 칸이 아니라 글칸에 들어가게 */
+function mmPick(){
+  const id=MID,n=mmGet(id);if(!n)return;const on=new Set(n.s==='사람'?n.to:[]),P=(mmLoaded()?MM.people:(D.pick||[]).filter(p=>p.email!==ME.email)).slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')),two=p=>P.filter(x=>x.name===p.name).length>1?' <small class="muted">'+esc(p.email.split('@')[0])+'</small>':'';
+  dlg.innerHTML=`<form method="dialog" id="fm"><h3>볼 수 있는 사람 고르기</h3><div class="small muted">고른 사람은 이 메모를 보기만 합니다. 아무도 고르지 않으면 나만 봅니다.</div>
+   <div class="whos big">${P.map(p=>`<label class="chk"><input type="checkbox" name="w" value="${esc(p.email)}"${on.has(p.email)?' checked':''}>${esc(p.name)}${two(p)}</label>`).join('')||'<span class="muted">고를 사람이 없습니다</span>'}</div>
+   <div class="foot"><span class="sp"></span><button type="button" class="btn" id="cx">닫기</button><button class="btn pri">정하기</button></div></form>`;
+  let down=0;dlg.onpointerdown=e=>{down=e.target===dlg};dlg.onclick=e=>{if(down&&e.target===dlg)dlg.close()}; /* 바깥을 누르면 닫힘 */
+  dlg.addEventListener('close',()=>{dlg.onpointerdown=dlg.onclick=null;mmPaint()},{once:true});
+  dlg.showModal();$('#cx').onclick=()=>dlg.close();
+  $('#fm').onsubmit=e=>{e.preventDefault();const w=new FormData(e.target).getAll('w'),keep=[...on].filter(x=>!P.some(p=>p.email===x));dlg.close();if(MID===id)mmScopeSet(w.length?'사람':'',w.length?w.concat(keep):[])}}
+async function mmDel(id){
+  const n=mmGet(id);if(!n)return;if(n.q&&mmBlank(n.q))return mmClose();
+  if(!confirm('이 메모를 지울까요?'+(mmOut(n)?'\n함께 보던 사람에게도 더 이상 보이지 않습니다.':'')))return;
+  const q=MQ[id];if(q)q.hold=1;
+  const ok=await doing(async()=>{if(MO[id])await YBusy.track(MO[id]);const z=mmGet(id);if(z&&(z.rev||q&&mmSent(q)))await api('apiNoteDel',id);return 1});
+  if(!ok){if(q&&MQ[id]===q){delete q.hold;mmLater(id,3e3)}return}
+  mmDrop(id);MA[id]={t:Date.now(),n:null};if(MM){MM.notes=MM.notes.filter(z=>z.id!==id);mmCache()}
+  if(MID===id){MID=MW=null;YNav.done('n:'+id);mmBack(id)}else mmPaint();toast('지웠습니다')}
+
+/* ----- 누르기·키보드 ----- */
+document.addEventListener('compositionstart',e=>{MCMP=e.target});document.addEventListener('compositionend',()=>{MCMP=null;if(MW&&MW.late)setTimeout(mmPaint,0)});
+document.addEventListener('input',e=>{const k=e.target.id;if(k==='mmq'){MV.q=e.target.value;mmPaint()}else if(k==='mmt'||k==='mmb'){mmGrow();if(k==='mmb')mmEye(e.target);mmCatch();clearTimeout(MLT);MLT=setTimeout(mmLinks,400)}});
+document.addEventListener('change',e=>{const k=e.target.id,v=e.target.value;if(k==='mmf'){MV.f=v;mmPaint()}else if(k==='mmc'&&MID!==null){if(v==='p'){e.target.value='';mmPick()}else mmScopeSet(v?'팀':'',v?[v.slice(2)]:[])}});
+document.addEventListener('click',e=>{if(TAB!=='memo'||!D)return;const q=s=>e.target.closest&&e.target.closest(s);let x;
+  if(x=q('#memo [data-note]'))mmOpen(x.dataset.note);else if(q('#mmx'))mmClose();else if(q('#mmd'))mmDel(MID);else if(q('#mmp'))mmPick();else if(q('#mmr'))mmNowSave();else if(q('[data-mmre]')){MERR='';mmPaint();mmLoad()}});
+document.addEventListener('keydown',e=>{
+  if(TAB!=='memo'||!D||dlg.open||$('#app').hidden)return;const k=e.key,g=e.target,ime=e.isComposing||e.keyCode===229;
+  if(MID!==null){
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){e.preventDefault();mmNowSave()}
+    else if(k==='Escape'&&!ime){e.preventDefault();if(g.id==='mmc')$('#memo').focus({preventScroll:true});else mmClose()}
+    else if((k==='Enter'||k==='ArrowDown')&&!ime&&g.id==='mmt'){e.preventDefault();const b=$('#mmb');b.focus();b.setSelectionRange(0,0)}
+    else if(k==='ArrowUp'&&!ime&&!e.shiftKey&&g.id==='mmb'&&!g.selectionEnd){e.preventDefault();$('#mmt').focus()}
+    return}
+  if(ime||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;const row=g.closest&&g.closest('#memo [data-note]');
+  if((k==='Enter'||k===' ')&&row&&row===g){e.preventDefault();mmOpen(row.dataset.note);return}
+  if(k==='Escape'&&g.id==='mmq'){e.preventDefault();if(g.value){g.value=MV.q='';mmPaint()}else g.blur();return}
+  if(k!=='ArrowDown'&&k!=='ArrowUp'||g.closest&&g.closest('select,textarea,button,a')||g.id==='mmq'&&k==='ArrowUp')return;
+  const L=[...document.querySelectorAll('#mmls [data-note]')],i=L.indexOf(row),y=L[i<0?0:Math.max(0,Math.min(L.length-1,i+(k==='ArrowDown'?1:-1)))];if(!y)return;e.preventDefault();y.focus({preventScroll:true});y.scrollIntoView({block:'nearest'})});
+addEventListener('pagehide',mmFlush);addEventListener('online',()=>mmHas().forEach(id=>mmSend(id)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return mmFlush();if(TAB==='memo'&&Date.now()-MTRY>8e3)mmLoad();mmTick()});
+/* 저장하지 못한 글이 있을 때만 창 닫기 전에 물어봄(FEVER! 탭의 닫기·로그아웃도 이것을 봄) */
+addEventListener('beforeunload',e=>{if(!mmOk())return;mmCatch();if(mmHas().some(id=>mmBad(MQ[id])||MQ[id].x.length>18e3)){e.preventDefault();e.returnValue=''}});
+/* 메모 탭을 쓰는 동안 25초에 한 번쯤 조용히 새로 받음(다른 사람이 공유한 것, 다른 기기에서 고친 것) */
+['pointermove','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,()=>{if(TAB==='memo'&&!document.hidden&&!LOCK&&Date.now()-MTRY>25e3)mmLoad()},{passive:true,capture:true}));
+
 /* ---------- 누르기 ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target,q=s=>t.closest(s);let x;
@@ -722,7 +947,7 @@ document.addEventListener('click',async e=>{
   if(x=q('[data-ack]')){await act('apiAck',x.dataset.ack);return}
   if(x=q('[data-otodo]')){const o=D.orders.find(z=>z.id===x.dataset.otodo);if(o)openTodo(null,{text:o.text.slice(0,120),bid:o.bid||'',oid:o.id});return}
   if(x=q('[data-odel]')){if(confirm('이 지시를 지울까요?'))await act('apiDelOrder',x.dataset.odel);return}
-  if(x=q('[data-new]')){({todo:()=>openTodo(),bundle:()=>openBundle(),order:openOrder})[x.dataset.new]();return}
+  if(x=q('[data-new]')){({todo:()=>openTodo(),bundle:()=>openBundle(),order:openOrder,memo:()=>mmOpen()})[x.dataset.new]();return}
   if(x=q('[data-bedit]')){openBundle(bOf(x.dataset.bedit));return}
   if(x=q('[data-bclose]')){const b=bOf(x.dataset.bclose);await act('apiCloseBundle',b.id,b.st!=='닫힘');return}
   if(x=q('[data-bdel]')){if(confirm('이 일 묶음을 지울까요? 할 일이나 지시가 남아 있으면 지워지지 않습니다.')){const r=await act('apiDelBundle',x.dataset.bdel);if(r)go('list',null)}return}
