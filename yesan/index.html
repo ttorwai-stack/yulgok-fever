@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<script src="../common/busy.js?v=14"></script><script src="../common/brand.js?v=5" data-app="예산 집행 관리"></script>
+<script src="../common/busy.js?v=14"></script><script src="../common/two.js?v=1"></script><script src="../common/brand.js?v=5" data-app="예산 집행 관리"></script>
 <title>율곡 예산추적</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💰%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" media="screen" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -287,7 +287,7 @@ const run = (fn, ...args) => (window.__mock ? Promise.resolve(window.__mock(fn, 
 // 바로 접속(즐겨찾기·주소 입력): 열쇠가 없거나 6시간이 지나면 율곡FEVER!에서 로그인만 하고 자동으로 돌아옴
 const toHub = () => location.replace(HUB_GO);
 
-async function load() {
+async function load(drop) { // drop = 고친 줄을 버려도 되는 때(새로고침·지우기처럼 이미 물어본 때)
   $('meta').textContent = '불러오는 중…';
   // 실패: 보고 있던 화면이 있으면 그대로 두고 알리기만, 처음이면 까닭과 [다시 불러오기]
   const fail = (m) => {
@@ -306,8 +306,14 @@ async function load() {
     if (/접근 키/.test(m)) { store.del('yb_key'); KEY = ''; return toHub(); }
     return fail(m);
   }
-  D = d; render();
+  const hold = !drop && D && dirtyRows().length; D = d; FR = { at: Date.now(), d };
+  if (hold) return metaText(); // 새로 받는 동안 다른 줄을 고치기 시작했으면 화면은 그대로 둠(적던 것이 지워지지 않게, 12.30)
+  render();
 }
+// 두 사람이 같이 고칠 때(12.30): 저장하기 직전에 지금 값을 다시 받아, 내가 안 고친 칸은 다른 사람이 고친 값으로 보내고, 같은 칸이면 먼저 물어봄
+let FR = { at: 0, d: null }; // 서버에서 마지막으로 받은 것
+async function fresh(ms) { if (FR.d && Date.now() - FR.at < ms) return FR.d; const d = await run('apiData'); FR = { at: Date.now(), d }; return d; }
+const askOver = (what, L) => confirm(`그사이 다른 사람이 ${what} 먼저 고쳤어요.\n${L.join('\n')}\n\n[확인]을 누르면 내가 고친 대로 저장하고, [취소]를 누르면 저장하지 않아요.`);
 const NETERR = /연결하지 못했|읽지 못했/;
 const metaText = () => { $('meta').textContent = '화면 갱신 ' + D.now.slice(5, 16) + (D.last ? ' · 에듀파인 마지막 수집 ' + String(D.last).slice(5, 16) : ''); };
 // ---- v31 로그인 (공용 주소 + 이름·비밀번호) ----
@@ -580,12 +586,20 @@ function renderClsRows() {
     + (!prAll && rows.length > 300 ? `<tr><td colspan="13" class="muted">앞 300건만 보여요. 검색으로 좁혀 주세요.</td></tr>` : '');
   if (!names.length) $('clsT').insertAdjacentHTML('beforebegin', '');
   $('clsT').querySelectorAll('tr[data-no]').forEach((tr) => {
+    const put = (x) => { const s = tr.querySelector('.biz'), m = tr.querySelector('.memo'); if (x.biz && ![...s.options].some((o) => o.value === x.biz)) s.add(new Option(x.biz)); s.value = x.biz || ''; m.value = x.memo || ''; tr._m0 = m.value; tr.querySelector('.end').checked = !!x.end; };
+    tr._m0 = tr.querySelector('.memo').value;
     const save = () => {
       const r = D.cls.find((x) => x.no === tr.dataset.no), st = tr.querySelector('.st');
-      const biz = tr.querySelector('.biz').value, memo = tr.querySelector('.memo').value, end = tr.querySelector('.end').checked ? (me || 'O') : '';
-      if (r.biz === biz && r.memo === memo && !!r.end === !!end) return;
+      const biz = tr.querySelector('.biz').value, m1 = tr.querySelector('.memo').value, memo = m1 === tr._m0 ? r.memo : m1, on = tr.querySelector('.end').checked;
+      if (r.biz === biz && r.memo === memo && !!r.end === on) return;
       st.innerHTML = '<span class="muted">저장 중…</span>';
-      run('apiSetBiz', r.no, biz, memo, end).then(() => { r.biz = biz; r.memo = memo; r.end = end; st.innerHTML = '<span class="saved">저장됨</span>'; const un = D.cls.filter((x) => !x.biz).length; $('unN').textContent = un || ''; $('unN').style.display = un ? '' : 'none'; renderDash(); })
+      const send = async () => {
+        const N = await fresh(60000), n = N.cls.find((x) => x.no === r.no) || r, K = ['biz', 'memo', 'end'], pick = (x) => ({ biz: x.biz || '', memo: x.memo || '', end: x.end || '' });
+        const m = YTwo.row(r, { biz, memo, end: !!r.end === on ? r.end : on ? n.end || me || 'O' : '' }, n, K);
+        if (m.hit.length && !askOver('이 품의를', m.hit.map((k) => k === 'biz' ? `· 사업: ${n.biz || '(미분류)'}` : k === 'memo' ? `· 메모: ${n.memo || '빈칸'}` : `· 종결 표시: ${n.end ? '함' : '안 함'}`))) { Object.assign(r, pick(n)); put(r); return false; }
+        const v = pick(m.v); await run('apiSetBiz', r.no, v.biz, v.memo, v.end); Object.assign(r, v); Object.assign(n, v); put(r); return true;
+      };
+      YBusy.track(send()).then((ok) => { st.innerHTML = ok ? '<span class="saved">저장됨</span>' : '<span class="muted">저장 안 함</span>'; const un = D.cls.filter((x) => !x.biz).length; $('unN').textContent = un || ''; $('unN').style.display = un ? '' : 'none'; renderDash(); })
         .catch((e) => { tr.querySelector('.biz').value = r.biz; tr.querySelector('.end').checked = !!r.end; st.innerHTML = `<span class="err">실패</span>`; toast('저장 실패: ' + (e.message || e), 5000); });
     };
     tr.querySelector('.biz').onchange = save;
@@ -607,23 +621,42 @@ function updateSaveBar() {
 }
 function markDirty(tr) { tr.classList.add('dirty'); updateSaveBar(); }
 function watchRow(tr, kind, get) {
-  tr._kind = kind; tr._get = get;
+  tr._kind = kind; tr._get = get; tr._m0 = get(); tr._b = nowRow(D, kind, tr.dataset.orig || '');
   const h = (e) => { if (e.target.matches('input,select')) markDirty(tr); };
   tr.addEventListener('input', h); tr.addEventListener('change', h);
 }
 function saveAll() {
   const rows = dirtyRows(); if (!rows.length) return;
   if (D.me.master && !me) { askName(); if (!me) setMe('총괄'); }
-  const P = { teams: [], users: [], biz: [] };
-  rows.forEach((tr) => { if (tr._kind) P[tr._kind].push([tr.dataset.orig || '', tr._get()]); });
   $('saveAll').disabled = true; $('saveSt').innerHTML = '<span class="muted">저장 중…</span>';
-  run('apiSaveAll', P, actor()).then((r) => {
-    $('saveAll').disabled = false; $('saveSt').innerHTML = '';
-    if (r.errs.length) { toast(`${r.ok}줄 저장, ${r.errs.length}줄 실패`); alert('저장 못 한 줄\n\n' + r.errs.map((e) => `· ${e[0]} ${e[1]}: ${e[2]}`).join('\n')); }
-    else toast(`${r.ok}줄 저장했어요`);
-    const K = { '팀': 'teams', '사람': 'users', '사업': 'biz' }, left = r.errs.map(([k, n]) => { const x = (P[K[k]] || []).find(([o, v]) => (v.name || o || '(새 줄)') === n); return x && [K[k], x[0], x[1]]; }).filter(Boolean);
-    load().then(() => left.forEach(refill));
-  }).catch((e) => { $('saveAll').disabled = false; $('saveSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
+  YBusy.track(saveRows(rows)).then(() => { $('saveAll').disabled = false; $('saveSt').innerHTML = ''; }, (e) => { $('saveAll').disabled = false; $('saveSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
+}
+const F_NM = { name: '이름', team: '팀', owner: '담당자', amt: '예산액', free: '미할당', card: '카드', memo: '메모', role: '역할' }, F_HD = { name: '사업명', team: '담당팀', owner: '담당자', amt: '예산액', free: '미할당 예산', card: '에듀파인', memo: '메모' };
+const fVal = (f, v) => (f === 'amt' || f === 'free' ? won(v) + '원' : v || '빈칸');
+// 서버가 준 한 줄을 고치기 칸과 같은 모양으로
+function nowRow(X, kind, name) {
+  const x = (X[{ teams: 'teams', users: 'users', biz: 'budget' }[kind]] || []).find((r) => r.name === name); if (!x) return null;
+  return kind === 'teams' ? { name, free: +x.free || 0, memo: x.memo || '' } : kind === 'users' ? { name, team: x.team || '', role: x.role || '담당자', memo: x.memo || '' }
+    : { name, team: x.team || '', owner: x.owner || x.autoOwner || '', amt: +x.amt || 0, card: x.card || '', memo: x.memo || '' };
+}
+async function saveRows(rows) {
+  const N = await fresh(0), P = { teams: [], users: [], biz: [] }, T = { teams: [], users: [], biz: [] }, ask = [], gone = []; let got = 0;
+  rows.forEach((tr) => {
+    const k = tr._kind, orig = tr.dataset.orig || ''; if (!k) return;
+    const mine = tr._get(), b = tr._b, n = nowRow(N, k, orig);
+    if (!orig || !b) { T[k].push(tr); return P[k].push([n ? orig : '', mine]); } // 새 줄. 사업에만 적혀 있고 팀 목록에 없던 팀도 새로 등록
+    if (!n) return gone.push(['사업 팀 사람'.split(' ')[['biz', 'teams', 'users'].indexOf(k)], orig, '그사이 다른 사람이 지웠거나 이름을 바꿨어요. 내가 적은 값: ' + Object.keys(F_NM).filter((f) => f in mine && !YTwo.same(mine[f], tr._m0[f])).map((f) => F_NM[f] + ' ' + fVal(f, mine[f])).join(', ')]);
+    const m = YTwo.row(b, mine, n, Object.keys(F_NM).filter((f) => f in b), tr._m0); if (m.got.length) got++;
+    m.hit.forEach((f) => { const h = (N.hist || []).find((x) => x[1] === (k === 'teams' ? '[팀] ' : '') + orig && String(x[2]).indexOf(F_HD[f] || '~') === 0); ask.push(`· ${orig}: ${F_NM[f]} ${fVal(f, n[f])}${h ? ` (${h[5]}, ${String(h[0]).slice(5, 16)})` : ''}`); });
+    P[k].push([orig, m.v]); T[k].push(tr);
+  });
+  if (ask.length && !askOver('같은 칸을', ask)) return;
+  const r = P.teams.length + P.users.length + P.biz.length ? await run('apiSaveAll', P, actor()) : { ok: 0, errs: [] }, E = r.errs.concat(gone);
+  if (E.length) { toast(`${r.ok}줄 저장, ${E.length}줄 실패`); alert('저장 못 한 줄\n\n' + E.map((e) => `· ${e[0]} ${e[1]}: ${e[2]}`).join('\n')); }
+  else toast(`${r.ok}줄 저장했어요${got ? '. 그사이 다른 사람이 고친 칸은 그대로 뒀어요' : ''}`, got ? 5000 : 0);
+  const K = { '팀': 'teams', '사람': 'users', '사업': 'biz' }, left = r.errs.map(([k, n]) => { const L = P[K[k]] || [], hit = ([o, v]) => (v.name || o || '(새 줄)') === n; let i = L.findIndex((x) => hit(x) && x[0] !== x[1].name); if (i < 0) i = L.findIndex(hit); return i >= 0 && /* 이름이 겹쳐 막힌 때는 이름을 바꾼 줄 쪽 */ [K[k], L[i][0], L[i][1], T[K[k]][i]]; }).filter(Boolean);
+  rows.forEach((tr) => tr.classList.remove('dirty')); updateSaveBar(); // 보낸 줄은 저장된 것. 못 저장한 줄은 새로 받은 뒤 다시 표시
+  await load(); left.forEach((x) => (document.contains(x[3]) ? markDirty(x[3]) : refill(x)));
 }
 function refill([kind, orig, v]) {
   const [tb, add] = { teams: ['teamSetT', 'addTeam'], users: ['userT', 'addUser'], biz: ['budT', 'addBud'] }[kind], rows = () => [...$(tb).querySelectorAll('tr[data-orig]')];
@@ -639,7 +672,7 @@ const call = (fn, args, st, okMsg) => {
   const nd = dirtyRows().length;
   if (nd && !confirm(`저장하지 않은 고친 줄 ${nd}개가 있어요. 이 작업을 하면 화면이 새로 그려져 사라져요.\n먼저 [모두 저장]을 누르려면 '취소'를 누르세요.`)) return;
   if (st) st.innerHTML = '<span class="muted">저장 중…</span>';
-  return run(fn, ...args, actor()).then((r) => { toast(okMsg || '저장했어요'); load(); return r; }).catch((e) => { if (st) st.innerHTML = `<span class="err">${esc(e.message || e)}</span>`; else toast('실패: ' + (e.message || e)); });
+  return run(fn, ...args, actor()).then((r) => { toast(okMsg || '저장했어요'); load(true); return r; }).catch((e) => { if (st) st.innerHTML = `<span class="err">${esc(e.message || e)}</span>`; else toast('실패: ' + (e.message || e)); });
 };
 // 고친 줄이 있으면 필터를 바꾸기 전에 저장부터 (다시 그리면 고친 내용이 사라짐)
 const guardSel = (el) => { el.dataset.prev = el.value; el.onchange = () => { if (dirtyRows().length) { el.value = el.dataset.prev; toast('고친 줄이 있어요. 먼저 [모두 저장]을 눌러 주세요'); return; } renderBud(); }; };
@@ -876,10 +909,16 @@ function bxTools() {
     : '<span class="muted" style="font-size:12px">배정액은 총괄 관리자만 고칠 수 있어요.</span>';
   if (!D.me.admin) return;
   $('bxSave').onclick = () => {
-    const { tm } = bxData();
-    const rows = Object.values(tm).filter((t) => t.team !== '(팀 미지정)' && (t.amt || t.memo)).map((t) => ({ team: t.team, amt: t.amt, memo: t.memo }));
     $('bxSt').innerHTML = '<span class="muted">저장 중…</span>';
-    run('apiSaveBx', rows, actor()).then(() => { D.bx = rows; bxDraft = {}; renderBx(); toast('사업추진경비 배정 저장됨'); }).catch((e) => { $('bxSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
+    const send = async () => {
+      const N = await fresh(0), at = (X, t) => { const x = (X.bx || []).find((r) => r.team === t); return { team: t, amt: +(x && x.amt) || 0, memo: (x && x.memo) || '' }; }, ask = [], out = {}; let got = 0;
+      (N.bx || []).forEach((r) => { out[r.team] = at(N, r.team); if (!bxDraft[r.team] && ['amt', 'memo'].some((k) => !YTwo.same(at(D, r.team)[k], at(N, r.team)[k]))) got++; });
+      Object.keys(bxDraft).forEach((t) => { const n = at(N, t), m = YTwo.row(at(D, t), Object.assign({ team: t }, bxDraft[t]), n, ['amt', 'memo']); if (m.got.length) got++; m.hit.forEach((k) => ask.push(`· ${t}: ${k === 'amt' ? '배정액 ' + won(n.amt) + '원' : '메모 ' + (n.memo || '빈칸')}`)); out[t] = m.v; });
+      if (ask.length && !askOver('같은 칸을', ask)) return false;
+      const rows = Object.values(out).filter((t) => t.team !== '(팀 미지정)' && (t.amt || t.memo)).map((t) => ({ team: t.team, amt: t.amt, memo: t.memo }));
+      await run('apiSaveBx', rows, actor()); D.bx = rows; N.bx = rows; bxDraft = {}; renderBx(); toast('사업추진경비 배정 저장됨' + (got ? '. 그사이 다른 사람이 고친 것도 그대로 뒀어요' : ''), got ? 5000 : 0); return true;
+    };
+    YBusy.track(send()).then((ok) => { if (!ok) $('bxSt').innerHTML = '<span class="muted">저장 안 함</span>'; }).catch((e) => { $('bxSt').innerHTML = `<span class="err">${esc(e.message || e)}</span>`; });
   };
   if ($('bxUndo')) $('bxUndo').onclick = () => { bxDraft = {}; renderBx(); };
 }
@@ -924,7 +963,8 @@ function askName() {
 }
 function setMe(n) { me = n; store.set('yb_me', me); $('me').textContent = '👤 ' + me; }
 document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.t)));
-$('reload').onclick = load;
+$('reload').onclick = () => { const n = dirtyRows().length; if (n && !confirm(`저장하지 않은 고친 줄 ${n}개가 있어요. 새로 불러오면 사라져요.\n먼저 [모두 저장]을 누르려면 '취소'를 누르세요.`)) return; load(true); };
+addEventListener('beforeunload', (e) => { if (dirtyRows().length || Object.keys(bxDraft).length) { e.preventDefault(); e.returnValue = ''; } });
 $('logout').onclick = () => { store.del('yb_key'); KEY = ''; D = null; showLogin('로그아웃했어요'); };
 $('printBtn').onclick = printReport;
 $('me').onclick = askName;

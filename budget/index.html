@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=14"></script>
-<script src="../common/gate.js?v=1"></script><script src="../common/brand.js?v=5" data-app="미래인재 예산"></script>
+<script src="../common/gate.js?v=1"></script><script src="../common/two.js?v=1"></script><script src="../common/brand.js?v=5" data-app="미래인재 예산"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>미래인재 예산</title>
@@ -102,12 +102,13 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const won=n=>Math.round(n||0).toLocaleString('ko-KR');
 const man=n=>{n=Math.round(n||0);return Math.abs(n)>=1e6?(Math.round(n/1e5)/10).toLocaleString('ko-KR')+'백만':won(n)};
-let SESS=LS.get('bud_sess'),ME=null,D=null,TAB=LS.get('bud_tab')||'home',EDIT=null;
+let SESS=LS.get('bud_sess'),ME=null,D=null,TAB=LS.get('bud_tab')||'home',EDIT=null,AT=0;/* AT = 서버 자료를 받은 때 */
 const F=JSON.parse(LS.get('bud_f')||'{}');
 function saveF(){LS.set('bud_f',JSON.stringify(F))}
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
-async function post(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
-async function api(fn,...args){try{return await post({sess:SESS,fn,args})}catch(e){if(e.relogin){LS.del('bud_sess');LS.del('bud_last');SESS=null;login(e.message)}throw e}}
+async function post(body,o1){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),...o1});const o=await r.json();if(!o.ok){const e=new Error(o.err||'서버 오류');e.relogin=o.relogin;throw e}return o.data}
+const api=(fn,...args)=>apiO(null,fn,...args);
+async function apiO(o1,fn,...args){try{return await post({sess:SESS,fn,args},o1)}catch(e){if(e.relogin){LS.del('bud_sess');LS.del('bud_last');SESS=null;login(e.message)}throw e}}
 function theme(t){if(t)LS.set('bud_theme',t);t=LS.get('bud_theme')||'system';if(t==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;return t}
 theme();
 
@@ -154,12 +155,21 @@ async function login(msg){
   if(!msg)google.accounts.id.prompt();
 }
 function logout(){LS.del('bud_last');LS.del('bud_sess');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
-async function load(force){
+async function load(force,drop){
   /* (12.21 속도) 지난번 자료가 이 기기에 있으면 먼저 그리고, 서버 자료가 오면 바꿈(로그아웃하면 지움) */
-  if(!D&&SESS){const c=LS.get('bud_last');if(c){try{D=JSON.parse(c);ME=D.me;build();EDIT=null;frame()}catch(e){D=null}}}
+  let old=false;if(!D&&SESS){const c=LS.get('bud_last');if(c){try{D=JSON.parse(c);ME=D.me;build();EDIT=null;frame();old=true}catch(e){D=null}}}
   if(!D){$('#gate').hidden=false;$('#gate').innerHTML='<p class="muted" style="margin-top:20vh;text-align:center">불러오는 중…</p>'}
-  try{const nd=await api('apiAll',!!force);LS.set('bud_last',JSON.stringify(nd));D=nd;ME=D.me;build();EDIT=null;frame()}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="b2" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load(force)}}}
+  /* 지난번 자료를 보는 동안은 화면을 잠그지 않음. 그사이 줄을 고치는 중이면 새 자료는 받아만 두고 화면은 안 바꿈(적던 것이 지워지지 않게, 12.30). drop = 버려도 되는 때 */
+  try{const nd=await apiO(old?{ybg:true}:null,'apiAll',!!force);LS.set('bud_last',JSON.stringify(nd));D=nd;ME=D.me;AT=Date.now();build();if(EDIT&&!drop)return;EDIT=null;frame()}catch(e){if(!e.relogin){if(D)toast(e.message,4000);else{$('#gate').innerHTML='<p class="c-no" style="margin-top:20vh;text-align:center">'+esc(e.message)+'<br><button class="b2" id="rt" style="margin-top:14px">다시 불러오기</button></p>';$('#rt').onclick=()=>load(force)}}}
 }
+/* 아직 저장 안 한 칸(품의 연결에서 고른 줄, 한도·설정에 적은 값): 다시 그려도 그대로 두고, 버리게 될 때는 먼저 물어봄(12.30) */
+const V0=x=>x.tagName==='SELECT'?(x.querySelector('option[selected]')||x.options[0]||{}).value:x.defaultValue;
+const typed=()=>[...document.querySelectorAll('#body [data-sel],#body [data-la],#body [data-lm],#body [data-ck]')].filter(x=>x.value!==V0(x)).map(x=>[qOf(x),x.value]);
+const qOf=x=>{const k=x&&x.dataset&&['sel','la','lm','ck'].find(k=>k in x.dataset);return k?`#body [data-${k}="${CSS.escape(x.dataset[k])}"]`:''};
+const putTyped=L=>L.forEach(([q,v])=>{const x=$(q);if(x&&(x.tagName!=='SELECT'||[...x.options].some(o=>o.value===v)))x.value=v});
+const unsaved=()=>{const er=$('#body tr.edit');return!!(er&&er._k&&er._k.dirty())||typed().some(t=>!/data-sel/.test(t[0]))};
+const leave=()=>!unsaved()||confirm('적던 것을 아직 저장하지 않았어요.\n\n[확인]을 누르면 버리고 넘어가고, [취소]를 누르면 그대로 있어요.');
+addEventListener('beforeunload',e=>{if(unsaved()){e.preventDefault();e.returnValue=''}});
 const CAN=()=>ME.role!=='보기',BOSS=()=>ME.role==='총괄';
 
 /* ---------- 틀 ---------- */
@@ -185,7 +195,7 @@ function frame(){
   if(matchMedia('(max-width:700px)').matches){frameM();return}
   $('#gate').hidden=true;const a=$('#app');a.hidden=false;
   if(!TABS().some(t=>t[0]===TAB))TAB='home';
-  const nFree=D.free.length,th=LS.get('bud_theme')||'system';
+  const tp=typed(),aq=qOf(document.activeElement),nFree=D.free.length,th=LS.get('bud_theme')||'system';
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 6급 미래인재 성장과정 · 팀 전용</p><h1>🌰 미래인재 예산</h1></div>
    <div class="tools"><span class="small muted">품의 자료 ${esc(D.pumLast?D.pumLast.slice(0,16):'-')} 기준 · ${esc(D.yr)}회계연도</span>
    <button class="b2" id="rf">↻ 새로 고침</button>
@@ -194,9 +204,9 @@ function frame(){
    <div class="tabs" role="tablist">${TABS().map(t=>`<button role="tab" data-t="${t[0]}" aria-selected="${t[0]===TAB}">${t[1]}${t[0]==='link'&&nFree?`<span class="cnt">${nFree}</span>`:''}</button>`).join('')}</div>
    <div id="body"></div><p class="stamp">${STAMP}</p>`;
   $('#th').value=th;$('#th').onchange=e=>theme(e.target.value);
-  $('#rf').onclick=()=>load(true);$('#lo').onclick=logout;
-  a.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;LS.set('bud_tab',TAB);EDIT=null;frame()});
-  ({home,plan,link,month,fund,log:logv,cfg})[TAB]();
+  $('#rf').onclick=()=>{if(leave())load(true,true)};$('#lo').onclick=()=>{if(leave())logout()};
+  a.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(!leave())return;$('#body').innerHTML='';TAB=b.dataset.t;LS.set('bud_tab',TAB);EDIT=null;frame()});
+  ({home,plan,link,month,fund,log:logv,cfg})[TAB]();putTyped(tp);if(aq&&$(aq))$(aq).focus();
 }
 const giOpts=(v,all)=>(all?`<option value="">전체</option>`:'')+D.gens.map(g=>`<option ${g===v?'selected':''}>${esc(g)}</option>`).join('');
 
@@ -224,8 +234,9 @@ function home(){
 function planRows(){const q=(F.q||'').trim();return D.plan.filter(l=>(!F.gi||l.gi===F.gi)&&(!F.item||l.item===F.item)&&(!F.m||l.month===F.m)&&(!F.st||l.st===F.st)&&(!q||(l.name+' '+l.memo+' '+l.link.join(' ')).includes(q)))
   .sort((a,b)=>(a.gi>b.gi?1:a.gi<b.gi?-1:0)||(a.month>b.month?1:a.month<b.month?-1:0)||(a.item>b.item?1:-1))}
 function plan(){
+  const er0=$('#body tr.edit'),kp=er0&&er0._k&&er0._k.id===EDIT?er0._k.get():null;/* 찾기 조건을 바꿔도 고치던 줄은 적던 그대로 */
   const months=[...new Set(D.plan.map(l=>l.month))].sort();
-  const R=planRows(),tot=R.reduce((a,l)=>(a.p+=l.amt,a.e+=l.expect,a),{p:0,e:0});
+  const R=planRows(),tot=R.reduce((a,l)=>(a.p+=l.amt,a.e+=l.expect,a),{p:0,e:0}),ed0=EDIT&&!R.some(l=>l.id===EDIT)&&D.plan.find(l=>l.id===EDIT);
   $('#body').innerHTML=`<div class="bar"><select class="f" id="fg">${giOpts(F.gi,1)}</select>
     <select class="f" id="fi"><option value="">항목 전체</option>${D.items.map(i=>`<option ${i===F.item?'selected':''}>${esc(i)}</option>`).join('')}</select>
     <select class="f" id="fm"><option value="">월 전체</option>${months.map(m=>`<option ${m===F.m?'selected':''}>${m}</option>`).join('')}</select>
@@ -234,14 +245,14 @@ function plan(){
     <span class="small muted">${R.length}줄 · 계획 ${won(tot.p)} · 예상 ${won(tot.e)}</span>
     ${CAN()?'<button class="b2 pri" id="add">＋ 줄 추가</button>':''}</div>
    <div class="scroll"><table class="t"><thead><tr><th>기수</th><th>예정월</th><th>항목</th><th>건명</th><th>산식</th><th class="n">계획액</th><th>상태</th><th>연결 품의</th><th class="n">품의된 금액</th><th class="n">차이</th><th>메모</th><th></th></tr></thead>
-   <tbody>${EDIT==='new'?editRow({id:'',gi:F.gi||D.gens[0],month:F.m||'',item:F.item||'',name:'',calc:'',amt:0,memo:''}):''}${R.map(l=>EDIT===l.id?editRow(l):viewRow(l)).join('')}</tbody></table></div>
+   <tbody>${EDIT==='new'?editRow({id:'',gi:F.gi||D.gens[0],month:F.m||'',item:F.item||'',name:'',calc:'',amt:0,memo:''}):''}${(ed0?[ed0]:[]).concat(R).map(l=>EDIT===l.id?editRow(l):viewRow(l)).join('')}</tbody></table></div>
    <p class="small muted" style="margin-top:6px">시트(지출계획 건별 탭)에서 직접 고쳐도 됩니다. 시트에서 고쳤으면 ↻ 새로 고침.</p>`;
   const f=(id,k)=>{$(id).onchange=e=>{F[k]=e.target.value;saveF();plan()}};f('#fg','gi');f('#fi','item');f('#fm','m');f('#fs','st');
   $('#fq').oninput=e=>{F.q=e.target.value;saveF();clearTimeout(plan.t);plan.t=setTimeout(()=>{plan();const q=$('#fq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},350)};
-  if($('#add'))$('#add').onclick=()=>{EDIT='new';plan()};
-  $('#body').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{EDIT=b.dataset.ed;plan()});
+  if($('#add'))$('#add').onclick=()=>{if(EDIT==='new'){$('#body tr.edit [name="name"]').focus();return}if(leave()){EDIT='new';plan()}};
+  $('#body').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{if(leave()){EDIT=b.dataset.ed;plan()}});
   $('#body').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delLine(b.dataset.del));
-  const er=$('#body').querySelector('tr.edit');if(er)bindEdit(er);
+  const er=$('#body').querySelector('tr.edit');if(er)bindEdit(er,kp);
 }
 function stPill(s){return`<span class="pill ${s==='계획'?'p-plan':s==='품의'?'p-pum':'p-done'}">${s}</span>`}
 function viewRow(l){const diff=l.link.length?l.real-l.amt:0;
@@ -255,15 +266,27 @@ function editRow(l){return`<tr class="edit"><td><select class="f" name="gi">${gi
   <td><input class="f" name="name" value="${esc(l.name)}" style="width:100%"></td><td><input class="f" name="calc" value="${esc(l.calc)}" placeholder="9000*40*5" style="width:120px"></td>
   <td><input class="f num" name="amt" value="${l.amt?won(l.amt):''}" style="width:120px"></td><td colspan="4"><input class="f" name="memo" value="${esc(l.memo)}" placeholder="메모" style="width:100%"></td>
   <td style="white-space:nowrap"><button class="b2 mini pri" data-sv>저장</button> <button class="b2 mini" data-cx>취소</button>${l.id?` <button class="b2 mini dan" data-del="${l.id}">지우기</button>`:''}</td></tr>`}
-function bindEdit(tr){const g=n=>tr.querySelector(`[name="${n}"]`);
+const L_NM={gi:'기수',month:'예정월',item:'항목',name:'건명',calc:'산식',amt:'계획액',memo:'메모'};
+function bindEdit(tr,kp){const g=n=>tr.querySelector(`[name="${n}"]`);
+  const read=()=>{const a=calcExpr(g('amt').value);return{id:EDIT==='new'?'':EDIT,gi:g('gi').value,month:g('month').value.trim(),item:g('item').value,name:g('name').value,calc:g('calc').value,amt:a==null?0:a,memo:g('memo').value}};
+  const m0=kp?kp.m0:read(),l0=kp?kp.l0:{...(D.plan.find(l=>l.id===EDIT)||{})};if(kp)Object.entries(kp.v).forEach(([n,v])=>{g(n).value=v});
+  tr._k={id:EDIT,dirty:()=>JSON.stringify(read())!==JSON.stringify(m0),get:()=>({m0,l0,v:Object.fromEntries([...tr.querySelectorAll('[name]')].map(x=>[x.name,x.value]))})};
   g('calc').oninput=()=>{const v=calcExpr(g('calc').value);if(v!=null)g('amt').value=won(v)};
   g('amt').onblur=()=>{const v=calcExpr(g('amt').value);if(v!=null)g('amt').value=won(v)};
   tr.querySelector('[data-cx]').onclick=()=>{EDIT=null;plan()};
-  tr.querySelector('[data-sv]').onclick=async e=>{const b=e.target;b.disabled=true;const amt=calcExpr(g('amt').value);
-    const o={id:EDIT==='new'?'':EDIT,gi:g('gi').value,month:g('month').value.trim(),item:g('item').value,name:g('name').value,calc:g('calc').value,amt:amt==null?0:amt,memo:g('memo').value};
-    try{await api('apiSaveLine',o);toast('저장했어요');await load()}catch(err){toast(err.message,4000);b.disabled=false}};
-  g('name').focus()}
-async function delLine(id){const l=D.plan.find(x=>x.id===id);if(!confirm('이 줄을 지울까요?\n'+(l?l.name:'')))return;try{await api('apiDelLine',id);toast('지웠어요');await load()}catch(e){toast(e.message,4000)}}
+  tr.querySelector('[data-sv]').onclick=async e=>{const b=e.target;let o=read(),msg='저장했어요';
+    if(g('amt').value.trim()&&calcExpr(g('amt').value)==null){g('amt').focus();return toast('계획액은 숫자나 9000*40*5 같은 산식으로 적어 주세요',4000)}
+    b.disabled=true;
+    try{const ok=await YBusy.track((async()=>{
+      if(o.id){ /* 그사이 다른 사람이 이 줄의 다른 칸을 고쳤으면 그대로 두고, 같은 칸이면 먼저 물어봄(12.30) */
+        const N=Date.now()-AT<25000?D:await api('apiAll'),n=N.plan.find(l=>l.id===o.id);
+        if(!n){if(!confirm('그사이 다른 사람이 이 줄을 지웠어요.\n\n[확인]을 누르면 적은 내용으로 새 줄을 만들고, [취소]를 누르면 저장하지 않아요.'))return false;o.id='';msg='새 줄로 저장했어요'}
+        else{const m=YTwo.row(l0,o,n,Object.keys(L_NM),m0);if(m.hit.length&&!confirm('그사이 다른 사람이 같은 칸을 먼저 고쳤어요.\n'+m.hit.map(k=>`· ${L_NM[k]}: ${k==='amt'?won(n.amt)+'원':n[k]||'빈칸'}`).join('\n')+'\n\n[확인]을 누르면 내가 적은 대로 저장하고, [취소]를 누르면 저장하지 않아요.'))return false;
+          o=m.v;if(m.got.length)msg=`저장했어요. 그사이 다른 사람이 고친 칸(${m.got.map(k=>L_NM[k]).join('·')})은 그대로 뒀어요`}}
+      const r=await api('apiSaveLine',o),l=D.plan.find(x=>x.id===o.id);if(l)Object.assign(l,o);else D.plan.push({...o,id:r.id,link:[],src:'',bm:''});build();return true})());/* 저장한 것은 화면 자료에도 바로 넣음: 새로 받기에 실패해도 옛 값이 보이거나 같은 줄을 또 만들지 않게 */
+      if(!ok){b.disabled=false;return}EDIT=null;plan();toast(msg,msg.length>10?5000:0);await load()}catch(err){toast(err.message,4000);b.disabled=false}};
+  if(!kp)g('name').focus()}
+async function delLine(id){const l=D.plan.find(x=>x.id===id);if(!confirm('이 줄을 지울까요?\n'+(l?l.name:'')))return;try{await api('apiDelLine',id);D.plan=D.plan.filter(x=>x.id!==id);build();EDIT=null;plan();toast('지웠어요');await load()}catch(e){toast(e.message,4000)}}
 
 /* ---------- 품의 연결 ---------- */
 function cands(p){const toks=String(p.sj).replace(/[\[\]()「」]/g,' ').split(/\s+/).filter(w=>w.length>=2&&!/미래인재|성장과정|6급|품의|제\d+기|2027|2026/.test(w));
@@ -321,8 +344,8 @@ function cfg(){
    <div><h2>설정</h2><table class="t"><tbody>${['회계연도','찾는 말','기수 목록'].map(k=>`<tr><td>${k}</td><td><input class="f" data-ck="${k}" value="${esc(D.cfg[k]||'')}"></td><td><button class="b2 mini" data-cs="${k}">저장</button></td></tr>`).join('')}</tbody></table>
     <p class="small muted" style="margin-top:6px">회계연도: 이 해 품의만 가져와요(2026으로 바꾸면 2026년 품의로 연결을 시험해 볼 수 있음). 찾는 말: 과 공용 시트에서 사업명·제목에 이 말이 있으면 우리 팀 품의.</p></div></div>`;
   const B=$('#body');
-  B.querySelectorAll('[data-ls]').forEach(b=>b.onclick=async()=>{const g=b.dataset.ls,a=calcExpr(B.querySelector(`[data-la="${g}"]`).value);if(a==null)return toast('금액을 확인해 주세요');b.disabled=true;try{await api('apiSaveLimit',g,a,B.querySelector(`[data-lm="${g}"]`).value);toast('한도를 저장했어요');await load()}catch(e){toast(e.message,4000);b.disabled=false}});
-  B.querySelectorAll('[data-cs]').forEach(b=>b.onclick=async()=>{const k=b.dataset.cs;b.disabled=true;try{await api('apiSaveCfg',k,B.querySelector(`[data-ck="${k}"]`).value);toast('저장했어요');await load(true)}catch(e){toast(e.message,4000);b.disabled=false}});
+  B.querySelectorAll('[data-ls]').forEach(b=>b.onclick=async()=>{const g=b.dataset.ls,a=calcExpr(B.querySelector(`[data-la="${g}"]`).value);if(a==null)return toast('금액을 확인해 주세요');b.disabled=true;const la=B.querySelector(`[data-la="${g}"]`),lm=B.querySelector(`[data-lm="${g}"]`);try{await api('apiSaveLimit',g,a,lm.value);la.defaultValue=la.value;lm.defaultValue=lm.value;toast('한도를 저장했어요');await load()}catch(e){toast(e.message,4000);b.disabled=false}});
+  B.querySelectorAll('[data-cs]').forEach(b=>b.onclick=async()=>{const k=b.dataset.cs;b.disabled=true;const ck=B.querySelector(`[data-ck="${k}"]`);try{await api('apiSaveCfg',k,ck.value);ck.defaultValue=ck.value;toast('저장했어요');await load(true)}catch(e){toast(e.message,4000);b.disabled=false}});
 }
 
 if(SESS)load();else login();

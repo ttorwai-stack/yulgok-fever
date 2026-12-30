@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../common/busy.js?v=14"></script>
-<script src="../common/gate.js?v=1"></script><script src="../common/save.js?v=2"></script><script src="../common/brand.js?v=5"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍚%3C/text%3E%3C/svg%3E">
+<script src="../common/gate.js?v=1"></script><script src="../common/save.js?v=2"></script><script src="../common/two.js?v=1"></script><script src="../common/brand.js?v=5"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍚%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>급식 식수 · 미래인재</title>
@@ -171,13 +171,13 @@ function start(){
     <span class="small muted">${esc(ME.name)} · ${esc(ROLE_TXT[ME.realMeal]||ME.realMeal)} · <a href="#" id="out">로그아웃</a></span></div></div>
    ${AS()?`<div style="background:var(--acc-t);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:4px 0 8px;font-weight:700">👀 지금 <b>${esc(ROLE_TXT[ME.meal])}</b> 화면으로 보는 중입니다. 그 사람에게 보이는 그대로예요(고치기 안 됨). <a href="#" id="asOff">내 화면으로</a></div>`:''}
    <div class="tabs" id="tabs">${TABS().map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div id="body"></div><p class="stamp">${STAMP}</p>`;
-  $('#gen').onchange=e=>{GEN=e.target.value;LS.set('meal_gen',GEN);B=null;show(TAB)};
-  $('#ymP').onclick=()=>{YM=ymAdd(YM,-1);B=null;show(TAB)};$('#ymN').onclick=()=>{YM=ymAdd(YM,1);B=null;show(TAB)};
+  $('#gen').onchange=e=>{if(!leave()){e.target.value=GEN;return}GEN=e.target.value;LS.set('meal_gen',GEN);B=null;show(TAB)};
+  $('#ymP').onclick=()=>{if(!leave())return;YM=ymAdd(YM,-1);B=null;show(TAB)};$('#ymN').onclick=()=>{if(!leave())return;YM=ymAdd(YM,1);B=null;show(TAB)};
   $('#theme').value=LS.get('meal_theme')||'';$('#theme').onchange=e=>{LS.set('meal_theme',e.target.value);applyTheme()};
   $('#out').onclick=e=>{e.preventDefault();logout()};
   const setAs=v=>{LS.set('meal_as',v);B=null;TAB='';start()};
   if($('#asSel'))$('#asSel').onchange=e=>setAs(e.target.value);if($('#asOff'))$('#asOff').onclick=e=>{e.preventDefault();setAs('')};
-  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b&&leave())show(b.dataset.t)};
   show(TAB);
 }
 /* ===== 폰 화면(12.19) =====
@@ -211,7 +211,11 @@ async function mBoard(){
 }
 function applyTheme(){const t=LS.get('meal_theme')||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 applyTheme();
-function show(t){TAB=t;LS.set('meal_tab',t);hidePop();$('#ymT').textContent=ymTxt(YM);
+/* 저장 안 한 것이 있는 화면(권한·설정)을 떠날 때 먼저 물어봄(12.30) */
+let DIRTY=null;
+const leave=()=>!(DIRTY&&DIRTY())||confirm('적던 것을 아직 저장하지 않았어요.\n\n[확인]을 누르면 버리고 넘어가고, [취소]를 누르면 그대로 있어요.');
+addEventListener('beforeunload',e=>{if(DIRTY&&DIRTY()){e.preventDefault();e.returnValue=''}});
+function show(t){DIRTY=null;TAB=t;LS.set('meal_tab',t);hidePop();$('#ymT').textContent=ymTxt(YM);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   ({guide:vGuide,board:vBoard,kitchen:vKitchen,pumui:vPumui,hist:vHist,staff:vStaff,cfg:vCfg})[t]()}
 /* (12.30) 메뉴나 달을 빨리 바꾸면 늦게 온 앞 답이 지금 화면을 덮던 것(3월이라고 쓰인 화면에 2월 식수): 부를 때의 메뉴·기수·달을 적어 두고(here), 답이 왔을 때 달라졌으면 버림 */
@@ -423,6 +427,8 @@ async function vStaff(){
   $('#body').innerHTML='<p class="muted">불러오는 중…</p>';let D,L;const ed=ME.meal==='총괄',at=here();
   try{D=await api('apiMealStaff2');L=D.local}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(at!==here())return;
+  /* 저장할 때 그사이 다른 사람이 고친 것과 합치려고, 받은 그대로(B0)와 줄마다 처음 이메일(_o)을 기억해 둠(12.30) */
+  let B0;const uid=p=>String(p.email||'').trim().toLowerCase(),keep=()=>{B0=L.map(p=>({...p}));L.forEach(p=>p._o=uid(p))},flat=X=>JSON.stringify(X.map(p=>[p.email,p.name,p.role,p.memo]));keep();if(ed)DIRTY=()=>flat(L)!==flat(B0);
   const roleSel=(p,i)=>ed?`<select class="in" data-i="${i}" data-f="role"><option value="담당" ${p.role==='담당'?'selected':''}>${ROLE_TXT['담당']}</option><option value="영양" ${p.role==='영양'?'selected':''}>${ROLE_TXT['영양']}</option></select>`:esc(ROLE_TXT[p.role]||p.role);
   const draw=()=>{$('#body').innerHTML=`<div class="grid"><div>
    <h3 style="margin-bottom:6px">율곡FEVER! 권한 <span class="small muted">· FEVER! 관리 › 사용자·권한 › [앱 권한]에서 바꿉니다</span></h3>
@@ -438,7 +444,13 @@ async function vStaff(){
   $('#body').onchange=$('#body').oninput;
   $('#body').onclick=async e=>{if(e.target.id==='sAdd'){L.push({email:'',name:'',role:'영양',memo:''});draw()}
     else if(e.target.dataset.del!=null){L.splice(+e.target.dataset.del,1);draw()}
-    else if(e.target.id==='sSave'){e.target.disabled=true;try{L=await api('apiMealStaffSave',L);draw();toast('저장했어요')}catch(err){toast(err.message);e.target.disabled=false}}};
+    else if(e.target.id==='sSave'){const b=e.target,Q=L.filter(p=>uid(p)||p.name.trim()||p.memo.trim()),no=Q.find(p=>!/@/.test(p.email)),two=Q.find((p,i)=>Q.findIndex(x=>uid(x)===uid(p))!==i);
+      if(no||two){toast(no?'구글 계정(이메일)을 적어 주세요: '+(no.name||no.email||no.memo):'같은 이메일이 두 줄 있어요: '+two.email,4000);const x=$(`#body [data-f="email"][data-i="${L.indexOf(no||two)}"]`);if(x)x.focus();return}
+      b.disabled=true;try{await YBusy.track((async()=>{const R=YTwo.list(B0,Q,(await api('apiMealStaff2')).local,['email','name','role','memo'],uid),NM={email:'이메일',name:'이름',role:'역할',memo:'메모'};
+        const w=[...R.hit.map(h=>`· ${h.row.name||h.row.email}: ${h.keys.map(k=>NM[k]+' "'+(k==='role'?ROLE_TXT[h.row[k]]||h.row[k]:h.row[k]||'빈칸')+'"').join(', ')}`),...R.gone.map(p=>`· ${p.name||p.email}: 명단에서 뺌`)];
+        if(w.length&&!confirm('그사이 다른 사람이 같은 곳을 먼저 고쳤어요.\n'+w.join('\n')+'\n\n[확인]을 누르면 내가 적은 대로 저장하고, [취소]를 누르면 저장하지 않아요.')){b.disabled=false;return}
+        R.gone.forEach(p=>{const o={...p};delete o._o;R.v.push(o)});
+        L=await api('apiMealStaffSave',R.v);keep();draw();toast(R.back.length?'저장했어요. '+R.back.map(p=>p.name||p.email).join(', ')+'은(는) 그사이 다른 사람이 고쳐서 빼지 않았어요':R.got?'저장했어요. 그사이 다른 사람이 고친 것도 함께 남겼어요':'저장했어요',R.back.length||R.got?5000:0)})())}catch(err){toast(err.message);b.disabled=false}}};
 }
 
 /* ---------- 단가·설정(총괄) ---------- */
@@ -448,9 +460,9 @@ async function vCfg(){
   const ed=ME.meal==='총괄',at=here();
   try{C=await api('apiMealCfg')}catch(e){if(at!==here())return;$('#body').innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(at!==here())return;
-  const R=C.rows.filter(r=>CFG_KEYS.includes(r.k));
+  const R=C.rows.filter(r=>CFG_KEYS.includes(r.k));DIRTY=()=>[...document.querySelectorAll('#body [data-k]')].some(x=>x.value!==x.defaultValue);
   $('#body').innerHTML=`<div class="scroll" style="max-width:1100px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.k)}</td><td>${ed?`<input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}">`:esc(r.v)}</td><td class="small muted">${esc(r.d)}</td><td>${ed?`<button class="b2 mini" data-save="${esc(r.k)}">저장</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
-  $('#body').onclick=async e=>{const k=e.target.dataset.save;if(!k)return;const v=document.querySelector(`[data-k="${CSS.escape(k)}"]`).value;e.target.disabled=true;try{await api('apiMealCfgSave',k,v);B=null;toast('저장했어요')}catch(err){toast(err.message)}e.target.disabled=false};
+  $('#body').onclick=async e=>{const k=e.target.dataset.save;if(!k)return;const x=document.querySelector(`[data-k="${CSS.escape(k)}"]`),v=x.value;e.target.disabled=true;try{await api('apiMealCfgSave',k,v);x.defaultValue=v;B=null;toast('저장했어요')}catch(err){toast(err.message)}e.target.disabled=false};
 }
 
 /* ---------- 시작 ---------- */
