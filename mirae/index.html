@@ -497,7 +497,7 @@ const md=d=>{const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'.'+x.getDa
 const clone=o=>JSON.parse(JSON.stringify(o));
 // ---------- 댓글 (12.11) ----------
 // 링크로 들어온 사람도 교시마다 댓글을 쓸 수 있습니다. 댓글은 날짜·시작 시각·강의코드로 교시에 붙습니다(서버 '댓글' 탭).
-let CM=[],CMO=null,CMBAD=false,CMOK=false;
+let CM=[],CMO=null,CMBAD=false,CMOK=false;const CMD={},cmK=()=>[CMO.date,CMO.s.st,CMO.s.id||CMO.s.t].join('|'); // CMD(12.30) = 교시마다 적다 만 댓글(전에는 다른 교시를 열면 그 창에 옮겨 붙었음)
 const cmMatch=(c,date,s)=>c.d===date&&c.st===s.st&&(c.id&&s.id?c.id===s.id:c.t===s.t);
 const cmOf=(date,s)=>CM.filter(c=>cmMatch(c,date,s));
 function cmH(date,s){const n=cmOf(date,s).length;return n?`<b class="cmb" title="댓글 보기·쓰기">댓글 ${n}</b> · `:''}
@@ -507,8 +507,9 @@ function openCm(date,i,so){const d=getDay(date),s=so||(d&&(d.s||[])[i]);if(!s)re
     m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-cmx]')){m.style.display='none';CMO=null;return}
       const h=e.target.closest('[data-cmh]');if(h){cmHide(+h.dataset.cmh);return}
       if(e.target.closest('[data-cms]'))cmSend()});
+    m.addEventListener('input',e=>{if(e.target.id==='cm_tx'&&CMO)CMD[cmK()]=e.target.value});
     m.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){m.style.display='none';CMO=null}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();cmSend()}})}
-  m.style.display='flex';cmDraw();const t=$('#cm_tx');if(t&&matchMedia('(pointer:fine)').matches)t.focus();cmLoad()}
+  {const x=$('#cm_tx');if(x)x.value=''}m.style.display='flex';cmDraw();const t=$('#cm_tx');if(t&&CMD[cmK()])t.value=CMD[cmK()];if(t&&matchMedia('(pointer:fine)').matches)t.focus();cmLoad()}
 function cmDraw(){const m=$('#cmM');if(!m||!CMO)return;const {date,s}=CMO,a=cmOf(date,s),w=m.querySelector('.cmw');
   const tx=$('#cm_tx')?$('#cm_tx').value:'';let nm='';try{nm=localStorage.getItem('mirae_cmnm')||''}catch(e){}if(!nm&&ME&&ME.name)nm=ME.name;if($('#cm_nm'))nm=$('#cm_nm').value;
   const canHide=!PUB&&!RO;
@@ -520,9 +521,9 @@ function cmDraw(){const m=$('#cmM');if(!m||!CMO)return;const {date,s}=CMO,a=cmOf
 let CMBUSY=false;
 async function cmSend(){if(CMBUSY||!CMO)return;const nm=$('#cm_nm').value.trim(),tx=$('#cm_tx').value.trim(),st=$('#cm_st');
   if(!nm){st.textContent='이름을 적어 주세요.';$('#cm_nm').focus();return}if(!tx){st.textContent='내용을 적어 주세요.';$('#cm_tx').focus();return}
-  CMBUSY=true;st.textContent='등록 중…';const {date,s}=CMO;
+  CMBUSY=true;st.textContent='등록 중…';const {date,s}=CMO,k0=cmK();
   try{const r=await api('apiCmAdd',JSON.stringify({d:date,st:s.st,id:s.id||'',t:s.t||'',sr:s.sr||'',nm,tx}));try{localStorage.setItem('mirae_cmnm',nm)}catch(e){}
-    CM=JSON.parse(r)||[];CMOK=true;CMBAD=false;$('#cm_tx').value='';cmDraw();render();$('#cm_st').textContent='등록했습니다.'}
+    CM=JSON.parse(r)||[];CMOK=true;CMBAD=false;delete CMD[k0];if(CMO&&cmK()===k0)$('#cm_tx').value='';cmDraw();render();const s1=$('#cm_st');if(s1&&CMO&&cmK()===k0)s1.textContent='등록했습니다.'}
   catch(e){st.textContent='등록 실패: '+(e&&e.message||e)}finally{CMBUSY=false}}
 async function cmHide(n){try{const r=await api('apiCmHide',n);CM=JSON.parse(r)||[];cmDraw();render()}catch(e){const st=$('#cm_st');if(st)st.textContent='숨기기 실패: '+(e&&e.message||e)}}
 function setSt(t,err){const e=$('#st');e.textContent=t;e.className='status'+(err?' err':'');stSay(err?String(t):'')}
@@ -1631,7 +1632,7 @@ function openDay(date,focus=null,newAt=null){
   edit={g,date,data:clone(d),base:clone(d),lb:clone(lec[g]||[]),focus};mkOpen='';$('#drM').textContent='';
   if(newAt!=null&&!d.hol){const st=Math.max(axis()[0],newAt);edit.data.s.unshift({st:hhmm(st),en:hhmm(Math.min(st+60,axis()[1])),t:'',c:'',k:''});edit.focus=0;edit.isNew=true}
   $('#drT').textContent=`${g}기 · ${md(date)}`+(edit.isNew?` · 새 교시 ${edit.data.s[0].st}~`:'');
-  drawEditor();$('#ov').classList.add('on');$('#dr').classList.add('on');
+  drawEditor();edit.sg=edSig();$('#ov').classList.add('on');$('#dr').classList.add('on');
   const f=document.querySelector('#drB .sed.focus');if(f){f.scrollIntoView({block:'center'});if(newAt!=null)f.querySelector('.t').focus()}
 }
 // 순위 세 칸의 글. 빈 순위에 [분임]을 켜 둔 동안에는 고치던 자리 그대로(빈 칸을 당기지 않음)
@@ -1785,12 +1786,19 @@ $('#drB').addEventListener('click',e=>{
 $('#addS').onclick=()=>{pullEditor();const ss=edit.data.s;const a=ss.length?mins(ss[ss.length-1].en)||540:mins(defTimes(edit.date)[0][0]);ss.push({st:hhmm(a),en:hhmm(Math.min(a+60,23*60)),t:'',c:'',k:''});edit.focus=ss.length-1;drawEditor()};
 $('#defT').onclick=()=>{pullEditor();const dt=defTimes(edit.date);const ss=edit.data.s;if(ss.length===2){ss[0].st=dt[0][0];ss[0].en=dt[0][1];ss[1].st=dt[1][0];ss[1].en=dt[1][1]}else if(ss.length===1){ss[0].st=dt[0][0];ss[0].en=dt[1][1]}else setSt('기본 시간은 교시가 1개나 2개일 때만 넣을 수 있습니다',true);drawEditor()};
 function close(){$('#ov').classList.remove('on');$('#dr').classList.remove('on');edit=null}
-$('#drX').onclick=close;$('#ov').onclick=close;
+/* (12.30) 고친 것이 있는데 저장하지 않고 교시 창을 닫으면(바깥 누르기·Esc·닫기) 말없이 사라지던 것 → 고친 것이 있을 때만 먼저 물음.
+   edSig = 지금 창에 적힌 것 전부(열 때 것과 견줌). 사본으로 계산해 창의 값은 건드리지 않음 */
+function edSig(){const o=edit;if(!o)return '';try{edit={...o,data:clone(o.data),tcr:clone(o.tcr||{})};['ren','ys','subs','ins','tcs','mms','invs'].forEach(k=>{edit[k]=clone(o[k]||{})});pullEditor();
+  const c=v=>{const r={};Object.keys(v||{}).sort().forEach(k=>{const x=v[k],y=Array.isArray(x)?x.map(z=>z||'').join('\n').replace(/\n+$/,''):x;if(y!=null&&y!=='')r[k]=y});return r},d=edit.data;
+  return JSON.stringify([d.hol||'',d.mode||'',d.nt||'',d.s.map(c),...['ren','ys','subs','ins','tcs','mms','invs'].map(k=>c(edit[k]))])}catch(e){return ''}finally{edit=o}}
+const edDirty=()=>!!edit&&(!!edit.failed||!!edit.sg&&edSig()!==edit.sg);
+function edOut(q){if(edDirty()&&!confirm(q||'고친 내용을 아직 저장하지 않았습니다. 저장하지 않고 닫을까요?'))return false;close();return true}
+$('#drX').onclick=()=>edOut();$('#ov').onclick=()=>edOut();
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||document.querySelector('dialog[open]'))return; // 위에 뜬 창이 있으면 그 창부터
   // (12.30) 배차·실 고르기·강좌 사전·휴일·댓글 창도 위에 뜬 창: 전에는 뒤에 있는 교시 창이 닫혀 적던 것이 사라졌음
   const m=['#cmM','#busM','#rpM','#catM','#holM'].map(q=>$(q)).find(x=>x&&getComputedStyle(x).display!=='none');
-  if(m){e.preventDefault();if(m.id==='catM')m.remove();else m.style.display='none';if(m.id==='cmM')CMO=null;return}
-  if(edit)close()});
+  if(m){e.preventDefault();if(m.id==='catM')m.remove();else if(m.id==='busM')busOut();else m.style.display='none';if(m.id==='cmM')CMO=null;return}
+  if(edit){e.preventDefault();edOut()}});
 // 상세 창에서 Enter = 저장(교수요목 칸에서는 줄바꿈, Shift+Enter도 줄바꿈, Ctrl+Enter는 어디서든 저장)
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!edit||e.isComposing||e.keyCode===229)return;const t=e.target;if(!(e.ctrlKey||e.metaKey)){if(e.shiftKey)return;if(t&&t.matches&&t.matches('textarea.y,button,select,[type=checkbox]'))return}const b=$('#save');if(!b||b.disabled||!b.offsetParent)return;e.preventDefault();if(t&&t.blur)t.blur();b.click()});
 // 교시를 눌러 창이 뜬 상태에서 Del 키: 묻지 않고 그 교시를 재배치 대기로 보냅니다(글자 입력 중에는 동작하지 않음).
@@ -1800,7 +1808,7 @@ document.addEventListener('keydown',async e=>{
   if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key!=='z'&&e.key!=='Z'&&e.keyCode!==90))return;
   if(e.target&&e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=hidden]),textarea,select,[contenteditable]'))return;
   if(RO||drag)return;e.preventDefault();
-  if(edit)close();
+  if(edit&&!edOut('고친 내용을 아직 저장하지 않았습니다. 저장하지 않고 앞선 변경을 되돌릴까요?'))return;
   const u=UNDO.pop();if(!u){setSt('되돌릴 변경이 없습니다');return}
   let ud=u.days,up=u.pool; // 그 뒤에 다른 사람이 같은 날을 고쳤으면 그 내용은 두고 내가 바꾼 것만 되돌림
   if(u.after)try{const mv=new Set();for(const d in u.days){const h=new Set((u.after[d]&&u.after[d].s||[]).map(s=>s.st+s.en+nmK(s)));(u.days[d].s||[]).forEach(s=>{if(!h.has(s.st+s.en+nmK(s)))mv.add(nmK(s))})}mv.delete('');
@@ -1816,7 +1824,8 @@ document.addEventListener('keydown',async e=>{
     if(RO||DAM||!hb)return;e.preventDefault();openDay(hb.date,hb.i)} // 창을 안 열고 교시에 마우스를 올린 채 Del 해도 대기로
   const {date,focus,isNew}=edit;if(focus==null)return;
   e.preventDefault();
-  if(isNew){close();return}
+  if(isNew){edOut();return}
+  if(edDirty()&&!confirm('고친 내용을 아직 저장하지 않았습니다. 저장하지 않고 이 교시를 타임라인에서 뺄까요?'))return;
   const day=clone(getDay(date));const x=(day.s||[])[focus];if(!x)return;
   day.s.splice(focus,1);const g=cohortOf(date);close();
   const ok=await commitDays({[date]:day},`'${short(x.t)}' 지움`+(x.t?' · 바구니로':''),date,x.t?{g,items:(pools[g]||[]).concat(poolItem(x,date))}:undefined);
@@ -1877,14 +1886,17 @@ function busParse(txt,date){const K={'제목':'sj','운행 시간':'tm','참석�
   if(!o.sj)er.push('제목');if(!t)er.push('운행 시간(예 09:00~17:00)');else{const x=+t[1]*60+ +t[2],y=+t[3]*60+ +t[4];if(x%10||y%10||x<360||y>1440||y<=x)er.push('운행 시간(06:00~24:00, 10분 단위)');o.b=hm(x);o.e=hm(y)}
   if(!/^\d+$/.test(o.n||''))er.push('참석인원수(숫자)');if(!o.tg)er.push('참석대상');if(!o.tel)er.push('문의전화');if(!o.cn)er.push('내용');delete o.tm;o.g=cohortOf(date);return {it:o,er}}
 let BS=null;
+/* (12.30) 고친 배차 글을 저장하지 않고 닫거나 다른 배차로 넘어가면 먼저 물음 */
+const busDirty=()=>{const m=$('#busM');return !!m&&m.style.display==='flex'&&!!BS&&BS.tx!=null&&$('#bs_x').value!==BS.tx};
+function busOut(){if(busDirty()&&!confirm('고친 배차 글을 아직 저장하지 않았습니다. 저장하지 않고 닫을까요?'))return;$('#busM').style.display='none'}
 function openBus(date,i){const day=getDay(date);if(!day)return;if(RO){setSt('열람 권한: 보기만 할 수 있습니다');return}
   let m=$('#busM');
   if(!m){m=document.createElement('div');m.id='busM';m.style.cssText='position:fixed;inset:0;z-index:61;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center';
     m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;padding:16px;width:min(760px,95vw);max-height:92vh;overflow:auto"><h2 style="margin:0 0 2px">배차 <span class="sub" id="bs_t" style="font-weight:400"></span></h2><div class="bl" id="bs_l"></div><div class="row" style="margin:0 0 6px"><label>경로</label><input type="text" id="bs_r" placeholder="경로를 바꾸려면: 연수원-화석정-율곡수목원-연수원 (비우면 일정에서 채움)" style="flex:1;min-width:0"><button class="btn" id="bs_g">글 만들기</button></div><textarea id="bs_x" rows="17" spellcheck="false"></textarea><div class="sub" style="margin-top:6px">위쪽 다섯 줄(제목, 운행 시간, 참석인원수, 참석대상, 문의전화)이 신청 창의 각 칸으로 들어가고, 그 아래 전체가 내용 칸으로 들어갑니다. 어디든 고쳐도 됩니다. 저장한 뒤 확장의 [예약 동기화]를 눌러야 실제로 신청됩니다.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><span class="sub" id="bs_msg" style="margin-right:auto;color:var(--bad)"></span><button class="btn danger" id="bs_del">이 배차 삭제</button><button class="btn" id="bs_x2">닫기</button><button class="btn pri" id="bs_ok">저장</button></div></div>';
     document.body.appendChild(m);
-    m.addEventListener('click',e=>{if(Date.now()-BS.at<350)return;if(e.target===m||e.target.id==='bs_x2'){m.style.display='none';return}
-      const b=e.target.closest('#bs_l button');if(b){BS.i=b.dataset.i===''?null:+b.dataset.i;drawBus(true);return}
-      if(e.target.id==='bs_g'){$('#bs_x').value=busGen(BS.date,'trip',$('#bs_r').value);$('#bs_msg').textContent='';return}
+    m.addEventListener('click',e=>{if(Date.now()-BS.at<350)return;if(e.target===m||e.target.id==='bs_x2'){busOut();return}
+      const b=e.target.closest('#bs_l button');if(b){if(busDirty()&&!confirm('고친 배차 글을 아직 저장하지 않았습니다. 저장하지 않고 넘어갈까요?'))return;BS.i=b.dataset.i===''?null:+b.dataset.i;drawBus(true);return}
+      if(e.target.id==='bs_g'){if($('#bs_x').value!==BS.gx&&busDirty()&&!confirm('직접 고친 글이 새로 만든 글로 바뀝니다. 바꿀까요?'))return;$('#bs_x').value=BS.gx=busGen(BS.date,'trip',$('#bs_r').value);$('#bs_msg').textContent='';return}
       if(e.target.id==='bs_ok')saveBus(false);if(e.target.id==='bs_del')saveBus(true)});
   }
   BS={date,i:i!=null&&(day.bus||[])[i]?i:((day.bus||[]).length?0:null),at:Date.now()};m.style.display='flex';drawBus(true);
@@ -1892,7 +1904,7 @@ function openBus(date,i){const day=getDay(date);if(!day)return;if(RO){setSt('열
 function drawBus(fill){const {date,i}=BS,list=(getDay(date)||{}).bus||[];$('#bs_t').textContent=md(date);
   $('#bs_l').innerHTML=list.map((it,k)=>`<button class="btn${k===i?' on':''}" data-i="${k}" title="${esc(it.sj)}">${k+1}. ${esc(it.b)}~${esc(it.e)} · ${busState(date,it)}</button>`).join('')+`<button class="btn${i==null?' on':''}" data-i="">새 배차</button>`;
   $('#bs_del').style.display=i==null?'none':'';
-  if(fill){BS.o=i==null?null:clone(list[i]);$('#bs_x').value=i==null?busGen(date,'trip',''):busText(list[i]);$('#bs_r').value='';$('#bs_msg').textContent=''}}
+  if(fill){BS.o=i==null?null:clone(list[i]);$('#bs_x').value=i==null?busGen(date,'trip',''):busText(list[i]);BS.tx=$('#bs_x').value;BS.gx=null;$('#bs_r').value='';$('#bs_msg').textContent=''}}
 async function saveBus(del){const {date}=BS,day=clone(getDay(date)),list=day.bus||[];let i=BS.i,sum;
   if(i!=null&&JSON.stringify(list[i])!==JSON.stringify(BS.o)){i=list.findIndex(x=>JSON.stringify(x)===JSON.stringify(BS.o));if(i<0){$('#bs_msg').textContent='그사이 다른 사람이 이 배차를 고치거나 지웠습니다. 창을 닫고 다시 열어 확인해 주세요.';return}BS.i=i}
   if(del){if(i==null)return;sum='배차 삭제: '+short(list[i].sj);list.splice(i,1)}
@@ -2694,7 +2706,7 @@ async function ledCall(fn,...a){
 // 뒤에서 저장하는 동안 교시 창 머리에 표시하고, 그사이 화면을 닫으면 한 번 물어봄
 let BGN=0;function bgSave(p){const e=$('#drSt');BGN++;clearTimeout(bgSave.t);e.className='status';e.textContent='저장 중…';
   return p.then(r=>{if(!--BGN){e.textContent='✓ 저장했습니다';bgSave.t=setTimeout(()=>{e.textContent=''},4000)}return r},x=>{BGN--;e.className='status err';e.textContent='저장하지 못했습니다';throw x})}
-window.addEventListener('beforeunload',e=>{if(BGN||SAVES||CKP.length){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{const t=$('#cm_tx');if(BGN||SAVES||CKP.length||LDirty||edDirty()||busDirty()||(CMO&&t&&t.value.trim())||cfgDirty().length){e.preventDefault();e.returnValue=''}}); // (12.30) 저장하지 않은 교시 창·강의 목록·배차·댓글·설정이 있을 때도
 // 새로 적은 휴대폰·메일이 다른 강사에게도 있으면 저장하기 전에 느낌표로 알림(서버 ckOf_ 와 같은 규칙)
 function ledSame(f){const p0=f.t&&LEDA.m.get(f.t),out=[];[['phone',x=>String(x||'').replace(/\D/g,''),9],['email',x=>String(x||'').trim().toLowerCase(),5]].forEach(([k,n,min])=>{const v=n(f[k]);if(v.length<min||(p0&&n(p0[k])===v))return;LEDA.m.forEach(p=>{if(p.t!==f.t&&n(p[k])===v)out.push({k,how:'same',now:f[k],t:p.t,name:p.name,org:[p.org,p.pos].filter(Boolean).join(' ')})})});return out}
 const ledLater=(g,date)=>({ready:()=>!!LEDA,chk:ledSame,same:nm=>[...LEDA.m.values()].filter(p=>p.name.replace(/\s+/g,'')===nm.replace(/\s+/g,'')),alive:()=>!!edit&&edit.g===g&&edit.date===date,fail:t=>setSt(t,true)});

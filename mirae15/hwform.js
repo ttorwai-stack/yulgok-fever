@@ -285,11 +285,13 @@ async function loadPhotos(hwId,data,keys){
 }
 
 /* ---------- 연수생: 쓰기 창 ---------- */
-const draftKey=id=>'hwf_draft_'+id;
+/* (12.30) 한 기기를 둘이 쓰면 앞사람이 쓰던 글이 보이던 것: 계정마다 따로 둠. 옛 이름으로 남은 것은 이어받고 지움 */
+const draftOld=id=>'hwf_draft_'+id,draftKey=id=>draftOld(id)+'_'+(ME&&ME.email||'');
+const draftDel=id=>{LSd.del(draftKey(id));LSd.del(draftOld(id))};
 const LSd={get:k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 async function open(h){
   const p=parseHow(h.how);if(!p)return false;const PHO=phOn(p); /* 사진 넣기 켠 과제인지 */
-  const m=h.mine,sub=m&&parseData(m.text),dr=LSd.get(draftKey(h.id)),sd=h.draft&&parseData(h.draft.text)?h.draft:null;
+  const m=h.mine,sub=m&&parseData(m.text),dr=LSd.get(draftKey(h.id))||LSd.get(draftOld(h.id)),sd=h.draft&&parseData(h.draft.text)?h.draft:null;
   /* 가장 최근 것: 낸 글 / 서버 임시본 / 이 기기에 쓰던 것 */
   const C=[];if(sub)C.push({k:'s',at:m.at||'',data:sub});if(sd)C.push({k:'d',at:sd.at||'',data:parseData(sd.text)});if(dr&&dr.data)C.push({k:'l',at:dr.at||'',data:dr.data,phs:dr.phs});
   /* 서버는 제출하면 임시본을 지우므로 임시본이 있으면 낸 글보다 늘 새것 */
@@ -344,7 +346,7 @@ async function open(h){
   const stamp=()=>typeof todayStr==='function'?todayStr()+' '+nowHM():'';
   const snap=()=>Object.assign({},data,{ph:photos.map(phOpt)},p.at?{at:atts.map(a=>({name:a.name,mime:a.mime}))}:{});
   const render=()=>{if(!document.body.contains(ED))return;data.ph=photos.map(phOpt);pages=paginate(p,data,meta,photos);if(ED.classList.contains('pvon'))showPages(PV,pages);s.querySelector('#hwfPn').textContent=ED.classList.contains('pvon')?`미리보기 A4 ${pages.length}쪽`:''};
-  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc,ks:photos.map(x=>x.k==null?null:x.k),as:atts.map(a=>a.key==null?null:a.key)});if(!document.body.contains(ED))return;render();if(!PC)drawPhTags()},400)};
+  const changed=()=>{clearTimeout(T);T=setTimeout(()=>{LSd.set(draftKey(h.id),{at:stamp(),data:snap(),phs:phSrc,ks:photos.map(x=>x.k==null?null:x.k),as:atts.map(a=>a.key==null?null:a.key)});LSd.del(draftOld(h.id));if(!document.body.contains(ED))return;render();if(!PC)drawPhTags()},400)};
 
   /* 그림 자리: 받는 중이면 글로, 다 받으면 그 자리만 그림으로 바꿈(쓰던 글·커서는 그대로) */
   const imgH=(x,i,st)=>x.src?`<img data-pi="${i}" src="${x.src}"${st?` style="${st}"`:''} alt="">`:`<span class="hwf-w" data-pi="${i}"${st?` data-st="${st}"`:''}>${x.bad?'사진을 불러오지 못했어요 <button type="button" class="b2 mini" data-pr="1">다시 불러오기</button>':'사진 불러오는 중…'}</span>`;
@@ -517,7 +519,7 @@ async function open(h){
     if(txt.length>45000){toast('글이 너무 길어요(4만 5천 자까지). 조금 줄여 주세요.',4500);return}
     b.disabled=true;const t0=b.textContent;b.textContent='저장 중…';
     try{const r=await api('apiHwDraftSave',h.id,txt,phSrc==='d'?null:phFiles().concat(await atFiles()));phSrc='d';photos.forEach((x,i)=>{x.k='d'+i});atts.forEach((a,j)=>{a.key='d'+(photos.length+j)});
-      h.draft={text:txt,at:r.at,n:photos.length+atts.length};clearTimeout(T);LSd.del(draftKey(h.id));
+      h.draft={text:txt,at:r.at,n:photos.length+atts.length};clearTimeout(T);draftDel(h.id);
       s.querySelector('#hwfDs').textContent='임시 저장 '+String(r.at).slice(5);toast('임시 저장했어요. 다음에 로그인해도 이어서 작성할 수 있어요.',3500);
       if(typeof renderHw==='function'&&typeof TAB!=='undefined'&&TAB==='hw')renderHw()}
     catch(err){toast(err.message,4000)}finally{b.disabled=false;b.textContent=t0}};
@@ -532,7 +534,7 @@ async function open(h){
     try{const send=phSrc!=='s',files=send?phFiles().concat(await atFiles()):[];
       if(send&&!files.length&&sub&&((sub.ph||[]).length||(sub.at||[]).length)){out.ph=[];out.at=[]}
       const r=await api('apiSubmit',h.id,JSON.stringify(out),files);h.mine={text:r.text,files:r.files,at:r.at,late:r.late};h.draft=null;
-      clearTimeout(T);LSd.del(draftKey(h.id));closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
+      clearTimeout(T);draftDel(h.id);closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
       if(typeof HOME!=='undefined'&&HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);if(typeof renderHw==='function')renderHw()}
     catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'고쳐서 다시 내기':'제출하기'}};
   await phLoad(); /* 앞서 올린 사진은 단추를 모두 건 뒤 뒤에서 받음 */

@@ -214,7 +214,7 @@ applyTheme();
 /* 저장 안 한 것이 있는 화면(권한·설정)을 떠날 때 먼저 물어봄(12.30) */
 let DIRTY=null;
 const leave=()=>!(DIRTY&&DIRTY())||confirm('적던 것을 아직 저장하지 않았어요.\n\n[확인]을 누르면 버리고 넘어가고, [취소]를 누르면 그대로 있어요.');
-addEventListener('beforeunload',e=>{if(DIRTY&&DIRTY()){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(DIRTY&&DIRTY()||popTyped()){e.preventDefault();e.returnValue=''}});
 function show(t){DIRTY=null;TAB=t;LS.set('meal_tab',t);hidePop();$('#ymT').textContent=ymTxt(YM);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   ({guide:vGuide,board:vBoard,kitchen:vKitchen,pumui:vPumui,hist:vHist,staff:vStaff,cfg:vCfg})[t]()}
@@ -315,8 +315,11 @@ async function vBoard(){
   $('#body').onclick=e=>{const c=e.target.closest('td.ed');if(c)planPop(c,c.dataset.c)};
 }
 function hidePop(){$('#pop').hidden=true}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
-document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.ed'))hidePop()});
+/* (12.30) 메모나 사유를 적고 단추를 안 누른 채 닫으면 말없이 사라지던 것 → 적은 것이 있을 때만 먼저 물음 */
+const popTyped=()=>!$('#pop').hidden&&['#pMemo','#pWhy'].some(q=>{const e=$(q);return e&&e.value.trim()!==e.defaultValue.trim()});
+const popOut=()=>{if(popTyped()&&!confirm('적은 메모는 위 단추(자동·내부·외부·없음)를 눌러야 저장돼요.\n저장하지 않고 닫을까요?'))return false;hidePop();return true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pop').hidden)popOut()});
+document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!popOut()){e.preventDefault();e.stopPropagation()}},true);
 function planPop(td,key){
   const[date,m]=key.split('|'),d=B.days.find(x=>x.date===date),x=d.meals[m]||{k:''},cur=x.over?(x.k||'없음'):'자동';
   const P=$('#pop');P.innerHTML=`<b>${fmtD(date)} ${m}</b> <span class="small muted">일정 짐작: ${esc(x.auto||'없음')}</span>
@@ -324,7 +327,7 @@ function planPop(td,key){
    <input class="in" id="pMemo" placeholder="메모(예: 기관 사정으로 저녁 없음)" value="${esc(x.memo||'')}" style="width:100%">
    ${x.offE&&x.offE.length?`<div class="offs">안 먹음 ${x.offE.length}명 · 눌러서 "먹음"으로 되돌리기${d.locked?' (🔒 고정 주라 급식실에도 알려야 해요)':''}<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:4px">${x.offE.map(p=>`<button class="b2 mini" data-back="${esc(p.email)}">↩ ${esc(p.name)}</button>`).join('')}</div><input class="in" id="pWhy" placeholder="되돌리는 사유(필수: 예 본인 실수)" style="width:100%;margin-top:4px"></div>`
      :x.off&&x.off.length?`<div class="offs">안 먹음 ${x.off.length}명: ${esc(x.off.join(', '))}</div>`:''}
-   <p class="small muted" style="margin-top:6px">'자동'은 일정이 바뀌면 따라 바뀝니다.</p>`;
+   <p class="small muted" style="margin-top:6px">'자동'은 일정이 바뀌면 따라 바뀝니다. 메모는 위 단추를 누를 때 같이 저장돼요.</p>`;
   const r=td.getBoundingClientRect();P.style.left=Math.min(r.left,innerWidth-320)+'px';P.style.top=Math.min(r.bottom+4,innerHeight-240)+'px';P.hidden=false;
   P.onclick=async e=>{const bk=e.target.closest('[data-back]');
     if(bk){const why=$('#pWhy').value.trim();if(!why){toast('되돌리는 사유를 적어 주세요');$('#pWhy').focus();return}bk.disabled=true;

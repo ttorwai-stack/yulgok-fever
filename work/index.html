@@ -566,7 +566,7 @@ document.addEventListener('keydown',e=>{
 });
 /* 뒤로 가기: 열린 할 일 카드를 먼저 닫고, 아니면 앞서 보던 탭·일 묶음·메모로 */
 let NAVB=0;YNav.swipe('header nav [data-tab]');
-YNav.on(k=>{const op=tdr.classList.contains('on');if(op&&closeTodo()===false){YNav.go('d');return}if(k==='d'){if(!op)history.back();return}
+YNav.on(k=>{const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.cfg)ae.blur();const op=tdr.classList.contains('on');if(op&&closeTodo()===false){YNav.go('d');return}if(k==='d'){if(!op)history.back();return}
   if(!D)return;const m=/^g:([a-z]+):(.*)$/.exec(k),tab=m?m[1]:'home',bid=m&&m[2]?m[2]:undefined;
   if(k.startsWith('n:')&&k.slice(2)===MID)return;if(MID!==null&&(tab==='memo'||k.startsWith('n:')&&!mmGet(k.slice(2))))return mmClose(1);if(k.startsWith('n:')){NAVB=1;try{mmGet(k.slice(2))?mmOpen(k.slice(2)):go('memo')}finally{NAVB=0}return}
   if(tab==='one'&&!(bid&&bOf(bid)))return;NAVB=1;try{go(tab,bid)}finally{NAVB=0}});
@@ -655,11 +655,13 @@ function chatPaint(t,stick){const c=$('#tdchat');if(!c||TDR!==t.id)return;const 
 /* CSEQ: 말을 보내거나 지우는 사이 늦게 온 옛 대화는 버림(방금 보낸 말이 사라져 보여 두 번 보내지 않게) */
 let CSEQ=0;
 async function chatLoad(t,stick){const my=CSEQ;try{const r=await api('apiChat',t.id);if(my!==CSEQ&&CHAT[t.id])return;CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,stick)}catch(e){if(!CHAT[t.id]&&TDR===t.id){const c=$('#tdchat');if(c&&!e.relogin)c.innerHTML=(t.memo?chatH(t):'')+`<div class="note" style="padding:0;text-align:center">${esc(e.message)}<br><button type="button" class="btn" data-crt style="margin-top:8px">대화 다시 불러오기</button></div>`}}}
+/* (12.30) 보내지 않고 카드를 닫은 말은 그 카드에 남겨 둠(메신저처럼) → 다시 열면 이어서 나옴. 이 기기에만, 최근 30개 */
+const CHD={k:()=>'wk_chd_'+(ME&&ME.email||''),all(){try{return JSON.parse(localStorage.getItem(CHD.k())||'{}')||{}}catch(e){return{}}},set(id,v){try{const o=CHD.all();delete o[id];if(v.trim())o[id]=v;const K=Object.keys(o);if(K.length>30)delete o[K[0]];localStorage.setItem(CHD.k(),JSON.stringify(o))}catch(e){}}};
 function chatBind(t){
   chatLoad(t,true);const x=$('#cmsg'),b=$('#csend');
   const grow=()=>{x.style.height='auto';x.style.height=Math.min(160,x.scrollHeight+2)+'px'};
-  const send=async()=>{const v=x.value.trim();if(!v||b.disabled)return;b.disabled=true;CSEQ++;try{const r=await api('apiChatAdd',{tid:t.id,text:v});CSEQ++;x.value='';grow();CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,true)}catch(e){toast(e.message,4000)}finally{b.disabled=false;x.focus()}};
-  if(x){x.oninput=grow;let wait=0;x.onkeydown=e=>{if(!(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')||e.shiftKey||TOUCH())return;e.preventDefault();if(e.isComposing||e.keyCode===229){wait=1;return}send()};x.addEventListener('compositionend',()=>{if(wait){wait=0;setTimeout(send,0)}});b.onclick=send}
+  const send=async()=>{const v=x.value.trim();if(!v||b.disabled)return;b.disabled=true;CSEQ++;try{const r=await api('apiChatAdd',{tid:t.id,text:v});CSEQ++;x.value='';CHD.set(t.id,'');grow();CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t,true)}catch(e){toast(e.message,4000)}finally{b.disabled=false;x.focus()}};
+  if(x){x.oninput=()=>{grow();CHD.set(t.id,x.value)};const d=CHD.all()[t.id];if(d){x.value=d;setTimeout(grow,0)}let wait=0;x.onkeydown=e=>{if(!(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')||e.shiftKey||TOUCH())return;e.preventDefault();if(e.isComposing||e.keyCode===229){wait=1;return}send()};x.addEventListener('compositionend',()=>{if(wait){wait=0;setTimeout(send,0)}});b.onclick=send}
   $('#tdchat').onclick=async e=>{if(e.target.closest('[data-crt]')){e.stopPropagation();e.target.closest('#tdchat').innerHTML='<div class="note" style="padding:0">대화 불러오는 중…</div>';chatLoad(t,true);return}const d=e.target.closest('[data-cdel]');if(!d)return;e.stopPropagation();if(!confirm('이 말을 지울까요?'))return;CSEQ++;try{const r=await api('apiChatDel',d.dataset.cdel);CSEQ++;CHAT[t.id]=r;CHN[t.id]=r.length;chatPaint(t)}catch(err){toast(err.message,4000)}};
 }
 setInterval(()=>{if(TDR&&!document.hidden&&D){const t=D.todos.find(z=>z.id===TDR);if(t&&$('#tdchat'))chatLoad(t);if(Date.now()-DAT>6e4&&!LD&&!LOCK)load(true,2)}},20000); /* 카드를 오래 열어 두면 1분에 한 번쯤 할 일도 새로 받아 둠(창을 떠나며 바로 저장할 때 옛 값이 섞이지 않게) */

@@ -530,7 +530,14 @@ async function login(msg){
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:280});
   if(!msg)google.accounts.id.prompt();
 }
-function logout(){LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+/* (12.30) 적던 것 지키기
+   UNS: 화면마다 '저장 안 한 것이 있나'를 적어 둠 → 다른 메뉴·기수·새로 고침·창 닫기 앞에서 먼저 물음
+   TYP: 적는 대로 이 기기에 남겨 둠(계정마다 따로) → 닫거나 앱이 꺼져도 다시 열면 이어서 나옴. 보내면 지움 */
+const UNS={},unsaved=()=>Object.values(UNS).some(f=>{try{return f()}catch(e){return false}});
+function unsOk(){if(!unsaved())return true;if(!confirm('저장하지 않은 내용이 있어요. 그냥 나갈까요?'))return false;Object.keys(UNS).forEach(k=>delete UNS[k]);return true}
+addEventListener('beforeunload',e=>{if(unsaved()||typeof rmDirty==='function'&&rmDirty()){e.preventDefault();e.returnValue=''}});
+const TYP={k:n=>'stu_typ_'+n+'_'+(ME&&ME.email||''),get(n){try{return JSON.parse(LS.get(TYP.k(n))||'null')}catch(e){return null}},set(n,v){LS.set(TYP.k(n),JSON.stringify({...v,at:todayStr()+' '+nowHM()}))},del(n){LS.del(TYP.k(n))}};
+function logout(){if(!unsOk())return;LS.del('stu_sess');LS.del('stu_me');SESS=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
 
 
 /* ---------- (12.20) 명단 밖 계정: 등록 신청 → 담당자 승인 ---------- */
@@ -806,13 +813,15 @@ function openSubmit(id){
   if(window.HWF&&HWF.isForm(h.how)){HWF.open(h);return} /* (12.25) 서식 과제: 칸에 바로 쓰고 A4·PDF */
   if(!ME.st){toast('미리보기에서는 제출되지 않아요. 명단에 있는 계정으로 시험해 주세요.',4000);return}
   const m=h.mine,useF=h.how!=='글',useT=h.how!=='파일';
+  let dr=useT&&TYP.get('hw_'+h.id);if(dr&&(!dr.v||m&&(dr.v===m.text||String(m.at||'')>dr.at)))dr=null; /* 낸 글이 더 새것이면 낸 글을 보임 */
   const s=sheet(`<p class="org">과제 제출</p><h1>📝 ${esc(h.title)}</h1><p class="dates" style="font-size:1.05rem">마감 ${dueTxt(h.due)}</p>
    ${h.desc?`<p class="desc">${hwDescHTML(h.desc)}</p>`:''}
-   ${useT?`<h3 style="margin-top:16px">글</h3><textarea class="in" id="sText" placeholder="여기에 적어 주세요" style="width:100%;min-height:160px">${esc(m&&m.text||'')}</textarea>`:''}
+   ${useT?`<h3 style="margin-top:16px">글</h3><textarea class="in" id="sText" placeholder="여기에 적어 주세요" style="width:100%;min-height:160px">${esc(dr?dr.v:m&&m.text||'')}</textarea>${dr?'<p class="small muted">이 기기에서 작성하던 글을 불러왔어요.</p>':''}`:''}
    ${useF?`<h3 style="margin-top:16px">파일 <span class="small muted">(5개까지, 한 개 15MB까지)</span></h3><input type="file" class="fin" id="sFile" multiple>
    ${m&&m.files.length?`<p class="small muted">이미 낸 파일: ${m.files.map(esc).join(', ')}<br>새 파일을 고르면 이전 파일은 바뀝니다. 글만 고치면 파일은 그대로예요.</p>`:''}`:''}
-   <button class="btn" id="sGo" style="margin-top:14px">${m?'다시 내기':'제출하기'}</button><button class="btn ghost" id="close">닫기</button>`);
-  s.querySelector('#close').onclick=closeSheet;
+   <button class="btn" id="sGo" style="margin-top:14px">${m?'다시 내기':'제출하기'}</button><button class="btn ghost" id="close" data-esc>닫기</button>`);
+  if(useT)$('#sText').oninput=e=>TYP.set('hw_'+h.id,{v:e.target.value});
+  s.querySelector('#close').onclick=()=>{if(useF&&$('#sFile').files.length&&!confirm(`고른 파일은 남지 않아요${useT?'(글은 이 기기에 남아요)':''}. 내지 않고 닫을까요?`))return;closeSheet()};
   s.querySelector('#sGo').onclick=async e=>{
     const b=e.currentTarget,fs=useF?Array.from($('#sFile').files).slice(0,5):[],text=useT?$('#sText').value.trim():'';
     if(!text&&!fs.length){toast('글을 쓰거나 파일을 골라 주세요');return}
@@ -820,7 +829,7 @@ function openSubmit(id){
     b.disabled=true;b.textContent='보내는 중…';
     try{const files=[];for(const f of fs)files.push({name:f.name,mime:f.type,b64:await toB64(f)});
       const r=await api('apiSubmit',h.id,text,files);h.mine={text:r.text,files:r.files,at:r.at,late:r.late};
-      closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
+      TYP.del('hw_'+h.id);closeSheet();toast(r.late?'제출했어요(마감 뒤라 늦음으로 표시돼요)':'제출했어요',3500);
       if(HOME&&HOME.hwTodo)HOME.hwTodo=HOME.hwTodo.filter(x=>x.id!==h.id);renderHw()}
     catch(err){toast(err.message,4000);b.disabled=false;b.textContent=m?'다시 내기':'제출하기'}};
 }
@@ -894,8 +903,8 @@ function openBulk(date){
    <div class="card"><b>끼니</b><div class="mpicks">${ms.map(m=>`<label class="mpick"><input type="checkbox" value="${m}" ${m==='석식'?'checked':''}> ${m}${d.meals[m].n!=null?` <span class="small muted">(지금 ${d.meals[m].n}명)</span>`:''}</label>`).join('')}</div>
    <b style="display:block;margin-top:12px">바꿀 내용</b><div class="mpicks"><label class="mpick"><input type="radio" name="bEat" value="0" checked> 모두 안 먹어요</label><label class="mpick"><input type="radio" name="bEat" value="1" ${d.locked&&!ME.admin?'disabled':''}> 모두 먹어요${d.locked&&!ME.admin?' <span class="small muted">(🔒 고정된 날이라 안 돼요)</span>':''}</label></div>
    <b style="display:block;margin-top:12px">사유</b><input class="in" id="bWhy" maxlength="60" placeholder="예: 분임 회식, 일정 변경" style="width:100%;margin-top:6px"></div>
-   <button class="btn" id="bGo">한꺼번에 바꾸기</button><button class="btn ghost" id="close">닫기</button>`);
-  $('#close').onclick=closeSheet;
+   <button class="btn" id="bGo">한꺼번에 바꾸기</button><button class="btn ghost" id="close" data-esc>닫기</button>`);
+  $('#close').onclick=()=>{if($('#bWhy').value.trim()&&!confirm('아직 바꾸지 않았어요. 그냥 닫을까요?'))return;closeSheet()};
   $('#bGo').onclick=async e=>{const meals=[...document.querySelectorAll('.mpick input[type=checkbox]:checked')].map(x=>x.value),eat=document.querySelector('[name=bEat]:checked').value==='1',why=$('#bWhy').value.trim();
     if(!meals.length){toast('끼니를 골라 주세요');return}if(!why){toast('사유를 적어 주세요');return}
     if(!eat&&d.locked&&!ME.admin&&!confirm('🔒 고정된 날이에요. 안 먹음으로 바꾸면 다시 먹음으로 돌릴 수 없어요. 그래도 바꿀까요?'))return;
@@ -945,16 +954,22 @@ function devLabel(){const u=navigator.userAgent;const m=/\(([^)]+)\)/.exec(u);le
 
 /* ---------- 연수생 게시판(12.14): 우리 기수끼리 글·댓글. 내 글은 고치기·지우기, 담당자는 숨기기 ---------- */
 let BD=null,BDCAT='전체',BDEDIT=null;
+/* (12.30) 적는 대로 BDEDIT·CMTW에 담음 → 갈래를 누르거나 다른 메뉴에 다녀와도 적던 글·댓글이 그대로. 글은 이 기기에도 남겨 둠(올리거나 취소하면 지움) */
+let BDKEEP=false;const CMTW={},bdTyped=E=>!!E&&((E.title||'')!==(E.t0||'')||(E.body||'')!==(E.b0||''));
+$('#pg').addEventListener('input',e=>{if(TAB!=='board')return;const t=e.target,f=t.closest('form[data-cf]');
+  if(f){CMTW[f.dataset.cf]=t.value;return}
+  if(BDEDIT&&/^(bdCat|bdTitle|bdBody)$/.test(t.id)){BDEDIT[{bdCat:'cat',bdTitle:'title',bdBody:'body'}[t.id]]=t.value;if(bdTyped(BDEDIT))TYP.set('board',{v:BDEDIT});else TYP.del('board')}});
 async function renderBoard(fresh){
   tbUser();
   if(!BD||fresh){$('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="empty">불러오는 중…</p>`;try{BD=await api('apiBoard',ADM_GEN||'')}catch(e){if(TAB==='board')pgFail('💬 게시판',e);return}if(TAB!=='board')return}
+  let bk='';if(!BDKEEP){BDKEEP=true;const d=BDEDIT?null:TYP.get('board');if(d&&d.v&&bdTyped(d.v)&&Date.now()-new Date(String(d.at).replace(' ','T'))<7*864e5){BDEDIT=d.v;bk='이 기기에서 작성하던 글을 불러왔어요.';if(BDEDIT.id&&!BD.posts.some(p=>p.id===BDEDIT.id&&p.mine)){delete BDEDIT.id;BDEDIT.t0=BDEDIT.b0=''}}}
   const P=BD.posts.filter(p=>BDCAT==='전체'||p.cat===BDCAT),E=BDEDIT;
-  const form=E?`<div class="card"><div style="display:flex;gap:8px;margin-bottom:8px"><select class="in" id="bdCat" style="width:auto">${BD.cats.map(c=>`<option ${E.cat===c?'selected':''}>${c}</option>`).join('')}</select><input class="in" id="bdTitle" maxlength="80" placeholder="제목" value="${esc(E.title||'')}"></div><textarea class="in" id="bdBody" maxlength="3000" placeholder="내용">${esc(E.body||'')}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="b3 gh" id="bdCancel">취소</button><button class="b3" id="bdSave">${E.id?'고치기':'올리기'}</button></div></div>`:'';
+  const form=E?`<div class="card"><div style="display:flex;gap:8px;margin-bottom:8px"><select class="in" id="bdCat" style="width:auto">${BD.cats.map(c=>`<option ${E.cat===c?'selected':''}>${c}</option>`).join('')}</select><input class="in" id="bdTitle" maxlength="80" placeholder="제목" value="${esc(E.title||'')}"></div><textarea class="in" id="bdBody" maxlength="3000" placeholder="내용">${esc(E.body||'')}</textarea>${bk?`<p class="small muted">${bk}</p>`:''}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="b3 gh" id="bdCancel">취소</button><button class="b3" id="bdSave">${E.id?'고치기':'올리기'}</button></div></div>`:'';
   $('#pg').innerHTML=`${prevBar()}<h1>💬 게시판</h1><p class="muted">우리 기수끼리 묻고 나누는 곳이에요. 이름이 함께 보여요.</p>
   <div class="bdtop">${['전체'].concat(BD.cats).map(c=>`<button class="chip${c===BDCAT?' on':''}" data-bdc="${c}">${c}</button>`).join('')}<span style="flex:1"></span>${E?'':'<button class="b3" id="bdNew">글쓰기</button>'}</div>
   ${form}
   ${P.length?P.map(p=>`<div class="card bp${p.hid?' hid':''}" data-bp="${esc(p.id)}"><h3><span class="tag">${esc(p.cat)}</span>${esc(p.title)}${p.hid?' <span class="tag">숨김</span>':''}</h3><div class="bm"><span>${esc(p.by)} · ${esc(p.at)}${p.edited?' (고침)':''}</span><span style="flex:1"></span>${p.mine?`<button data-bed="${esc(p.id)}">고치기</button><button data-bdel="${esc(p.id)}">지우기</button>`:BD.admin?`<button data-bhide="${esc(p.id)}">${p.hid?'보이기':'숨기기'}</button>`:''}</div>${p.body?`<p class="bb">${esc(p.body)}</p>`:''}
-    <div class="cm">${p.cmts.map(c=>`<p class="${c.hid?'muted':''}"><b>${esc(c.by)}</b>${esc(c.body)}<span>${esc(c.at.slice(5))}</span>${c.mine?` <button class="b2 mini" data-cdel="${esc(c.id)}">지우기</button>`:BD.admin?` <button class="b2 mini" data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</p>`).join('')}<form data-cf="${esc(p.id)}"><input class="in" name="c" maxlength="1000" placeholder="댓글 달기"><button class="b3 gh">달기</button></form></div></div>`).join(''):'<p class="empty">아직 글이 없어요. 첫 글을 남겨 보세요.</p>'}
+    <div class="cm">${p.cmts.map(c=>`<p class="${c.hid?'muted':''}"><b>${esc(c.by)}</b>${esc(c.body)}<span>${esc(c.at.slice(5))}</span>${c.mine?` <button class="b2 mini" data-cdel="${esc(c.id)}">지우기</button>`:BD.admin?` <button class="b2 mini" data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</p>`).join('')}<form data-cf="${esc(p.id)}"><input class="in" name="c" maxlength="1000" placeholder="댓글 달기" value="${esc(CMTW[p.id]||'')}"><button class="b3 gh">달기</button></form></div></div>`).join(''):'<p class="empty">아직 글이 없어요. 첫 글을 남겨 보세요.</p>'}
   <p class="stamp">${STAMP}</p>`;
 }
 /* 바뀌었을 때만 다시 그림. 글이나 댓글을 쓰는 중이면 건드리지 않음 */
@@ -966,17 +981,17 @@ $('#pg').addEventListener('click',async e=>{
   if(TAB!=='board')return;const t=e.target;
   if(t.dataset.bdc){BDCAT=t.dataset.bdc;renderBoard();return}
   if(t.id==='bdNew'){BDEDIT={cat:BDCAT!=='전체'?BDCAT:'자유'};renderBoard();return}
-  if(t.id==='bdCancel'){BDEDIT=null;renderBoard();return}
-  if(t.dataset.bed){const p=BD.posts.find(x=>x.id===t.dataset.bed);BDEDIT={id:p.id,cat:p.cat,title:p.title,body:p.body};renderBoard();scrollTo(0,0);return}
+  if(t.id==='bdCancel'){if(bdTyped(BDEDIT)&&!confirm('적던 글을 지울까요?'))return;BDEDIT=null;TYP.del('board');renderBoard();return}
+  if(t.dataset.bed){if(BDEDIT&&BDEDIT.id!==t.dataset.bed&&bdTyped(BDEDIT)&&!confirm('적던 글이 있어요. 지우고 이 글을 고칠까요?')){scrollTo(0,0);return}if(!BDEDIT||BDEDIT.id!==t.dataset.bed){const p=BD.posts.find(x=>x.id===t.dataset.bed);BDEDIT={id:p.id,cat:p.cat,title:p.title,body:p.body,t0:p.title,b0:p.body};TYP.del('board')}renderBoard();scrollTo(0,0);return}
   try{
-    if(t.id==='bdSave'){t.disabled=true;await api('apiBoardSave',{id:BDEDIT.id||'',cat:$('#bdCat').value,title:$('#bdTitle').value,body:$('#bdBody').value},ADM_GEN||'');BDEDIT=null;await renderBoard(true);toast('올렸어요');return}
+    if(t.id==='bdSave'){t.disabled=true;await api('apiBoardSave',{id:BDEDIT.id||'',cat:$('#bdCat').value,title:$('#bdTitle').value,body:$('#bdBody').value},ADM_GEN||'');BDEDIT=null;TYP.del('board');await renderBoard(true);toast('올렸어요');return}
     if(t.dataset.bdel||t.dataset.cdel){if(!confirm('지울까요?'))return;await api('apiBoardDel',t.dataset.bdel||t.dataset.cdel,t.dataset.cdel?'c':'p');await renderBoard(true);return}
     if(t.dataset.bhide||t.dataset.chide){await api('apiBoardDel',t.dataset.bhide||t.dataset.chide,t.dataset.chide?'c':'p');await renderBoard(true);return}
   }catch(x){t.disabled=false;toast(x.message)}
 });
 $('#pg').addEventListener('submit',async e=>{
   const f=e.target.closest('form[data-cf]');if(!f)return;e.preventDefault();const v=f.c.value.trim();if(!v)return;
-  try{f.querySelector('button').disabled=true;await api('apiBoardCmt',f.dataset.cf,v);await renderBoard(true)}catch(x){toast(x.message);f.querySelector('button').disabled=false}
+  try{f.querySelector('button').disabled=true;await api('apiBoardCmt',f.dataset.cf,v);delete CMTW[f.dataset.cf];await renderBoard(true)}catch(x){toast(x.message);f.querySelector('button').disabled=false}
 });
 
 /* ---------- 위치 ---------- */
@@ -1059,7 +1074,7 @@ async function openQr(gen){
    <div id="qrMiss"></div>
    <button class="btn ghost" id="miss">미출석자 보기</button><button class="btn ghost" id="close">QR 끄기</button>
    <p class="small muted" style="margin-top:14px">QR은 몇 초마다 바뀌어서 캡처해 보낸 QR로는 출석되지 않아요. 연수생 앱 안의 [출석하기]로 찍어야 출석돼요.</p>`);
-  s.querySelector('#close').onclick=()=>{closeSheet();if(ME.admin&&!FORCE_STU)admTab(ADM_TAB);else loadHome(true)};
+  s.querySelector('#close').onclick=()=>{closeSheet();if(ME.admin&&!FORCE_STU){if(!unsaved())admTab(ADM_TAB)}else loadHome(true)};
   s.querySelector('#miss').onclick=async()=>{try{const L=await api('apiMissing',QR_GEN);$('#qrMiss').innerHTML=`<div class="card"><h3>미출석 ${L.length}명</h3><p class="small">${L.map(x=>esc((x.no?x.no+' ':'')+x.name)).join(', ')||'모두 출석했어요'}</p></div>`}catch(e){toast(e.message)}};
   try{if('wakeLock' in navigator)WAKE=await navigator.wakeLock.request('screen')}catch(e){}
   if(navigator.geolocation)QR_WATCH=navigator.geolocation.watchPosition(p=>{QR_LOC={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}},()=>{},{enableHighAccuracy:true,maximumAge:20000});
@@ -1093,7 +1108,7 @@ function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');d
 let MTAB='chk';
 /* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
 let NAVB=0;YNav.swipe('#nav button,#mTabs button');
-YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh&&!escSheet()){YNav.go('s');return}if(pp)hidePop();
+YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh&&!escSheet()){YNav.go('s');return}if(pp&&!popOut()){YNav.go('p');return}
   if(k==='s'||k==='p'){if(!op)history.back();return}
   if(!ME)return;NAVB=1;try{
     if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
@@ -1118,7 +1133,7 @@ const admAt=()=>(document.body.classList.contains('admm')?'m:'+MTAB:ADM_TAB)+'|'
 const dayAt=()=>admAt()+'|'+ADM_DATE;
 /* 뒤에서 새로 받다가(15초·30초마다) 끊긴 때: 보던 명단은 그대로 두고 언제 것인지만 알림 */
 const dayOld=()=>{const u=$('#aUpd');if(u&&DAY)u.textContent=DAY.hm+' 기준 · 새로 받지 못했어요'};
-function mTab(t){if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
+function mTab(t){if(!unsOk())return;if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
 async function mChk(quiet){
   const B=$('#aBody');
   if(!quiet){clearInterval(ADM_POLL);B.innerHTML=`<div class="mdate"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted mpad">불러오는 중…</p></div>`;
@@ -1157,7 +1172,7 @@ function showAdmin(){
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
   else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
-  $('#aGen').onchange=e=>{ADM_GEN=e.target.value;admTab(ADM_TAB)};
+  $('#aGen').onchange=e=>{if(!unsOk()||typeof rmDirty==='function'&&rmDirty()&&!confirm('생활관에 저장하지 않은 변경이 있어요. 버리고 기수를 바꿀까요?')){e.target.value=ADM_GEN;return}ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
   $('#out').onclick=e=>{e.preventDefault();logout()};
   $('#aTabs').onclick=e=>{const b=e.target.closest('button');if(b)admTab(b.dataset.t)};
@@ -1165,7 +1180,7 @@ function showAdmin(){
 }
 function admTab(t){
   if(document.body.classList.contains('admm')){mTab(MTAB);return}
-  if(typeof FAQ_DIRTY!=='undefined'&&FAQ_DIRTY){if(!confirm('저장하지 않은 FAQ 변경이 있어요. 그냥 나갈까요?')){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}FAQ_DIRTY=false}
+  if(!unsOk()){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();if(window.wrShut)wrShut();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
@@ -1192,16 +1207,21 @@ async function aDay(quiet){
   if(!quiet&&ADM_DATE===todayStr())ADM_POLL=setInterval(()=>{if(document.visibilityState==='visible'&&$('#pop').hidden)aDay(true)},15000);
 }
 function editPop(anchor,date,half,email,cur,after){
-  const p=$('#pop'),r=anchor.getBoundingClientRect();let st=cur?cur.status:'';
+  if(!$('#pop').hidden&&!popOut())return;
+  const p=$('#pop'),r=anchor.getBoundingClientRect(),st0=cur?cur.status:'';let st=st0;
   p.innerHTML=`<b>${fmtD(date)} ${half}</b><div class="row">${['출석','지각','조퇴','공결','결석'].map(s=>`<button class="b2 mini ${s===st?'on':''}" data-s="${s}">${s}</button>`).join('')}</div>
    <input class="in" id="pMemo" placeholder="메모(예: 병가, 지각 사유)" style="width:100%" value="${esc(cur&&cur.how==='수정'?cur.memo:'')}"><div class="row" style="justify-content:flex-end"><button class="b2" id="pX">닫기</button><button class="b2 pri" id="pOk">저장</button></div>`;
   p.hidden=false;YNav.go('p');p.style.left=Math.min(innerWidth-300,r.left)+'px';p.style.top=Math.min(innerHeight-200,r.bottom+4)+'px';
   p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st=b.dataset.s;p.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
-  $('#pX').onclick=hidePop;
+  const m0=$('#pMemo').value;UNS.pop=()=>!p.hidden&&(st!==st0||$('#pMemo').value!==m0);
+  $('#pX').onclick=popOut;
   $('#pOk').onclick=async()=>{if(!st){toast('상태를 골라 주세요');return}try{await api('apiAdminSet',date,half,email,st,$('#pMemo').value);hidePop();toast('저장했습니다');after()}catch(e){toast(e.message)}};
 }
-function hidePop(){$('#pop').hidden=true;YNav.done('p')}
-document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell,.mcell')&&!e.target.closest('[data-rd]'))hidePop()});
+function hidePop(){delete UNS.pop;$('#pop').hidden=true;YNav.done('p')}
+function popOut(){if(UNS.pop&&UNS.pop()&&!confirm('고친 출결을 저장하지 않았어요. 그냥 닫을까요?'))return false;hidePop();return true}
+let POPK=0;document.addEventListener('click',e=>{if(POPK){POPK=0;e.preventDefault();e.stopPropagation()}},true); /* 닫지 않기로 했으면 이어지는 누르기도 무시 */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pop').hidden&&$('#sheet').hidden&&!e.defaultPrevented&&!e.isComposing){e.preventDefault();popOut()}});
+document.addEventListener('mousedown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('td.cell,.mcell')&&!e.target.closest('[data-rd]')&&!popOut()){POPK=1;setTimeout(()=>{POPK=0},400)}});
 const MK={'출석':'○','지각':'△','조퇴':'조','공결':'공','결석':'×'};
 async function aMonth(){
   const B=$('#aBody');B.innerHTML=`<div class="tools"><input type="month" class="in" id="aYm" value="${ADM_YM}"><button class="b2 pri" id="aXls">엑셀 내려받기</button><span class="legend">○ 출석 · △ 지각 · 조 조퇴 · 공 공결 · × 결석 · 빈칸 미출석</span></div><div id="aMonIn"><p class="muted">불러오는 중…</p></div>`;
@@ -1247,7 +1267,7 @@ async function aRoster(){
   if(at!==admAt())return;
   if(!noRg)regBadge(RG.length);
   const mix=list=>list.map(p=>Object.assign({},p,{home:p.home!==undefined?p.home:PAY?(PAY[p.email]||{}).home||'':undefined}));
-  let L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));
+  let L=mix(ROSTER.filter(p=>p.gen===ADM_GEN)),RD=false;UNS.roster=()=>RD||!!(($('#rPaste')||{}).value||'').trim();
   const acctTxt=p=>{if(p.acct){const n=String(p.acct).replace(/\D/g,'');return `${esc(p.bank||'')} ****${esc(n.slice(-4))} <span class="small c-late">새로 올림</span>`}const q=PAY&&PAY[p.email];return q&&q.acct?`<span class="nw">${esc(q.bank)} ${esc(q.acct)}</span><span class="small muted"> ${esc(q.holder)}</span>`:'<span class="muted">—</span>'};
   const regBox=()=>{if(!RG.length)return'';const pick={};
     return `<div class="card regbox"><div class="tools" style="margin-bottom:8px"><b>등록 신청 ${RG.length}건</b><span class="small muted">명단에 없는 구글 계정으로 들어온 사람입니다. 승인하면 그 기수 명단에 들어갑니다(연수번호는 명단에서 채워 주세요).</span></div>
@@ -1260,8 +1280,8 @@ async function aRoster(){
       .filter(r=>r.name&&r.no!=='예시'&&!/^(성명|이름)$/.test(r.name));
     const old={};L.forEach(p=>old[p.email]=p);R.forEach(r=>{const o=old[r.email];if(o&&o.memo)r.memo=o.memo;if(o&&!r.home)r.home=o.home});
     const w=[];R.forEach(r=>{if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email))w.push(r.name+' 구글 계정');if(/E\+/i.test(r.acct))w.push(r.name+' 계좌가 숫자로 바뀜(엑셀에서 글자로)');else if(r.acct&&!/^[\d\s-]{6,30}$/.test(r.acct))w.push(r.name+' 계좌번호');if(r.acct&&!r.bank)w.push(r.name+' 은행')});
-    L=R;draw();toast(R.length+'명을 넣었어요. [명단 저장]을 눌러야 반영됩니다.'+(w.length?' 확인할 칸: '+w.join(', '):''),w.length?8000:4000)};
-  const draw=()=>{B.innerHTML=(noRg||noPay?`<p class="c-no" style="margin-bottom:14px">${[noRg?'등록 신청을 불러오지 못했습니다.':'',noPay?'실거주지·지급 계좌를 불러오지 못했습니다. 지금 명단을 저장해도 그 두 칸은 바뀌지 않습니다.':''].filter(Boolean).join('<br>')} <span class="small">(${esc(noRg||noPay)})</span>${RE_BTN}</p>`:'')+regBox()+`<div class="rost"><div><div class="scroll"><table class="rtab"><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>실거주지</th><th>지급 계좌</th><th>메모</th><th></th></tr></thead><tbody>
+    L=R;RD=true;if($('#rPaste'))$('#rPaste').value='';draw();toast(R.length+'명을 넣었어요. [명단 저장]을 눌러야 반영됩니다.'+(w.length?' 확인할 칸: '+w.join(', '):''),w.length?8000:4000)};
+  const draw=()=>{const pt=($('#rPaste')||{}).value||'';B.innerHTML=(noRg||noPay?`<p class="c-no" style="margin-bottom:14px">${[noRg?'등록 신청을 불러오지 못했습니다.':'',noPay?'실거주지·지급 계좌를 불러오지 못했습니다. 지금 명단을 저장해도 그 두 칸은 바뀌지 않습니다.':''].filter(Boolean).join('<br>')} <span class="small">(${esc(noRg||noPay)})</span>${RE_BTN}</p>`:'')+regBox()+`<div class="rost"><div><div class="scroll"><table class="rtab"><thead><tr><th>번호</th><th>성명</th><th>소속</th><th>구글 계정(이메일)</th><th>역할</th><th>실거주지</th><th>지급 계좌</th><th>메모</th><th></th></tr></thead><tbody>
     ${L.length?L.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.no)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.org)}</td><td>${esc(p.email).replace('@','<wbr>@')}</td><td><select class="in" data-k="role">${['연수생','대표','부대표'].map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td><td><input class="in" data-k="home" value="${esc(p.home||'')}" placeholder="○○시" style="width:80px"></td><td class="small acct">${acctTxt(p)}</td><td><input class="in" data-k="memo" value="${esc(p.memo||'')}"></td><td><button class="b2 mini dang" data-del="${i}">빼기</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted">아직 명단이 없습니다.</td></tr>'}
     </tbody></table></div><div class="tools" style="margin-top:12px"><button class="b2 pri" id="rSave">${esc(ADM_GEN)} 명단 저장</button><span class="small muted">${L.length}명 · 저장해야 반영됩니다</span></div></div>
     <div class="side"><div class="card"><b>엑셀로 한꺼번에 올리기</b><p class="small muted">서식에 채워 올리면 목록이 바뀝니다. 계좌는 암호화해 저장하고 끝 4자리만 보입니다.</p>
@@ -1269,16 +1289,17 @@ async function aRoster(){
     <details style="margin-top:10px"><summary class="small">붙여 넣기로 넣기</summary><p class="small muted">서식과 같은 열 순서로 붙여 넣습니다.</p>
     <textarea class="in" id="rPaste" placeholder="1&#9;홍길동&#9;○○초&#9;hong@gmail.com&#9;대표&#9;고양시&#9;농협&#9;302-0000-0000-00&#9;홍길동"></textarea><button class="b2" id="rApply" style="margin-top:8px">목록에 넣기</button></details></div>
     <p class="small muted">대표·부대표는 연수생 앱에 [출석 QR 띄우기]가 생깁니다. 폰은 [QR 기기 승인]에서 한 번 승인해야 씁니다. 기수가 끝나면 [설정] 운영기수에서 빼면 로그인이 막힙니다.</p></div></div>`;
+    if(pt){$('#rPaste').value=pt;$('#rPaste').closest('details').open=true}
     if($('#rgAll'))$('#rgAll').onchange=e=>B.querySelectorAll('.rgCk').forEach(c=>c.checked=e.target.checked);
     if($('#rgDo'))$('#rgDo').onclick=async e=>{const rows=[...B.querySelectorAll('tr[data-ri]')].filter(tr=>tr.querySelector('.rgCk').checked);
-      if(!rows.length){toast('처리할 신청을 골라 주세요');return}
+      if(!rows.length){toast('처리할 신청을 골라 주세요');return}if(RD){toast('고친 명단이 아직 저장되지 않았어요. 아래 [명단 저장]을 먼저 눌러 주세요.',5000);return}
       let memo='';if(rows.some(tr=>tr.querySelector('.rgAct').value==='no')){memo=prompt('반려 사유(연수생에게 보입니다)','명단에서 확인되지 않습니다. 연수 담당자에게 문의해 주세요.');if(memo===null)return}
       const list=rows.map(tr=>{const x=RG[+tr.dataset.ri],v=tr.querySelector('.rgAct').value;return v.startsWith('swap|')?{email:x.email,act:'swap',to:v.slice(5)}:{email:x.email,act:v,memo:v==='no'?memo:''}});
       e.target.disabled=true;try{const r=await api('apiRegDecide',list);RG=r.list;ROSTER=r.roster;const P0=PAY||{};PAY=await payGet();
         if(PAY)list.forEach(x=>{const o=x.act==='swap'&&P0[x.to];if(o&&!PAY[x.email])PAY[x.email]={home:o.home}}); /* 계정을 바꾼 사람의 실거주지를 새 계정으로 */
         L=mix(ROSTER.filter(p=>p.gen===ADM_GEN));regBadge(RG.length);draw();toast(r.done+'건 처리했습니다')}catch(x){toast(x.message,5000);e.target.disabled=false}};
-    B.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{L[+el.closest('tr').dataset.i][el.dataset.k]=el.value});
-    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1);draw()});
+    B.querySelectorAll('[data-k]').forEach(el=>el.oninput=el.onchange=()=>{L[+el.closest('tr').dataset.i][el.dataset.k]=el.value;RD=true});
+    B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1);RD=true;draw()});
     $('#rApply').onclick=()=>{const t=$('#rPaste').value.trim();if(!t)return;
       const rows=t.split(/\r?\n/).map(l=>l.split('\t').map(x=>x.trim())).filter(r=>r.some(Boolean)).filter(r=>!/성명|이름/.test(r[1]||''));
       putRows(rows.map(r=>({no:r[0],name:r[1],org:r[2],email:r[3],role:r[4],home:r[5],bank:r[6],acct:r[7],holder:r[8]})))};
@@ -1304,7 +1325,7 @@ async function aRoster(){
         const on=new Set(L.map(k)),gone=PAY?Object.keys(PAY).filter(e=>PAY[e].acct&&!on.has(e)):[];
         if(gone.length&&!confirm(`명단에 없는 계정의 지급 계좌 ${gone.length}건(${gone.map(e=>PAY[e].holder||e).join(', ')})이 함께 지워집니다.\n계정을 바꾼 분이면 저장한 뒤 [엑셀 파일 올리기]로 계좌를 다시 올려 주세요.\n\n저장할까요?`)){draw();return}
         const r=await api('apiSaveRosterPay',ADM_GEN,L.map(p=>{const o={no:p.no,name:p.name,org:p.org,email:p.email,role:p.role,memo:p.memo};if(p.home!==undefined)o.home=p.home;if(p.acct){o.bank=p.bank;o.acct=p.acct;o.holder=p.holder}return o}));
-        ROSTER=r.roster;PAY=r.pay;L=mix(gl(ROSTER));draw();
+        ROSTER=r.roster;PAY=r.pay;L=mix(gl(ROSTER));RD=false;draw();
         toast('저장했습니다'+(add.length?`. 그사이 명단에 들어온 ${nm(add)} 님도 함께 남겼습니다`:'')+(off.length?`. 그사이 명단에서 빠진 ${nm(off)} 님 줄은 뺐습니다`:''),add.length||off.length?6000:2600);
       }catch(e){toast(e.message,5000);b.disabled=false}};
   };draw();
@@ -1372,7 +1393,7 @@ async function aHw(only){
       <div class="fl"><span>공개</span>${ed?'<div id="ePub"></div>':'<label class="small"><input type="checkbox" id="eHid" checked> 비공개로 올리기 (연수생 화면 미리보기로 본 뒤 [공개하기])</label><label class="small"><input type="checkbox" id="ePush" disabled> 바로 공개하면서 폰 알림 보내기</label>'}</div>
      </div><div class="hwe-r"><p class="hwe-cap" id="eRc"></p><div id="eR"></div></div></div>
      <div class="hwe-bar"><span class="small muted" id="eMsg"></span><span style="flex:1"></span><button class="b2" id="eCancel" data-esc>닫기</button><button class="btn" id="eSave">${ed?'저장':'과제 올리기'}</button></div>`);
-    s.querySelector('.page').classList.add('hwf-wide','hwe-page');
+    s.querySelector('.page').classList.add('hwf-wide','hwe-page');{const b=$('#eSave');UNS.hw=()=>dirty&&document.contains(b)}
     const R=$('#eR'),Rc=$('#eRc');
     const prevCard=()=>{const t=$('#eTitle').value||'(과제 제목)',c=$('#eCls').value,d=$('#eDate').value;R.innerHTML=`<div class="card hw nt op" style="max-width:640px"><div class="nth"><b>${esc(t)}</b><span class="small muted hwdt">${c?`<span>${cls(c)} 수업</span>`:''}<span>마감 ${d?dueTxt(d+' '+($('#eTime').value||'23:59')):'-'}</span></span><i>›</i></div><div class="ntb"><p class="meta">${esc(F())}로 내기</p><p class="desc">${hwDescHTML($('#eDesc').value)}</p><button class="btn sm" disabled>제출하기</button></div></div>`};
     const side=()=>{const f=F();$('#eHowN').textContent=(WAYS.find(w=>w[0]===f)||[])[2]||'';
@@ -1436,7 +1457,8 @@ async function aCfg(){
   B.innerHTML=`<div class="scroll" style="max-width:1000px"><table class="cfg"><thead><tr><th>항목</th><th>값</th><th>설명</th><th></th></tr></thead><tbody>
    ${C.rows.map(r=>`<tr><td>${esc(r.k)}</td><td><input class="in" data-k="${esc(r.k)}" value="${esc(r.v)}"></td><td class="small muted">${esc(r.d)}</td><td><button class="b2 mini" data-save="${esc(r.k)}">저장</button></td></tr>`).join('')}
    </tbody></table></div>${ME.owner!==false?`<p class="small muted" style="margin-top:10px"><a href="${esc(C.sheet)}" target="_blank" rel="noopener">출석 시트 열기</a> · 출석 시간은 「2027 미래인재 일정」의 대면 교시(방식이 비대면이 아니고 교시방식도 비대면이 아닌 교시)를 따릅니다.</p>`:''}`;
-  B.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save;try{await api('apiSaveCfg',k,B.querySelector(`[data-k="${CSS.escape(k)}"]`).value);toast('저장했습니다');if(k==='운영기수'){loadHome(true)}}catch(e){toast(e.message)}});
+  const cI=[...B.querySelectorAll('input[data-k]')],cM=i=>i.closest('tr').querySelector('[data-save]').classList.toggle('pri',i.value!==i.v0);cI.forEach(i=>{i.v0=i.value;i.oninput=()=>cM(i)});UNS.cfg=()=>cI.some(i=>i.isConnected&&i.value!==i.v0);
+  B.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save,i=cI.find(x=>x.dataset.k===k),v=i.value;try{await api('apiSaveCfg',k,v);i.v0=v;cM(i);toast('저장했습니다');if(k==='운영기수'){loadHome(true)}}catch(e){toast(e.message)}});
   B.insertAdjacentHTML('beforeend',`<div class="card" style="max-width:1000px;margin-top:16px"><b>🧪 시험 운영(99기 가상 데이터)</b>
    <p class="small" style="margin:6px 0 10px">실제 「2027 미래인재 일정」은 건드리지 않고, 출석 시트의 '시험일정' 탭에 12월 가상 일정을 만들어 99기로 돌립니다. 본인 계정이 99기 대표로 들어가고, 가상 연수생 24명의 지난 출석이 채워집니다. 주말은 13:00~22:00 오후 출석이 열려 바로 찍어 볼 수 있어요. 지우면 99기 명단·출석·공지·안내·과제·식수가 모두 사라집니다.</p>
    <div class="tools" style="margin:0"><button class="b2 pri" id="tMake">시험 데이터 만들기(다시 만들기)</button><button class="b2 dang" id="tClear">시험 데이터 모두 지우기</button><span class="small muted" id="tMsg"></span></div></div>`);
@@ -1491,12 +1513,15 @@ function openDuty(){
    <label class="dl">사유<textarea class="in" id="dWhy" maxlength="300" placeholder="사유를 적어 주세요" style="min-height:110px"></textarea></label>
    <button class="btn" id="dGo" style="margin-top:14px">신청하기</button><button class="btn ghost" id="close">닫기</button>`);
   const q=x=>s.querySelector(x);q('#close').onclick=closeSheet;
+  const W={dKind:'value',dFrom:'value',dTo:'value',dAll:'checked',dS:'value',dE:'value',dWhy:'value'},dr=TYP.get('duty'); /* (12.30) 닫았다 다시 열어도 적던 것이 그대로(그날 하루, 신청하면 지움) */
+  if(dr&&dr.v&&dr.v.day===t){Object.keys(W).forEach(k=>{q('#'+k)[W[k]]=dr.v[k]});q('#dTm').hidden=q('#dAll').checked}
+  s.oninput=s.onchange=()=>{if(!q('#dWhy'))return;const v={day:t};Object.keys(W).forEach(k=>v[k]=q('#'+k)[W[k]]);TYP.set('duty',{v})};
   q('#dAll').onchange=e=>{q('#dTm').hidden=e.target.checked};
   q('#dFrom').onchange=e=>{if(q('#dTo').value<e.target.value)q('#dTo').value=e.target.value};
   q('#dGo').onclick=async e=>{const b=e.currentTarget,o={kind:q('#dKind').value,from:q('#dFrom').value,to:q('#dTo').value||q('#dFrom').value,allDay:q('#dAll').checked,s:q('#dS').value,e:q('#dE').value,why:q('#dWhy').value.trim()};
     if(!o.from){toast('날짜를 골라 주세요');return}if(o.to<o.from){toast('종료일이 시작일보다 빠릅니다');return}if(!o.allDay&&!(o.s<o.e)){toast('시간을 확인해 주세요');return}if(!o.why){toast('사유를 적어 주세요');return}
     b.disabled=true;b.textContent='보내는 중…';
-    try{await api('apiDutySave',o);closeSheet();toast('신청했어요. 결재되면 여기에 표시됩니다.',3500);renderDuty()}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='신청하기'}};
+    try{await api('apiDutySave',o);TYP.del('duty');closeSheet();toast('신청했어요. 결재되면 여기에 표시됩니다.',3500);renderDuty()}catch(err){toast(err.message,4000);b.disabled=false;b.textContent='신청하기'}};
 }
 /* 결재자·관리자: 복무 결재, 기수 총 출결 */
 let ADUTY='list';
@@ -1543,12 +1568,12 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="room.js?v=6"></script>
 <script src="lec.js?v=2"></script>
 <script src="lecmat.js?v=2"></script>
-<script src="faq.js?v=7"></script>
+<script src="faq.js?v=8"></script>
 <script src="../common/inbox.js?v=1"></script>
 <script src="push.js?v=11"></script>
 <script src="survey.js?v=13"></script>
 <script src="menu.js?v=2"></script>
-<script src="hwform.js?v=12"></script>
+<script src="hwform.js?v=13"></script>
 <script src="album.js?v=4"></script>
 <script src="rich.js?v=2"></script>
 <script src="write.js?v=7"></script>

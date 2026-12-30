@@ -219,19 +219,21 @@ function drawTot(){
 }
 
 /* ---------- 승인·반려·결재 취소 창 ---------- */
+const MEMO={}; /* (12.30) 적다가 창을 닫은 의견·반려 사유는 그 신청에 남겨 둠 → 다시 열면 이어서 나옴 */
+addEventListener('beforeunload',e=>{const m=$('#memo');if(m&&m.value.trim()){e.preventDefault();e.returnValue=''}});
 function pop(d,mode){
   const P=$('#pop'),tt={ok:L.two?(d.st==='결재중'?'최종 승인':'1차 승인'):'승인',no:'반려',void:'결재 취소'}[mode];
   P.innerHTML=`<div class="bx" role="dialog" aria-modal="true"><h3>${tt}</h3><dl><dt>이름</dt><dd>${who(d)}${d.org?' · '+esc(d.org):''}</dd><dt>종류</dt><dd>${esc(d.kind)}</dd><dt>기간</dt><dd>${esc(dSpan(d))}</dd>${d.why?`<dt>사유</dt><dd>${esc(d.why)}</dd>`:''}${mode==='void'?`<dt>결재</dt><dd>${esc(d.st)} · ${esc(d.by)} ${esc(d.byAt)}</dd>`:''}</dl>
-   ${mode==='void'?'<p class="small muted">없던 일로 하면 미이수 집계에서 빠집니다. 출석부에 공결로 적힌 칸은 연수 담당자가 고칩니다.</p>':`<textarea id="memo" placeholder="${mode==='no'?'반려 사유(필수)':'의견(선택)'}" maxlength="200"></textarea>`}
+   ${mode==='void'?'<p class="small muted">없던 일로 하면 미이수 집계에서 빠집니다. 출석부에 공결로 적힌 칸은 연수 담당자가 고칩니다.</p>':`<textarea id="memo" placeholder="${mode==='no'?'반려 사유(필수)':'의견(선택)'}" maxlength="200">${esc(MEMO[d.id+mode]||'')}</textarea>`}
    <div class="act"><button class="b" data-x>닫기</button><button class="b ${mode==='ok'?'pri':'dang'}" data-go>${tt}</button></div></div>`;
   P.hidden=false;YNav.go('pop');
-  const m=$('#memo');setTimeout(()=>(m||P.querySelector('[data-go]')).focus(),30);
+  const m=$('#memo');setTimeout(()=>(m||P.querySelector('[data-go]')).focus(),30);if(m)m.oninput=()=>{MEMO[d.id+mode]=m.value};
   P.querySelector('[data-x]').onclick=()=>closePop();
   P.querySelector('[data-go]').onclick=async e=>{
     const b=e.currentTarget,memo=m?m.value.trim():'';
     if(mode==='no'&&!memo){toast('반려 사유를 적어 주세요.');m.focus();return}
     b.disabled=true;
-    try{const r=mode==='void'?await api('apiDutyVoid',[d.id]):await api('apiDutyDecide',[d.id,mode==='ok',memo]);
+    try{const r=mode==='void'?await api('apiDutyVoid',[d.id]):await api('apiDutyDecide',[d.id,mode==='ok',memo]);delete MEMO[d.id+'ok'];delete MEMO[d.id+'no'];
       toast(mode==='void'?'결재를 취소했습니다.':r.st==='승인'?'승인했습니다.':r.st==='결재중'?'1차 승인했습니다. 담당 사무관 최종 결재를 기다립니다.':'반려했습니다.',3000);closePop();T=null;await load()}
     catch(x){toast(x.message,4000);b.disabled=false}};
 }

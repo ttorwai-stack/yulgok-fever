@@ -33,9 +33,9 @@ async function aFaq(){
   const B=$('#aBody');B.innerHTML='<p class="muted">불러오는 중…</p>';let L;
   const at=admAt();try{L=await api('apiFaqAdmin',ADM_GEN)}catch(e){if(at!==admAt())return;B.innerHTML=`<p class="c-no">${esc(e.message)}${RE_BTN}</p>`;return}
   if(at!==admAt())return;
-  FAQ_DIRTY=false;const g=ADM_GEN,cp=A=>A.map(x=>({id:x.id,cat:x.cat||'',q:x.q,a:x.a,show:x.show})),KN={cat:'분류',q:'질문',a:'답',show:'보임'};let L0=cp(L); /* L0=마지막으로 서버에서 받은 목록 */
+  FAQ_DIRTY=false;UNS.faq=()=>B.contains($('#fqSave'))&&(FAQ_DIRTY||!$('#fqP').hidden&&!!$('#fqT').value.trim());const g=ADM_GEN,cp=A=>A.map(x=>({id:x.id,cat:x.cat||'',q:x.q,a:x.a,show:x.show})),KN={cat:'분류',q:'질문',a:'답',show:'보임'};let L0=cp(L); /* L0=마지막으로 서버에서 받은 목록 */
   const mark=()=>{FAQ_DIRTY=true;const m=$('#fqMsg');if(m)m.textContent='저장 안 됨'};
-  const draw=()=>{const cats=[...new Set(L.map(x=>x.cat).filter(Boolean))];
+  const draw=()=>{const cats=[...new Set(L.map(x=>x.cat).filter(Boolean))],pt=($('#fqT')||{}).value||'',po=!!$('#fqP')&&!$('#fqP').hidden; /* 붙여 넣던 글은 목록을 다시 그려도 그대로 */
     B.innerHTML=`<div class="tools"><b>${esc(ADM_GEN)} 질문 ${L.length}개</b><button class="b2" id="fqAdd">+ 질문 추가</button><button class="b2" id="fqPst">여러 개 붙여 넣기</button><span style="flex:1"></span><span class="small muted" id="fqMsg">${FAQ_DIRTY?'저장 안 됨':''}</span><button class="b2 pri" id="fqSave">저장</button></div>
     <div class="card fqpaste" id="fqP" hidden><b>여러 개 붙여 넣기</b> <span class="small muted">Q. 로 시작하는 줄이 질문, A. 로 시작하는 줄부터 다음 Q. 전까지가 답이에요. 분류는 Q. [복무] 처럼 앞에.</span>
      <textarea class="in" id="fqT" placeholder="Q. [복무] 연수 중 연가는 어떻게 신청하나요?&#10;A. 연수생 사이트 [출결·복무]에서 미리 신청해 승인을 받습니다.&#10;&#10;Q. 다음 질문"></textarea>
@@ -49,11 +49,12 @@ async function aFaq(){
     B.querySelectorAll('[data-k]').forEach(el=>el.addEventListener(el.type==='checkbox'?'change':'input',()=>{const x=L[+el.dataset.i];x[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;if(el.type==='checkbox')el.closest('tr').classList.toggle('hid',!el.checked);mark()}));
     B.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up||b.dataset.dn),j=b.dataset.up?i-1:i+1;[L[i],L[j]]=[L[j],L[i]];FAQ_DIRTY=true;draw();const f=B.querySelector(`[data-${b.dataset.up?'up':'dn'}="${j}"]`);if(f&&!f.disabled)f.focus()});
     B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.rm];if((x.q||x.a)&&!confirm(`「${x.q.slice(0,30)}」을 뺄까요? (저장해야 반영돼요)`))return;L.splice(+b.dataset.rm,1);FAQ_DIRTY=true;draw()});
+    if(pt){$('#fqT').value=pt;$('#fqP').hidden=!po}
     $('#fqAdd').onclick=()=>{L.push({id:'',cat:'',q:'',a:'',show:true});FAQ_DIRTY=true;draw();const t=B.querySelectorAll('textarea.q');t[t.length-1].focus()};
     $('#fqPst').onclick=()=>{$('#fqP').hidden=false;$('#fqT').focus()};
     $('#fqTX').onclick=()=>{$('#fqP').hidden=true};
     $('#fqTGo').onclick=()=>{const add=faqParse($('#fqT').value);if(!add.length){$('#fqTMsg').textContent='Q. 로 시작하는 줄을 찾지 못했어요.';return}
-      const noA=add.filter(x=>!x.a).length;L.push(...add);FAQ_DIRTY=true;draw();toast(`${add.length}개를 더했어요${noA?` (답 없는 것 ${noA}개)`:''}. 저장을 눌러야 반영돼요.`,3500)};
+      const noA=add.filter(x=>!x.a).length;L.push(...add);FAQ_DIRTY=true;$('#fqT').value='';$('#fqP').hidden=true;draw();toast(`${add.length}개를 더했어요${noA?` (답 없는 것 ${noA}개)`:''}. 저장을 눌러야 반영돼요.`,3500)};
     /* (12.30) 목록을 통째로 저장하므로, 그사이 다른 사람이 넣거나 고친 질문이 사라지지 않게 지금 목록을 다시 받아 합침(TW) */
     $('#fqSave').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
       try{const r=await YBusy.track((async()=>{const n=cp(await api('apiFaqAdmin',g)),m=cp(L),r=TW.list(L0,m,n,['cat','q','a','show']);

@@ -964,8 +964,9 @@ function askName() {
 function setMe(n) { me = n; store.set('yb_me', me); $('me').textContent = '👤 ' + me; }
 document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.t)));
 $('reload').onclick = () => { const n = dirtyRows().length; if (n && !confirm(`저장하지 않은 고친 줄 ${n}개가 있어요. 새로 불러오면 사라져요.\n먼저 [모두 저장]을 누르려면 '취소'를 누르세요.`)) return; load(true); };
-addEventListener('beforeunload', (e) => { if (dirtyRows().length || Object.keys(bxDraft).length) { e.preventDefault(); e.returnValue = ''; } });
-$('logout').onclick = () => { store.del('yb_key'); KEY = ''; D = null; showLogin('로그아웃했어요'); };
+const unsaved = () => { const a = document.activeElement; if (a && a.matches && a.matches('.bxM,.bxA')) a.blur(); return dirtyRows().length + Object.keys(bxDraft).length; }; // 적던 칸을 벗어나야 '고친 것'으로 잡혀, 바로 나가면 묻지도 않고 사라졌음(12.30)
+addEventListener('beforeunload', (e) => { if (unsaved()) { e.preventDefault(); e.returnValue = ''; } });
+$('logout').onclick = () => { if (unsaved() && !confirm('저장하지 않은 내용이 있어요. 로그아웃하면 사라져요. 로그아웃할까요?')) return; bxDraft = {}; store.del('yb_key'); KEY = ''; D = null; showLogin('로그아웃했어요'); };
 $('printBtn').onclick = printReport;
 $('me').onclick = askName;
 $('lkF').onchange = renderLinks; $('q').oninput = renderClsRows; $('fBiz').onchange = renderClsRows; $('fStep').onchange = renderClsRows;
