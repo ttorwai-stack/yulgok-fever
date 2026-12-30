@@ -468,8 +468,8 @@ const saveBlob = (b, name) => {
   if (window.YSave) return YSave.file(b, name);
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3e5);
 };
-// (12.30 사용자 "pptx 가 구글 슬라이드로 바로 가더라, 다운로드 되게") 8MB 넘는 파일과 공개용 사본은 담당자 구글 드라이브에 있다. 드라이브 주소를 그대로 열면 구글 슬라이드·문서로 넘어가므로 내려받기 주소로 바꾼다
-const gDown = u => { const m = /^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([-\w]{20,})/.exec(u || ''); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : u; };
+// (12.30 사용자 "pptx 가 구글 슬라이드로 바로 가더라, 다운로드 되게") 8MB 넘는 파일과 공개용 사본은 담당자 구글 드라이브에 있다. 드라이브 주소를 그대로 열면 구글 슬라이드·문서로 넘어가므로 내려받기 주소로 바꾼다. drive.google.com 은 휴대폰에서 구글 앱이 가로채므로 내려받기 전용 주소를 쓴다
+const gDown = u => { const m = /^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([-\w]{20,})/.exec(u || ''); return m ? 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download&confirm=t' : u; };
 const bigA = (u, t) => '<a class="btn" href="' + esc(safeUrl(gDown(u))) + '" target="_blank" rel="noopener noreferrer">' + (t || '내려받기') + '</a>', linkA = u => '<a class="btn" href="' + esc(safeUrl(u)) + '" target="_blank" rel="noopener noreferrer">열기</a>';
 // 그 큰 파일은 총괄의 구글 드라이브에 비공개로 있어 주소로는 총괄만 받을 수 있다. 다른 담당자와 강사 본인은 서버가 6MB씩 나눠 준 것을 이어 붙여 받는다(서버 v65부터)
 const bigOk = () => ((BOOT.admin ? Adm.settings || Adm.cur : L.room) || {}).sv >= 65;

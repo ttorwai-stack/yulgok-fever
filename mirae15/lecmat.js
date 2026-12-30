@@ -1,6 +1,7 @@
 /* (12.29) [안내·자료] 맨 위 '날짜별 강의자료': 강사가 보낸 원고가 강의 날짜마다 저절로 정리되어 나옴(강사 초빙 포털이 정리).
    다음 주 한 주 치는 금요일 주간 설문이 열릴 때 함께 공개되고, 그 전에는 서버가 목록에 넣지 않음.
-   파일·폴더 주소는 로그인한 사람에게 서버가 내려 줄 때만 있음 → 이 파일에 적지 않고 기기에도 저장하지 않음. */
+   파일·폴더 주소는 로그인한 사람에게 서버가 내려 줄 때만 있음 → 이 파일에 적지 않고 기기에도 저장하지 않음.
+   (12.30) 누르면 구글 화면으로 열지 않고 바로 내려받음. drive.google.com 주소는 휴대폰에서 구글 슬라이드·드라이브 앱이 가로채 열므로 내려받기 전용 주소(drive.usercontent.google.com)를 씀. 보기만 할 때는 '폴더로 모두 보기'. */
 let LM = null, LM_AT = 0, LM_GEN = null, LM_ERR = '', LM_PAST = false, LM_N = 0;
 const LM_KIND = { pdf: 'PDF', ppt: 'PPT', pptx: 'PPT', hwp: '한글', hwpx: '한글', doc: 'Word', docx: 'Word', xls: '엑셀', xlsx: '엑셀', csv: '엑셀', jpg: '사진', jpeg: '사진', png: '사진', gif: '사진', webp: '사진', mp4: '영상', mov: '영상', mp3: '소리', m4a: '소리', txt: '글' };
 const lmCnt = a => a.reduce((n, x) => n + x.items.length, 0);
@@ -13,8 +14,8 @@ function lmSum() {
 }
 function lmItem(x) {
   const ext = (/\.([a-z0-9]+)$/i.exec(x.n || '') || [])[1] || '', no = (/_(\d+)\.[a-z0-9]+$/i.exec(x.n || '') || [])[1], kind = x.link ? '링크' : LM_KIND[ext.toLowerCase()] || ext.toUpperCase() || '파일';
-  const u = x.link ? (/^https?:\/\//i.test(x.link) ? x.link : '') : 'https://drive.google.com/file/d/' + encodeURIComponent(x.id) + '/view';
-  return `<a class="lmf"${u ? ` href="${esc(u)}"` : ''} target="_blank" rel="noopener noreferrer"><i>${esc(kind)}</i><span><b>${esc(x.course)}${no ? ' (' + no + ')' : ''}</b><em>${[esc(x.lec) + ' 강사님', x.size && !x.link ? kb(x.size) : ''].filter(Boolean).join(' · ')}</em></span><u>열기</u></a>`;
+  const u = x.link ? (/^https?:\/\//i.test(x.link) ? x.link : '') : 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(x.id) + '&export=download&confirm=t';
+  return `<a class="lmf"${u ? ` href="${esc(u)}"` : ''} target="_blank" rel="noopener noreferrer"><i>${esc(kind)}</i><span><b>${esc(x.course)}${no ? ' (' + no + ')' : ''}</b><em>${[esc(x.lec) + ' 강사님', x.size && !x.link ? kb(x.size) : ''].filter(Boolean).join(' · ')}</em></span><u>${x.link ? '열기' : '내려받기'}</u></a>`;
 }
 function lmDay(x, t) {
   const n = Math.round((new Date(x.d + 'T00:00:00') - new Date(t + 'T00:00:00')) / 864e5);
