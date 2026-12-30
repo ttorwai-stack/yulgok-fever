@@ -13,31 +13,53 @@
   const sessLine = s => (fmtDate(s.date) + ' ' + (s.start && s.end ? s.start + '~' + s.end : s.start || '')).trim();
   const sessOf = r => (r.sessions || []).filter(s => s.date).slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 
-  // 내부(경기도교육청 소속)로 볼 소속 이름
-  const INNER = /교육청|교육지원청|교육연수원|율곡연수원|교육연구원|교육정보원|생명안전교육원|교육복지|유치원|초등학교|중학교|고등학교|학교$|특수학교|[초중고]$|도서관/;   // '한국근로자교육원' 같은 바깥 기관은 외부(12.29)
+  // 줄여 적은 소속을 공문에 쓸 이름으로: 정현고→정현고등학교, 한빛대→한빛대학교, 도교육청·본청→경기도교육청, 화성오산→화성오산교육지원청
+  function orgFull(org) {
+    const s = String(org || '').trim().replace(/\s+/g, ' ').replace(/^(\S+[도시]) 교육청/, '$1교육청').replace(/^(도교육청|본청)(?=\s|$)/, '경기도교육청');
+    if (/^(화성오산|구리남양주|광주하남|안양과천|군포의왕|동두천양주)$/.test(s)) return s + '교육지원청';
+    if (s === '안전교육관') return '경기도교육청안전교육관';
+    const sch = { 공고: '공업고등학교', 상고: '상업고등학교', 농고: '농업고등학교', 여고: '여자고등학교', 외고: '외국어고등학교', 예고: '예술고등학교', 체고: '체육고등학교', 과고: '과학고등학교', 여중: '여자중학교' }, e2 = s.slice(-2);
+    if (/\S{3}$/.test(s) && sch[e2]) return s.slice(0, -2) + sch[e2];
+    if (/\S{2}고$/.test(s) && !/(금|창|광|보|사|참|최)고$/.test(s) || /\S{2}초$/.test(s) && !/(기|최|시)초$/.test(s)) return s + '등학교';
+    if (/\S{2}중$/.test(s) && !/(집|대|관|소|도|행) ?중$/.test(s)) return s + '학교';
+    if (/\S대$/.test(s) && !/(군|부|해병|소방|구조|경찰|수비|연|시|무|침|확)대$/.test(s)) return s + '학교';
+    return s;
+  }
+  // 내부(경기도교육청 소속)로 볼 소속 이름. '한국근로자교육원' 같은 바깥 기관은 외부(12.29), 도서관은 교육청 도서관만(12.30: 경기도서관·국립중앙도서관은 외부)
+  const INNER = /교육청|교육지원청|율곡연수원|교육연수원|교육연구원|교육정보(기록)?원|정보기록원|융합과학교육원|학생교육원|유아체험교육원|국제교육원|생명안전교육원|안전교육관|교육복지|교육도서관|평생교육학습관|유치원|초등학교|중학교|고등학교|학교$/;
+  const OFFICER = /(^|\s)(사무관|주무관|장학사|장학관|(교육)?연구사|(교육)?연구관|서기관|부이사관|담당)$/;
+  const cut = t => { while (OFFICER.test(t)) t = t.replace(OFFICER, '').trim(); return t; };
+  const DEPT = /^[가-힣]{2,}(과|담당관)$/;   // 기관 없이 부서만 적힌 것(운영지원과)
   function classify(r) {
     if (r.fee && r.fee.grade === '보조') return '보조';
-    const g = String(r.lecOrg || '').trim();
-    if (/대학|^국립|^국회|^중앙교육연수원/.test(g) && !/교육(지원)?청|(초등|중|고등)학교$|[초중고]$/.test(g)) return '외부';   // '한국대학교'가 학교로 끝나 내부로 잡히던 것(12.30)
-    if (/^(서울|부산|대구|인천|광주|대전|울산|세종|강원|충[남북청]|전[남북라]|경[남북상]|제주)\S*교육청/.test(g)) return '외부';   // 다른 시·도교육청
-    return INNER.test(String(r.lecOrg || '').replace(/\s/g, '')) ? '내부' : '외부';
+    const g = orgFull(r.lecOrg);
+    if (/대학|^국립|^국회|^중앙교육연수원/.test(g) && !/교육(지원)?청|(초등|중|고등)학교$/.test(g)) return '외부';   // '한국대학교'가 학교로 끝나 내부로 잡히던 것(12.30)
+    if (/^(서울|부산|대구|인천|광주|대전|울산|세종|강원|충[남북청]|전[남북라]|경[남북상]|제주)\S*교육청|^서울\S*학교$/.test(g)) return '외부';   // 다른 시·도교육청과 서울 학교
+    return INNER.test(g.replace(/\s/g, '')) || DEPT.test(g) || OFFICER.test(g) ? '내부' : '외부';
   }
-  // 수신(내부·협조): 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감, 부서까지 적혀 있으면 경기도교육감(○○과장)
+  // 수신(내부·협조): 학교→○○학교장, 교육지원청→○○교육지원청교육장, 도교육청→경기도교육감, 부서까지 적혀 있으면 경기도교육감(○○과장). 기관을 알 수 없으면 빈칸
   const headOf = d => /(담당관|기획관|감사관|정책관|보좌관|협력관|대변인|장)$/.test(d) ? d : d + '장';
+  const isDept = d => /(과|관|단|실|국|팀|센터|장|대변인)$/.test(d);
   function recvOf(kind, org) {
-    org = String(org || '').trim().replace(/\s+/g, ' ').replace(/^(\S+[도시]) 교육청/, '$1교육청');
+    org = orgFull(org);
     if (!org) return '';
-    const m = /^(\S*교육청|\S+교육지원청)(?: (.+))?$/.exec(org), r = (m && m[2]) || '';
-    if (/(교육지원청|학교|유치원|[^학][초중고])$/.test(r)) return recvOf(kind, r);   // '경기도교육청 안산교육지원청'은 뒤 기관으로
-    if (/(연수원|연구원|교육원|정보원|도서관|교육관)$/.test(r)) return (/^도?교육청$/.test(m[1]) ? '경기도교육청' : m[1]) + r + '장';
-    if (m) return (/지원청$/.test(m[1]) ? m[1] + '교육장' : (/^도?교육청$/.test(m[1]) ? '경기도' : m[1].slice(0, -3)) + '교육감') + (r ? '(' + headOf(r) + ')' : '');
-    if (kind !== '협조') {
-      if (/[^학]고$/.test(org)) return org + '등학교장';   // 일동고 → 일동고등학교장
-      if (/[^학]중$/.test(org)) return org + '학교장';
-      if (/[^학]초$/.test(org)) return org + '등학교장';
-    }
+    if (DEPT.test(org)) org = '경기도교육청 ' + org;
+    const m = /^(\S*교육청|\S+교육지원청)(?: (.+))?$/.exec(org), r = cut((m && m[2]) || '');
+    if (/(교육지원청|학교|유치원)$/.test(r)) return recvOf(kind, r);   // '경기도교육청 안산교육지원청'은 뒤 기관으로
+    if (/(연수원|연구원|교육원|정보원|도서관|교육관)$/.test(r)) return m[1] + r + '장';
+    if (m) return (/지원청$/.test(m[1]) ? m[1] + '교육장' : m[1].slice(0, -3) + '교육감') + (r && isDept(r) ? '(' + headOf(r) + ')' : '');
+    const t = cut(org);
+    if (t !== org) { if (!t || !/(원|관|청|처|부|소|회|단|사|터|시|군|구|학교)$/.test(t)) return ''; org = t; }   // '학교설립 담당 사무관'처럼 기관이 안 적힌 것
+    const w = /^(\S+(?:연구원|연수원|교육원|정보원|도서관|센터|재단|공사|공단|처|청)|\S*[가-힣]{2}부) (\S+)$/.exec(org);
+    if (w && isDept(w[2].replace(/부$/, '과'))) return recvOf(kind, w[1]) + '(' + headOf(w[2]) + ')';   // 교육연구원 교육협력부 → 교육연구원장(교육협력부장)
+    if (/의회$/.test(org)) return org + '의장';
+    if (/^(교육|행정안전|고용노동|보건복지|기획재정|법무|국방|외교|통일|환경|국토교통|여성가족|문화체육관광|농림축산식품|산업통상자원|해양수산|과학기술정보통신|중소벤처기업)부$/.test(org)) return org + '장관';
     return org.endsWith('장') ? org : org + '장';
   }
+  // 외부·보조 공문의 수신자: 기관이면 기관 이름, '시인·작가·전문의'처럼 기관이 아니면 강사 이름
+  const JOB = /(^|\s)(시인|작가|소설가|수필가|화가|배우|가수|방송인|아나운서|칼럼니스트|기자|변호사|노무사|세무사|회계사|변리사|의사|감독|프리랜서|개인)$|(평론가|전문의|강사)$|^전 /;
+  const toOf = r => { const g = orgFull(r.lecOrg), n = String(r.lecName || '').trim(); return !g || (JOB.test(g) && n) ? n : g; };
+  const orgKey = s => orgFull(s).replace(/\(주\)|㈜|주식회사|\s/g, '');
   // 강의장소 두 줄: 비었으면 기본(율곡 본원+주소), 율곡 안 강의실이면 앞에 '경기도교육청율곡연수원 본원'
   function placeLines(place, def) {
     if (Array.isArray(place)) return [place[0] || '', place[1] || ''];   // 이미 두 줄로 정한 장소(일정 앱에서 만들 때, 12.30)
@@ -89,7 +111,9 @@
     });
     out.forEach(g => {
       g.items.sort((x, y) => String((sessOf(x.r)[0] || {}).date || '9').localeCompare(String((sessOf(y.r)[0] || {}).date || '9')));
-      g.recipients = [...new Set(g.items.map(it => String(it.r.lecOrg || it.r.lecName || '').trim()).filter(Boolean))];
+      const seen = new Map();   // '(주)가나'와 '가나'는 한 곳으로
+      g.items.map(it => toOf(it.r)).filter(Boolean).forEach(t => { const k = orgKey(t); if (!seen.has(k) || seen.get(k).length < t.length) seen.set(k, t); });
+      g.recipients = [...seen.values()];
     });
     return out.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.recv.localeCompare(b.recv));
   }
@@ -257,5 +281,5 @@
     return { folder: clean(titleOf(g, o) + (g.kind === '내부' || g.kind === '협조' ? '_' + g.recv : '')).slice(0, 80), files, att };
   }
 
-  root.InvDoc = { KINDS, KIND_LABEL, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, cardFormName, prvText };
+  root.InvDoc = { KINDS, KIND_LABEL, orgFull, orgKey, toOf, JOB, classify, recvOf, placeLines, sylLines, fmtDate, sessLine, sessOf, monthLabel, dueDefault, groups, titleOf, attachList, body, fillSection, fillZip, inviteVals, assistVals, inviteName, scheduleSection, scheduleHwpx, groupFiles, cardFormName, prvText };
 })(typeof window !== 'undefined' ? window : globalThis);

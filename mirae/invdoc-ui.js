@@ -45,6 +45,8 @@ function items(){const out=[],mk=made();
     const more=Math.max(0,...ss.map(s=>s.cr.more-[...by.keys()].filter(k=>k[1]!==':'&&!s.cr.a.some(p=>p.name===k)).length)),um=ss.filter(s=>s.cr.more);for(let i=0;i<more;i++)um.forEach(s=>put('?'+(i+1),{name:'',org:s.cr.lb||'',role:'',unk:1},s));
     if(!by.size)ss.forEach(s=>put('?0',{name:'',org:'',role:'',unk:1},s));
     for(const o of by.values())out.push(one(o,mk))}
+  const nm={};for(const o of out)if(o.on&&o.r.lecName&&o.r.lecOrg)(nm[o.r.lecName]=nm[o.r.lecName]||new Map()).set(I.orgKey(o.r.lecOrg),o.r.lecOrg);
+  for(const o of out){const m=nm[o.r.lecName],l=m&&m.size>1?[...m.values()].filter(x=>I.orgKey(x)!==I.orgKey(o.r.lecOrg)):[];if(l.length)o.fx.push(['w',`다른 줄 소속: ${l.join(', ')}`,'같은 이름이 다른 소속으로 적힌 줄이 있습니다. 같은 분이면 소속을 맞춰 주세요'])}
   const f=o=>o.ss[0].date+(o.ss[0].x.st||'');
   return out.sort((a,b)=>f(a)<f(b)?-1:f(a)>f(b)?1:a.c===b.c?String(a.r.lecName||'힣').localeCompare(b.r.lecName||'힣','ko'):0)}
 /* 소속·직위: 포털 초빙 방 → 강의 목록에 그 분 앞에 적힌 소속 → 강사 대장. '가나초 홍길동, 김철수'처럼 앞사람에게만 적힌 소속은 대장에 다른 소속이 있으면 대장을 따름 */
@@ -55,7 +57,7 @@ function one(o,mk){const {c,p,ss}=o,v=S.ov[o.k]||{},g=S.g;o.fx=[];
   if(nm&&S.led){const sure=!!(rm&&rm.lecOrg)||!p.name||wrote(c,nm);let l=org&&led(nm,org);if(!l||!l.n)l=led(nm,'');const ok=l&&l.n===1&&l.org,same=ok&&org&&A.rvOrgOk(org,{orgs:l.org});
     if(ok&&(!org||same||!sure)){if(org&&!same&&v.org===undefined)o.fx.push(['w','소속 확인',`명단에는 ${org}, 강사 대장에는 ${l.org}`]);if(!org||!same||nz(l.org).includes(nz(org)))org=l.org;pos=pos||l.pos}
     else if(v.org===undefined&&!(rm&&rm.lecOrg)){if(ok)o.fx.push(['w',`대장 소속: ${l.org}`]);else if(l&&l.n>1&&!org)o.fx.push(['w',`대장에 같은 이름 ${l.n}명`]);else if(org&&!sure)o.fx.push(['w','소속 확인','앞에 적힌 분과 같은 소속으로 적었습니다'])}}
-  const name=nm;if(v.org!==undefined)org=v.org;if(v.pos!==undefined)pos=v.pos;
+  const name=nm;org=v.org!==undefined?v.org:I.orgFull(org);if(v.pos!==undefined)pos=v.pos;
   const sub=uniq(ss.map(s=>s.sub)),t=c.t+(sub.length===1&&!c.t.includes(sub[0])?` - ${sub[0]}`:''),y=linesOf(c.L&&c.L.y);
   const syl=[...y,...(sub.length>1?when(ss).map(w=>[w.date,uniq(ss.filter(s=>s.date===w.date).map(s=>s.sub)).join(', ')]).filter(q=>q[1]).map(([d,q])=>`${dw(d)} ${q}`):[])];
   const ms=uniq(ss.map(s=>A.mOf(s.x,s.date)||'대면')),d=String(S.set.place||'').split('\n'),rl=uniq(ss.flatMap(s=>A.rmList(s.x))).filter(q=>A.ROOMS.includes(q)),ex=uniq(ss.flatMap(s=>P.extL(s.x)));
@@ -117,7 +119,8 @@ function grH(g,i,pre){const o=S.o,b=I.body(g,o),first=S.gs.findIndex(x=>x.kind==
 <p class="sub">안내문 ${g.items.length}부: ${esc(uniq(g.items.map(x=>x.r.lecName||x.r.lecOrg)).join(', '))}</p><details data-g="${esc(g.key)}"${pre.size?(pre.has(g.key)?' open':''):first?' open':''}><summary>본문 보기</summary><pre>${esc(b.text)}</pre></details></div>`}
 function drawBar(){const on=S.it.filter(o=>o.on),off=S.it.length-on.length,b=$('.ib'),n=uniq(on.map(o=>o.r.lecName?o.r.lecName+'|'+o.r.lecOrg:'?'+o.k)).length;b.innerHTML=S.it.length?`<span><b>강의 ${S.sel.size}개</b> · 강사 ${n}명 · 공문 ${S.gs.length}건${off?` <span class="sub">(뺀 줄 ${off})</span>`:''}</span><button class="btn sm" data-u="none">모두 풀기</button><span class="sp"></span>${S.gs.length?`<button class="btn pri" data-u="zip" data-i="-1">공문 ${S.gs.length}건 파일 모두 받기</button>`:''}`:'<span class="sub">고른 강의가 없습니다</span>'}
 function say(t,c,btn){const e=D&&$('.ist');if(!e)return;e.className='ist '+(c||'');e.innerHTML=esc(t||'')+(btn||'')}
-let rq=0;function changed(){drawCal();tick();cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{if(S&&D&&D.open)drawRight()})}
+let rq=0;function changed(){drawCal();tick();cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{rq=0;if(S&&D&&D.open)drawRight()})}
+const flush=()=>{if(rq){cancelAnimationFrame(rq);rq=0;drawRight()}}; // 막 고르고 바로 누르면 앞서 고른 묶음으로 만들지 않게
 function drawAll(){$('.ivt').textContent=`제${S.g}기`;$('.vw').innerHTML=[['crs','강좌별'],['day','날짜별']].map(([k,l])=>`<button data-v="${k}" class="${S.view===k?'on':''}" aria-pressed="${S.view===k}">${l}</button>`).join('');
   $('.iy').innerHTML='<option value="">모든 달</option>'+A.MONTHS[S.g].map(m=>`<option value="${m}"${S.ym===m?' selected':''}>${+m.slice(5)}월</option>`).join('');if($('.iq')!==document.activeElement)$('.iq').value=S.q;drawCal();drawList();drawRight()}
 
@@ -141,7 +144,7 @@ const bytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.lengt
 async function build(gs,o,noPre){if(!window.JSZip)await js('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const T={...await tpls()};
   if(o.attPre&&!noPre){if(!MEM.pre)try{MEM.pre=bytes((await A.pcallBg('adm_preEdu')).b64)}catch(e){const x=new Error(`강사 사전교육자료를 초빙 포털에서 받지 못했습니다(${e.message||e})`);x.pre=true;throw x}T.pre=MEM.pre}
   const z=new window.JSZip();for(const g of gs){const x=await I.groupFiles(window.JSZip,T,g,o);x.files.forEach(f=>z.file((gs.length>1?x.folder+'/':'')+f.name,f.data))}return z.generateAsync({type:'blob'})}
-async function zip(i,noPre){const gs=i<0?S.gs:[S.gs[i]],o=S.o,T=S;if(!gs.length||!gs[0])return;
+async function zip(i,noPre){flush();const gs=i<0?S.gs:[S.gs[i]],o=S.o,T=S;if(!gs.length||!gs[0])return;
   const nr=gs.filter(g=>!g.recv);if(nr.length){say(`수신이 빈 공문이 ${nr.length}건 있습니다. 1번 표의 수신 칸을 채워 주세요`,'bad');const e=$$('.ir [data-f="recv"]').find(x=>!x.value);if(e)e.focus();return}
   if(!String(o.train||'').trim()){say('연수명을 적어 주세요','bad');$('[data-set="train"]').focus();return}
   say('파일을 만드는 중…');
