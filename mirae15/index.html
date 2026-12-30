@@ -313,7 +313,9 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .wkh{font-weight:800;color:var(--muted);font-size:.9rem;margin:0 0 8px}
 @media (max-width:760px){.wk,.wk.w7{grid-template-columns:1fr}.wd.none{display:none}.wd{min-height:0}}
 /* 일정 달력(12.15) */
-.calh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.calh h1{margin:0}
+.calh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.calh h1{margin:0}.calh .cs{flex:1}
+/* 폰: 지난달·이번 달·다음 달이 두 줄로 갈라지지 않게 한 줄에 똑같은 폭으로 */
+@media (max-width:760px){.calh .cs{flex:0 0 100%;margin-top:-10px}.calh .b3{flex:1 1 0;padding-left:0;padding-right:0;white-space:nowrap}}
 .b3:disabled{opacity:.35;cursor:default}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--card)}
 .cw{padding:6px 8px;font-weight:800;font-size:.85rem;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper)}
@@ -691,7 +693,7 @@ async function renderSched(){
     cells.push(`<div class="cd${w===0||hol?' sun':w===6?' sat':''}${ds===today?' today':''}${inP?'':' off'}"><p class="cn"><b>${i}</b>${hol?`<span>${esc(hol)}</span>`:''}</p>${x&&x.items.length?`<ul>${x.items.map(it=>`<li class="${it.f2f?'':'rm'}"><time>${esc(it.s)}</time>${esc(it.subj||it.title)}${it.f2f?'':'<em>비대면</em>'}</li>`).join('')}</ul>`:''}</div>`)}
   while(cells.length%7)cells.push('<div class="cd out"></div>');
   const list=R.days.filter(d=>d.items.length||d.holiday).map(d=>`<div class="wd${d.date===today?' today':''}"><p class="dh">${fmtD(d.date)}${d.date===today?' · 오늘':''}</p>${d.holiday?`<p class="small c-no">${esc(d.holiday)}</p>`:`<ul>${d.items.map(i=>`<li><time>${esc(i.s)}~${esc(i.e||'')}</time>${esc(i.subj||i.title)}${i.f2f?'':'<span class="tag">비대면</span>'}${i.room&&i.f2f?`<small>${esc(i.room)}</small>`:''}</li>`).join('')}</ul>`}</div>`).join('');
-  $('#pg').innerHTML=head+`<div class="calh"><h1>📅 ${y}년 ${m}월</h1><span class="small muted">${R.first?'연수 기간 '+fmtD(R.first)+' ~ '+fmtD(R.last):''}</span><span style="flex:1"></span><button class="b3 gh" data-cal="${prev}" ${canP?'':'disabled'}>‹ 지난달</button><button class="b3 gh" data-cal="${today.slice(0,7)}">이번 달</button><button class="b3 gh" data-cal="${next}" ${canN?'':'disabled'}>다음 달 ›</button></div>
+  $('#pg').innerHTML=head+`<div class="calh"><h1>📅 ${y}년 ${m}월</h1><span class="small muted">${R.first?'연수 기간 '+fmtD(R.first)+' ~ '+fmtD(R.last):''}</span><span class="cs"></span><button class="b3 gh" data-cal="${prev}" ${canP?'':'disabled'}>‹ 지난달</button><button class="b3 gh" data-cal="${today.slice(0,7)}">이번 달</button><button class="b3 gh" data-cal="${next}" ${canN?'':'disabled'}>다음 달 ›</button></div>
   <div class="cal" id="cal"><div class="cw sun">일</div><div class="cw">월</div><div class="cw">화</div><div class="cw">수</div><div class="cw">목</div><div class="cw">금</div><div class="cw sat">토</div>${cells.join('')}</div>
   <div class="calm">${list||'<p class="empty">이 달에는 일정이 없어요.</p>'}</div>
   <p class="stamp">${STAMP}</p>`;
