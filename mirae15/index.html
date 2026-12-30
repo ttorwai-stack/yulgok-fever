@@ -121,8 +121,8 @@ p{margin-bottom:10px}
 /* 관리자 화면(PC 큰 화면 기준) */
 /* 폰 담당자 화면 */
 body.admm .adm{padding:0;max-width:none}
-.mbar{position:sticky;top:var(--ybh,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center}
-.mseg{flex:1;display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.mseg button{flex:1;border:0;background:none;padding:8px 0;font:inherit;font-size:.92rem;color:var(--ink)}.mseg button+button{border-left:1px solid var(--line)}.mseg button.on{background:var(--acc);color:var(--on-acc);font-weight:700}
+.mbar{position:sticky;top:var(--ybh,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mseg{flex:1 1 auto;display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.mseg button{flex:1 1 auto;border:0;background:none;padding:8px 3px;font:inherit;font-size:.92rem;color:var(--ink);white-space:nowrap}.mseg button+button{border-left:1px solid var(--line)}.mseg button.on{background:var(--acc);color:var(--on-acc);font-weight:700}
 .mbar select{width:auto;flex:none;padding:7px 8px}
 .mdate{display:flex;gap:8px;align-items:center;padding:10px 12px 0}.mdate input{flex:1;min-width:0}.mdate .b2{flex:none}
 .mpad{padding:14px 16px}
@@ -190,6 +190,8 @@ textarea.in{width:100%;min-height:150px;font-family:inherit;line-height:1.5}
 .hwt td{vertical-align:middle}.hwt tr:hover td{background:#f7f8fb}
 .hwhid.res{background:#fff3d6;color:#7a5200}.pubp{display:flex;flex-direction:column;gap:8px;align-items:flex-start;outline:0;font-size:.95rem}.pubp>div{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.pubp>div>b{min-width:7.2em}.pubp .in{width:auto;padding:5px 8px;min-height:34px}.pubp label{display:inline-flex;gap:5px;align-items:center;margin:0}.pubr td,.hwt tr.pubr:hover td{background:#f3f5fa}.hwe .fl .pubp{padding:10px 12px;border-radius:8px;background:#eef0f5}.hwe .fl .pubp input.in{width:auto}
 @media (max-width:700px){.pubp>div>b{min-width:100%}}
+.hwhid.done{background:#e3f3ea;color:#1a6b45}.hwhid.bad{background:#fbe6e4;color:#a5322b}.almt .nw{white-space:nowrap}.almt td:last-child{text-align:right}.almt .pubp{flex-flow:row wrap;justify-content:flex-end;align-items:center;gap:6px 14px}.almt .pubp>div>b{min-width:0}.almt .pubp .ah{order:-1}
+.almm>li{flex-wrap:wrap;gap:6px 10px;padding:12px 16px}.almm .mn b{font-size:.98rem;line-height:1.4}.almm .hwhid{flex:none;align-self:flex-start;margin-top:2px}.almm :is(.aw,.ab,.ap){flex:0 0 100%;min-width:0}.almm .aw{font-size:.92rem;line-height:1.5}.almm .aw span{display:block;font-size:.84rem;color:var(--muted)}.almm .ab{display:flex;gap:6px}.almm .ab .b2{flex:1 1 0;min-height:42px;padding:6px 4px;font-size:.9rem}.almm .ap{padding:10px 12px;border-radius:8px;background:var(--acc-t)}.almm .pubp .b2{min-height:40px;padding:6px 14px;font-size:.9rem}.almm .pubp .in{min-height:40px}
 .hwe-page h1{margin-bottom:6px}.hwe{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,822px);gap:22px;align-items:start;margin-top:10px}
 .hwe-l{display:flex;flex-direction:column;gap:12px}.hwe .fl{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;margin:0;text-align:left;min-width:0}.hwe .fl>span{font-weight:700;font-size:.92rem}.hwe .fl>span small{font-weight:400;margin-left:6px}
 .hwe .fl input.in,.hwe .fl select.in,.hwe .fl textarea.in{width:100%}.hwe .fl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hwe .fl3 .in{min-width:0;padding-left:8px;padding-right:4px}
@@ -1101,17 +1103,17 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 
 /* ---------- 관리자 ---------- */
 /* (12.19) 관리 화면의 '연수생 화면 보기'는 없앰: 도구함에서 열면 언제나 담당자 화면. 연수생 화면 시험은 주소 끝에 ?stu=1 을 붙여 열 때만(기억하지 않음) */
-LS.del('stu_view');const TITLE0='미래인재 15기';let HWED=(/[?&]hwed=([\w-]+)/.exec(location.search)||[])[1]||'';const ALBQ=/[?&]alb\b/.test(location.search);let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy|album)\b)/.test(location.search),ADM_TAB=HWED?'hw':ALBQ?'album':'day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
+LS.del('stu_view');const TITLE0='미래인재 15기';let HWED=(/[?&]hwed=([\w-]+)/.exec(location.search)||[])[1]||'';const ALBQ=/[?&]alb\b/.test(location.search),ALMQ=/[?&]t=alm\b/.test(location.search);let FORCE_STU=/[?&](stu=1|t=(notice|hw|svy|album)\b)/.test(location.search),ADM_TAB=HWED?'hw':ALBQ?'album':ALMQ?'alm':'day',ADM_GEN='',ADM_DATE='',ADM_YM='',ADM_POLL=0,DAY=null,MON=null,ROSTER=null,NOTICES=null,DEVS=null;
 function admOff(){$('#adm').hidden=true;document.body.classList.remove('admv');document.title=TITLE0;if(window.YBrand)YBrand.hide()}
 /* ===== 폰 담당자 화면(12.19) =====
    PC 화면을 줄인 게 아니라 따로: 출결 체크와 개인별 이수 현황 두 가지만. 월별 출석부·명단·공지·안내·과제·자료·기기 승인·설정·복무 결재는 PC에서 */
-let MTAB='chk';
+const MTAB0=ALMQ?'alm':'chk';let MTAB=MTAB0;
 /* 뒤로 가기: 열린 창(고치기 창·아래에서 올라온 화면)을 먼저 닫고, 아니면 앞서 보던 탭으로 */
 let NAVB=0;YNav.swipe('#nav button,#mTabs button');
 YNav.on(k=>{if($('#sheet').hidden&&window.albNav&&albNav(k))return;const sh=!$('#sheet').hidden,pp=!$('#pop').hidden,op=sh||pp;if(sh&&!escSheet()){YNav.go('s');return}if(pp&&!popOut()){YNav.go('p');return}
   if(k==='s'||k==='p'){if(!op)history.back();return}
   if(!ME)return;NAVB=1;try{
-    if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):'chk';if(t!==MTAB)mTab(t)}
+    if(document.body.classList.contains('admm')){const t=k.startsWith('a:')?k.slice(2):MTAB0;if(t!==MTAB)mTab(t)}
     else if(!$('#stu').hidden){const t=k.startsWith('t:')?k.slice(2):'home';if(t!==TAB)showTab(t)}
     else if(window.wrNav)wrNav(k); /* PC 담당자 화면 [공지]·[안내]·[자료]: 글 보기 → 목록 */
   }finally{NAVB=0}});
@@ -1121,7 +1123,7 @@ function showAdminM(){
   document.body.classList.add('admv','admm');document.title='미래인재 운영';if(window.YBrand)YBrand.show('미래인재 운영');
   {const g=ME.gens.filter(x=>!/^99/.test(x));if(g.length)ME.gens=g} /* 99기 시험판은 고르는 목록에서 뺌 */
   ADM_GEN=ME.gens.includes(ADM_GEN)?ADM_GEN:ME.gens[0]||'';ADM_DATE=ADM_DATE||todayStr();
-  a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button><button data-t="stu">연수생 화면</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
+  a.innerHTML=`<div class="mbar"><div class="mseg" id="mTabs"><button data-t="chk">출결 체크</button><button data-t="tot">이수 현황</button><button data-t="alm">알림</button><button data-t="stu">연수생 화면</button></div>${ME.gens.length>1?`<select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}</div>
    <div id="aBody"></div><p class="stamp"><a href="#" id="out">로그아웃</a><br>${STAMP}</p>`;
   if($('#aGen'))$('#aGen').onchange=e=>{ADM_GEN=e.target.value;mTab(MTAB)};
   $('#out').onclick=e=>{e.preventDefault();logout()};
@@ -1133,7 +1135,7 @@ const admAt=()=>(document.body.classList.contains('admm')?'m:'+MTAB:ADM_TAB)+'|'
 const dayAt=()=>admAt()+'|'+ADM_DATE;
 /* 뒤에서 새로 받다가(15초·30초마다) 끊긴 때: 보던 명단은 그대로 두고 언제 것인지만 알림 */
 const dayOld=()=>{const u=$('#aUpd');if(u&&DAY)u.textContent=DAY.hm+' 기준 · 새로 받지 못했어요'};
-function mTab(t){if(!unsOk())return;if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);(t==='tot'?mTot:mChk)()}
+function mTab(t){if(!unsOk())return;if(t!==MTAB&&!NAVB)YNav.go('a:'+t);MTAB=t;clearInterval(ADM_POLL);hidePop();document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0);({tot:mTot,alm:()=>window.aAlm&&aAlm()}[t]||mChk)()}
 async function mChk(quiet){
   const B=$('#aBody');
   if(!quiet){clearInterval(ADM_POLL);B.innerHTML=`<div class="mdate"><input type="date" class="in" id="aDate" value="${ADM_DATE}"><button class="b2" id="aToday">오늘</button><span class="small muted" id="aUpd"></span></div><div id="aDayIn"><p class="muted mpad">불러오는 중…</p></div>`;
@@ -1168,10 +1170,10 @@ function showAdmin(){
   a.innerHTML=`<div class="ahead"><div><p class="org">경기도교육청율곡연수원 · 연수생 출석</p><h1 id="aTitle">📋 출석 현황</h1></div>
    <div class="r"><select class="in" id="aGen">${ME.gens.map(g=>`<option ${g===ADM_GEN?'selected':''}>${esc(g)}</option>`).join('')}</select>
    <button class="b2 pri" id="aQr">🔳 출석 QR 띄우기</button><span class="small muted">${esc(ME.name)}${ME.admin?' · <a href="./?stu=1">연수생 화면 보기</a>':''} · <a href="#" id="out">로그아웃</a></span></div></div>
-   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="album">앨범</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
+   <div class="tabs" id="aTabs"><button data-t="day">오늘 현황</button><button data-t="month">월별 출석부</button><button data-t="duty">복무·총 출결</button><button data-t="room">생활관</button><button data-t="roster">명단·대표 지정</button><button data-t="notice">공지</button><button data-t="alm">알림</button><button data-t="guide">안내</button><button data-t="faq">FAQ</button><button data-t="hw">과제</button><button data-t="svy">설문</button><button data-t="album">앨범</button><button data-t="file">자료</button><button data-t="dev">QR 기기 승인</button><button data-t="cfg">설정</button></div>
    <div id="aBody"></div><p class="stamp">${STAMP}</p>`;
   if(!ME.admin){ADM_TAB='duty';a.querySelectorAll('#aTabs button:not([data-t=duty]),#aQr').forEach(x=>x.style.display='none')}
-  else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{})}
+  else{if(ME.duty!==false)api('apiDutyList',ADM_GEN).then(L=>dutyBadge(L.wait[L.gen]||0)).catch(()=>{});api('apiRegList').then(L=>regBadge(L.length)).catch(()=>{});if(window.almBadge&&ADM_TAB!=='alm')almBadge()}
   $('#aGen').onchange=e=>{if(!unsOk()||typeof rmDirty==='function'&&rmDirty()&&!confirm('생활관에 저장하지 않은 변경이 있어요. 버리고 기수를 바꿀까요?')){e.target.value=ADM_GEN;return}ADM_GEN=e.target.value;admTab(ADM_TAB)};
   $('#aQr').onclick=()=>openQr(ADM_GEN);
   $('#out').onclick=e=>{e.preventDefault();logout()};
@@ -1183,8 +1185,8 @@ function admTab(t){
   if(!unsOk()){document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ADM_TAB));return}
   ADM_TAB=t;clearInterval(ADM_POLL);hidePop();if(window.wrShut)wrShut();
   document.querySelectorAll('#aTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
-  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),guide:()=>aGuide(),faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:()=>aFile(),dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
+  $('#aTitle').textContent={day:'📋 출석 현황',month:'🗓️ 월별 출석부',roster:'👥 명단·대표 지정',notice:'📢 공지',alm:'🔔 알림',guide:'📖 연수생 안내',faq:'❓ 자주 묻는 질문',hw:'📝 과제',svy:'🗳️ 설문 완료 현황',album:'📷 앨범',file:'📎 자료',dev:'📱 QR 기기 승인',cfg:'⚙️ 설정',duty:'🗂️ 복무 결재·총 출결',room:'🛏️ 생활관 방 배정'}[t];
+  ({day:aDay,month:aMonth,roster:aRoster,notice:()=>aNotice(),alm:()=>window.aAlm&&aAlm(),guide:()=>aGuide(),faq:()=>aFaq(),hw:aHw,svy:()=>window.aSvy&&aSvy(),album:()=>window.aAlbum&&aAlbum(),file:()=>aFile(),dev:aDev,cfg:aCfg,duty:aDuty,room:()=>aRoom(true)})[t]();
 }
 const cellTxt=(x,pre)=>!x?(pre?`<span class="muted">${pre}</span>`:'<span class="x">미출석</span>'):`<span class="${x.status==='출석'?'o':x.status==='지각'?'l':x.status==='결석'?'x':'e'}">${esc(x.time?x.time+' ':'')}${esc(x.status)}</span>`;
 async function aDay(quiet){
@@ -1577,5 +1579,6 @@ if(SESS){const c=LS.get('stu_home');try{const h=c&&JSON.parse(c);if(h&&h.me){ME=
 <script src="album.js?v=4"></script>
 <script src="rich.js?v=2"></script>
 <script src="write.js?v=7"></script>
+<script src="alarm.js?v=1"></script>
 </body>
 </html>
