@@ -638,7 +638,7 @@ function halfCard(k){
   return `<div class="card"><span class="small muted">${k}</span><b class="${c}">${esc(v)}</b></div>`;
 }
 /* (12.30 사용자) 일정의 수업을 누르면 예상 강사·교수요목 카드. 자료는 서버가 강의목록에서 붙여 줌(who·goals·way) */
-const LEC=new Map(),LEC_IN=/^(교수요원|자치회|연수생 주도|원격 콘텐츠|연수생 선택)$/;
+const LEC=new Map(),LEC_IN=/^(교수요원|자치회|연수생 주도|원격 콘텐츠|연수생 선택|K-MOOC|경기도 지식)$/;
 let LEC_CUR='',LEC_FROM=null;
 const lecWho=x=>x.who&&!LEC_IN.test(x.who)?x.who:'';
 function lecAttr(date,x){const k=date+'|'+x.s+'|'+(x.code||x.subj||x.title);LEC.set(k,{date,x});return `data-ev="${esc(k)}" tabindex="0" role="button"`}
