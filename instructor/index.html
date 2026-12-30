@@ -2966,7 +2966,7 @@ A.zipOpen = () => {
     '<div class="sub">강사가 낸 서류와 메일로 받아 등록한 서류를 강사별 폴더로 묶은 압축 파일로 받아요. 링크로 낸 서류·8MB 넘는 파일은 「링크목록.txt」에 주소만 적어요. 강의일이 정한 기간에 든 것만 받아요.</div>' +
     '<div class="row" style="margin-top:8px;flex-wrap:wrap"><label class="sub">강의일 <input type="date" id="zp_a" style="width:auto" aria-label="시작일"></label><label class="sub">~ <input type="date" id="zp_b" style="width:auto" aria-label="끝일"></label>' +
     [['w0', '이번 주'], ['w1', '다음 주'], ['m0', '이번 달'], ['m1', '다음 달'], ['all', '전체 기간']].map(x => '<button class="link" data-act="zpSet" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-    '<div class="row" style="margin-top:8px;flex-wrap:wrap">' + trainSel('zp_t') + '<select id="zp_k" style="width:auto"><option value="">모든 서류</option><option value="card">강사카드만</option><option value="manuscript">원고만</option></select><button data-act="zipGo">압축 파일 받기</button><button class="pri" data-act="csOpen">강사카드 취합</button></div><div id="csBox"></div></div>';
+    '<div class="row" style="margin-top:8px;flex-wrap:wrap">' + trainSel('zp_t') + '<select id="zp_k" style="width:auto"><option value="">모든 서류</option><option value="card">강사카드만</option><option value="manuscript">원고만</option></select><button data-act="zipGo">압축 파일 받기</button><button class="pri" data-act="csOpen">강사카드 취합</button><button data-act="pfBulk">원고 증빙 PDF</button></div><div id="csBox"></div></div>';
   // 처음에는 다가오는 첫 강의가 있는 달(지난 강의뿐이면 이번 달). 기간·연수를 바꾸면 아래 취합 결과는 지운다
   const next = Adm.list.filter(r => r.status !== 'cancelled' && r.status !== 'declined').flatMap(r => (r.sessions || []).map(x => x.date)).filter(d => d && d >= today()).sort()[0] || today();
   zpMonth(new Date(next + 'T00:00'));
@@ -3794,13 +3794,14 @@ A.ivCardTog = () => { Adm.cardOn = Adm.cardOn ? 0 : 1; admRenderLive(true); };
 function ivMsRow(r, live, gr, sub) {
   const all = r.ms || [], ed = Adm.msEd === r.id, t = today(), days = all.map(l => l.d), gone = (r.files || []).filter(f => f.slot === 'manuscript' && (!all.length || ((f.days || []).length && !f.days.some(d => days.indexOf(d) >= 0))));
   const goneH = gone.length ? gr('일정에서 빠진 날', '원고가 남아 있어요', '', gone.map(f => admMsFile(r, f, '')).join('')) : '';
+  const pf = (r.files || []).some(f => f.slot === 'manuscript' && PF.usable(f)) ? '<button data-act="pfOpen">증빙 PDF</button>' : '';
   if (!all.length) return goneH;
   const left = msLeft(r), up = (d, x) => upBtn(x, 'data-chg="admMsUp" data-d="' + d + '"', '메일 등으로 받은 원고를 담당자가 대신 올려요');
   if (!ed && !all.some(l => l.no || l.ok || l.ask) && (!live || !msCare(r))) {
-    const by = msBy(r); return gr('원고', by ? '있으면 ' + by + ' 받아요' : '강의가 끝났어요', (left.length ? up(left[0].d, '받은 원고 올리기') : '') + (live && left.length ? '<button data-act="msReq">문자로 요청</button>' : '') + '<button class="link" data-act="msDueEd">기한 고치기</button>', '') + goneH;
+    const by = msBy(r); return gr('원고', by ? '있으면 ' + by + ' 받아요' : '강의가 끝났어요', pf + (left.length ? up(left[0].d, '받은 원고 올리기') : '') + (live && left.length ? '<button data-act="msReq">문자로 요청</button>' : '') + '<button class="link" data-act="msDueEd">기한 고치기</button>', '') + goneH;
   }
   const a = msAll(r), ok = a.filter(l => l.ok).length, near = left.slice(0, 2).map(l => l.d), far = ed || all.length < 4 ? [] : all.filter(l => !l.ok && near.indexOf(l.d) < 0 && !msOn(r, l.d).length).map(l => l.d), cut = far.length > 1 && Adm.msOnAll !== r.id ? far : [];
-  return gr('원고', a.length ? (ok === a.length ? '<b class="okt">' + (a.length > 1 ? a.length + '일 치 ' : '') + '다 받음</b>' : ok + '/' + a.length + ' 받음') : '받지 않기로 했어요', ed ? '<button data-act="msDueX">취소</button><button class="pri" data-act="msDueSave">저장</button>' : '<button class="link" data-act="msDueEd">기한 고치기</button>',
+  return gr('원고', a.length ? (ok === a.length ? '<b class="okt">' + (a.length > 1 ? a.length + '일 치 ' : '') + '다 받음</b>' : ok + '/' + a.length + ' 받음') : '받지 않기로 했어요', ed ? '<button data-act="msDueX">취소</button><button class="pri" data-act="msDueSave">저장</button>' : pf + '<button class="link" data-act="msDueEd">기한 고치기</button>',
     all.filter(l => cut.indexOf(l.d) < 0).map(l => '<div class="am" data-d="' + l.d + '"><div class="ah"><b class="d">' + dueText(l.d) + '</b>' + (ed ? '<label class="sub">기한 <input type="date" data-k="due" value="' + l.due + '" max="' + l.d + '"></label><label class="fk sub"><input type="checkbox" data-k="no"' + (l.no ? ' checked' : '') + '>원고 받지 않음</label>' :
       '<span class="sub">' + (l.no ? '원고 받지 않음' : l.ok ? '받음' : l.d < t ? '강의 지남' : '기한 ' + dueText(l.due) + dLeft(l.due) + (l.ask ? ', ' + fatK(l.ask) + ' 안내함' : '')) + '</span><span class="fa">' + (!l.ok && !l.no && l.d >= t && live ? '<button data-act="msReq" data-d="' + l.d + '">문자로 요청</button>' : '') + (l.no ? '' : up(l.d, l.ok ? '더 올리기' : '받은 원고 올리기')) + '</span>') + '</div>' + msOn(r, l.d).map(f => admMsFile(r, f, l.d)).join('') + '</div>').join('') +
     (far.length > 1 ? '<p class="sub"><button class="link" data-act="msMore" aria-expanded="' + !cut.length + '">' + (cut.length ? '나머지 ' + far.length + '일 더 보기' : '가까운 날만 보기') + '</button></p>' : '') +
@@ -4058,5 +4059,6 @@ else if (BOOT.admin) admStart();
 else if (BOOT.r) lecStart();
 else $('#app').innerHTML = '<div class="card center"><h2>강사 초빙</h2><div class="sub">연수 담당자가 보낸 주소로 들어와 주세요.</div></div>';
 </script>
+<script src="proof.js?v=1"></script>
 </body>
 </html>
