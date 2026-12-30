@@ -161,31 +161,70 @@ html.wlock body{cursor:progress}html.wlock body>*:not(#ypill){pointer-events:non
 #tdr .cmp .btn{border-radius:18px;padding:8px 14px}
 .todo{grid-template-columns:20px 1fr}.todo .l1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}.todo .l1 b{display:inline}.todo .plus{display:flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;margin:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);font-size:14px;font-weight:700;line-height:1;padding:0;opacity:.7}.todo:hover .plus,.todo .plus:focus-visible{opacity:1}.todo .plus:hover{border-color:var(--acc)}
 @media(max-width:700px){#tdr .r3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tdr .r3>label:nth-child(3){grid-column:1/-1}.todo .plus{display:none}#tdr .msg{max-width:88%}#tdr .msg.me .x{opacity:.6}#tdr .msg:not(.me) .x{display:none}}
-/* 메모(12.30): 목록은 다른 탭처럼 두 줄씩, 메모를 열면 화면 전체가 쓰는 자리로 바뀜 */
+/* 메모(12.30): 포스트잇 판. 종이 색은 어두운 화면에서도 밝게, 글은 짙게 */
 #hd.nom .catw{display:none} /* 메모는 업무 분류와 상관없음 */
-.nt{padding:9px 18px;border-bottom:1px solid var(--line2);cursor:pointer;scroll-margin-top:60px}.nt:hover{background:color-mix(in srgb,var(--acc-t) 50%,transparent)}.nt:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.nt .l1{display:flex;align-items:center;gap:8px;min-width:0}.nt .l1 b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nt .tag{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis}
-.nt>span{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vctl .nq{color:var(--ink)}.vctl .nq input{width:220px;padding:4px 8px;font-size:12.5px;-webkit-appearance:none;appearance:none}
-#memo{min-width:0}#memo:focus{outline:0}#memo.ed{display:flex;flex-direction:column;overflow:hidden}
+:root{--nt-y:#fdf0a6;--nt-p:#ffd4de;--nt-b:#d0e7fd;--nt-g:#daf0c4;--nt-v:#e7ddfd;--nink:#222b3a;--nmute:#596172}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--nt-y:#ecdd92;--nt-p:#ecbdca;--nt-b:#bbd5ee;--nt-g:#c5dcab;--nt-v:#cfc2ee;--nmute:#434b5c}}
+:root[data-theme="dark"]{--nt-y:#ecdd92;--nt-p:#ecbdca;--nt-b:#bbd5ee;--nt-g:#c5dcab;--nt-v:#cfc2ee;--nmute:#434b5c}
+.c-y{--pc:var(--nt-y)}.c-p{--pc:var(--nt-p)}.c-b{--pc:var(--nt-b)}.c-g{--pc:var(--nt-g)}.c-v{--pc:var(--nt-v)}
+#memo{min-width:0}#memo:focus{outline:0}
+#memo.bd{display:flex;flex-direction:column;background:var(--paper)}#memo.bd>h2,#memo.bd>.stamp{flex:none}#memo.bd>h2{background:var(--card)}
+.vctl .nq{color:var(--ink)}.vctl .nq input{width:200px;padding:4px 8px;font-size:12.5px;-webkit-appearance:none;appearance:none}
+.mvs{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}.mvs button{border:0;background:var(--card);padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.mvs button+button{border-left:1px solid var(--line)}.mvs button[aria-pressed="true"]{background:var(--acc);color:var(--on-acc)}
+#mmst{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 18px;font-size:13px;color:var(--muted)}
+.mbd{position:relative;flex:1 0 auto;min-height:360px}
+.mbd.free{background-image:radial-gradient(var(--line) 1.2px,transparent 1.3px);background-size:24px 24px}
+.mempty{position:absolute;left:0;right:0;top:130px;padding:0 24px;text-align:center;color:var(--muted);font-size:13.5px;pointer-events:none}
+.mch{position:absolute;display:flex;align-items:center;gap:6px;height:20px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden}.mch i{width:11px;height:11px;flex:none;border-radius:2px;background:var(--pc);border:1px solid rgba(0,0,0,.25)}.mch span{font-weight:500}
+.pn{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;min-height:136px;padding:2px 12px 7px;background:var(--pc);color:var(--nink);border-radius:2px;box-shadow:0 1px 2px rgba(20,25,40,.18),0 9px 14px -9px rgba(20,25,40,.38);cursor:pointer}
+.pn:focus-visible{outline:3px solid var(--gold-l);outline-offset:2px}
+.mbd.free .pn,.mbd.color .pn.mine{cursor:grab}
+.pn.ed,.mbd.free .pn.ed{cursor:default;box-shadow:0 2px 4px rgba(20,25,40,.2),0 16px 30px -10px rgba(20,25,40,.45)}
+.pn.drag{box-shadow:0 4px 8px rgba(20,25,40,.22),0 22px 36px -12px rgba(20,25,40,.5);transition:none!important}
+.mbd.anim .pn{transition:left .18s ease,top .18s ease}
+@media(prefers-reduced-motion:reduce){.mbd.anim .pn{transition:none}}
+html.mdrag,html.mdrag *{user-select:none!important;cursor:grabbing!important}
+.pn-h{flex:none;display:flex;align-items:center;gap:4px;height:22px;margin:0 -5px;opacity:0;transition:opacity .12s}.pn:hover .pn-h,.pn:focus-within .pn-h,.pn:focus .pn-h,.pn.ed .pn-h{opacity:1} /* 색·지우기는 가리키거나 적을 때만 */
+.mbd.free .pn.ed .pn-h,.mbd.color .pn.ed .pn-h{cursor:grab}
+.pn.ed .pn-h{touch-action:none}
+@media(hover:none){.pn:not(.ed) .pn-h>*{visibility:hidden}.mbd.free .pn-h{touch-action:none}}
+.pn-cs{display:inline-flex;align-items:center;gap:5px}.pn-c{width:14px;height:14px;padding:0;border:1px solid rgba(0,0,0,.3);border-radius:50%;background:var(--pc)}.pn-c[aria-pressed="true"]{border:2px solid var(--nink)}
+.pn-x{margin-left:auto;padding:0 3px;border:0;background:none;color:var(--nink);font-size:18px;line-height:1;opacity:.55}.pn:hover .pn-x:hover{opacity:1}
+.pn-t{flex:1;max-height:300px;overflow:hidden;font-size:14.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}.pn-t b{font-weight:700}.pn-t a{color:#1f3a68;word-break:break-all}
+.pn.more .pn-t{-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+.pn.open .pn-t{max-height:none}
+.pn-f{flex:none;display:flex;align-items:center;gap:6px;min-height:20px;margin-top:6px;font-size:11.5px;color:var(--nmute)}.pn-who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.pn-when,.pn-st{margin-left:auto;white-space:nowrap}.pn-st{font-weight:600}.pn.bad .pn-st{color:#a8201a;font-weight:700}
+/* 판 위에서 적는 칸 */
+.pn .ngr{flex:1}.pn .ngr>textarea,.pn .ngr::after{min-height:66px;padding:0;font-size:14.5px;line-height:1.55;color:var(--nink)}
+:root:root .pn :is(select,textarea),:root:root #memo.ed :is(select,textarea){color-scheme:light}
+.pn .pn-f select{max-width:112px;padding:2px 1px;border:1px solid rgba(0,0,0,.2);border-radius:4px;background:rgba(255,255,255,.6);color:var(--nink);font-size:12px}.pn .pn-f .btn{padding:1px 6px;border-color:rgba(0,0,0,.2);background:rgba(255,255,255,.6);color:var(--nink);font-size:11.5px}.pn .pn-f .sp{flex:1}.pn .pn-f small{font-size:11.5px;white-space:nowrap}
+.pn-w{font-size:11.5px;color:var(--nmute);overflow-wrap:anywhere}.pn-w:empty{display:none}.pn-see{display:none}.pn.open .pn-see{display:block;padding-top:2px}
+.pn-er{margin:6px -6px 0;padding:6px 8px;border-radius:4px;background:#fff;color:#a8201a;font-size:12px}.pn-er .btn{margin-top:4px;border-color:rgba(0,0,0,.2);background:#fff;color:var(--nink)}
+#mms.c-no{color:#a8201a;font-weight:700}
+/* 폰에서 적는 화면(화면 전체가 그 색 종이) */
+#memo.ed{display:flex;flex-direction:column;overflow:hidden}
 .nh{flex:none}.nh small.c-no{color:var(--no);font-weight:700}
 .ner{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 18px;background:var(--no-t);color:var(--no);font-size:13px}
-.ns0{flex:1;min-height:0;overflow:auto;background:var(--paper)}
-.nb{max-width:960px;min-height:100%;margin:0 auto;padding:14px 34px 40px;background:var(--card);border:solid var(--line);border-width:0 1px;display:flex;flex-direction:column}
-.nsc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-bottom:12px;border-bottom:1px solid var(--line2);font-size:13px;color:var(--muted)}.nsc label{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}.nsc select.f{width:auto;max-width:240px;font-weight:600;color:var(--ink)}.nsc span{overflow-wrap:anywhere}
-.ntt{display:block;width:100%;min-width:0;margin:0;padding:18px 0 8px;border:0;background:none;color:var(--ink);font-size:22px;line-height:1.4;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}.ntt:focus-visible,.ngr textarea:focus-visible{outline:0}.ntt::placeholder,.ngr textarea::placeholder{color:var(--muted);opacity:.65}
+.ns0{flex:1;min-height:0;overflow:auto;background:var(--pc)}
+.nb{max-width:960px;min-height:100%;margin:0 auto;padding:12px 18px 40px;display:flex;flex-direction:column;background:var(--pc);color:var(--nink)}
+.nsc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.12);font-size:13px;color:var(--nmute)}.nsc label{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}.nsc select.f{width:auto;max-width:240px;font-weight:600}.nsc span{overflow-wrap:anywhere}
+.nsc select.f,.nsc .btn{border-color:rgba(0,0,0,.2);background:rgba(255,255,255,.65);color:var(--nink)}
+#mmcs{width:100%;gap:14px}#mmcs .pn-c{width:28px;height:28px}
 /* 글칸이 글 길이만큼 저절로 커짐: 같은 글을 안 보이게 겹쳐 놓아 높이를 맞춤(스크롤은 화면 하나만) */
 .ngr{flex:1;display:grid}.ngr::after{content:attr(data-v) " ";visibility:hidden;pointer-events:none}
-.ngr>textarea,.ngr::after,.ntx{grid-area:1/1/2/2;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:6px 0 28px;border:0;border-radius:0;background:none;color:var(--ink);resize:none;overflow:hidden;font-family:var(--sans);font-size:16px;font-weight:400;line-height:1.75;letter-spacing:-.2px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
-.nlk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}.nlk:not(:empty){padding-top:12px;border-top:1px solid var(--line2)}.nlk a{word-break:break-all}
+.ngr>textarea,.ngr::after,.ntx{grid-area:1/1/2/2;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:12px 0 28px;border:0;border-radius:0;background:none;color:var(--nink);resize:none;overflow:hidden;font-family:var(--sans);font-size:17px;font-weight:400;line-height:1.7;letter-spacing:-.2px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+.ngr textarea:focus-visible{outline:0}.ngr textarea::placeholder{color:var(--nmute);opacity:.7}.ntx a,.nlk a{color:#1f3a68}
+.nlk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}.nlk:not(:empty){padding-top:12px;border-top:1px solid rgba(0,0,0,.12)}.nlk a{word-break:break-all}
 dialog .whos.big{max-height:46vh;overflow:auto}dialog .whos.big .chk{color:var(--ink);font-size:13.5px}
 @media(max-width:1000px){#memo.ed,.ns0{overflow:visible}.nh{top:0;z-index:5}}
 @media(max-width:700px){
   html.nw #hd{display:none}.nh{position:sticky;height:50px;padding:0 8px 0 2px;background:var(--head);border:0;z-index:30}.nh .btn{border:0;background:none;color:#fff;font-size:15px;font-weight:700;padding:10px}.nh .btn.dan{color:#ffb9b1;font-weight:600}.nh small{color:rgba(255,255,255,.75)}.nh small.c-no{color:#ffb9b1}
-  #memo.ed{display:block}.ns0{background:none}.nb{max-width:none;min-height:calc(100dvh - 50px);padding:12px 18px 32px;border:0}.ner{padding:8px 18px}
-  .nsc select.f{max-width:none;min-height:38px;font-size:16px}.nsc .btn{padding:8px 12px}.ntt{padding-top:14px}#mmt{font-size:20px!important}
+  #memo.ed{display:block;background:var(--pc)}.ns0{background:none}.nb{max-width:none;min-height:calc(100dvh - 50px);padding:12px 18px 32px}.ner{padding:8px 18px}
+  .nsc select.f{max-width:none;min-height:38px;font-size:16px}.nsc .btn{padding:8px 12px}
   dialog .whos.big{padding:4px 12px;gap:0 18px;max-height:56vh}dialog .whos.big .chk{padding:9px 0;font-size:15px;color:var(--ink)}dialog .whos.big input{width:18px;height:18px}
-  .vctl .nq input{width:100%;font-size:16px}.vctl #mmf{font-size:16px}
+  .vctl .nq input{width:100%;font-size:16px}.vctl #mmf{font-size:16px}.mvs button{padding:6px 9px}
+  .mbd{min-height:calc(100dvh - 230px)}.mch{height:22px;font-size:12.5px}
+  .pn{min-height:104px;padding:9px 10px 7px}.pn-h{display:none}.pn-t{max-height:200px;font-size:14px}.mbd.color .pn.mine,.mbd .pn{cursor:pointer}
 }
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
@@ -733,34 +772,47 @@ function openOrder(){
   $('#fm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await act('apiOrder',{g:f.get('g')||gDef(),text:f.get('text'),to:f.getAll('to'),bid:f.get('bid')})){dlg.close();toast('보냈습니다')}};
 }
 
-/* ---------- 메모(12.30 사용자 "메모 기능도 삽입, 볼 수 있는 범위도 설정 가능하도록") ----------
-   MM  = 서버에서 받은, 내가 볼 수 있는 메모 {notes, people, teams, sig}(part = 목록은 아직 못 받음). 볼 수 없는 메모는 서버가 보내지 않음
-         범위 s: '' 나만 / '팀' to=[팀ID] / '사람' to=[이메일]. 고치기·지우기는 쓴 사람만
-   MQ  = 아직 서버에 못 간 것 {메모ID: {t, x, s, to, b, …}}. 적는 대로 이 기기에도 남겨(wk_n:이메일:ID) 인터넷이 끊기거나 창이 닫혀도 다음에 이어서 저장함
+/* ---------- 메모(12.30 사용자 "메모 기능도 삽입, 볼 수 있는 범위도 설정" → 같은 날 "스티키 노트 식으로… 포스트잇으로 붙이기… 이렇게도 저렇게도 구성… 빈 공간에 클릭해서 하나 만들고 제목 없이 바로 찍찍") ----------
+   판 = 포스트잇을 붙이는 벽. PC: 자유 배치 / 바둑판 / 색깔별(판 위에서 바로 적음) · 폰: 모아보기(두 줄) / 색깔별(누르면 화면 전체에서 적음)
+   MM  = 서버에서 받은, 내가 볼 수 있는 메모 {notes, people, teams, board, sig}(part = 목록은 아직 못 받음). 볼 수 없는 메모는 서버가 보내지 않음
+         범위 s: '' 나만 / '팀' to=[팀ID] / '사람' to=[이메일]. 색 c: ''(노랑) p b g v. 고치기·지우기는 쓴 사람만
+         t = 옛 메모의 제목(새 메모는 빈칸). 글을 고치면 제목은 글의 첫 줄로 합쳐짐
+   MQ  = 아직 서버에 못 간 것 {메모ID: {t, x, s, to, c, b, …}}. 적는 대로 이 기기에도 남겨(wk_n:이메일:ID) 인터넷이 끊기거나 창이 닫혀도 다음에 이어서 저장함
          b = 보고 시작한 값(새 메모는 null) · sn = 보냈지만 답을 못 받은 값 · ad = 지난번 창에서 남은 것 · err, tr = 저장이 안 된 까닭, 번 수
-   MID = 열려 있는 메모(null = 목록) · MW = 쓰는 칸에 마지막으로 그려 넣은 값 {t, x, v: 그 서버 판}
-   저장 단추 없음: 손을 멈추면 조용히 저장하고, 목록으로 나가거나 창을 떠날 때도 저장 */
+   MID = 적고 있는 메모 · MW = 글칸에 마지막으로 그려 넣은 값 {x, el, v: 그 서버 판}
+   MB  = 아직 서버에 못 간 붙인 자리 {ID: [x, y, 겹침, 처음 자리만?]}(wk_nb:이메일). 자리는 보는 사람마다 따로 · MAU = 자리가 없어 이번에 놓아 준 곳
+   저장 단추 없음: 손을 멈추면 조용히 저장하고, 다른 곳을 누르거나 창을 떠날 때도 저장 */
 let MM=null,MQ={},MID=null,MW=null,MME='',MV={q:'',f:''},MSCR=[0,0],MLD=0,MAT=0,MTRY=0,MERR='',MSQ=Date.now(),MCMP=null,MLT=0;
+let MB={},MBT=0,MBS=0,MAU={},MZ=1,MDR=null,MJUST=0,MPD=null,MPX=0,MPY=0,MRZ=0,MNC=LS.get('wk_ncol')||'';
 const MT={},MP={},MO={},MA={},MTAG='w'+mmRnd(4); /* 저장 예약 · 이 기기에 남기기 예약 · 보내는 중 · 방금 끝난 저장·지우기 · 이 창의 표시 */
+const MC=[['','노랑'],['p','분홍'],['b','하늘'],['g','연두'],['v','보라']],mmCk=c=>'c-'+(c||'y');
 function mmRnd(n){return [...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('')}
-const mmNow=()=>{const d=new Date();return today()+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')},mmKey=id=>'wk_n:'+MME+':'+id;
-const mmV=q=>({t:q.t,x:q.x,s:q.s,to:q.to.slice()}),mmSc=q=>q.s+'|'+q.to.slice().sort().join(),mmSame=(a,b)=>a.t===b.t&&a.x===b.x&&mmSc(a)===mmSc(b),mmSent=q=>(q.sn||[]).length>0;
+const mmNow=()=>{const d=new Date();return today()+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')},mmKey=id=>'wk_n:'+MME+':'+id,mmBK=()=>'wk_nb:'+MME;
+const mmV=q=>{const v={t:q.t,x:q.x,s:q.s,to:q.to.slice()};if(q.c!==undefined)v.c=q.c;return v},mmSc=q=>q.s+'|'+q.to.slice().sort().join(),mmSame=(a,b)=>a.t===b.t&&a.x===b.x&&mmSc(a)===mmSc(b)&&(a.c||'')===(b.c||''),mmSent=q=>(q.sn||[]).length>0;
 const mmBlank=q=>!q.b&&!mmSent(q)&&!q.t.trim()&&!q.x.trim(),mmHas=()=>Object.keys(MQ).filter(id=>!mmBlank(MQ[id])),mmLoaded=()=>!!MM&&!MM.part,mmMine=n=>n.by===ME.email,mmOk=()=>!!D&&!!ME&&MME===ME.email;
+/* 옛 메모의 제목은 글의 첫 줄로 보이고 함께 고쳐짐 */
+const mmTx=n=>n.t&&n.t.trim()?(n.x?n.t.trim()+'\n'+n.x:n.t.trim()):n.x;
+const mmPH=()=>matchMedia('(max-width:700px)').matches;
+const mmMode=()=>{const v=LS.get(mmPH()?'wk_nview_ph':'wk_nview');return v==='color'||v==='grid'?v:mmPH()?'grid':'free'};
 const mmOver=q=>q.t.length>200?'제목은 200자까지 저장됩니다. 줄여 주세요.':q.x.length>4e4?'메모 하나에는 4만 자까지 저장됩니다(지금 '+q.x.length.toLocaleString()+'자). 나눠서 적어 주세요.':'',mmBad=q=>mmOver(q)||q.err||'';
-/* 처음 그릴 때, 사람이 바뀌었을 때: 이 기기에 남겨 둔 내 것을 꺼냄. 새로 고친 것이면 쓰던 메모를 그대로 다시 엶 */
+/* 처음 그릴 때, 사람이 바뀌었을 때: 이 기기에 남겨 둔 내 것을 꺼냄. 폰에서 새로 고친 것이면 쓰던 메모를 그대로 다시 엶 */
 function mmBoot(){
-  MME=ME.email;MM=MID=MW=MCMP=null;MQ={};MAT=MTRY=0;MERR='';for(const k in MT)clearTimeout(MT[k]);for(const k in MA)delete MA[k];
+  MME=ME.email;MM=MID=MW=MCMP=MDR=null;MQ={};MB={};MAU={};MAT=MTRY=MBS=0;MBT=0;MERR='';for(const k in MT)clearTimeout(MT[k]);for(const k in MA)delete MA[k];
   try{const c=JSON.parse(LS.get('wk_notes')||'null');if(c&&c.e===MME&&c.d&&c.d.notes)MM=c.d}catch(e){}
   try{const p=mmKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),id=k.slice(p.length);if(k.startsWith(p)&&/^N[0-9a-f]{12}$/.test(id))try{const q=JSON.parse(LS.get(k));if(q&&Array.isArray(q.to))MQ[id]=Object.assign(q,{ad:1})}catch(e){}}}catch(e){}
+  try{const b=JSON.parse(LS.get(mmBK())||'{}');for(const id in b)if(/^N[0-9a-f]{12}$/.test(id)&&Array.isArray(b[id]))MB[id]=b[id]}catch(e){}
+  mmZ();
   const k=YNav.top();if(k.startsWith('n:')&&!QB&&mmGet(k.slice(2))){MID=k.slice(2);TAB='memo'}
 }
+function mmZ(){for(const p of Object.values(Object.assign({},MM&&MM.board,MB)))MZ=Math.max(MZ,+p[2]||0)}
 /* 로그인한 사람이 지난번과 다르면 앞사람의 지난 자료를 지우고 새로 엶(앞사람 것이 잠깐이라도 보이지 않게) */
 function mmSwap(e){['wk_last','wk_notes'].forEach(k=>{try{const c=JSON.parse(LS.get(k)||'null'),w=c&&(c.e||c.me&&c.me.email);if(w&&w!==e)LS.del(k)}catch(x){}});if(!D||!D.me||D.me.email===e)return false;D=null;location.reload();return true}
 const mmCache=()=>{if(!mmLoaded())return;const s=JSON.stringify({e:MME,d:MM});if(s.length<15e5)LS.set('wk_notes',s);else LS.del('wk_notes')};
 function mmPut(id){clearTimeout(MP[id]);delete MP[id];const q=MQ[id];if(q&&!mmBlank(q)){const {again,told,hold,ad,ak,ch,fl,...o}=q;LS.set(mmKey(id),JSON.stringify(o))}}
 function mmDrop(id){clearTimeout(MT[id]);MT[id]=0;clearTimeout(MP[id]);delete MP[id];delete MQ[id];LS.del(mmKey(id))}
-function mmGet(id){const n=MM&&MM.notes.find(z=>z.id===id),q=MQ[id];return q?Object.assign({id,by:ME.email,at:q.at,rev:0},n,mmV(q),{up:q.up,q}):n||null}
-const mmAll=()=>[...new Set((MM?MM.notes.map(n=>n.id):[]).concat(mmHas()))].map(mmGet).sort((a,b)=>a.up<b.up?1:a.up>b.up?-1:0);
+function mmGet(id){const n=MM&&MM.notes.find(z=>z.id===id),q=MQ[id];return q?Object.assign({id,by:ME.email,at:q.at,rev:0,c:''},n,mmV(q),{up:q.up,q}):n||null}
+/* 붙인 순서(새것이 앞). 고치는 동안 자리가 바뀌지 않게 만든 때로 */
+const mmAll=()=>[...new Set((MM?MM.notes.map(n=>n.id):[]).concat(mmHas(),MID!==null?[MID]:[]))].map(mmGet).filter(Boolean).sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:a.id<b.id?1:-1);
 /* 이름은 지금 이 앱 권한이 있는 사람만 나옴 → '실제로 볼 수 있는 사람'과 같음 */
 const mmName=e=>{if(e===ME.email)return '나';const p=(mmLoaded()?MM.people:D.pick||[]).find(x=>x.email===e);return p?p.name:''},mmBy=n=>mmName(n.by)||nmP(n.by);
 const mmTeam=id=>{const c=(D.cats||[]).find(c=>c.team===id);return c?{name:c.name,mem:c.mem||[]}:MM&&MM.teams&&MM.teams[id]||null};
@@ -771,64 +823,141 @@ const mmNames=L=>L.length>12?L.slice(0,11).join(', ')+' 외 '+(L.length-11)+'명
 
 /* ----- 화면 ----- */
 const MF=[['','전체'],['me','나만 보는 것'],['out','내가 공유한 것'],['in','공유받은 것']];
-/* 두 줄: 제목(없으면 첫 줄) · 볼 수 있는 사람 / 고친 때 · 내용. 찾을 때는 찾은 낱말이 있는 곳부터 보임 */
-function mmRow(n,w){const L=n.x.trim().split('\n'),t=n.t.trim()||L.shift().trim()||'(빈 메모)',me=mmMine(n);let x=L.join(' ').replace(/\s+/g,' ').trim();
-  const at=w.map(k=>x.toLowerCase().indexOf(k)).filter(i=>i>40);if(at.length)x='… '+x.slice(Math.min(...at)-16);
-  return `<div class="nt" tabindex="0" role="button" data-note="${esc(n.id)}"><div class="l1"><b>${esc(t.slice(0,200))}</b><span class="tag${me?mmOut(n)?'':' n':' g'}">${esc(me?mmScope(n):mmBy(n)+' 님이 공유')}</span>${n.q?mmBad(n.q)?'<span class="tag r">저장 안 됨</span>':'<span class="tag n">저장 중</span>':''}</div><span>${esc([when(n.up),x.slice(0,300)].filter(Boolean).join(' · '))}</span></div>`}
-function mmList(){
-  const A=mmAll(),w=MV.q.trim().toLowerCase().split(/\s+/).filter(Boolean),L=A.filter(n=>{const me=mmMine(n),o=mmOut(n);return (MV.f==='me'?me&&!o:MV.f==='out'?me&&o:MV.f==='in'?!me:true)&&w.every(k=>(n.t+'\n'+n.x+'\n'+(me?'':mmBy(n))).toLowerCase().includes(k))});
-  return {c:!mmLoaded()?'':L.length===A.length?String(A.length):L.length+' / '+A.length,
-    h:(MERR?`<div class="note c-no">${mmLoaded()?'새로 받지 못해 지난번에 받은 목록입니다. ':''}${esc(MERR)} <button type="button" class="btn" data-mmre>다시 불러오기</button></div>`:'')+L.map(n=>mmRow(n,w)).join('')+
-      (!mmLoaded()?MERR?'':'<div class="note">불러오는 중…</div>':L.length?'':`<div class="note">${A.length?'찾는 메모가 없습니다.':CAN()?'아직 메모가 없습니다. [+ 메모]를 눌러 적으면 저절로 저장됩니다.':'공유받은 메모가 없습니다.'}</div>`)}}
-const mmK=()=>{const n=MID!==null&&mmGet(MID);return n?(mmMine(n)&&CAN()?'E':'R')+MID:CAN()?'L':'l'};
+/* 주소는 누를 수 있게: 붙여 둔 종이와 읽기 화면은 글 안에서, 폰에서 적는 화면은 글 아래에 모아서 */
+const MURL=/(?:https?:\/\/|www\.)[^\s<>"'`“”‘’「」『』【】]+/gi,mmUrl=u=>{u=u.replace(/[.,;:!?…·]+$/,'');while(/[)\]}]$/.test(u)&&!/[([{]/.test(u))u=u.slice(0,-1).replace(/[.,;:!?…·]+$/,'');return u};
+const mmA=u=>`<a href="${esc(/^www/i.test(u)?'https://'+u:u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+function mmLink(x){let o='',i=0;for(const m of x.matchAll(MURL)){const u=mmUrl(m[0]);if(u.length<11)continue;o+=esc(x.slice(i,m.index))+mmA(u);i=m.index+u.length}return o+esc(x.slice(i))}
+function mmLinks(){clearTimeout(MLT);const L=$('#mmlk'),b=$('#mmb');if(!L||!b)return;const h=[...new Set([...b.value.matchAll(MURL)].map(m=>mmUrl(m[0])).filter(u=>u.length>=11))].slice(0,12).map(mmA).join('');mmH(L,h)}
+const mmH=(x,h)=>{if(x._h!==h){x._h=h;x.innerHTML=h}};
+const mmBody=n=>{const t=n.t&&n.t.trim();return t?'<b>'+mmLink(t)+'</b>'+(n.x?'\n'+mmLink(n.x):''):mmLink(n.x)};
+const mmDots=(c,tab)=>MC.map(([k,t])=>`<button type="button" class="pn-c ${mmCk(k)}" data-col="${k}" aria-label="${t}" title="${t}" aria-pressed="${k===(c||'')}"${tab?'':' tabindex="-1"'}></button>`).join('');
+const mmTools=(c,tab)=>`<span class="pn-cs" role="group" aria-label="색">${mmDots(c,tab)}</span><button type="button" class="pn-x" data-del aria-label="지우기" title="지우기"${tab?'':' tabindex="-1"'}>×</button>`;
+/* 붙여 둔 종이: 글 → 아래 줄에 누가 보는지(나만이면 비움)·고친 때 */
+/* 볼 수 있는 사람 한 줄: 팀 이름 · 쓴 사람, 함께 보는 사람들 */
+const mmSee=n=>{const t=n.s==='팀'&&mmTeam(n.to[0]);return (t?t.name+' · ':'')+[mmMine(n)?'':mmBy(n),mmNames(mmSeers(n))].filter(Boolean).join(', ')};
+function mmCardH(n){const me=mmMine(n),st=n.q&&!mmBlank(n.q)?mmBad(n.q)?'저장 안 됨':'저장 중':'',see=!me||mmOut(n)?mmSee(n):'';
+  return `<div class="pn-h">${me&&CAN()?mmTools(n.c):''}</div><div class="pn-t">${mmBody(n)}</div><div class="pn-f"><span class="pn-who"${see?` title="${esc('볼 수 있는 사람: '+see)}"`:''}>${esc(me?mmOut(n)?'👥 '+mmScope(n):'':mmBy(n)+' 님')}</span><span class="${st?'pn-st':'pn-when'}">${st||esc(when(n.up))}</span></div>${me?'':`<div class="pn-w pn-see">볼 수 있는 사람: ${esc(see)}</div>`}`}
+/* 판 위에서 바로 적는 종이(PC) */
+const mmEdH=n=>`<div class="pn-h">${mmTools(n.c,1)}</div><div class="ngr"><textarea id="mmb" placeholder="메모" aria-label="메모"></textarea></div><div class="pn-f"><select id="mmc" aria-label="볼 수 있는 사람"></select><button type="button" class="btn" id="mmp">바꾸기</button><span class="sp"></span><small id="mms" role="status"></small></div><div class="pn-w" id="mmw"></div><div class="pn-er" id="mme" hidden></div>`;
+const mmK=()=>{const n=MID!==null&&mmPH()&&mmGet(MID);return n?(mmMine(n)&&CAN()?'E':'R')+MID:(CAN()?'B':'b')+(mmPH()?'p':'w')};
 /* 앱이 화면을 새로 그릴 때(frame): 보던 메모 화면 그대로면 틀은 두고 바뀐 곳만 고침(적는 중·찾는 중에 새 자료가 와도 글칸이 그대로) */
-function mmFrame(m){if(MID!==null&&!mmGet(MID))MID=MW=null;const s=$('#memo'),k=mmK();document.documentElement.classList.toggle('nw',MID!==null);m.className='wide';if(!s||s.dataset.k!==k){MW=null;m.innerHTML=vMemo(k)}mmPaint()}
+function mmFrame(m){if(MID!==null&&!mmGet(MID))MID=MW=null;const s=$('#memo'),k=mmK();document.documentElement.classList.toggle('nw',k[0]==='E'||k[0]==='R');m.className='wide';if(!s||s.dataset.k!==k){MW=null;m.innerHTML=vMemo(k)}mmPaint()}
 function vMemo(k){
-  if(k[0]==='L'||k==='l')return `<section id="memo" data-k="${k}"><h2 class="hv">메모 <small id="mmn"></small><span class="sp"></span><span class="vctl"><label class="nq"><input class="f" type="search" id="mmq" placeholder="메모 찾기" aria-label="메모 찾기" autocomplete="off" enterkeyhint="search" value="${esc(MV.q)}"></label>${CAN()?`<label><span class="lt">보기</span><select class="f" id="mmf" aria-label="보기">${MF.map(([v,t])=>`<option value="${v}"${v===MV.f?' selected':''}>${t}</option>`).join('')}</select></label>`:''}</span>${CAN()?'<button type="button" class="btn pri" data-new="memo">+ 메모</button>':''}</h2><div id="mmls"></div><p class="stamp">${STAMP}</p></section>`;
-  if(k[0]==='R')return `<section id="memo" class="ed" data-k="${esc(k)}" data-noswipe tabindex="-1"><h2 class="nh"><button type="button" class="btn" id="mmx">‹ 목록</button><small id="mms"></small></h2><div class="ns0"><div class="nb" id="mmro"></div></div></section>`;
-  return `<section id="memo" class="ed" data-k="${esc(k)}" data-noswipe tabindex="-1"><h2 class="nh"><button type="button" class="btn" id="mmx">‹ 목록</button><small id="mms" role="status"></small><span class="sp"></span><button type="button" class="btn dan" id="mmd">지우기</button></h2><div class="ner" id="mme" hidden></div>
-   <div class="ns0"><div class="nb"><div class="nsc"><label>볼 수 있는 사람<select class="f" id="mmc"></select></label><button type="button" class="btn" id="mmp">사람 고르기</button><span id="mmw"></span></div>
-    <input class="ntt" id="mmt" placeholder="제목" aria-label="제목" autocomplete="off" enterkeyhint="next"><div class="ngr"><textarea id="mmb" placeholder="내용" aria-label="내용"></textarea></div><div class="nlk" id="mmlk"></div></div></div></section>`}
+  if(k[0]==='R')return `<section id="memo" class="ed" data-k="${esc(k)}" data-noswipe tabindex="-1"><h2 class="nh"><button type="button" class="btn" id="mmx">‹ 메모</button><small id="mms"></small></h2><div class="ns0"><div class="nb" id="mmro"></div></div></section>`;
+  if(k[0]==='E')return `<section id="memo" class="ed" data-k="${esc(k)}" data-noswipe tabindex="-1"><h2 class="nh"><button type="button" class="btn" id="mmx">‹ 메모</button><small id="mms" role="status"></small><span class="sp"></span><button type="button" class="btn dan" id="mmd">지우기</button></h2><div class="ner" id="mme" hidden></div>
+   <div class="ns0"><div class="nb"><div class="nsc"><span class="pn-cs" id="mmcs" role="group" aria-label="색"></span><label>볼 수 있는 사람<select class="f" id="mmc"></select></label><button type="button" class="btn" id="mmp">사람 고르기</button><span id="mmw"></span></div>
+    <div class="ngr"><textarea id="mmb" placeholder="메모" aria-label="메모"></textarea></div><div class="nlk" id="mmlk"></div></div></div></section>`;
+  const V=k[1]==='p'?[['grid','모아보기'],['color','색깔별']]:[['free','자유 배치'],['grid','바둑판'],['color','색깔별']];
+  return `<section id="memo" class="bd" data-k="${k}"><h2 class="hv">메모 <small id="mmn"></small><span class="sp"></span><span class="vctl"><label class="nq"><input class="f" type="search" id="mmq" placeholder="메모 찾기" aria-label="메모 찾기" autocomplete="off" enterkeyhint="search" value="${esc(MV.q)}"></label>${k[0]==='B'?`<label><span class="lt">보기</span><select class="f" id="mmf" aria-label="보기">${MF.map(([v,t])=>`<option value="${v}"${v===MV.f?' selected':''}>${t}</option>`).join('')}</select></label>`:''}<span class="mvs" role="group" aria-label="배치">${V.map(([v,t])=>`<button type="button" data-mv="${v}">${t}</button>`).join('')}</span></span>${k[0]==='B'?'<button type="button" class="btn pri" data-new="memo">+ 메모</button>':''}</h2><div id="mmst" role="status" hidden></div><div id="mmbd" class="mbd"></div><p class="stamp">${STAMP}</p></section>`}
 function mmPaint(){
-  const s=$('#memo');if(!s||TAB!=='memo'||s.dataset.k!==mmK())return;const set=(x,h)=>{if(x._h!==h){x._h=h;x.innerHTML=h}};
-  if(MID===null){const L=$('#mmls'),r=mmList(),a=document.activeElement,f=L.contains(a)&&a.dataset.note;set(L,r.h);$('#mmn').textContent=r.c;if(f&&!L.contains(document.activeElement)){const y=L.querySelector(`[data-note="${f}"]`);if(y)y.focus({preventScroll:true})}return}
-  if($('#mmro')){const n=mmGet(MID),t=n.s==='팀'&&mmTeam(n.to[0]);$('#mms').textContent=(mmMine(n)?'':mmBy(n)+' 님의 메모 · ')+when(n.up);
-    set($('#mmro'),`<div class="nsc"><b>볼 수 있는 사람</b><span>${esc((t?t.name+' · ':'')+[mmMine(n)?'':mmBy(n),mmNames(mmSeers(n))].filter(Boolean).join(', '))}</span></div>${n.t.trim()?`<div class="ntt" role="heading" aria-level="3">${esc(n.t)}</div>`:'<div class="ntt"></div>'}<div class="ntx">${mmLink(n.x)}</div>`);return}
-  if(MW)mmCatch();else MW={t:'',x:'',v:null};
-  const n=mmGet(MID),put=(x,k)=>{const v=n[k];if(x.value!==v){if(MCMP===x){MW.late=1;return}const f=document.activeElement===x,p=[x.selectionStart,x.selectionEnd];x.value=v;if(f)x.setSelectionRange(Math.min(p[0],v.length),Math.min(p[1],v.length))}MW[k]=x.value};
-  MW.late=0;put($('#mmt'),'t');put($('#mmb'),'x');if(!MW.late&&!n.q)MW.v=n;mmGrow();mmLinks();
+  const s=$('#memo');if(!s||TAB!=='memo'||s.dataset.k!==mmK())return;if(MDR&&MDR.on){MDR.late=1;return}
+  const k=s.dataset.k[0];if(k==='B'||k==='b')return mmBoard();
+  const n=mmGet(MID);if(!n)return;if(s.dataset.c!==mmCk(n.c)){s.classList.remove('c-y','c-p','c-b','c-g','c-v');s.classList.add(s.dataset.c=mmCk(n.c))}
+  if(k==='R'){$('#mms').textContent=(mmMine(n)?'':mmBy(n)+' 님의 메모 · ')+when(n.up);
+    mmH($('#mmro'),`<div class="nsc"><b>볼 수 있는 사람</b><span>${esc(mmSee(n))}</span></div><div class="ntx">${mmBody(n)}</div>`);return}
+  mmEditPaint();mmH($('#mmcs'),mmDots(n.c,1))}
+/* 글칸·볼 수 있는 사람·저장 상태(판 위의 종이와 폰의 적는 화면이 같이 씀) */
+function mmEditPaint(){
+  const b=$('#mmb');if(!b||MID===null)return;if(MW&&MW.el!==b)MW=null;
+  if(MW)mmCatch();else MW={x:'',el:b,v:null};
+  const n=mmGet(MID),v=mmTx(n);MW.late=0;
+  if(b.value!==v&&MCMP===b)MW.late=1;
+  else{if(b.value!==v){const f=document.activeElement===b,p=[b.selectionStart,b.selectionEnd];b.value=v;if(f)b.setSelectionRange(Math.min(p[0],v.length),Math.min(p[1],v.length))}MW.x=b.value}
+  if(!MW.late&&!n.q)MW.v=n;mmGrow();mmLinks();
   const T=(D.cats||[]).filter(c=>c.team&&(c.mine||BOSS())).sort((p,q)=>!!q.mine-!!p.mine),cur=n.s==='팀'?'t:'+n.to[0]:n.s==='사람'?'p':'',L=mmSeers(n),t=n.s==='팀'?mmTeam(n.to[0]):null,c=$('#mmc');
-  set(c,'<option value="">나만</option>'+T.map(z=>`<option value="t:${esc(z.team)}">👥 ${esc(z.name)}</option>`).join('')+(n.s==='팀'&&!T.some(z=>z.team===n.to[0])?`<option value="${esc(cur)}">${t?'👥 '+esc(t.name):'없어진 팀 (나만 봄)'}</option>`:'')+`<option value="p">${n.s==='사람'?'고른 사람 '+L.length+'명':'사람 고르기…'}</option>`);c.value=cur;
+  mmH(c,'<option value="">나만</option>'+T.map(z=>`<option value="t:${esc(z.team)}">👥 ${esc(z.name)}</option>`).join('')+(n.s==='팀'&&!T.some(z=>z.team===n.to[0])?`<option value="${esc(cur)}">${t?'👥 '+esc(t.name):'없어진 팀 (나만 봄)'}</option>`:'')+`<option value="p">${n.s==='사람'?'고른 사람 '+L.length+'명':'사람 고르기…'}</option>`);c.value=cur;
   $('#mmp').hidden=n.s!=='사람';$('#mmw').textContent=!n.s?'':L.length?mmNames(L)+' (보기만 가능)':n.s==='팀'?t?'아직 나 말고 다른 팀원이 없습니다':'':'지금 볼 수 있는 사람이 없습니다';
   mmHead()}
 function mmHead(){
   const s=$('#mms'),e=$('#mme');if(!s||!e||MID===null)return;const n=mmGet(MID),q=MQ[MID],bad=q&&!mmBlank(q)&&mmBad(q);
-  s.textContent=!n||q&&mmBlank(q)?'':bad?'저장 안 됨':q?'저장 중…':'저장됨 · '+when(n.up);s.className=bad?'c-no':'';
-  const h=!bad?'':mmOver(q)?esc(bad):`<span>${esc(bad)} 적은 글은 이 기기에 남아 있고, 잠시 뒤 다시 저장해 봅니다.</span><button type="button" class="btn" id="mmr">지금 저장</button>`;if(e._h!==h){e._h=h;e.innerHTML=h}e.hidden=!bad}
+  s.textContent=!n||q&&mmBlank(q)?'':bad?'저장 안 됨':q?'저장 중…':mmPH()?'저장됨 · '+when(n.up):'저장됨';s.className=bad?'c-no':'';
+  const h=!bad?'':mmOver(q)?esc(bad):`<span>${esc(bad)} 적은 글은 이 기기에 남아 있고, 잠시 뒤 다시 저장해 봅니다.</span> <button type="button" class="btn" id="mmr">지금 저장</button>`;mmH(e,h);e.hidden=!bad}
 const mmGrow=()=>{const b=$('#mmb');if(b&&b.parentNode.dataset.v!==b.value)b.parentNode.dataset.v=b.value};
-/* 맨 끝에 이어 적을 때 커서가 화면 아래로 숨지 않게(글칸이 커지기 전 자리까지만 브라우저가 따라가서 한 줄이 모자람) */
-function mmEye(b){if(b!==document.activeElement||b.selectionEnd<b.value.length)return;const s=b.closest('.ns0'),own=getComputedStyle(s).overflowY==='auto',v=window.visualViewport,d=b.getBoundingClientRect().bottom-4-(own?s.getBoundingClientRect().bottom:v?v.offsetTop+v.height:innerHeight);if(d>0)own?s.scrollTop+=d:scrollBy(0,d)}
-/* 주소는 누를 수 있게: 읽기 화면은 글 안에서, 쓰는 화면은 글 아래에 모아서 */
-const MURL=/(?:https?:\/\/|www\.)[^\s<>"'`“”‘’「」『』【】]+/gi,mmUrl=u=>{u=u.replace(/[.,;:!?…·]+$/,'');while(/[)\]}]$/.test(u)&&!/[([{]/.test(u))u=u.slice(0,-1).replace(/[.,;:!?…·]+$/,'');return u};
-const mmA=u=>`<a href="${esc(/^www/i.test(u)?'https://'+u:u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
-function mmLink(x){let o='',i=0;for(const m of x.matchAll(MURL)){const u=mmUrl(m[0]);if(u.length<11)continue;o+=esc(x.slice(i,m.index))+mmA(u);i=m.index+u.length}return o+esc(x.slice(i))}
-function mmLinks(){clearTimeout(MLT);const L=$('#mmlk'),b=$('#mmb');if(!L||!b)return;const h=[...new Set([...b.value.matchAll(MURL)].map(m=>mmUrl(m[0])).filter(u=>u.length>=11))].slice(0,12).map(mmA).join('');if(L._h!==h){L._h=h;L.innerHTML=h}}
+/* 맨 끝에 이어 적을 때 커서가 화면 아래로 숨지 않게(폰의 적는 화면) */
+function mmEye(b){if(b!==document.activeElement||b.selectionEnd<b.value.length)return;const s=b.closest('.ns0');if(!s)return;const own=getComputedStyle(s).overflowY==='auto',v=window.visualViewport,d=b.getBoundingClientRect().bottom-4-(own?s.getBoundingClientRect().bottom:v?v.offsetTop+v.height:innerHeight);if(d>0)own?s.scrollTop+=d:scrollBy(0,d)}
+
+/* ----- 판 ----- */
+function mmBoard(){
+  const bd=$('#mmbd');if(!bd)return;const A=mmAll(),w=MV.q.trim().toLowerCase().split(/\s+/).filter(Boolean),PH=mmPH();
+  const L=A.filter(n=>{if(n.id===MID)return true;const me=mmMine(n),o=mmOut(n);return (MV.f==='me'?me&&!o:MV.f==='out'?me&&o:MV.f==='in'?!me:true)&&w.every(k=>(mmTx(n)+'\n'+(me?'':mmBy(n))).toLowerCase().includes(k))});
+  $('#mmn').textContent=!mmLoaded()?'':L.length===A.length?String(A.length):L.length+' / '+A.length;
+  const mode=mmMode();document.querySelectorAll('#memo [data-mv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mv===mode));
+  const st=$('#mmst'),h=MERR?`<span class="c-no">${mmLoaded()?'새로 받지 못해 지난번에 받은 것을 보여 줍니다. ':''}${esc(MERR)}</span> <button type="button" class="btn" data-mmre>다시 불러오기</button>`:!mmLoaded()&&!L.length?'불러오는 중…':'';st.hidden=!h;mmH(st,h);
+  const none=mmLoaded()&&!L.length?A.length?'찾는 메모가 없습니다.':!CAN()?'공유받은 메모가 없습니다.':PH?'빈 곳이나 [+ 메모]를 누르면 바로 적을 수 있습니다.':'빈 곳을 누르면 메모가 붙습니다.':'';
+  let em=bd.querySelector(':scope>.mempty');if(!em){em=document.createElement('div');em.className='mempty';bd.appendChild(em)}em.hidden=!none;em.textContent=none;
+  const old=new Map([...bd.querySelectorAll(':scope>.pn')].map(e=>[e.dataset.note,e]));
+  for(const n of L){let e=old.get(n.id);if(e)old.delete(n.id);else{e=document.createElement('article');e.dataset.note=n.id;e.tabIndex=0;bd.appendChild(e)}
+    const mine=mmMine(n)&&CAN(),ed=mine&&n.id===MID&&!PH,open=!ed&&e.classList.contains('open');
+    e.className='pn '+mmCk(n.c)+(ed?' ed':'')+(mine?' mine':'')+(open?' open':'')+(n.q&&!mmBlank(n.q)&&mmBad(n.q)?' bad':'');
+    const h=ed?'E':mmCardH(n);if(e._h!==h){e._h=h;e.innerHTML=ed?mmEdH(n):h;if(ed)MW=null}
+    if(ed)e.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.col===(n.c||'')))}
+  old.forEach(e=>e.remove());
+  if(MID!==null&&!PH)mmEditPaint();
+  mmLayout(L)}
+/* 종이를 자리에 놓기. free = 내가 붙인 자리(없으면 빈 곳을 찾아), grid = 새것부터 빈틈없이, color = 색마다 한 줄(폰은 색마다 한 묶음) */
+function mmLayout(L){
+  const bd=$('#mmbd');if(!bd||TAB!=='memo'||MDR&&MDR.on)return;const W=bd.clientWidth;if(!W)return;
+  L=L||mmAll();const by=new Map(L.map(n=>[n.id,n])),ord=new Map(L.map((n,i)=>[n.id,i]));
+  const mode=mmMode(),PH=mmPH(),pad=PH?10:18,gap=PH?10:16,E=[...bd.querySelectorAll(':scope>.pn')].filter(e=>by.has(e.dataset.note)).sort((a,b)=>ord.get(a.dataset.note)-ord.get(b.dataset.note));
+  bd.classList.remove('free','grid','color');bd.classList.add('mbd',mode);bd.querySelectorAll(':scope>.mch').forEach(x=>x.remove());
+  const cols=mode==='grid'?PH?2:Math.max(1,Math.floor((W-2*pad+gap)/(232+gap))):mode==='color'?PH?2:5:0;
+  const cw=mode==='free'?Math.min(232,W-2*pad):Math.min(PH?999:mode==='color'?260:300,Math.floor((W-2*pad-(cols-1)*gap)/cols));
+  E.forEach(e=>e.style.width=cw+'px');E.forEach(e=>{const t=e.querySelector('.pn-t');if(t)e.classList.toggle('more',!e.classList.contains('open')&&t.scrollHeight>t.clientHeight+3)});
+  const H=new Map(E.map(e=>[e,e.offsetHeight])),at=new Map();let max=0;
+  const set=(e,x,y,z)=>{at.set(e,[x,y,z]);max=Math.max(max,y+H.get(e))};
+  const head=(c,name,num,x,y,w)=>{const d=document.createElement('div');d.className='mch '+mmCk(c);d.dataset.c=c;d.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;d.innerHTML=`<i></i>${name} <span>${num||''}</span>`;bd.appendChild(d);max=Math.max(max,y+20)};
+  /* 여러 줄 가운데 가장 낮은 줄에 차례로 쌓기 → 끝난 높이 */
+  const pile=(list,y0,n)=>{const b=Array(n).fill(y0);list.forEach(e=>{let k=0;for(let i=1;i<n;i++)if(b[i]<b[k])k=i;set(e,pad+k*(cw+gap),b[k]);b[k]+=H.get(e)+gap});return Math.max(...b)};
+  if(mode==='free'){const occ=[],un=[],n=Math.max(1,Math.floor((W-2*pad+gap)/(cw+gap)));
+    E.forEach(e=>{const p=mmPos(e.dataset.note);if(!p)return un.push(e);const x=Math.max(0,Math.min(p[0],W-cw)),y=Math.max(0,p[1]);set(e,x,y,p[2]||1);occ.push([x,y,x+cw,y+H.get(e)])});
+    un.forEach(e=>{ /* 새것부터 왼쪽 위에 */const h=H.get(e);let best=null;for(let k=0;k<n;k++){const x=pad+k*(cw+gap);let y=pad,again=1;while(again){again=0;for(const r of occ)if(r[0]<x+cw+4&&r[2]+4>x&&r[1]<y+h+gap&&r[3]+gap>y){y=r[3]+gap;again=1}}if(!best||y<best[1])best=[x,y]}
+      set(e,best[0],best[1],1);occ.push([best[0],best[1],best[0]+cw,best[1]+h]);const id=e.dataset.note,o=by.get(id);MAU[id]=[best[0],best[1],1];if(!(o.q&&!o.q.b&&!mmSent(o.q)))mmPosSet(id,MAU[id],1)})}
+  else if(mode==='grid')pile(E,pad,cols);
+  else{const G=MC.map(([c,name])=>({c,name,L:E.filter(e=>(by.get(e.dataset.note).c||'')===c)}));
+    if(PH){let y=pad;G.filter(g=>g.L.length).forEach(g=>{head(g.c,g.name,g.L.length,pad,y,W-2*pad);y=pile(g.L,y+24,2)+4})}
+    else G.forEach((g,i)=>{const x=pad+i*(cw+gap);head(g.c,g.name,g.L.length,x,pad-6,cw);let y=pad+22;g.L.forEach(e=>{set(e,x,y);y+=H.get(e)+gap})})}
+  E.forEach(e=>{const p=at.get(e);if(!p)return;const fresh=!e.style.left;if(fresh)e.style.transition='none';e.style.left=p[0]+'px';e.style.top=p[1]+'px';e.style.zIndex=e.classList.contains('ed')?1000:p[2]||'';if(fresh){void e.offsetWidth;e.style.transition=''}});
+  bd.style.height=(max+(mode==='free'?160:48))+'px';
+  if(!bd.classList.contains('anim'))requestAnimationFrame(()=>bd.classList.add('anim'))}
+const mmColAt=x=>{let c=MNC,d=1e9;document.querySelectorAll('#mmbd>.mch').forEach(h=>{const v=Math.abs(h.offsetLeft+h.offsetWidth/2-x);if(v<d){d=v;c=h.dataset.c}});return c};
+
+/* ----- 붙인 자리 ----- */
+function mmPos(id){const p=MB[id];if(p&&!p[3])return p;const s=MM&&MM.board&&MM.board[id];return s||p||MAU[id]||null}
+const mmPosKeep=()=>Object.keys(MB).length?LS.set(mmBK(),JSON.stringify(MB)):LS.del(mmBK());
+function mmPosSet(id,p,first){MB[id]=first?[p[0],p[1],p[2]||1,1]:[p[0],p[1],p[2]||1];mmPosKeep();mmPosLater()}
+function mmPosDrop(id){delete MB[id];delete MAU[id];mmPosKeep()}
+function mmPosLater(ms){clearTimeout(MBT);MBT=setTimeout(mmPosSend,ms===undefined?900:ms)}
+/* 자리는 글과 따로 조용히 보냄. 아직 저장 안 된 새 메모의 자리는 글이 저장된 뒤에 */
+function mmPosSend(bg){clearTimeout(MBT);MBT=0;if(MBS&&bg!==1||!SESS||!mmOk()||!CAN())return;const sent={},pos={},add={};
+  for(const id in MB){const q=MQ[id];if(q&&!q.b&&!mmSent(q))continue;const p=MB[id];sent[id]=p.join();(p[3]?add:pos)[id]=p.slice(0,3)}
+  if(!Object.keys(sent).length)return;MBS=1;const me=MME,opt={ybg:true};if(bg===1)opt.keepalive=true;
+  apiO(opt,'apiNoteBoard',{pos,add}).then(()=>{if(me!==MME)return;MBS=0;for(const id in sent)if(MB[id]&&MB[id].join()===sent[id]){if(MM){MM.board=MM.board||{};if(!MB[id][3]||!MM.board[id])MM.board[id]=MB[id].slice(0,3)}delete MB[id]}mmPosKeep();mmCache();if(Object.keys(MB).some(id=>!MQ[id]||MQ[id].b))mmPosLater()}).catch(e=>{MBS=0;if(!e.relogin&&me===MME)mmPosLater(3e4)})}
 
 /* ----- 열기·닫기 ----- */
-function mmOpen(id){
-  const nw=!id,s=$('#memo');if(nw&&!CAN())return;
-  if(MID===null)MSCR=TAB==='memo'&&s?[s.scrollTop,scrollY]:[0,0];else mmLeave();
-  if(nw){id='N'+mmRnd(6);const at=mmNow();MQ[id]={t:'',x:'',s:'',to:[],b:null,at,up:at}}
-  MID=id;TAB='memo';if(!NAVB)YNav.go('n:'+id);frame();scrollTo(0,0);
-  const a=nw&&$('#mmt')||$('#memo');if(a)a.focus({preventScroll:true})}
+/* id 없음 = 새 메모. at = 붙일 자리 {x, y} 또는 색 {c}. PC는 판 위의 그 종이에서, 폰은 화면 전체에서 적음 */
+function mmOpen(id,at){
+  const nw=!id,PH=mmPH(),s=$('#memo');if(nw&&!CAN())return;
+  if(!nw&&id===MID){const b=$('#mmb');if(b)b.focus();return}
+  if(PH&&MID===null)MSCR=TAB==='memo'&&s?[s.scrollTop,scrollY]:[0,0];
+  if(MID!==null)mmLeave();
+  if(nw){id='N'+mmRnd(6);const t=mmNow();MQ[id]={t:'',x:'',s:'',to:[],c:at&&at.c!==undefined?at.c:MNC,b:null,at:t,up:t};if(at&&at.x!==undefined)mmPosSet(id,[at.x,at.y,++MZ])}
+  MID=id;TAB='memo';if(PH&&!NAVB)YNav.go('n:'+id);
+  if(!PH&&$('#mmbd'))mmPaint();else frame();
+  if(PH)scrollTo(0,0);
+  const b=$('#mmb');
+  if(b&&(nw||!PH)){b.focus({preventScroll:true});b.setSelectionRange(b.value.length,b.value.length);const c=b.closest('.pn');if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
+  else if(PH&&$('#memo'))$('#memo').focus({preventScroll:true})}
 /* 떠날 때: 적던 것을 저장으로 넘기고, 아무것도 안 적은 새 메모는 없던 것으로 */
-function mmLeave(){const id=MID;if(id===null)return;mmCatch();MID=MW=MCMP=null;const q=MQ[id];if(q)mmBlank(q)?mmDrop(id):mmSend(id)}
-function mmClose(nav){const id=MID;if(id===null)return;mmLeave();if(!nav)YNav.done('n:'+id);mmBack(id)}
-function mmBack(id){frame();const s=$('#memo');if(s)s.scrollTop=MSCR[0];scrollTo(0,MSCR[1]);const r=document.querySelector(`#memo [data-note="${id}"]`);if(r){if(!TOUCH())r.focus({preventScroll:true});r.scrollIntoView({block:'nearest'})}}
+function mmLeave(){const id=MID;if(id===null)return;mmCatch();MID=MW=MCMP=null;const q=MQ[id];if(q)mmBlank(q)?(mmDrop(id),mmPosDrop(id)):mmSend(id)}
+/* nav: 1 = 뒤로 가기로, 2 = 다른 곳을 눌러서(커서를 옮기지 않음) */
+function mmClose(nav){const id=MID;if(id===null)return;const PH=mmPH();mmLeave();
+  if(PH){if(nav!==1)YNav.done('n:'+id);mmBack(id);return}
+  mmPaint();if(nav!==2&&!TOUCH()){const c=document.querySelector(`#mmbd [data-note="${id}"]`);if(c)c.focus({preventScroll:true})}}
+function mmBack(){frame();const s=$('#memo');if(s)s.scrollTop=MSCR[0];scrollTo(0,MSCR[1])}
 
 /* ----- 저장 ----- */
-/* 쓰는 칸 → MQ. 마지막으로 그려 넣은 값과 달라진 칸만(그사이 다른 기기에서 온 값을 옛 글로 덮지 않게) */
-function mmCatch(){const a=$('#mmt'),b=$('#mmb'),v={};if(MID===null||!MW||!a||!b)return;if(a.value!==MW.t)v.t=MW.t=a.value;if(b.value!==MW.x)v.x=MW.x=b.value;if('t' in v||'x' in v)mmEdit(MID,v)}
+/* 글칸 → MQ. 마지막으로 그려 넣은 값과 달라졌을 때만(그사이 다른 기기에서 온 값을 옛 글로 덮지 않게) */
+function mmCatch(){const b=$('#mmb');if(MID===null||!MW||!b||MW.el!==b||b.value===MW.x)return;MW.x=b.value;mmEdit(MID,{t:'',x:b.value})}
 function mmEdit(id,v,now){let q=MQ[id];
   if(!q){const n=id===MID&&MW&&MW.v||MM&&MM.notes.find(z=>z.id===id);if(!n||!mmMine(n)||!CAN())return;q=MQ[id]=Object.assign(mmV(n),{at:n.at,b:Object.assign(mmV(n),{rev:n.rev})})}
   delete q.ad;Object.assign(q,v,{ch:1});q.up=mmNow();if(!q.t0)q.t0=Date.now();
@@ -841,7 +970,7 @@ function mmSend(id,bg){
   clearTimeout(MT[id]);MT[id]=0;const q=MQ[id];if(!q||q.hold||!SESS||!CAN()||mmBlank(q))return Promise.resolve();if(mmOver(q)){mmPut(id);return Promise.resolve()}
   if(MO[id]&&!bg){q.again=1;return MO[id]}
   if(q.ad){const s=LS.get(mmKey(id));if(!s){mmDrop(id);mmLoad();return Promise.resolve()}try{Object.assign(q,JSON.parse(s))}catch(e){}delete q.ad} /* 지난번 창에서 남은 것: 그사이 다른 창이 저장했으면 그만둠 */
-  const v=mmV(q),seq=++MSQ,o=Object.assign({id,rev:q.b?q.b.rev:0,tag:MTAG,seq},v),opt={ybg:true};q.sn=(q.sn||[]).concat(Object.assign({n:seq},v)).slice(-3);delete q.again;mmPut(id);
+  const v=mmV(q),seq=++MSQ,o=Object.assign({id,rev:q.b?q.b.rev:0,tag:MTAG,seq},v),opt={ybg:true};q.sn=(q.sn||[]).concat(Object.assign({n:seq},v)).slice(-3);q.st=(q.st||[]).concat(MTAG+':'+seq).slice(-200);delete q.again;mmPut(id);
   if(bg&&new Blob([JSON.stringify(o)]).size<6e4)opt.keepalive=true;
   const p=apiO(opt,'apiNoteSave',o).then(r=>mmDone(id,q,v,seq,r)).catch(e=>mmFail(id,q,e)),all=MO[id]=Promise.all([MO[id],p]).then(()=>{if(MO[id]!==all)return;delete MO[id];const z=MQ[id];if(z&&!z.hold&&!MT[id])mmLater(id,z.err?Math.min(6e4,3e3*2**(z.tr-2)):z.tr?1e3:z.again?0:1200);mmPaint()});
   return all}
@@ -850,42 +979,47 @@ function mmDone(id,q,v,seq,r){
   if(r.gone){q.b=null;q.sn=[];q.again=1;toast('다른 기기에서 지운 메모인데, 여기서 고친 내용이 있어 다시 저장합니다',6000);return}
   if(r.clash){if(MID===id)mmCatch();mmMix(q,r.clash);q.again=1;return}
   delete q.err;delete q.told;q.tr=0;if(seq<(q.ak||0))return;q.ak=seq;q.b=Object.assign({},v,{rev:r.rev});q.sn=q.sn.filter(z=>z.n>seq);q.t0=Date.now();
-  mmSet(Object.assign({id,by:ME.email,at:r.at,up:r.up,rev:r.rev},v));if(mmSame(q,q.b))mmDrop(id);else mmPut(id)}
+  mmSet(Object.assign({id,by:ME.email,at:r.at,up:r.up,rev:r.rev},v));if(mmSame(q,q.b))mmDrop(id);else mmPut(id);
+  if(!MB[id]&&!(MM.board&&MM.board[id])&&MAU[id])mmPosSet(id,MAU[id],1);else if(MB[id])mmPosLater()}
 /* 한 번 안 된 것은(폰을 껐다 켠 때, 서버가 잠깐 바쁠 때) 말없이 1초 뒤 다시. 또 안 되거나 인터넷이 끊겨 있으면 알림 */
 function mmFail(id,q,e){if(MQ[id]!==q||e.relogin)return;q.tr=(q.tr||0)+1;if(q.tr<2&&e.net&&navigator.onLine===false)q.tr=2;if(q.tr>1)q.err=e.message;mmPut(id);if(q.err&&MID!==id&&!q.told&&!q.hold){q.told=1;toast('메모를 저장하지 못했습니다. 적은 글은 이 기기에 남겨 두었고, 잠시 뒤 다시 저장해 봅니다',6000)}}
-/* 다른 기기가 먼저 고친 때: 내가 안 건드린 칸은 그쪽 것으로. 내용을 둘 다 고쳤으면 그쪽 내용을 따로 메모로 남겨 하나도 잃지 않게 */
+/* 다른 기기가 먼저 고친 때: 내가 안 건드린 칸은 그쪽 것으로. 글을 둘 다 고쳤으면 그쪽 글을 따로 메모로 남겨 하나도 잃지 않게 */
 function mmMix(q,n){
   const b=q.b||{t:'',x:'',s:'',to:[]};
-  if(!(q.sn||[]).some(v=>mmSame(v,n))){ /* 앞서 내가 보낸 것이 저장됐는데 답만 못 받은 경우가 아니면 */
-    const x0=q.x;if(q.t===b.t)q.t=n.t;if(mmSc(q)===mmSc(b)){q.s=n.s;q.to=n.to.slice()}
-    if(x0===b.x)q.x=n.x;else if(n.x!==b.x&&n.x!==x0&&n.x.trim()){const id='N'+mmRnd(6),at=mmNow(),t=(n.t.trim()||'메모').slice(0,170)+' (다른 기기에서 고친 것)';MQ[id]={t,x:n.x,s:'',to:[],b:null,at,up:at};mmSend(id);toast('같은 메모를 다른 기기에서도 고쳐서, 그 내용은 「'+t+'」로 따로 남겼습니다',9000)}}
+  if(!(q.sn||[]).some(v=>mmSame(v,n))&&!(n.tag&&(q.st||[]).includes(n.tag))){ /* 앞서 내가 보낸 것이 저장됐는데 답만 못 받은 경우(저장표시로 알아봄)가 아니면 */
+    const mine=mmTx(q),was=mmTx(b),their=mmTx(n);
+    if(mine===was){q.t=n.t;q.x=n.x}
+    else if(their!==was&&their!==mine&&their.trim()){const id='N'+mmRnd(6),at=mmNow(),p=mmPos(n.id);MQ[id]={t:'',x:'(다른 기기에서 고친 것)\n'+their.slice(0,39900),s:'',to:[],c:n.c||'',b:null,at,up:at};if(p)mmPosSet(id,[p[0]+28,p[1]+28,++MZ]);mmSend(id);toast('같은 메모를 다른 기기에서도 고쳐서, 그 내용은 따로 한 장 더 붙였습니다',9000)}
+    if(mmSc(q)===mmSc(b)){q.s=n.s;q.to=n.to.slice()}
+    if((q.c||'')===(b.c||''))q.c=n.c}
   q.b=Object.assign(mmV(n),{rev:n.rev});q.sn=[]}
-function mmSet(n){if(!MM)MM={notes:[],people:[],teams:{},sig:'',part:1};const i=MM.notes.findIndex(z=>z.id===n.id);if(i<0)MM.notes.push(n);else if(MM.notes[i].rev<=n.rev)MM.notes[i]=n;MA[n.id]={t:Date.now(),n};mmCache()}
+function mmSet(n){if(!MM)MM={notes:[],people:[],teams:{},board:{},sig:'',part:1};let i=MM.notes.findIndex(z=>z.id===n.id);if(i<0)i=MM.notes.push(Object.assign({c:''},n))-1;else if(MM.notes[i].rev<=n.rev)MM.notes[i]=Object.assign({},MM.notes[i],n);MA[n.id]={t:Date.now(),n:MM.notes[i]};mmCache()}
 function mmNowSave(){mmCatch();const q=MQ[MID];if(!q)return;delete q.err;q.tr=0;mmHead();mmSend(MID)}
 
 /* ----- 새로 받기 ----- */
 async function mmLoad(){
   if(MLD||!SESS||!mmOk())return;MLD=1;MTRY=Date.now();const t0=MTRY,me=MME;
-  try{const r=await apiO({ybg:true},'apiNotes',mmLoaded()?MM.sig:'');for(let i=0;PDN&&i<20;i++)await new Promise(f=>setTimeout(f,100)); /* 누르는 중에 목록이 바뀌어 엉뚱한 줄이 눌리지 않게 */
+  try{const r=await apiO({ybg:true},'apiNotes',mmLoaded()?MM.sig:'');for(let i=0;(PDN||MDR)&&i<40;i++)await new Promise(f=>setTimeout(f,100)); /* 누르거나 끄는 중에 바뀌어 엉뚱한 것이 눌리지 않게 */
     if(me!==MME)return;MAT=Date.now();MERR='';
     if(!r.same){const L=r.notes;let mix=0; /* 이 요청을 보낸 뒤에 끝난 저장·지우기는 답에 없을 수 있어 내 것으로 덮음 */
       for(const id in MA){const a=MA[id],i=L.findIndex(z=>z.id===id);if(a.t<t0){delete MA[id];continue}mix=1;if(i>=0&&a.n&&L[i].rev>=a.n.rev)continue;if(i>=0)L.splice(i,1);if(a.n)L.push(a.n)}
-      MM={notes:L,people:r.people,teams:r.teams,sig:mix?'':r.sig};mmCache()}
-    mmCatch();if(MID!==null&&!mmGet(MID)&&TAB==='memo'){const id=MID;MID=MW=null;YNav.done('n:'+id);mmBack(id);toast('그사이 지워졌거나 볼 수 없게 된 메모라 목록으로 돌아왔습니다',5000)}
+      MM={notes:L,people:r.people,teams:r.teams,board:r.board||{},sig:mix?'':r.sig};mmZ();mmCache()}
+    mmCatch();if(MID!==null&&!mmGet(MID)&&TAB==='memo'){const id=MID;MID=MW=null;if(mmPH()){YNav.done('n:'+id);mmBack(id)}toast('그사이 지워졌거나 볼 수 없게 된 메모라 닫았습니다',5000)}
   }catch(e){if(me===MME&&!e.relogin)MERR=e.message}finally{MLD=0}
   if(mmOk())mmPaint()}
-/* 앱이 새 자료를 받을 때마다: 메모 목록을 한 번 미리 받아 두고(탭을 누르면 바로 보이게), 남은 저장을 다시 보냄 */
-function mmTick(){if(!SESS||!mmOk())return;if(!MAT&&Date.now()-MTRY>8e3)mmLoad();mmHas().forEach(id=>{if(!MO[id]&&!MT[id])mmLater(id,MQ[id].ad?2500:300)})}
+/* 앱이 새 자료를 받을 때마다: 메모를 한 번 미리 받아 두고(탭을 누르면 바로 보이게), 남은 저장을 다시 보냄 */
+function mmTick(){if(!SESS||!mmOk())return;if(!MAT&&Date.now()-MTRY>8e3)mmLoad();mmHas().forEach(id=>{if(!MO[id]&&!MT[id])mmLater(id,MQ[id].ad?2500:300)});if(!MBT&&!MBS&&Object.keys(MB).length)mmPosLater(1500)}
 /* 창을 떠날 때 */
-function mmFlush(){if(!mmOk())return;mmCatch();mmHas().forEach(id=>{const q=MQ[id];if(q.ad||!q.ch&&Date.now()-(q.fl||0)<5e3)return;q.ch=0;q.fl=Date.now();mmSend(id,1)})}
+function mmFlush(){if(!mmOk())return;mmCatch();mmHas().forEach(id=>{const q=MQ[id];if(q.ad||!q.ch&&Date.now()-(q.fl||0)<5e3)return;q.ch=0;q.fl=Date.now();mmSend(id,1)});mmPosSend(1)}
 /* 나가기(로그아웃): 남은 것을 먼저 저장하고, 안 되면 물어봄 */
 async function mmBye(){if(!mmOk())return true;mmCatch();const all=()=>Promise.all(mmHas().map(id=>mmSend(id)));
   if(mmHas().length)await doing(()=>YBusy.track(Promise.race([all().then(()=>mmHas().length&&all()),new Promise(r=>setTimeout(r,15e3))]),'메모 저장 중…'));
   const n=mmHas().length;if(n&&!confirm('저장하지 못한 메모가 '+n+'건 있습니다. 나가면 사라집니다. 나갈까요?'))return false;
-  Object.keys(MQ).forEach(mmDrop);MID=MW=null;LS.del('wk_notes');return true}
+  mmPosSend(1);Object.keys(MQ).forEach(mmDrop);MID=MW=null;MB={};LS.del(mmBK());LS.del('wk_notes');return true}
 
-/* ----- 볼 수 있는 사람·지우기 ----- */
-function mmScopeSet(s,to){mmEdit(MID,{s,to},1);mmPaint();const b=$('#mmb'),a=$('#mmt');if(!TOUCH()&&b)(a.value.trim()||b.value.trim()?b:a).focus({preventScroll:true})} /* 고른 뒤 글을 적으면 고르기 칸이 아니라 글칸에 들어가게 */
+/* ----- 볼 수 있는 사람·색·지우기 ----- */
+function mmScopeSet(s,to){mmEdit(MID,{s,to},1);mmPaint();const b=$('#mmb');if(!TOUCH()&&b)b.focus({preventScroll:true})} /* 고른 뒤 글을 적으면 고르기 칸이 아니라 글칸에 들어가게 */
+function mmColor(id,c){const n=id&&mmGet(id);if(!n||!mmMine(n)||!CAN())return;MNC=c;LS.set('wk_ncol',c);if((n.c||'')===c)return;if(id===MID)mmCatch();mmEdit(id,{c},1);mmPaint()}
 function mmPick(){
   const id=MID,n=mmGet(id);if(!n)return;const on=new Set(n.s==='사람'?n.to:[]),P=(mmLoaded()?MM.people:(D.pick||[]).filter(p=>p.email!==ME.email)).slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')),two=p=>P.filter(x=>x.name===p.name).length>1?' <small class="muted">'+esc(p.email.split('@')[0])+'</small>':'';
   dlg.innerHTML=`<form method="dialog" id="fm"><h3>볼 수 있는 사람 고르기</h3><div class="small muted">고른 사람은 이 메모를 보기만 합니다. 아무도 고르지 않으면 나만 봅니다.</div>
@@ -896,39 +1030,80 @@ function mmPick(){
   dlg.showModal();$('#cx').onclick=()=>dlg.close();
   $('#fm').onsubmit=e=>{e.preventDefault();const w=new FormData(e.target).getAll('w'),keep=[...on].filter(x=>!P.some(p=>p.email===x));dlg.close();if(MID===id)mmScopeSet(w.length?'사람':'',w.length?w.concat(keep):[])}}
 async function mmDel(id){
-  const n=mmGet(id);if(!n)return;if(n.q&&mmBlank(n.q))return mmClose();
+  const n=id&&mmGet(id);if(!n||!mmMine(n)||!CAN())return;
+  if(n.q&&mmBlank(n.q)){if(id===MID)mmClose(2);else{mmDrop(id);mmPosDrop(id);mmPaint()}return}
   if(!confirm('이 메모를 지울까요?'+(mmOut(n)?'\n함께 보던 사람에게도 더 이상 보이지 않습니다.':'')))return;
   const q=MQ[id];if(q)q.hold=1;
   const ok=await doing(async()=>{if(MO[id])await YBusy.track(MO[id]);const z=mmGet(id);if(z&&(z.rev||q&&mmSent(q)))await api('apiNoteDel',id);return 1});
   if(!ok){if(q&&MQ[id]===q){delete q.hold;mmLater(id,3e3)}return}
-  mmDrop(id);MA[id]={t:Date.now(),n:null};if(MM){MM.notes=MM.notes.filter(z=>z.id!==id);mmCache()}
-  if(MID===id){MID=MW=null;YNav.done('n:'+id);mmBack(id)}else mmPaint();toast('지웠습니다')}
+  mmDrop(id);mmPosDrop(id);MA[id]={t:Date.now(),n:null};if(MM){MM.notes=MM.notes.filter(z=>z.id!==id);if(MM.board)delete MM.board[id];mmCache()}
+  if(MID===id){MID=MW=null;if(mmPH()){YNav.done('n:'+id);mmBack(id)}else mmPaint()}else mmPaint();toast('지웠습니다')}
 
-/* ----- 누르기·키보드 ----- */
+/* ----- 누르기·끌기·키보드 ----- */
 document.addEventListener('compositionstart',e=>{MCMP=e.target});document.addEventListener('compositionend',()=>{MCMP=null;if(MW&&MW.late)setTimeout(mmPaint,0)});
-document.addEventListener('input',e=>{const k=e.target.id;if(k==='mmq'){MV.q=e.target.value;mmPaint()}else if(k==='mmt'||k==='mmb'){mmGrow();if(k==='mmb')mmEye(e.target);mmCatch();clearTimeout(MLT);MLT=setTimeout(mmLinks,400)}});
+document.addEventListener('input',e=>{const k=e.target.id;if(k==='mmq'){MV.q=e.target.value;mmPaint()}else if(k==='mmb'){const b=e.target;mmGrow();mmCatch();clearTimeout(MLT);MLT=setTimeout(mmLinks,400);if(mmPH())mmEye(b);else{mmLayout();if(b.selectionEnd>=b.value.length){const f=b.closest('.pn');if(f)f.querySelector('.pn-f').scrollIntoView({block:'nearest'})}}}});
 document.addEventListener('change',e=>{const k=e.target.id,v=e.target.value;if(k==='mmf'){MV.f=v;mmPaint()}else if(k==='mmc'&&MID!==null){if(v==='p'){e.target.value='';mmPick()}else mmScopeSet(v?'팀':'',v?[v.slice(2)]:[])}});
-document.addEventListener('click',e=>{if(TAB!=='memo'||!D)return;const q=s=>e.target.closest&&e.target.closest(s);let x;
-  if(x=q('#memo [data-note]'))mmOpen(x.dataset.note);else if(q('#mmx'))mmClose();else if(q('#mmd'))mmDel(MID);else if(q('#mmp'))mmPick();else if(q('#mmr'))mmNowSave();else if(q('[data-mmre]')){MERR='';mmPaint();mmLoad()}});
+document.addEventListener('pointerdown',e=>{MPD=e.target;MPX=e.clientX;MPY=e.clientY;MJUST=0;if(TAB!=='memo'||!D||e.button!==0||mmPH()||dlg.open)return;const t=e.target,c=t.closest&&t.closest('#mmbd>.pn');if(!c)return;const mode=mmMode();
+  /* 끌어 옮기기: 자유 배치·색깔별. 적는 중인 종이와 손가락(태블릿)은 위쪽 띠를 잡고 */
+  if(mode==='grid'||t.closest('button,select,textarea,input,a')||(c.classList.contains('ed')||e.pointerType!=='mouse')&&!t.closest('.pn-h')||mode==='color'&&!c.classList.contains('mine'))return;
+  const s=$('#memo');MDR={c,id:c.dataset.note,mode,pid:e.pointerId,x:e.clientX,y:e.clientY,l:c.offsetLeft,t:c.offsetTop,s0:s.scrollTop+scrollY,on:0}},true);
+document.addEventListener('pointermove',e=>{const d=MDR;if(!d||e.pointerId!==d.pid)return;
+  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;d.on=1;d.c.classList.add('drag');d.c.style.zIndex=2000;document.documentElement.classList.add('mdrag');const g=getSelection();if(g)g.removeAllRanges()}
+  e.preventDefault();const s=$('#memo'),bd=$('#mmbd');if(!s||!bd)return;const r=s.getBoundingClientRect();
+  if(e.clientY>Math.min(r.bottom,innerHeight)-30){s.scrollTop+=14;scrollBy(0,14)}else if(e.clientY<Math.max(r.top,0)+56){s.scrollTop-=14;scrollBy(0,-14)}
+  const x=Math.round(Math.max(0,Math.min(d.l+e.clientX-d.x,bd.clientWidth-d.c.offsetWidth))),y=Math.round(Math.max(0,d.t+e.clientY-d.y+(s.scrollTop+scrollY-d.s0)));
+  d.c.style.left=x+'px';d.c.style.top=y+'px';d.nx=x;d.ny=y;if(y+d.c.offsetHeight+80>bd.offsetHeight)bd.style.height=(y+d.c.offsetHeight+80)+'px'},{passive:false});
+function mmDragEnd(e){const d=MDR;if(!d||e.pointerId!==d.pid)return;MDR=null;if(!d.on)return;MJUST=1;
+  d.c.classList.remove('drag');document.documentElement.classList.remove('mdrag');
+  if(e.type==='pointerup'&&d.nx!==undefined){if(d.mode==='free'){mmPosSet(d.id,[d.nx,d.ny,++MZ]);mmPaint()}else{const c=mmColAt(d.nx+d.c.offsetWidth/2);mmColor(d.id,c);mmPaint()}}else mmPaint()}
+document.addEventListener('pointerup',mmDragEnd,true);document.addEventListener('pointercancel',mmDragEnd,true);
+document.addEventListener('click',e=>{if(TAB!=='memo'||!D)return;const t=e.target,q=s=>t.closest&&t.closest(s);let x;
+  if(MJUST){MJUST=0;e.preventDefault();return} /* 끌어 옮긴 바로 뒤의 누름 */
+  if(q('dialog')||q('[data-new]'))return;
+  if(q('#mmx'))return mmClose();if(q('#mmd'))return mmDel(MID);if(q('#mmp'))return mmPick();if(q('#mmr'))return mmNowSave();if(q('[data-mmre]')){MERR='';mmPaint();mmLoad();return}
+  if(x=q('[data-mv]')){if(MID!==null)mmClose(2);LS.set(mmPH()?'wk_nview_ph':'wk_nview',x.dataset.mv);document.querySelectorAll('#mmbd>.pn').forEach(c=>c.classList.remove('open'));mmPaint();return}
+  const card=q('#mmbd>.pn');
+  if(x=q('[data-col]'))return mmColor(card?card.dataset.note:MID,x.dataset.col);
+  if(q('[data-del]')){if(card)mmDel(card.dataset.note);return}
+  const inEd=MPD&&MPD.closest&&MPD.closest('.pn.ed');
+  if(q('#mmbd')){
+    if(card){if(q('a'))return;const id=card.dataset.note;if(id===MID){if(!q('textarea,select')){const b=$('#mmb');if(b)b.focus()}return}
+      const n=mmGet(id);if(!n)return;if(mmPH()||mmMine(n)&&CAN())return mmOpen(id);
+      if(MID!==null)mmClose(2);card.classList.toggle('open');return mmLayout()}
+    /* 종이에서 누르기 시작했거나(글을 끌어 고르다 판에서 손을 뗀 것) 끈 것은 빈 곳을 누른 것이 아님 */
+    if(e.detail&&(MPD&&MPD.closest&&MPD.closest('#mmbd>.pn')||Math.hypot(e.clientX-MPX,e.clientY-MPY)>8))return;
+    if(MID!==null)return mmClose(2); /* 적던 것을 마침. 한 번 더 누르면 새 종이 */
+    if(!CAN())return;const bd=$('#mmbd'),r=bd.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,at={};
+    if(!mmPH()){const mode=mmMode();if(mode==='free'){at.x=Math.round(Math.max(4,Math.min(px-40,bd.clientWidth-236)));at.y=Math.round(Math.max(4,py-32))}else if(mode==='color')at.c=mmColAt(px)}
+    return mmOpen('',at)}
+  if(MID!==null&&!mmPH()&&!inEd&&!q('.pn.ed')&&!q('#toast'))mmClose(2)});
 document.addEventListener('keydown',e=>{
   if(TAB!=='memo'||!D||dlg.open||$('#app').hidden)return;const k=e.key,g=e.target,ime=e.isComposing||e.keyCode===229;
+  if(k==='Escape'&&g.id==='mmq'){e.preventDefault();if(g.value){g.value=MV.q='';mmPaint()}else g.blur();return}
   if(MID!==null){
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){e.preventDefault();mmNowSave()}
-    else if(k==='Escape'&&!ime){e.preventDefault();if(g.id==='mmc')$('#memo').focus({preventScroll:true});else mmClose()}
-    else if((k==='Enter'||k==='ArrowDown')&&!ime&&g.id==='mmt'){e.preventDefault();const b=$('#mmb');b.focus();b.setSelectionRange(0,0)}
-    else if(k==='ArrowUp'&&!ime&&!e.shiftKey&&g.id==='mmb'&&!g.selectionEnd){e.preventDefault();$('#mmt').focus()}
+    else if((k==='Escape'||k==='Enter'&&(e.ctrlKey||e.metaKey))&&!ime){e.preventDefault();if(g.id==='mmc'){const b=$('#mmb');if(b)b.focus()}else mmClose()}
     return}
-  if(ime||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;const row=g.closest&&g.closest('#memo [data-note]');
-  if((k==='Enter'||k===' ')&&row&&row===g){e.preventDefault();mmOpen(row.dataset.note);return}
-  if(k==='Escape'&&g.id==='mmq'){e.preventDefault();if(g.value){g.value=MV.q='';mmPaint()}else g.blur();return}
-  if(k!=='ArrowDown'&&k!=='ArrowUp'||g.closest&&g.closest('select,textarea,button,a')||g.id==='mmq'&&k==='ArrowUp')return;
-  const L=[...document.querySelectorAll('#mmls [data-note]')],i=L.indexOf(row),y=L[i<0?0:Math.max(0,Math.min(L.length-1,i+(k==='ArrowDown'?1:-1)))];if(!y)return;e.preventDefault();y.focus({preventScroll:true});y.scrollIntoView({block:'nearest'})});
-addEventListener('pagehide',mmFlush);addEventListener('online',()=>mmHas().forEach(id=>mmSend(id)));
+  if(ime||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;const card=g.closest&&g.closest('#mmbd>.pn');
+  if(card&&g===card){
+    if(k==='Enter'||k===' '){e.preventDefault();MPD=card;card.click();return}
+    if(k==='Delete'||k==='Backspace'){e.preventDefault();mmDel(card.dataset.note);return}
+    if(k==='Escape'&&card.classList.contains('open')){e.preventDefault();card.classList.remove('open');mmLayout();return}}
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];
+  if(!dir||g.closest&&g.closest('select,textarea,button,a')&&!card||g.id==='mmq'&&k!=='ArrowDown')return;
+  const L=[...document.querySelectorAll('#mmbd>.pn')];if(!L.length)return;let best=null;
+  if(!card)best=L.slice().sort((a,b)=>a.offsetTop-b.offsetTop||a.offsetLeft-b.offsetLeft)[0];
+  else{const R=card.getBoundingClientRect();let bv=1e9;for(const o of L){if(o===card)continue;const r=o.getBoundingClientRect(),dx=r.left+r.width/2-R.left-R.width/2,dy=r.top+r.height/2-R.top-R.height/2,main=dx*dir[0]+dy*dir[1];if(main<=8)continue;const v=main+2.5*(Math.abs(dx*dir[1])+Math.abs(dy*dir[0]));if(v<bv){bv=v;best=o}}}
+  e.preventDefault();if(best){best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest'})}});
+addEventListener('pagehide',mmFlush);addEventListener('online',()=>{mmHas().forEach(id=>mmSend(id));if(Object.keys(MB).length)mmPosLater(300)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return mmFlush();if(TAB==='memo'&&Date.now()-MTRY>8e3)mmLoad();mmTick()});
+/* 창 크기가 바뀌면 다시 놓음(폰 너비를 넘나들면 화면을 새로) */
+addEventListener('resize',()=>{clearTimeout(MRZ);MRZ=setTimeout(()=>{const s=$('#memo');if(TAB!=='memo'||!D||!s||!mmOk())return;if(s.dataset.k!==mmK())frame();else if($('#mmbd'))mmPaint()},120)});
+if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{if(TAB==='memo'&&D&&$('#mmbd'))mmLayout()});
 /* 저장하지 못한 글이 있을 때만 창 닫기 전에 물어봄(FEVER! 탭의 닫기·로그아웃도 이것을 봄) */
 addEventListener('beforeunload',e=>{if(!mmOk())return;mmCatch();if(mmHas().some(id=>mmBad(MQ[id])||MQ[id].x.length>18e3)){e.preventDefault();e.returnValue=''}});
 /* 메모 탭을 쓰는 동안 25초에 한 번쯤 조용히 새로 받음(다른 사람이 공유한 것, 다른 기기에서 고친 것) */
-['pointermove','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,()=>{if(TAB==='memo'&&!document.hidden&&!LOCK&&Date.now()-MTRY>25e3)mmLoad()},{passive:true,capture:true}));
+['pointermove','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,()=>{if(TAB==='memo'&&!document.hidden&&!LOCK&&!MDR&&Date.now()-MTRY>25e3)mmLoad()},{passive:true,capture:true}));
 
 /* ---------- 누르기 ---------- */
 document.addEventListener('click',async e=>{
