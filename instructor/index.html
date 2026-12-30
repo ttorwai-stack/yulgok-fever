@@ -3754,10 +3754,10 @@ function ivPre(r, v) {
     li('grade', '강사료', c && c.rows.length ? FeeCalc.won(c.total.pay) + '원' + (c.rows.some(x => x.ms) ? ' (원고료 포함)' : '') : c ? v.fee.grade : '') + li('syllabus', '교수요목', one(v.syllabus)) + '</ul>' +
     '<div class="chs"><h3>보낼 곳</h3>' + cb('mail', ch.mail, !ch.m, '메일', ch.m ? esc(v.lecEmail) : '주소를 적으면 보낼 수 있어요') + cb('sms', ch.sms, 0, '문자', ph ? esc(ph) + (isMob() ? '' : '<small>글을 복사해 드려요</small>') : isMob() ? '받는 번호는 문자 앱에서' : '글을 복사해 드려요') + '<button class="link" data-act="ivTx">보낼 글 보기</button></div>' +
     '<div class="go"><button class="pri" data-act="ivSend">' + (sv ? '저장하고 보내기' : '보내기') + '</button>' + (sv ? '<button data-act="ivSave">저장만 하기</button>' : '') + '</div>' +
-    (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>' : '');
+    (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>' + schHtml(r) : '');
 }
 // ── (12.30 사용자) 일정 앱의 준비 체크(요청 보냄·수락·강사카드·원고·결재·공문·완료)를 초빙 화면에서도. 안 보이는 창의 일정 앱이 계산·저장한다 ──
-const SCH = { st: {}, at: {}, fr: null, on: false };   // on: 시험이 끝나면 켬
+const SCH = { st: {}, at: {}, fr: null, on: true };
 function schApp() {
   return SCH.fr || (SCH.fr = new Promise((ok, no) => {
     let s = null; try { s = JSON.parse(lsG('mirae_sess', 'null') || 'null'); } catch (e) { }

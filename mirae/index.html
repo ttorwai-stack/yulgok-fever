@@ -2949,6 +2949,21 @@ $('#drB').addEventListener('click',e=>{const b=e.target.closest('.tcb');if(!b)re
    자동 채움 = mpauto.js, 화면 = mpedit.js, 한글 파일 = mplan.js(서식 tpl/monthly.hwpx). 단추를 처음 누를 때 받아 옵니다. 세 파일은 아래 window.MIRAE로만 이 앱의 자료와 함수를 씁니다 */
 window.MIRAE={nextLecId,portalLink:ledPortalLink,crsSeq,subsOf,sKey,selList,XS_IN,INV_LB,INV_LIVE,invRowsOf,rvOrgOk,ledAll,mins,dur,dayHours,fmtH,linesOf,insParse,insShow,insOf,isBun,rvIsNm,srT,subT,tc1,tcTop,noInv,rmList,rmExt,rmWarn,rmBad,mOf,invLive,lecById,fInfo,fields,GRPN,MONTHS,allDays,ovIdx,esc,md,api,post_,pcall,pcallBg,call,setSt,openDay,snapGet,snapList,snapBase,mcOf,otherG,lecShare,lecPatch,lecWarn,invLoad,clone,reload,ckDraw,
   srm:s=>SRM.get(s),get G(){return G},get months(){return months},get lec(){return lec},get cfg(){return cfg},get ROOMS(){return ROOMS},get INVOK(){return INVOK},get SNAPS(){return SNAPS},get MCOK(){return MCOK},get ME(){return ME},get RO(){return RO},get DAM(){return DAM},get PUB(){return PUB},get SESS(){return SESS},get edit(){return edit},get saving(){return SAVES>0},get me(){return me},get busy(){return !!(drag||LDirty||SNAPV||RV&&RV.busy)},get ver(){return VER}};
+/* (12.30 사용자 "포털에는 그 기능이 없거든") 강사 초빙 포털이 안 보이는 창으로 이 앱을 열어 같은 준비 체크를 읽고 누름. 계산·저장은 여기 것(prep0·ckSet)을 그대로 씀 */
+let MPB=false;
+window.MIRPREP=(function(){
+  const wait=async f=>{for(let i=0;i<150&&!f();i++)await new Promise(r=>setTimeout(r,400));return f()};
+  const inG=(g,f)=>{const g0=G;if(g!==G){G=g;srBuild()}try{return f()}finally{if(G!==g0){G=g0;srBuild()}}};
+  const view=(g,id)=>inG(g,()=>{const o=prepN(id,g),L=lecById(id,g);return {g,id,title:L?L.t:'',t:o.t,done:o.done,all:o.all,past:!!o.past,non:o.non,ro:RO,
+    items:ckShow(o).map(([k,lb])=>{const z=o.k[k],v=o.ck[k];return {k,lb,on:z.on,auto:z.auto,n:ckN(z),d:v&&(z.on&&!z.auto||k==='snd')?ckD(v):'',tip:z.auto?CK_AUTO[k]:z.on?'다시 누르면 풀려요':CK_OFF[k]}})}});
+  const of=room=>Object.keys(INV).filter(k=>(INV[k]||[]).some(x=>x.r===room)).map(k=>k.split('|'));
+  return {
+    async get(room,fresh){
+      if(!await wait(()=>PUB||MPB))return {err:'slow'};if(PUB||!SESS)return {err:'login'};
+      if(fresh){INVJ=null}await invLoad();await markLoad();if(!INVFRESH||!MARK0)return {err:'slow'};if(window.IVA)await IVA.load();
+      return {list:of(room).map(([g,id])=>view(g,id))}},
+    async set(g,id,k){inG(g,()=>ckSet(id,g,k));await CKQ;return {err:CKE&&CKE.id===id?CKE.t:'',view:view(g,id)}}
+  }})();
 const MPV='6',mpLoad=()=>mpLoad.p||(mpLoad.p=['../mirae15/hwform.js','mplan.js','mpauto.js','mpedit.js'].reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u+'?v='+MPV;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{mpLoad.p=null;throw e}));
 async function mpOpen(ym){setSt('세부운영계획을 여는 중…');await mpLoad();await window.MPE.open(ym);setSt('')}
 /* (12.30) 초빙 공문 만들기: 일정에서 고른 강의로 기안할 글과 붙임 파일을 만듦. 포털에 초빙을 만드는 것(rv…)과 별개이고 읽기만 합니다. 화면 = invdoc-ui.js, 글·한글 파일 = 초빙 포털과 같은 instructor/invdoc.js, 강사 이름 모으기 = mpauto.js */
@@ -2987,7 +3002,7 @@ $('#ivBtn').onclick=async()=>{const m=$('#invMsg'),t=m.textContent;m.textContent
   await reload();layPull();
   DAM=ME.role==='담당';RO=!(ME.role==='편집'||ME.role==='관리자'||DAM);
   if(SESS&&!RO)invLoad().then(()=>setTimeout(()=>ledAll().catch(()=>{}).then(()=>{syncLoad();if(window.IVA)IVA.load()}),200)); // 강사 대장을 미리 받아 둠(담당 이상). (12.29) 초빙 상태를 다 받은 뒤에(동시에 부르면 둘 다 3배 느려짐)
-  document.body.classList.toggle('ro',RO);document.body.classList.toggle('dam',DAM);document.body.classList.toggle('adm',ME.role==='관리자');render();
+  document.body.classList.toggle('ro',RO);document.body.classList.toggle('dam',DAM);document.body.classList.toggle('adm',ME.role==='관리자');render();MPB=true;
   $('#invBtn').style.display=SESS&&!PUB?'':'none';$('#rvBtn').style.display=RO?'none':'';
   if(gotData)setSt('최신 상태');
   cmLoad();setInterval(()=>{if(!document.hidden&&!drag)cmLoad()},30000);
