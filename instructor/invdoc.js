@@ -110,9 +110,9 @@
     const t = today || ymd(new Date()), ds = datesOf(rooms), d = ds.filter(x => x >= t)[0];
     return d ? dueOne(d, today) : ds.length ? dueOne(ds[ds.length - 1], today) : ymd(work(plus(ymdD(t), 3), 1));
   }
-  // 한 공문에 먼 강의도 있으면: 적은 날짜보다 전전주 목요일이 뒤인 강의는 원칙대로
+  // 한 공문에 먼 강의도 있으면: 적은 날짜보다 전전주 목요일이 뒤인 강사는 원칙대로(강사카드는 한 번 내므로 강사마다 첫 강의로 봄)
   function dueLater(rooms, due) {
-    const d = datesOf(rooms).filter(x => due && ymd(weekThu(x, 2)) > due)[0];
+    const d = [...new Set(rooms.map(r => datesOf([r])[0]).filter(Boolean))].sort().filter(x => due && ymd(weekThu(x, 2)) > due)[0];
     return d ? '(' + (+d.slice(5, 7)) + '. ' + (+d.slice(8)) + '. 이후 강의는 강의일이 포함된 주의 전전 주 목요일까지)' : '';
   }
 
@@ -311,14 +311,30 @@
     });
     return { xml: out, rows: at, h: total };
   }
+  // 강좌가 하나면(12.30 사용자) '참고' 대신 연수 개요 표에 강사·일시·강좌명·장소·교수요목을 모두 적고 현황 표는 뺀다
+  function oneLecture(sec, g, o) {
+    const r = g.items[0].r, ds = sessOf(r).filter(s => !o.rg || (s.date >= o.rg[0] && s.date <= o.rg[1])), syl = sylShort(r.syllabus);
+    const who = g.items.map(it => [it.r.lecOrg, (it.r.fee && it.r.fee.pos) || it.r.lecPos, it.r.lecName].filter(Boolean).join(' '));
+    const P = t => '<hp:p id="0" paraPrIDRef="16" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="9"><hp:t>' + xesc(t) + '</hp:t></hp:run></hp:p>';
+    const V = [who, [...(ds.length ? ds : sessOf(r)).map(sessLine), r.courseName || ''], [placeText(r, o).join(' ')], syl.length > 1 ? syl.map(x => '- ' + x) : syl.length ? syl : ['']];
+    const rows = sec.match(/<hp:tr>(?:(?!<\/hp:tr>)[\s\S])*<\/hp:tr>/g), at = rows.findIndex(x => x.includes('[2. 강의 및 강사 현황] 참고')), tc = rows[at].match(/<hp:tc (?:(?!<hp:tc )[\s\S])*<\/hp:tc>/g)[1];
+    V.forEach((L, i) => {
+      const c = tc.replace(/<hp:p [\s\S]*<\/hp:p>/, () => L.map(P).join('')).replace(/rowAddr="\d+"/, 'rowAddr="' + (at - 1 + i) + '"').replace(/rowSpan="4"/, 'rowSpan="1"').replace(/(<hp:cellSz [^>]*height=")\d+"/, '$1' + Math.max(1615, L.length * 1366 + 249) + '"');
+      const x = rows[at + i]; sec = sec.replace(x, () => i ? x.replace('</hp:tr>', () => c + '</hp:tr>') : x.replace(tc, () => c));
+    });
+    // 둘째 제목과 현황 표를 빼고, 표 아래 설명(캡션)은 개요 표 아래 줄로
+    const h = sec.lastIndexOf('<hp:p ', sec.indexOf('>2. 강의 및 강사 현황<')), e = sec.indexOf('</hp:p>', sec.lastIndexOf('</hp:tbl>')) + 7, cut = sec.slice(h, e), cap = (cut.match(/<hp:caption [\s\S]*?<hp:t>([^<]*)<\/hp:t>/) || [])[1] || '';
+    return sec.slice(0, h) + '<hp:p id="0" paraPrIDRef="20" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="11"><hp:t>' + cap + '</hp:t></hp:run></hp:p>' + sec.slice(e);
+  }
   async function noticeHwpx(JSZip, tpl, g, o) {
     const z = await JSZip.loadAsync(tpl), out = new JSZip();
     let sec = await z.file('Contents/section0.xml').async('string');
-    const aid = g.kind === '보조', v = inviteVals(g.items[0].r, o), tb = listRows(lectures(g.items, o, aid), o), later = dueLater(g.items.map(it => it.r), o.due);
+    const aid = g.kind === '보조', v = inviteVals(g.items[0].r, o), lec = lectures(g.items, o, aid), tb = listRows(lec, o), later = dueLater(g.items.map(it => it.r), o.due);
     const ppl = Math.max(0, ...g.items.map(it => peopleOf(it.r) || 0));
     // 현황 표의 줄 수·높이를 여는 꼬리표에 적고 줄을 끼워 넣음
     const mark = sec.indexOf('{{LIST}}'), at = sec.lastIndexOf('<hp:tbl ', mark);
     sec = sec.slice(0, at) + sec.slice(at, mark).replace(/rowCnt="\d+"/, 'rowCnt="' + tb.rows + '"').replace(/(<hp:sz [^>]*height=")\d+"/, '$1' + tb.h + '"') + tb.xml + sec.slice(mark + 8);
+    if (lec.length === 1) sec = oneLecture(sec, g, o);
     if (aid) {   // 보조강사: 원고료 줄 셋(국문·PPT·지급 기준)은 뺌
       const rows = sec.match(/<hp:tr>(?:(?!<\/hp:tr>)[\s\S])*<\/hp:tr>/g);
       rows.filter(x => /원고료 지급 기준|>PPT<|>강사료 및 원고료는/.test(x)).forEach(x => sec = sec.replace(x, ''));
