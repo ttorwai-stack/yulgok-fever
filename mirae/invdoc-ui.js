@@ -6,7 +6,7 @@ const A=window.MIRAE,P=window.MPA,I=window.InvDoc;if(!A||!P||!I)return;
 const {esc,mins,linesOf}=A,{uniq,dw,dot}=P,$=(q,e)=>(e||D).querySelector(q),$$=(q,e)=>[...(e||D).querySelectorAll(q)];
 const DT=d=>new Date(d+'T00:00:00'),ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>ymd(new Date());
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'{}')||{};localStorage.setItem(k,JSON.stringify(v))}catch(e){}return {}};
-let D=null,S=null;const ST={},MEM={rooms:null,at:0,plan:null,T:null};
+let D=null,S=null;const ST={},MEM={doc:{},rooms:null,at:0,plan:null,T:null};
 
 // ---------- 공문에 늘 같은 글(포털 [초빙 공문]과 같은 자리 invDocSet에 기억해 둘이 함께 씀) ----------
 const DEF={target:'일반직공무원(6급)',place:'경기도교육청율곡연수원 본원\n(경기도 파주시 자운서원로 184)',sub1:'강사카드_강의일자_강사명 형식으로 제출, 상세 제출방법 별도 안내',sub2:'',c1n:'',c1p:'',c2n:'',c2p:'',
@@ -51,6 +51,9 @@ function items(){const out=[],mk=made();
   return out.sort((a,b)=>f(a)<f(b)?-1:f(a)>f(b)?1:a.c===b.c?String(a.r.lecName||'힣').localeCompare(b.r.lecName||'힣','ko'):0)}
 /* 소속·직위: 포털 초빙 방 → 강의 목록에 그 분 앞에 적힌 소속 → 강사 대장. '가나초 홍길동, 김철수'처럼 앞사람에게만 적힌 소속은 대장에 다른 소속이 있으면 대장을 따름 */
 const wrote=(c,n)=>[...(c.L?[...linesOf(c.L.tc),...A.insOf(c.L)]:[]),...String(S.X.ros[c.id]||'').split('\n')].some(t=>P.men(P.ppl(t)).some(q=>q.name===n&&q.org));
+/* 큰 교시 안의 한 순서만 맡은 초빙(입교식 안의 축하 공연 등): 공문에는 초빙에 적힌 강좌명·시간·교수요목을 씀 */
+function partOf(rm,c,ss){if(!rm||!Array.isArray(rm.sessions))return null;const n=v=>String(v||'').replace(/[^0-9A-Za-z가-힣]/g,''),a=n(String(rm.courseName||'').split('_')[0]),b=n(c.t);if(!a||a.includes(b)||b.includes(a))return null;
+  const h=ss.map(s=>rm.sessions.find(q=>q.date===s.date&&mins(q.start)>=mins(s.x.st)&&mins(q.end)<=mins(s.x.en)&&(mins(q.end)-mins(q.start))<.75*(mins(s.x.en)-mins(s.x.st))));return h.every(Boolean)?{id:rm.id,t:rm.courseName,ss:h.map(q=>({date:q.date,start:q.start,end:q.end}))}:null}
 function one(o,mk){const {c,p,ss}=o,v=S.ov[o.k]||{},g=S.g;o.fx=[];
   const nm=v.name!==undefined?v.name:p.name,own=nm===p.name||!p.name,rm=own&&S.X.rooms&&p.r&&S.X.rooms[p.r];let org=own&&p.org||'',pos=own&&p.txt?posIn(p.txt,p.name):''; // 다른 분으로 고쳐 적으면 앞 분의 소속은 버리고 대장에서 새로 찾음
   if(rm){if(rm.lecOrg)org=rm.lecOrg;pos=(rm.fee&&rm.fee.pos)||pos}
@@ -63,6 +66,7 @@ function one(o,mk){const {c,p,ss}=o,v=S.ov[o.k]||{},g=S.g;o.fx=[];
   const ms=uniq(ss.map(s=>A.mOf(s.x,s.date)||'대면')),d=String(S.set.place||'').split('\n'),rl=uniq(ss.flatMap(s=>A.rmList(s.x))).filter(q=>A.ROOMS.includes(q)),ex=uniq(ss.flatMap(s=>P.extL(s.x)));
   const place=rl.length?[[`${d[0]||''} ${rl.join(', ')}`.trim(),...ex].join(', '),d[1]||'']:ex.length?[ex.join(', '),'']:ms.join()==='비대면'?['온라인(실시간 원격)','']:'';
   o.r={id:o.k,sessions:when(ss),courseName:t,lecName:name,lecOrg:org,lecPos:pos,fee:{grade:p.role==='보조'?'보조':'',pos},place,method:ms.length>1?'혼합(대면+비대면)':ms[0],expected:S.set.ppl||S.n||'',syllabus:syl.join('\n')};
+  const pt=partOf(rm,c,ss);if(pt){const d=MEM.doc[pt.id]||{},q=linesOf(d.syllabus).map(x=>x.replace(/^[-·•]\s*/,''));Object.assign(o.r,{courseName:pt.t,sessions:pt.ss,syllabus:q.join('\n')});y.length=syl.length=0;syl.push(...q)}
   o.kind=v.kind||I.classify(o.r);o.recv=v.recv!==undefined?v.recv:I.rcptOf(o.r);
   const iv=nm&&c.L?A.invRowsOf(g,c.id).filter(x=>x.name===nm):[],lv=iv.find(x=>A.INV_LIVE.includes(x.roomSt)),no=!lv&&iv.some(x=>x.roomSt==='declined');
   o.on=v.on!==undefined?v.on:!!(name||org)&&!no;
@@ -181,6 +185,7 @@ async function extra(force){const T=S,bad=[];say('강사 소속·직위를 불�
   try{if(!A.INVOK||force)await A.invLoad();if(!A.INVOK)throw new Error('응답 없음')}catch(e){bad.push('초빙 진행 상태')}
   if(MEM.rooms&&!force&&Date.now()-MEM.at<3e5)T.X.rooms=MEM.rooms;
   else try{const r=await A.pcallBg('adm_rooms'),o={};(Array.isArray(r)?r:Object.values(r||{})).forEach(x=>{if(x&&x.id)o[x.id]=x});MEM.rooms=T.X.rooms=o;MEM.at=Date.now()}catch(e){if(MEM.rooms)T.X.rooms=MEM.rooms;bad.push('포털에 적힌 소속')}
+  {const ids=uniq(T.C.flatMap(c=>c.ss.flatMap(s=>s.x.id?A.invLive(T.g,s.x.id,s.date,s.x).map(x=>partOf((T.X.rooms||{})[x.r],c,[s])).filter(Boolean).map(z=>z.id):[]))).filter(i=>!MEM.doc[i]||force);if(ids.length)try{(await A.pcallBg('adm_roomsDoc',ids)).forEach(z=>{MEM.doc[z.id]=z})}catch(e){bad.push('초빙에 적힌 교수요목')}}
   await plan;if(S===T&&D.open)redo(true);
   try{T.led=await A.ledAll()}catch(e){bad.push('강사 대장')}
   if(S!==T||!D.open)return;redo(true);
@@ -220,7 +225,7 @@ function shell(){if(!document.getElementById('ivdCss')){const s=document.createE
   D.addEventListener('keydown',e=>{e.stopPropagation();keys(e)});D.addEventListener('cancel',e=>{e.preventDefault()});
   window.addEventListener('keydown',e=>{if(!D.open||D.contains(e.target)||document.querySelector('dialog.ysv[open]'))return;e.stopImmediatePropagation();keys(e)},true);
   D.addEventListener('close',()=>{dg=null})}
-function open(){if(!D)shell();const g=A.G;S=ST[g]||(ST[g]={g,sel:new Set(),ov:{},man:{},view:'crs',q:'',ym:'',X:{rooms:MEM.rooms,ros:{}},n:'',led:null,imp:''});S.set=setLoad(g);S.relOn=0;scan();S.lost=null;
+function open(){if(!D)shell();const g=A.G;S=ST[g]||(ST[g]={g,sel:new Set(),ov:{},man:{},view:'crs',q:'',ym:'',X:{rooms:MEM.rooms,ros:{}},n:'',led:null,imp:''});if(S.fp){S.fp=0;S.sel=new Set();S.man={};for(const k in S.ov)delete S.ov[k].on}S.set=setLoad(g);S.relOn=0;scan();S.lost=null;
   const sl=A.selList().map(o=>A.sKey(o.date,o.s)).filter(k=>S.by.has(k)),im=sl.join('\n');if(sl.length&&im!==S.imp){S.sel=new Set(sl);S.man={}}S.imp=im; // 타임라인에서 Ctrl로 묶어 둔 교시가 있으면 그것부터
   if(!D.open)D.showModal();say('');dirLoad();drawAll();D.focus({preventScroll:true});
   const f=$$('.il .c').find(e=>{const i=e.querySelector('[data-s]');return i&&i.dataset.s.slice(0,10)>=today()});if(f&&!S.scr){S.scr=1;$('.il').scrollTop=Math.max(0,f.offsetTop-$('.il').offsetTop)}
@@ -248,7 +253,7 @@ const CSS=`#ivd{position:fixed;inset:var(--ybh,0px) 0 0 0;width:auto;height:auto
 function pickFrom(p){const who=new Set(p.map(x=>x[0])),miss=[];S.sel=new Set();S.man={};
   for(const [n,ds] of p){let hit=0;for(const s of S.by.values())if(ds.includes(s.date)&&s.cr.a.some(q=>q.name===n)){S.sel.add(s.k);hit=1}if(!hit)miss.push(n)}
   for(const o of items()){const w=o.p.name;(S.ov[o.k]=S.ov[o.k]||{}).on=who.has(w)}
-  drawAll();return uniq(miss)}
+  S.fp=1;drawAll();return uniq(miss)}
 async function from(p){const e=open();if(!p.length)return e;await e;if(!D.open)return;const m=pickFrom(p);if(m.length)say(`일정에 이름이 없어 넣지 못한 강사: ${m.join(', ')}. 일정의 강사 칸에 이름을 적으면 들어갑니다`,'bad')}
 window.IVD={open,from,sync:()=>redo(false),items,get state(){return S}};
 })();
