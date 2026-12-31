@@ -342,11 +342,11 @@ ul.ck li{padding:0 0 0 23px!important} ul.ck li::before{top:11px;left:0} ul.ck l
 #d-side .go,.ipop .go{display:grid;gap:8px;margin-top:14px} #d-side .go button,.ipop .go button{width:100%;min-height:45px;padding:8px 12px;font-size:15.5px;line-height:1.35} #d-side .ft1{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--sub)} #d-side .ft1 button{font-size:13px}
 .dty{background:var(--now);border-bottom:1px solid var(--line)} .dty p{margin:6px 0 0;overflow-wrap:anywhere}
 /* 더 보기 */
-#d-top{display:flex;gap:6px} #d-more{position:absolute;right:16px;top:calc(100% - 2px);width:310px;max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);overflow-y:auto;z-index:30;padding:6px 0;background:var(--card);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 30px rgba(10,20,45,.2)} #d-more>button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;text-align:left;border:0;border-radius:0;background:none;color:var(--ink);padding:8px 16px;font-size:14.5px} #d-more>button:hover{background:color-mix(in srgb,var(--pri) 8%,transparent)} #d-more>button.bad{color:var(--bad)} #d-more>button.armed{background:var(--bad);color:#fff} #d-more small{font-size:12.5px;color:var(--sub);text-align:right} #d-more .mi0{margin:6px 0;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--sub)}
+#d-top{display:flex;gap:6px} #d-more{position:absolute;right:16px;top:calc(100% - 2px);width:310px;max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);overflow-y:auto;z-index:30;padding:6px 0;background:var(--card);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 30px rgba(10,20,45,.2)} #d-more>button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;text-align:left;border:0;border-radius:0;background:none;color:var(--ink);padding:8px 16px;font-size:14.5px} #d-more>button:hover{background:color-mix(in srgb,var(--pri) 8%,transparent)} #d-more>button.bad{color:var(--bad)} #d-more>button.armed{background:var(--bad);color:#fff} #d-more .mgh{margin-top:6px;padding:8px 16px 2px;border-top:1px solid var(--line);font-size:12px;font-weight:700;color:var(--sub)} #d-more>.mgh:first-child{border-top:0;margin-top:0} #d-side .cxl{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)} #d-side .cxl button{flex:none;color:var(--bad);font-size:14px;padding:8px 14px} #d-side .cxl button.armed{background:var(--bad);color:#fff} #d-side .cxl small{font-size:12.5px;line-height:1.5;color:var(--sub)} #d-side .cxl small b{color:var(--bad)} #d-more small{font-size:12.5px;color:var(--sub);text-align:right} #d-more .mi0{margin:6px 0;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--sub)}
 /* 창 안 */
 .dcl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 0;border-bottom:1px solid var(--line)} .dcl>:first-child{flex:1 1 120px;font-weight:600} .dcl input[type=date]{width:auto;margin-left:4px;padding:5px 8px} .frm{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)} .frm:first-child{border-top:0} .frm b,.frm .sub{display:block;overflow-wrap:anywhere} .frm button{flex:none;padding:5px 10px;font-size:13.5px} #iv-fl{max-height:min(420px,50vh);overflow-y:auto;margin-top:10px}
 @media(min-width:1000px){
-  body.adm .wrap,body.adm #dock .dk-in{max-width:1376px} #d-more .mo{display:none}
+  body.adm .wrap,body.adm #dock .dk-in{max-width:1376px} #d-more .mo{display:none} #d-more>.mo+.mgh{border-top:0;margin-top:0} #d-side .cxl{position:sticky;bottom:-22px;background:var(--card);margin-bottom:-22px;padding-bottom:18px}
   .iv{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start;padding-top:20px} #d-main>section:not([hidden])~section:not([hidden]){margin-top:30px} #d-side{position:sticky;top:72px;background:var(--card);border:1px solid var(--line);padding:20px 22px 22px;max-height:calc(100vh - 88px);overflow-y:auto} .dty{margin:-20px -22px 18px;padding:18px 22px 20px}
   .cf-c.ta>textarea{min-height:42px;height:42px;border:0;border-radius:0;background:transparent;padding:9px 12px;font-size:15px;box-shadow:none} .cf-c.ta>textarea:focus{box-shadow:none;border:0} .cf-n{padding:0 12px 9px} .cf-x{padding:6px 12px;font-size:14.5px;min-height:42px} .cf-v>.cf-c.h2{flex:0 0 38%!important}
   .cf-v.mul>#iv-ses{width:100%} .sx{min-height:42px;padding-right:6px;flex-wrap:wrap} .sx+.sx{border-top:1px dashed var(--line)} .sx input{height:42px;width:auto;border:0;border-radius:0;background:transparent;padding:0 6px;font-size:15px;box-shadow:none} .sx input[data-k=date]{width:140px;padding-left:12px} .sx input[type=time]{width:122px} .sx .hr{width:54px;text-align:right;margin-left:6px} .sx .nt{flex:1 1 150px;min-width:0;margin-left:14px} .sx input:focus{background:var(--now);box-shadow:inset 0 0 0 2px var(--gk);border:0} .sx .fmsg{flex:0 0 100%;margin:0} .sx .fmsg:not(:empty){padding:0 12px 8px} .sx.bad{background:var(--badbg)} .sxa{padding:4px 12px 9px;font-size:14px} .sx+.sxa{border-top:1px dashed var(--line)}
@@ -3587,11 +3587,21 @@ const ivTitle = v => '<div class="c">' + esc(v.courseName || (Adm.cur.from ? '�
 A.moreTog = () => { Adm.more = Adm.more ? 0 : 1; admRenderLive(true); };
 function ivMenu(r) {
   const st = r.status, it = (act, t, sub, cls) => '<button data-act="' + act + '"' + (cls ? ' class="' + cls + '"' : '') + '><span>' + t + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
-  return it('pvOpen', '강사 화면 보기', '', 'mo') + it('copyLink', '강사 전용 주소 복사') + it('ivLed', '강사 대장에서 보기', r.lecT ? esc(r.lecT) : '연결 안 됨') + it('mailOpen', '메일 앱으로 보내기') +
-    (unsent(r) && !Adm.gotOn ? it('ivGotOn', '받은 서류 올리기', '메일 등으로 먼저 받았을 때') : '') +
-    (isConf(st) ? it('docsOpen', '받을 서류와 기한 고치기') : '') + (st === 'accepted' ? it('confirm', '강의 확정') : '') + it('cloneOpen', '다른 강사에게 초빙', '강의 내용은 그대로') +
-    '<div class="mi0">인증번호 ' + (r.pinSet ? '강사가 정함' : '아직 없음. 강사 주소는 강사가 먼저 열게 해 주세요(먼저 연 사람이 번호를 정해요).') + (r.privAck ? '<br>개인정보 안내 동의 ' + fatK(r.privAck) : '') + '</div>' + (r.pinSet ? it('pinReset', '인증번호 초기화', '강사가 번호를 잊었을 때') : '') +
-    (st !== 'cancelled' && st !== 'declined' ? it('cancel', '초빙 취소', told(r) && mailOn(r) ? '강사에게 메일로 알려요' : '', 'bad') : '') + (isSuper() ? it('delRoom', '초빙 삭제', '', 'bad') : '');
+  // (12.31 사용자 "메뉴가 중구난방") 같은 일끼리 묶고 작은 제목. 인증번호 안내 글은 오른쪽 '지금 어디까지' 아래로
+  const grp = (t, h) => h ? '<div class="mgh">' + t + '</div>' + h : '';
+  return it('pvOpen', '강사 화면 보기', '', 'mo') +
+    grp('강사에게 보내기', it('copyLink', '강사 전용 주소 복사') + it('mailOpen', '메일 앱으로 보내기')) +
+    grp('이 초빙', (st === 'accepted' ? it('confirm', '강의 확정') : '') + (isConf(st) ? it('docsOpen', '받을 서류와 기한 고치기') : '') + (unsent(r) && !Adm.gotOn ? it('ivGotOn', '받은 서류 올리기', '메일 등으로 먼저 받았을 때') : '') + it('cloneOpen', '이 강의 복사해 새 초빙', '다른 강사에게')) +
+    grp('강사', it('ivLed', '강사 대장에서 보기', r.lecT ? esc(r.lecT) : '연결 안 됨') + (r.pinSet ? it('pinReset', '인증번호 초기화', '번호를 잊었을 때') : '')) +
+    grp('그만두기', (canCancel(r) ? it('cancel', '초빙 취소', '기록은 남아요', 'bad') : '') + (isSuper() ? it('delRoom', '초빙 삭제', '대화·파일까지 지워요', 'bad') : ''));
+}
+const canCancel = r => r.id && r.status !== 'cancelled' && r.status !== 'declined';
+// ⋯ 밖에서도 보이는 [초빙 취소]. 누르기 전에 메일이 나가는지 보이고, 두 번 눌러야 취소
+function ivCxl(r) {
+  if (!canCancel(r)) return '';
+  const pin = r.pinSet ? '강사가 정함' : '아직 없음(주소는 강사가 먼저 열게 해 주세요. 먼저 연 사람이 번호를 정해요)';
+  return '<p class="ft1">인증번호 ' + pin + (r.privAck ? '<br>개인정보 안내 동의 ' + fatK(r.privAck) : '') + '</p><div class="cxl"><button data-act="cancel">초빙 취소</button><small>' +
+    (!told(r) ? '강사에게는 아무것도 안 나가요.' : mailOn(r) ? '<b>강사에게 취소 메일이 나가요.</b>' : '메일은 안 나가요. 전화나 문자로 알려 주세요.') + ' 기록은 남아요.</small></div>';
 }
 const fatK = iso => { const d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const dayK = iso => fatK(iso).split(' ').slice(0, 2).join(' ');
@@ -3792,7 +3802,7 @@ function ivCh(v) {   // 보낼 곳. 고른 것은 이 기기에 기억한다
 A.ivCh = el => { Adm.ch[el.dataset.k] = el.checked; lstore.set('admCh', JSON.stringify(Adm.ch)); ivSide(); };
 function ivSide() {
   const el = $('#d-side'), r = Adm.cur; if (!el || !r) return; const v = admView(), pre = unsent(r);
-  el.classList.toggle('pre', pre); put('#d-side', pre ? ivPre(r, v) : ivPost(r, v));
+  el.classList.toggle('pre', pre); put('#d-side', (pre ? ivPre(r, v) : ivPost(r, v)) + ivCxl(r));
 }
 function ivPre(r, v) {
   const c = v.fee.grade ? FeeCalc.calc(v, v.feeStd) : null, ss = sesSort(v.sessions), ch = ivCh(v), sv = edOn() || !r.id, ex = String(v.expected || '').trim(), one = x => String(x || '').trim().split('\n')[0], ph = String(v.lecPhone || '').trim();
