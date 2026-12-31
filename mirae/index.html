@@ -619,14 +619,16 @@ function prep0(id,g){const m=mkOf(id,g),L=lecById(id,g),ck=mkCk(m),rows=invRowsO
   const da=window.IVA&&IVA.of(g,id),dl=new Set();const N=P.length,hand=(k,p)=>{const v=ck[k];return !!v&&(!Array.isArray(v[2])||!v[2].length||v[2].includes(p.s))};
   const of=(p,no)=>{const h=k=>k!==no&&hand(k,p),q=pMs(p.x),r={};r.card=pCard(p.x)||h('card');r.ms=!!q&&q[0]>=q[1]||h('ms');r.acc=pAcc(p.x)||r.card||h('ms')||h('acc');r.snd=r.acc||h('snd');const w=da&&da(p.s);if(w)w.left.forEach(d=>dl.add(d));r.fix=!!w&&!w.left.length||h('fix');r.all=r.snd&&r.acc&&r.card&&r.ms&&r.fix;return r};
   o.legacy=!!m&&m.st==='완료'&&(N===1||!m.ck);
-  const F=P.map(p=>of(p));F.forEach((r,i)=>{r.fin=o.legacy||!!(ck.snd&&Array.isArray(ck.snd[2])&&ck.snd[2].includes('✓'+P[i].s));r.done=r.fin||r.all});o.F=F;o.of=of;
+  // (12.31 사용자 "원고까지 다 오면 그냥 자동 완료지") 강사카드·원고가 다 오면 그 강사는 저절로 완료(결재·공문은 안 봄). 사람이 완료를 풀면 '✗이름'이 남아 다시 저절로 완료되지 않음
+  const mkd=x=>!!(ck.snd&&Array.isArray(ck.snd[2])&&ck.snd[2].includes(x));
+  const F=P.map(p=>of(p));F.forEach((r,i)=>{const off=mkd('✗'+P[i].s);r.fin=!off&&(o.legacy||mkd('✓'+P[i].s));r.done=!off&&(r.fin||r.card&&r.ms)});o.F=F;o.of=of;
   const q=P.map(p=>pMs(p.x)),kn=q.filter(Boolean);
   for(const [k] of CKS){const a=F.filter(r=>r[k]).length;o.k[k]={on:a===N,auto:P.every(p=>of(p,k)[k]),a,N,no:P.filter((p,i)=>!F[i][k]).map(p=>p.s)}}
   const S=o.k.snd,A=o.k.acc,C=o.k.card,M=o.k.ms,X=o.k.fix;M.na=kn.length===N&&kn.every(v=>!v[1]);M.unk=live.length>0&&!kn.length;if(N===1&&q[0]&&q[0][1]>1){M.a=q[0][0];M.N=q[0][1]} // 한 분이 여러 날 강의하면 날짜로 셈
   if(N===1&&!X.on&&dl.size){X.a=da(P[0].s).have.size;X.N=X.a+dl.size} // 공문도 달마다 나가면 날짜로 셈(1/2)
   o.dl=[...dl].sort();if(grp.length)o.miss=P.filter(p=>!p.x).map(p=>p.s);
   const dead=rows.filter(x=>x.roomSt==='declined').map(x=>x.name);o.bad=P.filter(p=>!p.x&&dead.includes(p.s)).map(p=>p.s);if(!P[0].s&&dead.length)o.bad=dead;
-  o.all=!o.legacy&&F.every(r=>r.all);o.done=F.every(r=>r.done);
+  o.all=!o.legacy&&F.every(r=>r.all&&r.done);o.done=F.every(r=>r.done);
   const n=z=>N>1&&z.a?` ${z.a}/${N}`:'',left=!C.on&&!M.on?'서류접수 중':!C.on?'강사카드 대기':!M.on?(M.unk?'원고 확인 전':'원고 대기'):'';
   const part=o.miss.length&&live.length&&!A.on?`초빙 ${N-o.miss.length}/${N}`:''; // 묶음에서 몇 명만 초빙을 만든 상태
   const cf=P.every(p=>p.x&&INV_STG[p.x.roomSt]>=3); // 포털에서 확정된 초빙(12.30 사용자 "초빙이 확정되면 일정에도 확정")
@@ -669,11 +671,12 @@ function ckDraw(){render();const f=document.activeElement,fk=f&&f.classList.cont
 /* who = 그분 한 분만(초빙 포털). 없으면 강좌의 전원(일정 화면) */
 function ckSet(id,g,k,who){const o=prepN(id,g),m=o.m,all=o.P.map(p=>p.s).filter(Boolean),d=new Date(),z=n=>String(n).padStart(2,'0'),at=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
   const many=o.P.length>1,wi=who?o.P.findIndex(p=>p.s===who):-1,tg=wi<0?all:[who],ops=[];
-  const have=key=>{const v=o.ck[key];if(!v)return [];const w=Array.isArray(v[2])?v[2]:[],nm=w.filter(x=>x[0]!=='✓');return (nm.length||w.length?nm:all).concat(w.filter(x=>x[0]==='✓'))};
+  const have=key=>{const v=o.ck[key];if(!v)return [];const w=Array.isArray(v[2])?v[2]:[],nm=w.filter(x=>x[0]!=='✓'&&x[0]!=='✗');return (nm.length||w.length?nm:all).concat(w.filter(x=>x[0]==='✓'||x[0]==='✗'))};
   const put=(key,w)=>ops.push({id,g,k:key,on:w.length>0,w,at});
-  if(!many){const on=k==='fin'?!o.done:!o.k[k].on;ops.push({id,g,k,on,w:all,at})}
-  else{const on=k==='fin'?!(wi<0?o.done:o.F[wi].done):!(wi<0?o.k[k].on:o.F[wi][k]),key=k==='fin'?'snd':k,mark=key==='snd'&&k==='fin'?tg.map(x=>'✓'+x):tg;
+  if(o.non||!all.length||(!many&&k!=='fin')){const on=k==='fin'?!o.done:!o.k[k].on,mm=k==='snd'?have(k).filter(x=>x[0]==='✓'||x[0]==='✗'):[];ops.push({id,g,k,on:on||mm.length>0,w:k==='snd'?(on?all:[]).concat(mm):all,at})}
+  else{const on=k==='fin'?!(wi<0?o.done:o.F[wi].done):!(wi<0?o.k[k].on:o.F[wi][k]),key=k==='fin'?'snd':k,mark=k==='fin'?tg.map(x=>'✓'+x):tg;
     let w=have(key).filter(x=>!mark.includes(x));if(on)w=w.concat(mark);
+    if(k==='fin'){const no=tg.map(x=>'✗'+x);w=w.filter(x=>!no.includes(x));if(!on)w=w.concat(no)}
     if(o.legacy){const keep=all.filter(x=>!(k==='fin'&&!on&&tg.includes(x))).map(x=>'✓'+x);if(key==='snd')w=[...new Set(w.filter(x=>x[0]!=='✓').concat(keep))];else put('snd',[...new Set(have('snd').concat(keep))])}
     put(key,w);if(m&&m.st==='완료')ops.push({id,g,k:'fin',on:false,w:[],at})}
   CKE=null;ops.forEach(j=>{CKP.push(j);ckPut(j)});setSt('체크 저장 중…');ckDraw();
@@ -687,10 +690,10 @@ const mkAdm=()=>!!(ME&&ME.role==='관리자');let MKP=null,mkOpen='';
 const CK_OFF={snd:'문자·메일·전화로 강사에게 요청을 보냈으면 누르세요',acc:'강사가 초빙 포털에서 수락하면 저절로 체크됩니다. 따로 답을 받았으면 누르세요',card:'강사가 초빙 포털로 강사카드를 내면 저절로 체크됩니다. 따로 받았으면 누르세요',ms:'강사가 초빙 포털로 원고를 내면 저절로 체크됩니다. 따로 받았으면 누르세요',fix:'초빙 공문이 결재됐으면 누르세요. [초빙 공문 만들기]로 만든 공문은 [초빙 현황] 위에서 [결재 완료]를 한 번 누르면 강사가 모두 체크됩니다'};
 const CK_AUTO={snd:'강사가 답해 보낸 것으로 체크됐습니다',acc:'초빙 포털에서 강사가 수락했습니다',card:'초빙 포털로 강사카드를 받았습니다',ms:'초빙 포털로 원고를 받았습니다',fix:'초빙 공문이 결재돼 체크됐습니다. 되돌리려면 [초빙 현황] 위 [결재된 공문]에서 [되돌리기]를 누르세요'};
 // 체크 하나. 표(sm)에서는 네모만. 포털이 확인해 준 것은 눌러도 풀리지 않게 글로만 보임
-function ckB(id,g,o,k,lb,sm){const z=o.k[k],v=o.ck[k],nx=ckN(z),d=z.on&&!z.auto||k==='snd'&&v?ckD(v):'',tip=(z.auto?CK_AUTO[k]:z.on?`${d} ${v&&v[1]||''} 체크. 다시 누르면 풀립니다`.trim():CK_OFF[k])+(nx?`\n아직: ${z.no.join(', ')||'있음'}`:'')+(k==='fix'&&!z.on&&o.dl&&o.dl.length?`\n공문이 남은 강의: ${o.dl.map(md).join(', ')}`:'');
+function ckB(id,g,o,k,lb,sm){const z=o.k[k],v=o.ck[k],nx=ckN(z),d=z.on&&!z.auto||k==='snd'&&v&&(!(v[2]||[]).length||v[2].some(x=>x[0]!=='✓'&&x[0]!=='✗'))?ckD(v):'',tip=(z.auto?CK_AUTO[k]:z.on?`${d} ${v&&v[1]||''} 체크. 다시 누르면 풀립니다`.trim():CK_OFF[k])+(nx?`\n아직: ${z.no.join(', ')||'있음'}`:'')+(k==='fix'&&!z.on&&o.dl&&o.dl.length?`\n공문이 남은 강의: ${o.dl.map(md).join(', ')}`:'');
   const c=`ckb${z.on?' on':''}${k==='snd'||k==='fix'?'':' pt'}${CKP.some(j=>j.id===id&&j.g===g&&j.k===k)?' sv':''}`,t=`<i></i>${sm?'':esc(lb)}${nx?`<b>${nx}</b>`:''}${d&&!sm?`<small>${d}</small>`:''}`,al=sm?` aria-label="${esc(lb+(nx?' '+nx:''))}"`:'';
   return RO||z.auto?`<span class="${c}" title="${esc(tip)}"${al}>${t}</span>`:`<button type="button" class="${c}" data-id="${esc(id)}" data-g="${g}" data-k="${k}" aria-pressed="${z.on}" title="${esc(tip)}"${al}>${t}</button>`}
-const finB=(id,g,o)=>{const c=`ckb fin${o.done?' on':''}${CKP.some(j=>j.id===id&&j.g===g&&j.k==='fin')?' sv':''}`;return RO||o.all?`<span class="${c}"${o.all?' title="다 체크돼 완료입니다"':''}><i></i>완료</span>`:`<button type="button" class="${c}" data-id="${esc(id)}" data-g="${g}" data-k="fin" aria-pressed="${o.done}" title="${o.done?'다시 누르면 완료가 풀립니다':'남은 체크와 상관없이 다 끝난 강좌로 표시합니다'}"><i></i>완료</button>`};
+const finB=(id,g,o)=>{const c=`ckb fin${o.done?' on':''}${CKP.some(j=>j.id===id&&j.g===g&&j.k==='fin')?' sv':''}`;return RO||o.past?`<span class="${c}"${o.past?' title="강의가 끝나 기록으로 남은 강좌입니다"':''}><i></i>완료</span>`:`<button type="button" class="${c}" data-id="${esc(id)}" data-g="${g}" data-k="fin" aria-pressed="${o.done}" title="${o.done?'다시 누르면 완료가 풀립니다. 강사카드와 원고가 다 오면 저절로 완료됩니다':'남은 체크와 상관없이 다 끝난 강좌로 표시합니다'}"><i></i>완료</button>`};
 /* (12.29) [원고 요청]: 이 교시 날짜의 원고가 아직 안 온 강사에게 보낼 안내. PC는 강사 전용 링크가 든 문구를 복사하고, 폰·태블릿은 번호와 문구가 채워진 문자 앱을 엽니다.
    문구와 링크는 초빙 포털이 만들고, 보낸 날도 포털에 적힙니다. 강사에게 저절로 나가는 것은 없습니다. */
 let MSQ={}; // 방|날짜 → 방금 한 일(이 화면에서만)
@@ -2991,6 +2994,18 @@ window.MIRPREP=(function(){
         const done=L.every(c=>c.done),conf=L.every(c=>c.done||c.t.startsWith('확정'));
         if(conf)map[r]={done,t:done?(L.every(c=>c.past)?'강의 마침':'완료'):L.find(c=>!c.done).t}});
       return {map}},
+    /* 일괄 설정: 이 초빙의 k를 on 상태로 맞춤(이미 그러면 안 건드림). fresh는 처음 한 번만 */
+    async load(){return {err:await ready(true)}},
+    /* 지금 상태: 항목마다 1=켜짐, 0=꺼짐, 없으면 해당 없음 */
+    peek(room){const L=of(room).map(([g,id])=>view(g,id,room)).filter(c=>!c.non);if(!L.length)return null;const out={};
+      ['snd','acc','card','ms','fix','fin'].forEach(k=>{const s=L.map(c=>k==='fin'?{on:c.done}:c.items.find(i=>i.k===k)).filter(Boolean);if(s.length)out[k]=s.every(i=>i.on)?1:0});return out},
+    async put(room,k,on){const L=of(room).filter(([g,id])=>!view(g,id,room).non);if(!L.length)return {r:'none'};if(RO)return {r:'ro'};
+      let did=0,stuck=0,na=0;
+      for(const [g,id] of L){const now=()=>{const v=view(g,id,room);return k==='fin'?{on:v.done,past:v.past}:v.items.find(i=>i.k===k)};const i=now();
+        if(!i){na++;continue}if(i.on===on)continue;if(!on&&(i.auto||i.past)){stuck++;continue}
+        inG(g,()=>ckSet(id,g,k,view(g,id,room).who));await CKQ;if(CKE&&CKE.id===id)return {r:'err',err:CKE.t};
+        if(now().on===on)did++;else stuck++}
+      return {r:stuck?'stuck':did?'did':na===L.length?'na':'same'}},
     async set(g,id,k,room){const v=view(g,id,room);if(v.non)return {err:'일정에서 이 강사를 찾지 못했어요',view:v};inG(g,()=>ckSet(id,g,k,v.who));await CKQ;return {err:CKE&&CKE.id===id?CKE.t:'',view:view(g,id,room)}}
   }})();
 const MPV='6',mpLoad=()=>mpLoad.p||(mpLoad.p=['../mirae15/hwform.js','mplan.js','mpauto.js','mpedit.js'].reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u+'?v='+MPV;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요'))};document.head.appendChild(e)})),Promise.resolve()).catch(e=>{mpLoad.p=null;throw e}));

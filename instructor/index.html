@@ -21,6 +21,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system
 /* 하단 고정 단추 줄(쇼핑몰 '구매하기'처럼): 지금 보는 화면의 저장·확정·요청 단추 */
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.06);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #dock:empty{display:none}
+#bulk{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:41;width:340px;max-height:calc(100vh - 100px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:12px 16px}
+#bulk.busy{opacity:.55;pointer-events:none}#bulk h3{margin:0 0 6px;font-size:15px}#bulk p{margin:8px 0 0;font-size:12px;color:var(--sub)}
+#bulk .bk{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}#bulk .bk>span{margin-right:auto;font-size:14px}#bulk .bk button{padding:4px 12px;font-size:13px}#bulk label.bk{cursor:pointer;margin:0;color:inherit}#bulk input{width:18px;height:18px;margin:0;padding:0;accent-color:var(--pri)}#bulk input:indeterminate{accent-color:#9aa0a6}#bulk em{font-style:normal;font-size:12px;color:var(--sub)}#bulk label.bk>span{margin:0 auto 0 4px}#bulk small{display:block;font-size:12px;color:var(--sub)}#bulk small b{color:var(--bad)}
 #dock .dk-in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center;justify-content:flex-end}
 #dock .dk-in button{white-space:nowrap;flex:none}
 #dock .dk-msg{margin-right:auto;font-size:12.5px;color:var(--sub);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -65,6 +68,7 @@ dl.info dt{color:var(--sub);font-size:13px} dl.info dd{margin:0;white-space:pre-
 @media(max-width:560px){.wrap{padding:12px}dl.info{grid-template-columns:86px 1fr}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;z-index:9500}
 #toast.on{opacity:1}
+body:has(#bulk) #toast{bottom:auto;top:12px}
 .saved{font-size:12px;color:var(--ok);min-height:18px}
 .ncur{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--okbg);color:var(--ink);font-size:13px;word-break:break-all}
 button.done{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:700}
@@ -206,7 +210,7 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
   body.adm .a-head .fbar select,body.adm .a-head .fbar .sp{display:none}
   body.adm .a-head>:not(.row):not(.fbar){order:3;flex:0 0 100%}
   body.adm .ltools:has([data-act=pickAll]){display:none}
-  body.adm .rl .pick{display:none}
+  body.adm .rl .pick,#dock .bulkbtn,#bulk{display:none}
   body.adm .rl{border-radius:0;border-width:1px 0;margin:10px -12px 0}
   body.adm .rl li.c{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 14px}
   body.adm .rl li.c .tags{grid-column:auto;flex-wrap:nowrap;justify-content:flex-end}
@@ -2728,10 +2732,53 @@ function roomRow(r, multi, byDay) {
     '<div class="nm"><div class="l1">' + dd + '<b>' + esc(r.lecName) + '</b>' + (r.ck ? '<i class="ex" title="강사 대장에 확인할 것이 있어요" aria-label="강사 대장에 확인할 것이 있어요">!</i>' : '') + '</div><div class="cs">' + sub + '</div></div><div class="tags">' + tags.join('') + '</div></li>';
 }
 // 목록 하단 고정 줄: 강사를 체크했을 때만 품의·삭제 단추
+// (12.31 사용자) 목록에서 고른 분들의 일정 체크·완료·확정을 한 번에(PC만). 저장은 일정 앱 것(MIRPREP.put), 확정만 포털 것
+const BK = [['snd', '요청 보냄'], ['acc', '강사 수락'], ['card', '강사카드'], ['ms', '원고'], ['fix', '결재·공문'], ['fin', '완료']];
+let BULK = false;
+function bulkClose() { const e = $('#bulk'); if (e) e.remove(); }
+// 고른 분 모두 켜짐=체크, 모두 꺼짐=빈칸, 섞임=회색 줄(–). 누른 항목만 모두에게 적용
+const bulkOk = r => isMirae(r) && r.status !== 'cancelled' && r.status !== 'declined';
+let BKAPP = null;
+function bulkDraw() {
+  const d = $('#bulk'); if (!d) return;
+  const rs = pickedRooms(), acc = rs.filter(r => r.status === 'accepted'), ml = acc.filter(mailOn).length, conf = rs.filter(r => isConf(r.status)).length;
+  const st = BKAPP ? rs.map(r => bulkOk(r) ? BKAPP.peek(r.id) : null) : [];
+  d.innerHTML = '<h3>' + rs.length + '명 일괄 설정</h3>' + (!BKAPP ? '<p>일정에서 지금 상태를 불러오는 중…</p>' : BK.map(([k, lb]) => {
+    const v = st.filter(x => x && k in x), n = v.filter(x => x[k]).length;
+    return '<label class="bk"><input type="checkbox" data-k="' + k + '" data-mix="' + (n && n < v.length ? 1 : '') + '"' + (v.length && n === v.length ? ' checked' : '') + (v.length ? '' : ' disabled') + '><span>' + lb + '</span><em>' + (v.length ? v.length + '명 중 ' + n + '명' : '해당 없음') + '</em></label>';
+  }).join('')) +
+    '<div class="bk cf"><span>초빙 확정<small>' + (conf ? '확정된 ' + conf + '명 · ' : '') + (acc.length ? '지금 확정 가능 ' + acc.length + '명' + (ml ? ' · <b>' + ml + '명에게 메일이 나가요</b>' : ' · 메일은 안 나가요') : '지금 확정 가능한(수락한) 분 없음') + '</small></span><button data-act="bulkConfirm"' + (acc.length ? '' : ' disabled') + '>확정</button></div>' +
+    '<p>위 체크는 누르는 즉시 고른 분 모두에게 저장돼요. 강사에게는 아무것도 안 보내요.</p>';
+  $$('#bulk input').forEach(c => { c.indeterminate = !!c.dataset.mix; c.onchange = () => bulkSet(c.dataset.k, c.dataset.mix ? true : c.checked); });
+}
+A.bulkOpen = async () => {
+  if ($('#bulk')) return bulkClose();
+  const d = document.createElement('div'); d.id = 'bulk'; document.body.appendChild(d); BKAPP = null; bulkDraw();
+  try { const app = await schApp(), l = await app.load(); if (l.err) throw new Error(l.err); BKAPP = app; bulkDraw(); }
+  catch (e) { bulkClose(); toast(e.message === 'login' ? '이 PC에서 일정 관리에 먼저 로그인해 주세요.' : '일정 관리에서 불러오지 못했어요. 다시 눌러 주세요.', 7000); }
+};
+document.addEventListener('click', e => { if ($('#bulk') && !e.target.closest('#bulk,[data-act=bulkOpen]')) bulkClose(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') bulkClose(); });
+async function bulkRun(rs, one, verb) {
+  if (BULK) return; BULK = true; const box = $('#bulk'); if (box) box.classList.add('busy');
+  const out = {}; let i = 0;
+  for (const r of rs) {
+    toast(verb + ' 중… ' + (++i) + '/' + rs.length, true);
+    let x; try { x = await one(r); } catch (e) { x = { r: 'err', err: e.message }; }
+    (out[x.r] = out[x.r] || []).push(r.lecName); if (x.err) out.msg = x.err;
+  }
+  BULK = false;
+  const who = k => out[k] ? out[k].join(', ') : '';
+  toast([(out.did ? out.did.length + '명 ' + verb + '했어요' : '바뀐 분이 없어요'), out.same && '이미 그렇게 돼 있음 ' + out.same.length + '명', out.stuck && '포털에 들어온 것·지난 강의라 못 풂: ' + who('stuck'), out.na && '해당 없는 항목: ' + who('na'), out.none && '일정에 없는 초빙: ' + who('none'), out.ro && '일정 보기 권한만 있어요', out.err && '저장 못 함: ' + who('err') + (out.msg ? ' (' + out.msg + ')' : '')].filter(Boolean).join(' · '), 9000);
+  SCH.st = {}; SCH.at = {}; schList(true);
+  const bx = $('#bulk'); if (bx) { bx.classList.remove('busy'); bulkDraw(); }
+}
+const bulkSet = (k, on) => { const app = BKAPP; bulkRun(pickedRooms(), r => bulkOk(r) ? app.put(r.id, k, on) : Promise.resolve({ r: 'none' }), BK.find(b => b[0] === k)[1] + (on ? ' 체크' : ' 풀기')); };
+A.bulkConfirm = b => arm(b, '한 번 더 누르면 확정', () => bulkRun(pickedRooms().filter(r => r.status === 'accepted'), async r => { await call('adm_setStatus', Adm.tok, r.id, 'confirmed'); r.status = 'confirmed'; return { r: 'did' }; }, '확정').then(() => admListRender()));
 function dockList() {
   const n = Adm.picked.size;
-  if (!n) { Adm.dockMore = false; return dock(''); }
-  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : '') + '<button data-act="docPicked">초빙 공문</button><button data-act="docsZipPicked">서류 내려받기</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
+  if (!n) { Adm.dockMore = false; bulkClose(); return dock(''); }
+  dock('<button class="iconbtn" data-act="pickNone" title="선택 해제" aria-label="선택 해제">✕</button>' + (isSuper() ? '<button class="bad" data-act="delPicked">' + n + '건 삭제</button>' : '') + '<button class="bulkbtn" data-act="bulkOpen">일괄 설정</button><button data-act="docPicked">초빙 공문</button><button data-act="docsZipPicked">서류 내려받기</button><button class="pri" data-act="pumuiXlsx">품의 엑셀</button>', n + '건 선택');
 }
 A.dockMore = () => { Adm.dockMore = true; dockList(); };
 A.dockLess = () => { Adm.dockMore = false; dockList(); };
@@ -3778,7 +3825,7 @@ function schHtml(r) {
   if (!s.list.length) return box('<p class="sub">아직 일정에 이어지지 않은 초빙이에요.</p><button class="link" data-act="schAgain">다시 불러오기</button>');
   return box(s.list.map(c => c.non ? '' : '<p class="sub sch-t">' + (s.list.length > 1 ? esc(c.title) + ' · ' : '') + '<b>' + esc(c.done ? (c.past ? '강의 마침' : '완료') : c.t || '준비 중') + '</b>' + (c.N > 1 ? ' · ' + esc(c.who) + ' 강사 몫이에요(강좌 ' + c.N + '명 중 ' + c.fin + '명 완료)' : '') + '</p><div class="sch-l">' +
     c.items.map(i => { const t = '<i></i>' + esc(i.lb) + (i.n ? ' <b>' + i.n + '</b>' : '') + (i.d ? ' <small>' + i.d + '</small>' : ''), cls = 'ck1' + (i.on ? ' on' : ''); return c.ro || i.auto ? '<span class="' + cls + ' au" title="' + esc(i.tip || '') + '">' + t + '</span>' : '<button type="button" class="' + cls + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="' + i.k + '" aria-pressed="' + i.on + '" title="' + esc(i.tip || '') + '">' + t + '</button>'; }).join('') +
-    (c.ro || c.all ? '<span class="ck1 au' + (c.done ? ' on' : '') + '"><i></i>완료</span>' : '<button type="button" class="ck1' + (c.done ? ' on' : '') + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="fin" aria-pressed="' + c.done + '" title="남은 것이 있어도 완료로 둘 때 누르세요"><i></i>완료</button>') + '</div>').join('') || '<p class="sub">강사를 따로 부르지 않는 강좌예요.</p>');
+    (c.ro || c.past ? '<span class="ck1 au' + (c.done ? ' on' : '') + '"><i></i>완료</span>' : '<button type="button" class="ck1' + (c.done ? ' on' : '') + '" data-act="schCk" data-g="' + c.g + '" data-id="' + esc(c.id) + '" data-k="fin" aria-pressed="' + c.done + '" title="남은 것이 있어도 완료로 둘 때 누르세요. 강사카드와 원고가 다 오면 저절로 완료돼요"><i></i>완료</button>') + '</div>').join('') || '<p class="sub">강사를 따로 부르지 않는 강좌예요.</p>');
 }
 // (12.30 사용자 "세부에서 완료로 체크했는데 목록에서는 안 바뀌네") 목록의 상태·진행 중/확정 수도 일정 체크를 따른다. 지난번 것을 먼저 보이고 1분마다 새로 받음
 const SL = { m: null, at: 0, busy: false, again: false };
