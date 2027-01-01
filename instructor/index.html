@@ -3106,7 +3106,8 @@ A.csOpen = async () => {
       csList('카드 파일이 없어 빠지는 강사. 이름을 누르면 [받은 카드 올리기]를 할 수 있어요.', plan.filter(p => !p.any)) +
       csList('파일은 있지만 합본에 넣을 수 없어 빠지는 강사(한글 파일, 8MB 넘는 파일, 링크). PDF나 사진으로 다시 올려 주세요.', plan.filter(p => p.any && !p.files.length)) +
       csList('올린 원본이 PDF·사진이 아니라서 포털에서 낸 카드가 대신 들어가는 강사', plan.filter(p => p.lost && p.files.length)) +
-      (has.length ? '<p style="margin:12px 0 0"><button class="pri" data-act="csGo">쪽 확인하고 합본 만들기</button> <span class="sub">카드 앞면을 먼저 모으고 확인서는 그 뒤에 붙여요.</span></p>' : '') + '<div id="csDone"></div>';
+      (has.length ? '<p style="margin:12px 0 0"><button class="pri" data-act="csGo">쪽 확인하고 합본 만들기</button> <span class="sub">카드 앞면을 먼저 모으고 확인서는 그 뒤에 붙여요.</span></p>' : '') + '<div id="csDone"></div><div id="csRpt"></div>';
+    CS.report($('#csRpt'), plan, per.rooms, picked.length ? null : per.inR);
   } catch (e) { admErr(e); } finally { load(-1); }
 };
 async function docsZip(rooms, kind, title) {
@@ -4165,6 +4166,6 @@ else if (BOOT.admin) admStart();
 else if (BOOT.r) lecStart();
 else $('#app').innerHTML = '<div class="card center"><h2>강사 초빙</h2><div class="sub">연수 담당자가 보낸 주소로 들어와 주세요.</div></div>';
 </script>
-<script src="proof.js?v=1"></script><script src="cardmerge.js?v=1"></script>
+<script src="proof.js?v=1"></script><script src="cardmerge.js?v=2"></script>
 </body>
 </html>

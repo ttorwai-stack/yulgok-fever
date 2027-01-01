@@ -2,6 +2,7 @@
    강사가 따로 스캔해 낸 것은 한 장·세 장일 수 있어, 쪽 그림을 보이고 담당자가 쪽마다 고친다. 원본 파일은 바꾸지 않는다.
    index.html 의 A, Adm, call, lib2, load, toast, saveBlob, esc, csExt, csPick, csN, csDay, csList, today, admErr 를 그대로 쓴다. */
 const CS = (() => {
+  const MIRAE_API = 'https://script.google.com/macros/s/AKfycbwXqRMaXli8l0NCgIjOeR6aSbnSwdOueuuqVUXiFhrY_n1Jc2Xd-XVBbgR7xAtb6lkL/exec';
   const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   const KINDS = [['card', '카드 앞면'], ['note', '확인서'], ['both', '한 쪽에 둘 다'], ['out', '빼기']];
   const KEY = 'ins_cardpages';   // 담당자가 정한 쪽 구분(이 컴퓨터에 기억). '초빙/파일/쪽' → 구분
@@ -130,6 +131,72 @@ const CS = (() => {
         csList('쪽을 옮겨 담지 못한 강사', [...failed]);
     } catch (e) { admErr(e); } finally { load(-1); }
   };
+  /* ── 취합 보고 기안 본문(1.1 사용자 "본문 텍스트 복붙만"): 2027. 1. 첫 보고 문구 그대로. 파일은 만들지 않고 글만 보여 주고 복사 ── */
+  const dt = (d, noY) => (noY ? '' : d.slice(0, 4) + '. ') + Number(d.slice(5, 7)) + '. ' + Number(d.slice(8)) + '.(' + '일월화수목금토'[new Date(d + 'T12:00:00').getDay()] + ')';
+  const span = ds => ds.length < 2 || ds[0] === ds[ds.length - 1] ? dt(ds[0]) : dt(ds[0]) + '~' + dt(ds[ds.length - 1], ds[0].slice(0, 4) === ds[ds.length - 1].slice(0, 4));
+  const monthsOf = ds => [...new Set(ds.map(d => d.slice(0, 7)))].sort();
+  const monthText = ms => { const m = ms.map(x => Number(x.slice(5))); return m.length > 1 && m.every((v, i) => !i || v === m[i - 1] + 1) ? m[0] + '~' + m[m.length - 1] + '월' : m.join('·') + '월'; };
+  // o: {name: 연수명, dates: 강의일들, n: 카드를 넣은 사람 수, rels: 관련 문서들, out: [{date, course, name, cancelled}]}
+  function reportBody(o) {
+    const ds = [...o.dates].sort(), rels = o.rels.length ? o.rels : ['(기본계획 문서번호와 제목)'], L = [];
+    if (rels.length === 1) L.push('1. 관련: ' + rels[0]); else { L.push('1. 관련'); rels.forEach((x, i) => L.push('  ' + '가나다라마바사아자차카타파하'[i] + '. ' + x)); }
+    L.push('2. ' + o.name + ' 운영계획 및 강사 선정 결과에 따라 ' + span(ds) + ' 강의분 강사카드를 취합하여 붙임과 같이 보고합니다.');
+    o.out.forEach((x, i) => L.push((3 + i) + '. ' + dt(x.date) + ' ' + x.course + '에 초빙한 ' + x.name + ' 강사는 ' + (x.cancelled ? '초빙을 취소하여 ' : '') + '취합 대상에서 제외하였습니다.'));
+    L.push('', '붙임  ' + monthText(monthsOf(ds)) + ' 강사카드 각 1부(총 ' + o.n + '부).  끝.');
+    return L.join('\n');
+  }
+  const giOf = r => { const m = /(\d+)\s*기/.exec(r.trainingName || ''), d = ((r.sessions || [])[0] || {}).date || ''; return m ? +m[1] : d ? (+d.slice(0, 4) - 2027) * 2 + 15 + (+d.slice(5, 7) > 6 ? 1 : 0) : 15; };
+  // 일정 앱에 로그인해 둔 브라우저면 기본계획 번호·그 달 세부운영계획 번호를 읽어 온다(읽기만. 번호는 공개 저장소에 적지 않음)
+  async function mirRels(g, months) {
+    let sess = ''; try { const o = JSON.parse(localStorage.getItem('mirae_sess') || 'null'); if (o && o.exp > Date.now()) sess = o.s; } catch (e) { }
+    if (!sess) return null;
+    try {
+      let db = await (await fetch(MIRAE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ sess, fn: 'apiPlanGet', args: [] }), ylight: true })).json();
+      if (db && db.ok === false) return null;
+      if (db && db.ok === true) db = db.data;
+      if (typeof db === 'string') db = JSON.parse(db);
+      const val = k => { const c = db[k]; return c && c.v && c.v.x; }, base = val(g + '||관련문서'), plans = new Map(), miss = [];
+      months.forEach(ym => {
+        const x = val(g + '|' + ym + '|기안번호'); if (!x || !x.no) { miss.push(Number(ym.slice(5)) + '월'); return; }
+        const k = x.no + '|' + (x.date || ''); if (!plans.has(k)) plans.set(k, { x, ms: [] }); plans.get(k).ms.push(ym);
+      });
+      // 두 달을 한 번에 낸 번호는 보고 기간 밖의 달까지 제목에 적는다
+      Object.keys(db).forEach(key => { const m = /^(\d+)\|(\d{4}-\d\d)\|기안번호$/.exec(key), x = val(key); if (m && +m[1] === g && x && x.no) { const p = plans.get(x.no + '|' + (x.date || '')); if (p && p.ms.indexOf(m[2]) < 0) p.ms.push(m[2]); } });
+      const day = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? '(' + m[1] + '. ' + +m[2] + '. ' + +m[3] + '.)' : ''; };
+      const rels = [base].concat([...plans.values()].map(p => p.x.no + day(p.x.date) + '「제' + g + '기 6급 미래인재 성장과정 ' + monthText(p.ms.sort()) + ' 세부운영계획 수립」')).filter(Boolean);
+      return { rels, miss: (base ? [] : ['기본계획']).concat(miss.map(m => m + ' 세부운영계획')) };
+    } catch (e) { return null; }
+  }
+  // plan: 합본에 넣을 강사 목록, all: 같은 기간의 모든 초빙(취소 포함), inR: 기간 안 날짜인지
+  async function report(box, plan, all, inR) {
+    const has = plan.filter(p => p.files.length), tn = {};
+    plan.forEach(p => { tn[p.r.trainingName || ''] = (tn[p.r.trainingName || ''] || 0) + 1; });
+    const train = Object.keys(tn).sort((a, b) => tn[b] - tn[a])[0], mine = plan.filter(p => (p.r.trainingName || '') === train);
+    const daysOf = r => (r.sessions || []).map(x => x.date).filter(d => d && (!inR || inR(d))).sort();
+    const dates = mine.flatMap(p => daysOf(p.r));
+    if (!box || !dates.length) return;
+    const mirae = /미래인재/.test(train), g = mirae ? giOf(mine[0].r) : 0;
+    const who = r => r.lecT || r.lecName, live = new Set(plan.map(p => who(p.r))), seen = {};
+    const out = all.filter(r => (r.status === 'cancelled' || r.status === 'declined') && (r.trainingName || '') === train && !live.has(who(r)) && daysOf(r).length && !seen[who(r)] && (seen[who(r)] = 1))
+      .map(r => ({ date: daysOf(r)[0], course: r.courseName || r.lecName, name: r.lecName, cancelled: r.status === 'cancelled' })).sort((a, b) => a.date.localeCompare(b.date));
+    box.innerHTML = '<p class="sub" style="margin:14px 0 0">보고 기안 본문을 만드는 중…</p>';
+    const got = mirae ? await mirRels(g, monthsOf(dates)) : null;
+    if (!box.isConnected) return;
+    const text = reportBody({ name: mirae ? '제' + g + '기 6급 미래인재 성장과정' : train || '연수', dates, n: csN(mine.filter(p => p.files.length)), rels: got ? got.rels : [], out });
+    const warn = [];
+    if (mirae && !got) warn.push('일정 앱에 로그인돼 있지 않아 1번 관련 문서를 못 가져왔어요. 직접 적거나 일정 앱을 연 뒤 [강사카드 취합]을 다시 눌러 주세요.');
+    else if (got && got.miss.length) warn.push('일정 앱에 아직 번호가 없어 빠졌어요: ' + got.miss.join(', '));
+    else if (!mirae) warn.push('1번 관련 문서를 직접 적어 주세요.');
+    if (has.length < plan.length) warn.push('카드가 빠진 강사가 있어요. 위 목록을 확인해 주세요.');
+    if (Object.keys(tn).length > 1) warn.push('연수가 여러 개라 「' + train + '」만 적었어요. 연수를 골라 다시 눌러 주세요.');
+    box.innerHTML = '<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><div class="row"><b class="grow">취합 보고 기안 본문</b><button type="button" class="pri" data-act="csCopy">본문 복사</button></div>' +
+      warn.map(w => '<div class="sub" style="color:var(--warn,#b45309);margin-top:4px">' + esc(w) + '</div>').join('') +
+      '<textarea id="csBody" aria-label="기안 본문" rows="' + (text.split('\n').length + 3) + '" style="width:100%;margin-top:6px">' + esc(text) + '</textarea></div>';
+  }
+  A.csCopy = () => {
+    const el = $('#csBody'), ok = () => toast('복사했어요. 기안 화면에 붙여 넣으세요.'), no = () => { el.focus(); el.select(); toast('복사하지 못했어요. 글을 골라 둔 상태이니 Ctrl+C를 눌러 주세요.'); };
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(ok, no);
+  };
   A.csGo = review;
-  return { byText, guess };
+  return { byText, guess, report, reportBody };
 })();
