@@ -2921,7 +2921,7 @@ A.docLoad = async () => {
   if (!rooms.length) { last(1); $('#doc-rest').innerHTML = '<div class="card sub">' + (d.mode === 'pick' ? '고른 초빙이 없어요. 목록에서 체크한 뒤 다시 열어 주세요.' : '이 기간에 강의가 있는 초빙이 없어요.') + '</div>'; return; }
   load(1);
   try {
-    await lib2('invdoc.js?v=12');
+    await lib2('invdoc.js?v=13');
     const full = await call('adm_roomsDoc', Adm.tok, rooms.map(r => r.id));
     if (!on() || !last(1)) return;   // 기다리는 사이 목록으로 갔거나 다른 달을 불러왔으면 버린다
     const by = {}; (full || []).forEach(x => by[x.id] = x);

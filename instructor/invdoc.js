@@ -174,7 +174,10 @@
       L.push(num() + '본 원에서' + (o.goal ? ' “' + o.goal + '”을 위해' : '') + '「' + o.train + '」을 운영하고 있습니다.');
       L.push(num() + '귀 기관의 전문성과 현장 경험이 풍부한 전문가를 강사로 모시고자 하오니, 적극적인 협조 부탁드립니다.');
     } else {
-      if (o.rel) L.push(num() + '관련: ' + o.rel);
+      // 관련 문서가 둘 이상(기본계획 + 그 달 세부운영계획, 일정 앱이 g.rel에 넣음)이면 가·나로 나눠 적음
+      const rels = String(g.rel || o.rel || '').split('\n').filter(Boolean);
+      if (rels.length === 1) L.push(num() + '관련: ' + rels[0]);
+      else if (rels.length) { L.push(num() + '관련'); rels.forEach((x, i) => L.push('  ' + '가나다라마바사아자차카타파하'[i] + '. ' + x)); }
       L.push(num() + o.train + ml + '의 원활한 연수 운영을 위해 다음과 같이 강사를 초빙하고자 하오니 대상자가 참석할 수 있도록 협조하여 주시기 바랍니다.');
       const an = g.kind === '보조' ? '[붙임 1] 보조강사 초빙 안내문 참고' : '[붙임 1] 강사 초빙 안내문 참고';
       L.push('  가. 강의 일시 및 장소: ' + an);
