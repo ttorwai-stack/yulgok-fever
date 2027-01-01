@@ -323,6 +323,7 @@ body.lec .pevh{background:#14213d;color:#fff;border-bottom:0} body.lec .pevh but
 .iv .gh{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0 0 10px;min-height:34px} .iv .gh h2{margin:0;font-size:17px} .iv .gh .sub{font-size:13.5px} .iv .gh>button:not(.link){margin-left:auto;padding:5px 12px;font-size:14px}
 .iv button:not(.pri):not(.link):not(.armed),.iv label.btn:not(.pri),.iv a.btn{border-color:var(--line2)} .iv button.link{padding:2px 0}
 .iv .cf-m::after{content:none!important} .iv .fmsg:empty{display:none}
+.cf-c.need,#iv-ses.need{background:var(--badbg);box-shadow:inset 0 0 0 2px var(--bad)} .cf-c.need>select,.cf-c.need>input{border-color:var(--bad);background-color:var(--badbg)} .fmsg.nd{padding:2px 12px 6px}
 .cf-v:has(>#iv-msd:not([hidden]),>.cf-n:not([hidden]))>.cf-c{flex:1 1 40%} .nw{white-space:nowrap}
 .cf-c.ta>textarea{display:block;width:100%;resize:none;overflow-y:auto;line-height:1.6} .cf-n{flex:0 0 100%;font-size:13px;line-height:1.45;color:var(--sub);overflow-wrap:anywhere} .cf-x{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;flex:1;min-width:0} .cf-x .fmsg{flex:0 0 100%} .cf-x b{font-weight:700} .cf-x .ms1{flex:0 0 100%;line-height:1.45}
 .iv input::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer} .iv input[list]::-webkit-calendar-picker-indicator{display:none!important}
@@ -3176,7 +3177,7 @@ async function feeXlsx0(rooms, range) {
   const std = Adm.feeStd || (rooms[0] && rooms[0].feeStd);
   const inR = d => !range || (d >= range.a && d <= range.b);
   const miss = rooms.filter(r => !FeeCalc.calc(r, std).rows.some(x => inR(x.date)));
-  if (miss.length) return toast('강사료 조건이나 일정이 없는 건: ' + miss.map(r => r.lecName).join(', ') + '. 초빙을 열어 강의 일정과 강사료를 먼저 넣어 주세요.');
+  if (miss.length) return feeFill(rooms, range, miss);
   await lib('jszip');
   const tr = [...new Set(rooms.map(r => r.trainingName).filter(Boolean))].join(', ');
   const L = PumuiXlsx.lines(rooms, std).filter(l => inR(l.date));
@@ -3192,6 +3193,48 @@ async function feeXlsx0(rooms, range) {
   if (noPay) return toast('지급 정보를 못 불러와 주민등록번호와 계좌 칸이 비어 있어요. 잠시 뒤 다시 받아 주세요. (' + noPay + ')', 9000);
   toast(nm + '명 · ' + L.length + '줄 · 합계 ' + FeeCalc.won(L.reduce((x, l) => x + l.U, 0)) + '원' + (lacks.length ? ' · 주민번호·계좌 없음: ' + lacks.join(', ') : '') + (yrs.length > 1 ? ' · ' + yrs.join('·') + '년 강의가 섞여 있어요(기준 단가가 해마다 달라요)' : ''));
 }
+// (1.2) 강사료를 계산할 수 없는 초빙이 있으면 막기만 하지 않고, 누구의 무엇이 비었는지 보여 주고 그 자리에서 고른다.
+// 고른 값은 이번 엑셀에만 쓰고, '초빙에도 저장'을 켠 때만 저장한다(저장하면 수락한 뒤의 초빙은 강사에게 변경 알림이 간다).
+function feeFill(rooms, range, miss) {
+  const inR = d => !range || (d >= range.a && d <= range.b), G = Object.keys(FeeCalc.stdRoom(miss[0]).grade);
+  const days = r => (r.sessions || []).map(x => x.date).filter(d => d && inR(d)).sort();
+  // 먼저 골라 둘 값: 같은 연수·같은 강좌의 다른 강사, 그다음 같은 강사의 다른 초빙에 정해 둔 구분
+  const like = r => Adm.list.find(x => x.id !== r.id && (x.fee || {}).grade && x.courseName === r.courseName && x.trainingName === r.trainingName) || (r.lecT && Adm.list.find(x => x.id !== r.id && (x.fee || {}).grade && x.lecT === r.lecT));
+  const sel = (cls, list, v) => '<select class="' + cls + '" style="width:auto">' + list.map(o => '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const rows = miss.map(r => {
+    const f = r.fee || {}, d = days(r), o = like(r), org = String(r.lecOrg || '');
+    const head = '<div style="border-top:1px solid var(--line);padding:8px 0" class="ffr" data-id="' + r.id + '"><div><b>' + esc(r.lecName) + '</b> <span class="sub">' + esc([d.map(x => FeeCalc.mmdd(x)).join(', '), r.courseName, org].filter(Boolean).join(' · ')) + '</span></div>';
+    if (!d.length) return head + '<div class="sub">빠진 것: 강의 일정 <button class="link" data-act="ffOpen" data-id="' + r.id + '">초빙 열어 넣기</button></div></div>';
+    const g = f.grade || (o ? o.fee.grade : ''), gr = f.graft && f.graft !== 'N' ? f.graft : /학교$/.test(org) ? 'Y2' : /교육청|교육지원청/.test(org) ? 'Y1' : 'N';
+    return head + '<div class="row" style="flex-wrap:wrap;margin-top:4px"><span class="sub">빠진 것: 강사 구분</span>' + sel('ff-g', [['', '고르기']].concat(G.map(k => [k, k])), g) +
+      sel('ff-t', [['N', '청탁금지법 대상 아님'], ['Y1', '대상(공무원·공직유관단체)'], ['Y2', '대상(학교·언론)']], gr) + (o && g ? '<span class="sub">' + esc(o.lecName) + ' 강사와 같게 골라 뒀어요</span>' : '') + '</div></div>';
+  }).join('');
+  const mail = miss.filter(r => r.status !== 'proposed' && (r.notifyLec || 'app') !== 'app' && r.lecEmail).length;
+  $$('#feeFill').forEach(e => e.remove());
+  Adm.ff = { rooms, range };
+  pop('강사 구분을 골라 주세요 (' + miss.length + '건)', '<p class="sub" style="margin:6px 0">일정은 들어 있어요. 아래만 고르면 바로 품의 엑셀을 받을 수 있어요.</p>' + rows +
+    '<label class="sub" style="display:block;margin-top:10px"><input type="checkbox" id="ff_s" style="width:auto"> 고른 값을 초빙에도 저장' + (mail ? ' (강사 ' + mail + '명에게 “강사료 산출 조건이 바뀌었습니다” 메일이 가요)' : '') + '</label>' +
+    '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="pri" data-act="ffGo">품의 엑셀 받기</button></div>', 640, 'feeFill');
+}
+A.ffOpen = el => { $$('#feeFill').forEach(e => e.remove()); A.open(el); };
+A.ffGo = async () => {
+  const pick = {}; let left = 0;
+  $$('#feeFill .ffr').forEach(e => { const g = $('.ff-g', e); if (!g || !g.value) { left++; return; } pick[e.dataset.id] = { grade: g.value, graft: $('.ff-t', e).value }; });
+  if (left) return toast('아직 안 채운 강사가 ' + left + '명 있어요.');
+  const save = $('#ff_s').checked, { rooms, range } = Adm.ff;
+  const next = rooms.map(r => pick[r.id] ? Object.assign({}, r, { fee: Object.assign({ msType: '', msPages: 0, msRate: 100, income: '기타소득', show: true }, r.fee, pick[r.id]) }) : r);
+  $$('#feeFill').forEach(e => e.remove());
+  if (save) {
+    load(1);
+    try {
+      for (const r of next.filter(r => pick[r.id])) {
+        const x = await call('adm_saveRoom', Adm.tok, { id: r.id, fee: r.fee }), i = Adm.list.findIndex(y => y.id === r.id);
+        if (i >= 0) Adm.list[i] = Object.assign({}, Adm.list[i], { fee: x.fee || r.fee });
+      }
+    } catch (e) { admErr(e); return; } finally { load(-1); }
+  }
+  feeXlsx(next, range);
+};
 // 강사료 기준 단가 설정(관리자). 저장한 기준은 '기준 연도'의 강의부터 쓰고, 그전 해 강의는 그해 기준으로 계산한다.
 A.stdOpen = () => {
   const S = FeeCalc.stdOf(Adm.feeStd);
@@ -3483,8 +3526,16 @@ async function msMark(p, how) {
   if (Adm.doc === D) msDraw();
 }
 const missOne = b => Adm.doc.ps.find(x => x.key === b.dataset.k);
+function missStop(p) {
+  if (!p.unsent) return false;
+  for (const x of p.rooms.filter(x => x.told.st === 'none')) {
+    const r = Adm.doc.det[x.r.id], a = r ? ivLack(r) : [];
+    if (a.length) { toast('「' + String(r.courseName || '').trim() + '」 초빙에 빈칸이 있어 보낼 수 없어요(' + a.map(y => y[1]).join(', ') + '). 강사 이름을 눌러 채워 주세요.', 8000); return true; }
+  }
+  return false;
+}
 A.msGoSend = b => {
-  const p = missOne(b); if (!p) return;
+  const p = missOne(b); if (!p || missStop(p)) return;
   const D = Adm.doc, t = msTextOf(p), no = p.phone.replace(/\D/g, ''), how = isMob() ? 'sms' : 'copy';
   if (isMob()) location.href = 'sms:' + no + '?&body=' + encodeURIComponent(t);
   else copyText(t, '문구를 복사했어요. ' + (no ? '받는 번호는 ' + telFmt(no) + '이에요.' : '강사 대장에 휴대폰 번호가 없어요.'));
@@ -3492,7 +3543,7 @@ A.msGoSend = b => {
 };
 A.msYes = b => { const p = missOne(b); if (p) msMark(p, Adm.doc.ask[p.key]); };
 A.msNo = b => { delete Adm.doc.ask[b.dataset.k]; msDraw(); };
-A.msSelf = b => { const p = missOne(b); if (p) msMark(p, 'self'); };
+A.msSelf = b => { const p = missOne(b); if (p && !missStop(p)) msMark(p, 'self'); };
 // ── 강의자료: 올라온 원고를 날짜별로 보고, 잘못 올린 것을 내린다 ──
 A.matOpen = () => { subPage('mat', '강의자료 공개'); matLoad(); };
 function matLoad() { const D = Adm.doc, ok = turn('mat'); if (!D || D.page !== 'mat') return Promise.resolve(); return call('adm_matList', Adm.tok).then(x => { if (Adm.doc !== D || (D.x && !ok())) return; D.x = x; matDraw(); }).catch(e => { if (Adm.doc !== D) return; if (D.x) admErr(e); else admNone($('#sp-b'), e, 'matOpen'); }); }
@@ -3640,7 +3691,13 @@ function admShow(r, d) {
   admDetail();
 }
 A.open = b => admGo(b.dataset.id);
-A.newOpen = () => { let d = null; try { d = JSON.parse(lstore.get(IV_DR) || 'null'); } catch (e) { } admShow(ivBlank({ trainingName: lstore.get('admTr') || ss.get('lastTraining') || '' }), d && d.ed && Object.keys(d.ed).length ? d : null); };
+// 새 초빙의 수강생 수: 같은 연수명의 초빙에 가장 많이 적힌 값을 미리 채운다(담당자가 고칠 수 있음)
+function usualN(tr) {
+  const n = {}; Adm.list.forEach(r => { const x = String(r.expected || '').trim(); if (x && r.trainingName === tr && r.status !== 'cancelled') n[x] = (n[x] || 0) + 1; });
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '';
+}
+A.newOpen = () => { let d = null; try { d = JSON.parse(lstore.get(IV_DR) || 'null'); } catch (e) { } const tr = lstore.get('admTr') || ss.get('lastTraining') || '';
+  admShow(ivBlank({ trainingName: tr, expected: usualN(tr) }), d && d.ed && Object.keys(d.ed).length ? d : null); };
 A.ivFresh = b => arm(b, '한 번 더 누르면 비워요', () => { lstore.del(IV_DR); A.newOpen(); });
 function ivDraft() { if (!Adm.cur.isNew || Adm.cur.from) return; if (edOn()) lstore.set(IV_DR, JSON.stringify({ ed: Adm.ed, lk: Adm.lk })); else lstore.del(IV_DR); }
 function admDetail() {
@@ -3741,7 +3798,7 @@ function ivSheet() {
       row(fld('장소', 'place', box('place', '예: 율곡연수원 배움누리', { at: ' list="iv-dp"' })), fld('방법', 'method', c1(sel('method', [['', '고르기'], ['대면', '대면'], ['비대면', '비대면'], ['혼합(대면+비대면)', '대면과 비대면 혼합']].concat(v.method && ['대면', '비대면', '혼합(대면+비대면)'].indexOf(v.method) < 0 ? [[v.method, v.method]] : []), v.method, 1)))) +
       row(fld('교수요목', 'syllabus', area('syllabus', '강의에서 다룰 내용'), 'w'))) +
     grp('강사료', row(fld('강사 구분', 'grade', c1(sel('grade', [['', '고르기']].concat(Object.keys(S.grade).map(k => [k, k + ' (첫 1시간 ' + won(S.grade[k][0]) + '원, 초과 ' + won(S.grade[k][1]) + '원)'])), f.grade || ''))), fld('예상 강사료', '', '<div class="cf-x" id="iv-fee"></div>')) +
-      row(fld('원고료', 'msType', c1(sel('msType', [['', '책정 안 함']].concat(Object.keys(S.ms).map(k => [k, k + ' (' + won(S.ms[k][0]) + '원/' + S.ms[k][2] + ')'])), f.msType || '')) + '<div class="cf-c" id="iv-mr"' + (f.msType ? '' : ' hidden') + '>' + sel('msRate', [100, 50, 0].map(x => [x, S.msRateLabel[x]]), feeV(f, 'msRate')) + '</div><div id="iv-msd"></div>', 'w')) +
+      row(fld('원고료', 'msType', c1(sel('msType', [['', '선택 전'], ['none', '책정 안 함']].concat(Object.keys(S.ms).map(k => [k, k + (S.ms[k][1] ? ' · 최대 매수' : '') + ' (' + won(S.ms[k][0]) + '원/' + S.ms[k][2] + ')'])), f.msType || msPick(f))) + '<div class="cf-c" id="iv-mr"' + (f.msType ? '' : ' hidden') + '>' + sel('msRate', [100, 50, 0].map(x => [x, S.msRateLabel[x]]), feeV(f, 'msRate')) + '</div><div id="iv-msd"></div>', 'w')) +
       row(fld('세부 조건', '', '<div class="cf-x" id="iv-fx"></div>', 'w')) + (String(v.feeText || '').trim() || Adm.cur.feeText ? row(fld('예전 안내 문구', 'feeText', box('feeText'), 'w')) : '')) +
     grp('알릴 말', row(fld('강사에게', 'extra', area('extra', '준비물이나 주차처럼 강사가 알아 둘 것(강사 화면에 보여요)'), 'w')) + row(fld('내 메모', 'adminMemo', area('adminMemo', '나만 봐요. 강사에게는 안 보여요'), 'w'))) + '</div>' +
     (ivWide() ? '' : '<div class="ivb">' + (r.isNew ? '' : '<button data-act="ivReadGo">취소</button>') + '<button class="pri" data-act="ivSave">저장</button></div>');
@@ -3754,7 +3811,8 @@ matchMedia('(min-width:1000px)').addEventListener('change', () => { if (Adm.cur 
 // 폰: 먼저 보기만. [고치기]를 누르면 같은 서식이 폰 칸으로 열린다
 function ivRead(v) {
   const c = v.fee.grade ? FeeCalc.calc(v) : null, won = FeeCalc.won, tel = String(v.lecPhone || '').replace(/\D/g, ''), row = (k, x) => x ? '<dt>' + k + '</dt><dd>' + x + '</dd>' : '';
-  return '<div class="gh"><h2>초빙 내용</h2><button data-act="ivEdit">고치기</button></div><dl class="ivx">' + row('강사', esc([v.lecName, [v.lecOrg, v.fee.pos].filter(Boolean).join(' ')].filter(Boolean).join(', '))) + row('휴대폰', tel && '<a href="tel:' + tel + '">' + esc(v.lecPhone) + '</a>') + row('메일', esc(v.lecEmail)) + row('연수명', esc(v.trainingName)) +
+  const lk = /^(cancelled|declined)$/.test(Adm.cur.status) ? [] : ivLack(v);
+  return '<div class="gh"><h2>초빙 내용</h2><button data-act="ivEdit">고치기</button></div>' + (lk.length ? '<p class="fmsg" style="font-size:14px">빈칸: ' + lk.map(x => x[1]).join(', ') + '</p>' : '') + '<dl class="ivx">' + row('강사', esc([v.lecName, [v.lecOrg, v.fee.pos].filter(Boolean).join(' ')].filter(Boolean).join(', '))) + row('휴대폰', tel && '<a href="tel:' + tel + '">' + esc(v.lecPhone) + '</a>') + row('메일', esc(v.lecEmail)) + row('연수명', esc(v.trainingName)) +
     row('일정', v.sessions.map(s => esc(sessText(s))).join('\n')) + row('장소', esc([v.place, v.method].filter(Boolean).join(', '))) + row('수강생', esc(v.expected)) + row('예상 강사료', c && c.rows.length ? '<b>' + won(c.total.pay) + '원</b> <button class="link" data-act="ivCalc">계산 보기</button>' : '') + row('교수요목', esc(v.syllabus)) + row('강사에게', esc(v.extra)) + row('내 메모', esc(v.adminMemo)) + '</dl>';
 }
 A.ivEdit = () => { Adm.form = 1; ivSheet(); scrollTo(0, $('#d-sheet').getBoundingClientRect().top + scrollY - 60); };
@@ -3789,6 +3847,7 @@ function ivFee(all) {
   put('#iv-fx', Adm.fx ? '<label class="fx">청탁금지법<select data-f="graft">' + ivOpt(Object.keys(S.graft).map(k => [k, k === 'N' ? '대상 아님' : S.graft[k][0].replace(/^Y\((.*)\)$/, '$1')]), f.graft || 'N') + '</select></label><label class="fx">소득 구분<select data-f="income">' + ivOpt([['기타소득', '기타소득(8.8%)'], ['사업소득', '사업소득(3.3%)']], inc) + '</select></label>' +
     '<label class="fk"><input type="checkbox" data-f="rec"' + (f.rec ? ' checked' : '') + '>강의 녹화(시간당 ' + won(S.rec || 0) + '원 더함)</label><label class="fk"><input type="checkbox" data-f="show"' + (f.show !== false ? ' checked' : '') + '>강사에게 예상 강사료 보이기</label><button type="button" class="link" data-act="ivFx">접기</button>' :
     '<span>' + [(f.graft || 'N') === 'N' ? '청탁금지법 대상 아님' : '청탁금지법 ' + esc(g[0].replace(/^Y\((.*)\)$/, '$1')), esc(inc) + (inc === '사업소득' ? '(3.3%)' : '(8.8%)'), f.rec ? '강의 녹화' : '녹화 없음', f.show !== false ? '강사에게 예상 강사료를 보여 줌' : '<b>강사에게 강사료를 안 보여 줌</b>'].join(', ') + '</span><button type="button" class="link" data-act="ivFx">고치기</button>');
+  ivNeed();
 }
 A.ivFx = () => { Adm.fx = Adm.fx ? 0 : 1; ivFee(); const s = Adm.fx && $('#iv-fx select'); if (s) s.focus(); };
 A.ivMax = () => { msFill(); ivFee(1); ivAfter(); toast('원고 매수를 날마다 최대로 넣었어요'); };
@@ -3812,13 +3871,14 @@ function ivIn(el) {
   else if (D.mr !== undefined) { const n = feeC(admView()).msDay.length, o = admView().fee.msRateDay, a = Array.from({ length: n }, (x, i) => Array.isArray(o) && o[i] !== undefined ? o[i] : null); a[+D.mr] = el.value === '' ? null : +el.value; edFee({ msRateDay: a }); }
   else if (D.f === 'msType') {
     const v = admView(), c = v.fee.msType ? feeC(v) : null, fill = !c || msFull(c) || !c.msDay.some(Boolean);
-    if (!el.value) edFee({ msType: '', msDay: null, msPages: 0, msRateDay: null });
-    else { edFee({ msType: el.value }); const n = feeC(admView()); if (n.msCap.some(x => x === null)) { if (fill) msPut(n.msDay.map(() => 0)); toast('원고 분량을 날짜 옆에 적어 주세요.'); } else if (fill) { msFill(); if (n.msCap.length) toast('원고 매수를 날마다 최대로 넣었어요. 다르면 날짜 옆에서 고쳐 주세요.', 4500); } }
+    if (!el.value || el.value === 'none') edFee({ msType: '', msDay: null, msPages: 0, msRateDay: null, msRate: el.value ? 0 : 100 });
+    else { edFee(msPick(v.fee) === 'none' ? { msType: el.value, msRate: 100 } : { msType: el.value }); const n = feeC(admView()); if (n.msCap.some(x => x === null)) { if (fill) msPut(n.msDay.map(() => 0)); toast('원고 분량을 날짜 옆에 적어 주세요.'); } else if (fill) { msFill(); if (n.msCap.length) toast('원고 매수를 날마다 최대로 넣었어요. 다르면 날짜 옆에서 고쳐 주세요.', 4500); } }
     ivFee(1);
   } else if (D.f) edFee({ [D.f]: el.type === 'checkbox' ? el.checked : D.f === 'msRate' ? +el.value : el.value });
   else if (D.k) {
     if (D.k === 'lecPhone') fmtKeep(el, telFmt);
     if (D.k === 'lecName') ivName(el.value); else edSet(D.k, el.value);
+    if (D.k === 'trainingName' && Adm.cur.isNew && !String(admView().expected || '').trim()) { const n = usualN(el.value), x = $('#iv_expected'); if (n && x) { x.value = n; edSet('expected', n); } }
     if (el.tagName === 'TEXTAREA') ivGrow(el);
     if (D.k === 'lecEmail') ivMailHint(1); if (D.k === 'lecPhone') ivTelHint(1);
   } else return;
@@ -3893,6 +3953,30 @@ function ckPop(a, label, go) {
 // ── 칸 옮겨 다니기 ──
 const ivFields = () => $$('#d-sheet input:not([type=file]),#d-sheet select,#d-sheet textarea').filter(x => !x.disabled && x.offsetParent);
 function ivNext(el) { const a = ivFields(), n = a[a.indexOf(el) + 1]; if (n) { n.focus({ preventScroll: true }); cfView(n); } }
+// (1.2 사용자) 일정·강사료에 필요한 칸이 비면 빨간 불이고 보낼 수 없다(저장은 됨). 원고료는 '선택 전'에서 꼭 골라야 한다('책정 안 함' = 종류 없음 + 지급비율 0)
+const msPick = f => !f.msType && f.msRate !== undefined && f.msRate !== null && f.msRate !== '' && +f.msRate === 0 ? 'none' : '';
+function ivLack(v) {
+  const f = v.fee || {}, S = FeeCalc.stdRoom(v), a = [], ss = (v.sessions || []).filter(sesFull), noSes = !ss.length || ss.some(s => !s.date || !lecHrs(s));
+  if (noSes) a.push(['ses0', '일정', '날짜와 시작·끝 시간을 적어 주세요.']);
+  if (!FeeCalc.peopleOf(v)) a.push(['expected', '수강생', '수강생 수를 적어 주세요.']);
+  if (!S.grade[f.grade]) a.push(['grade', '강사 구분', '강사 구분을 골라 주세요.']);
+  if (!f.msType) { if (msPick(f) !== 'none') a.push(['msType', '원고료', "'책정 안 함'이나 원고 종류(최대 매수)를 골라 주세요."]); }
+  else if (!noSes && !feeC(v).msDay.some(Boolean)) a.push(['msType', '원고 매수', '원고 매수를 적어 주세요.']);
+  return a;
+}
+function ivNeed() {
+  const F = $('#d-sheet'); if (!F || !Adm.cur) return; const a = /^(cancelled|declined)$/.test(Adm.cur.status) ? [] : ivLack(admView());
+  ['ses0', 'expected', 'grade', 'msType'].forEach(k => {
+    const el = k === 'ses0' ? $('#iv-ses', F) : ($('#iv_' + k, F) || { closest: () => null }).closest('.cf-c'); if (!el) return;
+    const hit = a.find(x => x[0] === k), old = $('.nd', el); if (old) old.remove(); el.classList.toggle('need', !!hit);
+    if (hit) el.insertAdjacentHTML('beforeend', '<div class="fmsg nd">' + esc(hit[2]) + '</div>');
+  });
+}
+// 아직 안 보낸 초빙만 막는다. 이미 보낸 초빙은 빨갛게 보이기만 한다
+function ivStop() {
+  if (!Adm.cur || !unsent(Adm.cur)) return false; const a = ivLack(admView()); if (!a.length) return false;
+  if (Adm.more) A.moreTog(); ivTo(a[0][0]); ivNeed(); toast('아직 보낼 수 없어요. 빨간 칸을 먼저 채워 주세요: ' + a.map(x => x[1]).join(', '), 7000); return true;
+}
 function ivTo(k) {   // 오른쪽에서 누른 칸으로
   if (!ivWide() && !Adm.form) { Adm.form = 1; ivSheet(); }
   const el = /^ses/.test(k) ? $('#iv-ses .sx[data-i="' + (k.slice(3) || 0) + '"] input') : $('#iv_' + k); if (!el) return;
@@ -3917,12 +4001,14 @@ function ivSide() {
 }
 function ivPre(r, v) {
   const c = v.fee.grade ? FeeCalc.calc(v, v.feeStd) : null, ss = sesSort(v.sessions), ch = ivCh(v), sv = edOn() || !r.id, ex = String(v.expected || '').trim(), one = x => String(x || '').trim().split('\n')[0], ph = String(v.lecPhone || '').trim();
-  const li = (k, t, x, must) => '<li class="' + (x ? 'ok' : must ? 'no' : '') + '"><button data-act="ivGo" data-k="' + k + '"><b>' + t + '</b><span>' + (x ? esc(x) : must ? '적어 주세요' : '비어 있어요') + '</span></button></li>';
+  const lk = ivLack(v), miss = k => lk.some(x => x[0] === k);
+  const li = (k, t, x, must) => '<li class="' + (x && !miss(k) ? 'ok' : must || miss(k) ? 'no' : '') + '"><button data-act="ivGo" data-k="' + k + '"><b>' + t + '</b><span>' + (x ? esc(x) : miss(k) ? (k === 'grade' || k === 'msType' ? '골라 주세요' : '적어 주세요') : must ? '적어 주세요' : '비어 있어요') + '</span></button></li>';
   const cb = (k, on, dis, t, s) => '<label class="ch"><input type="checkbox" data-chg="ivCh" data-k="' + k + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '><b>' + t + '</b><span>' + s + '</span></label>';
   return '<h2>보내기 전 확인</h2><ul class="tl ck">' + li('lecName', '강사', [one(v.lecName), one([v.lecOrg, v.fee.pos].filter(Boolean).join(' '))].filter(Boolean).join(', '), 1) + li(ph ? 'lecEmail' : 'lecPhone', '연락처', [ph, one(v.lecEmail)].filter(Boolean).join(', ')) + li('courseName', '강좌명', one(v.courseName), 1) +
     li('ses0', '일정', ss.length > 1 ? dueText(ss[0].date) + '부터 ' + ss.length + '번' : ss.length ? sessText(Object.assign({}, ss[0], { note: '' })) : '') + li('place', '장소', [one(v.place), v.method].filter(Boolean).join(', ')) + li('expected', '수강생', /^\d+$/.test(ex) ? ex + '명' : ex) +
-    li('grade', '강사료', c && c.rows.length ? FeeCalc.won(c.total.pay) + '원' + (c.rows.some(x => x.ms) ? ' (원고료 포함)' : '') : c ? v.fee.grade : '') + li('syllabus', '교수요목', one(v.syllabus)) + '</ul>' +
+    li('grade', '강사료', c && c.rows.length ? FeeCalc.won(c.total.pay) + '원' + (c.rows.some(x => x.ms) ? ' (원고료 포함)' : '') : c ? v.fee.grade : '') + li('msType', '원고료', v.fee.msType ? v.fee.msType + (c && c.msDay && c.msDay.some(Boolean) ? ' ' + c.msDay.reduce((a, n) => a + n, 0) + (((FeeCalc.stdRoom(v).ms[v.fee.msType]) || [])[2] || '매') : '') : msPick(v.fee) ? '책정 안 함' : '') + li('syllabus', '교수요목', one(v.syllabus)) + '</ul>' +
     '<div class="chs"><h3>보낼 곳</h3>' + cb('mail', ch.mail, !ch.m, '메일', ch.m ? esc(v.lecEmail) : '주소를 적으면 보낼 수 있어요') + cb('sms', ch.sms, 0, '문자', ph ? esc(ph) + (isMob() ? '' : '<small>글을 복사해 드려요</small>') : isMob() ? '받는 번호는 문자 앱에서' : '글을 복사해 드려요') + '<button class="link" data-act="ivTx">보낼 글 보기</button></div>' +
+    (lk.length && unsent(r) ? '<p class="fmsg" style="font-size:13.5px;margin:8px 0">빨간 칸을 채워야 보낼 수 있어요. 저장은 됩니다.</p>' : '') +
     '<div class="go"><button class="pri" data-act="ivSend">' + (sv ? '저장하고 보내기' : '보내기') + '</button>' + (sv ? '<button data-act="ivSave">저장만 하기</button>' : '') + '</div>' +
     (r.id ? '<p class="ft1">' + (edOn() ? '<button class="link" data-act="ivUndo">고친 것 되돌리기</button>' : '전화나 카카오톡으로 이미 알렸으면 <button class="link" data-act="ivSelf">보낸 것으로 표시</button>') + '</p><div class="go"><button data-act="cloneOpen">이 강의 복사해 새 초빙</button></div>' + schHtml(r) : '');
 }
@@ -4122,10 +4208,11 @@ A.ivTx = () => txPop('보낼 글', '', '<button class="pri" data-act="infoClose"
 A.ivTx0 = () => { Adm.tx = null; const m = ivTxOf(admView()); $('#tx_s').value = m.s; $('#tx_t').value = m.t; };
 A.ivMail = () => {
   const v = admView(); if (edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장해 주세요.');
+  if (ivStop()) return;
   if (!emailOk(v.lecEmail)) { toast('강사 메일 주소를 먼저 적어 주세요.'); return ivTo('lecEmail'); }
   txPop('메일로 알리기', '<p style="margin:12px 0 0">받는 곳 <b>' + esc(v.lecEmail) + '</b></p>', '<button data-act="infoClose">닫기</button><button class="pri" data-act="ivMailGo">메일 보내기</button>');
 };
-A.ivMailGo = () => { const m = ivTxOf(admView()), ok = stay(); if (!m.t.trim()) return toast('보낼 글이 비어 있어요.');
+A.ivMailGo = () => { if (ivStop()) { const w = $('#txM'); if (w) w.remove(); return; } const m = ivTxOf(admView()), ok = stay(); if (!m.t.trim()) return toast('보낼 글이 비어 있어요.');
   hold(ivTell({ mail: 1, subject: m.s, text: m.t }), '보내는 중…').then(r => { ivTold(r); if (r.mailErr) return toast(r.mailErr, 7000); if (ok()) { const w = $('#txM'); if (w) w.remove(); Adm.tx = null; } toast(r.lecEmail + '로 보냈어요'); }).catch(admErr); };
 // 문자는 기록만, 메일은 실제로 나가므로 답만 못 받았을 때 보낸 기록이 늘었는지 보고 두 번 보내지 않는다
 function ivTell(o) {
@@ -4145,8 +4232,9 @@ A.cbGo = () => { const el = $('#cb_t'), ok = () => { $('#cbM').remove(); toast('
 const smsTo = ph => ph ? '받는 번호는 ' + ph + '이에요.' : '받는 번호는 아직 안 적혀 있어요.';
 A.ivSend = b => {
   const v = admView(), bad = ivBad(v); if (bad.length) return ivBadGo(bad);
+  if (ivStop()) return;
   const ch = ivCh(v); if (!ch.mail && !ch.sms) return toast('메일과 문자 가운데 하나는 골라 주세요.');
-  const lack = [[v.sessions.some(s => s.date), '일정'], [v.place, '장소'], [v.expected, '수강생'], [v.fee.grade, '강사 구분'], [v.syllabus, '교수요목']].filter(x => !String(x[0] || '').trim()).map(x => x[1]);
+  const lack = [[v.place, '장소'], [v.syllabus, '교수요목']].filter(x => !String(x[0] || '').trim()).map(x => x[1]);
   if (!lack.length) return ivSendGo(v, ch);
   if (!b.dataset.armed) toast(lack.join(', ') + ' 칸이 비어 있어요. 이대로 보내시려면 한 번 더 눌러 주세요.', 5000);
   arm(b, '한 번 더 누르면 이대로 보내요', () => ivSendGo(admView(), ch));
@@ -4172,18 +4260,21 @@ const smsGo = t => { const v = admView(), d = String(v.lecPhone || '').replace(/
 A.ivSmsGo = () => { const w = $('#smsM'); if (w) w.remove(); smsGo(Adm.sms); };
 A.smsOpen = async () => {
   if (edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장해 주세요.');
+  if (ivStop()) return;
   const v = admView(), id = Adm.cur.id, t = ivTxOf(v).t; if (isMob()) return smsGo(t);
   if (!await copyOf(Promise.resolve(t))) copyBox('문자로 보낼 글', t); else toast('문자 글을 복사했어요. ' + smsTo(v.lecPhone), 6000);
   ivMark({ sms: 'copy' }, id);
 };
 A.mailOpen = () => {   // 내 메일 앱으로(받는 곳·제목·글을 채워서)
+  if (unsent(Adm.cur) && edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장해 주세요.');
+  if (ivStop()) return;
   const v = admView(), m = ivTxOf(v); if (Adm.more) A.moreTog();
   location.href = 'mailto:' + encodeURIComponent(String(v.lecEmail || '').trim()).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(m.s) + '&body=' + encodeURIComponent(m.t);
   if (!v.lecEmail) toast('강사 메일 주소가 없어요. 메일 앱에서 받는 사람을 적어 주세요.');
   ivMark({ app: 1 });
 };
-A.ivSelf = b => arm(b, '한 번 더 누르면 표시해요', () => call('adm_tell', Adm.tok, Adm.cur.id, { self: 1 }).then(r => { ivTold(r); toast('보낸 것으로 표시했어요'); }).catch(admErr));
-A.copyLink = () => { const l = Adm.cur.link; if (Adm.more) A.moreTog(); copyOf(Promise.resolve(l)).then(ok => ok ? toast('강사 전용 주소를 복사했어요') : copyBox('강사 전용 주소', l)); };
+A.ivSelf = b => ivStop() || arm(b, '한 번 더 누르면 표시해요', () => call('adm_tell', Adm.tok, Adm.cur.id, { self: 1 }).then(r => { ivTold(r); toast('보낸 것으로 표시했어요'); }).catch(admErr));
+A.copyLink = () => { if (unsent(Adm.cur) && edOn()) return toast('저장 안 한 내용이 있어요. 먼저 저장해 주세요.'); if (ivStop()) return; const l = Adm.cur.link; if (Adm.more) A.moreTog(); copyOf(Promise.resolve(l)).then(ok => ok ? toast('강사 전용 주소를 복사했어요') : copyBox('강사 전용 주소', l)); };
 // 안내 글(문자·메일 공통)
 const TELL_SUBJ = { accepted: '강사카드 제출 부탁드립니다', confirmed: '강사카드 제출 부탁드립니다', docs_requested: '강사카드 제출 부탁드립니다', docs_submitted: '강사카드를 잘 받았습니다' };
 const tellSubj = v => '[율곡연수원] 「' + String(v.courseName || '').trim() + '」 ' + (TELL_SUBJ[v.status] || '강의 의뢰');
