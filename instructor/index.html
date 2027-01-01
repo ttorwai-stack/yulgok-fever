@@ -2237,6 +2237,7 @@ function findBank(codeOrName) {
   for (var i = 0; i < BANKS.length; i++) {
     if (BANKS[i].code === k || BANKS[i].name === k || BANKS[i].short === k) return BANKS[i];
   }
+  if (/^(농협|농협은행|NH농협|NH)$/.test(k)) return findBank('011');
   return null;
 }
 
@@ -2267,6 +2268,11 @@ function validateBankAccount(bankCodeOrName, raw) {
   }
   if (/^(\d)\1+$/.test(s)) return { ok: false, level: 'error', digits: s, bank: bank, message: '같은 숫자만 반복돼요. 계좌번호를 다시 확인해 주세요.' };
 
+  // (1.2) 농협은 옛 11자리도 있어 막지 않지만, 덜 적은 것과 구별이 안 되므로 확인을 받는다. 3으로 시작하면 13자리
+  if (/^(011|012)$/.test(bank.code)) {
+    var nh = s.charAt(0) === '3' && s.length !== 13 ? '3으로 시작하는 농협 계좌는 13자리인데 ' : s.length < 13 ? '농협 계좌는 보통 13자리인데 ' : '';
+    if (nh) return { ok: true, level: 'warn', digits: s, bank: bank, message: nh + s.length + '자리를 넣으셨어요. 통장의 번호를 끝까지 적었는지 확인해 주세요. 옛 계좌가 맞으면 그대로 내시면 돼요.' };
+  }
   if (bank.lifetime && s.charAt(0) === '0' && s.length >= 10) {
     return { ok: true, level: 'ok', digits: s, bank: bank, message: '' };
   }
@@ -4390,6 +4396,8 @@ A.cardProxyOpen = () => {
   X.hidden = false;
   const ph = $('#cp_phone'); ph.addEventListener('input', () => fmtKeep(ph, telFmt));
   const rn = $('#cp_rrn'); rn.addEventListener('input', () => fmtKeep(rn, x => { const d = x.replace(/[^0-9*]/g, '').slice(0, 13); return d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; }));
+  const cpa = () => { const el = $('#cp_account'), c = el.closest('.cf-c'), a = el.value.trim(), b = $('#cp_bank').value.trim(), r = a ? acctCheck(b || '-', a) : null, m = $('.fmsg', c); m.textContent = b && r && r.level !== 'ok' ? r.message : ''; m.classList.add('fwarn'); };
+  ['#cp_bank', '#cp_account'].forEach(q => $(q).addEventListener('input', cpa));
   $('#cp_career').addEventListener('input', e => ivGrow(e.target));
   X.onkeydown = e => { const el = e.target; if (e.isComposing || el.tagName !== 'INPUT' || e.ctrlKey || e.altKey) return; const a = $$('input,textarea', X); if (e.key === 'Enter') { e.preventDefault(); const n = a[a.indexOf(el) + 1]; if (n) n.focus(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cfArrow(el, e.key === 'ArrowDown' ? 1 : -1, a); } };
   X.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('#cp_name').focus({ preventScroll: true });
@@ -4400,7 +4408,10 @@ A.cardProxySave = b => {
   if (!x.name) { toast('성명을 적어 주세요.'); return $('#cp_name').focus(); }
   if (x.rrn && !/^\d{6}(-[\d*]{1,7})?$/.test(x.rrn)) { toast('주민등록번호는 숫자 13자리(또는 생년월일 6자리)로 적어 주세요.'); return $('#cp_rrn').focus(); }
   if (edOn()) return toast('초빙 내용에 저장 안 한 칸이 있어요. 먼저 저장해 주세요.');
-  x.account = acctShow(x.bank, x.account); x.chk = 1; cpSave(b, x);
+  const ac = x.account && x.bank ? acctCheck(x.bank, x.account) : null, go = () => { x.account = acctShow(x.bank, x.account); x.chk = 1; cpSave(b, x); };
+  if (ac && ac.level !== 'ok' && !b.dataset.armed) toast(ac.message, 7000);
+  if (ac && ac.level !== 'ok') return arm(b, '한 번 더 누르면 이대로 저장', go);
+  go();
 };
 function cpSave(b, x) {
   b.disabled = true; const ok = stay();
