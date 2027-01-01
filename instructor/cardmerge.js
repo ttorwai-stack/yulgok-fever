@@ -193,6 +193,49 @@ const CS = (() => {
       warn.map(w => '<div class="sub" style="color:var(--warn,#b45309);margin-top:4px">' + esc(w) + '</div>').join('') +
       '<textarea id="csBody" aria-label="기안 본문" rows="' + (text.split('\n').length + 3) + '" style="width:100%;margin-top:6px">' + esc(text) + '</textarea></div>';
   }
+  // ── 강사료 품의 기안 제목·본문(1.2 사용자): 엑셀을 받으면 바로 아래에. 틀은 14기 품의(행정연수부-2179·3436). 금액은 그 엑셀의 줄(L)에서 센다. 모르는 값은 ○○ 로 남긴다
+  function pumuiDoc(o) {
+    const ms = o.ms, what = o.name + ' ' + o.when + ' 강사비', rels = o.rels.slice(), B = [];
+    if (!rels.length || o.miss) rels.push('행정연수부-○○○○(○○○○. ○. ○.)「' + what.replace(/ 강사비$/, '') + ' 세부운영계획 수립」');
+    if (rels.length === 1) B.push('1. 관련: ' + rels[0]); else { B.push('1. 관련'); rels.forEach((x, i) => B.push('  ' + '가나다라마바사'[i] + '. ' + x)); }
+    B.push('2. ' + what + (ms ? '와 원고료를' : '를') + ' 아래와 같이 품의합니다.', '  가. 기간: ' + span(o.dates).replace(/ ?~ ?/, ' ~ '), '  나. 장소: ' + (o.places.join(', ') || '○○○'),
+      '  다. 내역: 강사료' + (ms ? ', 원고료' : ''), '  라. 대상: 연수생 ' + (o.people || '○○명'), '  마. 금액: 금' + o.total.toLocaleString('en-US') + '원',
+      '  바. 예산: 지방공무원역량강화연수>강사수당', '', '붙임  1. ' + o.name + ' ' + o.when + ' 강사수당 산출내역 1부.', '      2. ' + o.name + ' ' + o.when + ' 강사카드 각 1부.  끝.');
+    return { title: '[품의] ' + what + (ms ? ', 원고료' : ''), body: B.join('\n') };
+  }
+  // 고른 기간이 한 주 안이면 'n월 n주', 아니면 'n월'(두 달이면 'n~n월')
+  function pumuiWhen(dates, range) {
+    const m = [...new Set(dates.map(d => +d.slice(5, 7)))];
+    if (m.length > 1) return m[0] + '~' + m[m.length - 1] + '월';
+    if (range && (new Date(range.b) - new Date(range.a)) / 864e5 <= 6) {
+      const d = new Date(dates[0] + 'T00:00:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+      if (d.getMonth() + 1 === m[0]) return m[0] + '월 ' + (Math.floor((d.getDate() - 1) / 7) + 1) + '주';
+    }
+    return m[0] + '월';
+  }
+  A.pumuiText = async (rooms, L, range) => {
+    const box0 = $('#csBox'); if (!box0) pop('품의 기안 제목·본문', '<div id="pmBox"></div>', 640, 'pmM'); const box = box0 || $('#pmBox');
+    const ids = new Set(L.map(l => l.rid)), mine = rooms.filter(r => ids.has(r.id)), tn = [...new Set(mine.map(r => r.trainingName).filter(Boolean))];
+    const dates = L.map(l => l.date).filter(Boolean).sort(), mirae = tn.length && tn.every(t => /미래인재/.test(t)), one = mirae && new Set(mine.map(giOf)).size === 1, g = one ? giOf(mine[0]) : 0;
+    box.innerHTML = '<p class="sub" style="margin:14px 0 0">품의 기안 제목과 본문을 만드는 중…</p>';
+    const got = one ? await mirRels(g, monthsOf(dates)) : null;
+    if (!box.isConnected) return;
+    const uniq = a => [...new Set(a.map(x => String(x || '').trim()).filter(Boolean))], nums = mine.map(r => FeeCalc.peopleOf(r)), ppl = uniq(nums.map(n => n ? n + '명' : ''));
+    const places = uniq(mine.map(r => r.place).concat(mine.some(r => r.method === '비대면') ? ['비대면'] : []));
+    const rels = got ? got.rels.filter(x => /세부운영계획/.test(x)) : [], miss = got ? got.miss.filter(x => /세부운영계획/.test(x)) : [];
+    const doc = pumuiDoc({ name: one ? '제' + g + '기 6급 미래인재 성장과정' : tn.join(', ') || '연수', when: pumuiWhen(dates, range), dates, places, people: ppl.length === 1 ? ppl[0] : '', ms: L.some(l => l.ms > 0), total: L.reduce((x, l) => x + l.U, 0), rels, miss: miss.length });
+    const warn = [];
+    if (!rels.length || miss.length) warn.push('세부운영계획 문서번호를 일정 앱에서 못 읽어 1번에 ○○로 뒀어요.');
+    if (ppl.length !== 1 || nums.some(n => !n)) warn.push('수강생 수가 빈 초빙이 있거나 서로 달라요. 2번 라 항목을 확인해 주세요.');
+    warn.push('예산 과목은 지난 기수 품의와 같게 적었어요.');
+    box.innerHTML = '<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">' + warn.map(w => '<div class="sub" style="color:var(--warn,#b45309);margin-bottom:4px">' + esc(w) + '</div>').join('') +
+      '<div class="row" style="margin-top:6px"><b class="grow">제목</b><button type="button" data-act="pmCopy" data-t="pmTitle">제목 복사</button></div><input id="pmTitle" aria-label="품의 제목" value="' + esc(doc.title) + '" style="width:100%;margin-top:4px">' +
+      '<div class="row" style="margin-top:10px"><b class="grow">본문</b><button type="button" class="pri" data-act="pmCopy" data-t="pmBody">본문 복사</button></div><textarea id="pmBody" aria-label="품의 본문" rows="' + (doc.body.split('\n').length + 3) + '" style="width:100%;margin-top:4px">' + esc(doc.body) + '</textarea></div>';
+  };
+  A.pmCopy = b => {
+    const el = $('#' + b.dataset.t), ok = () => toast('복사했어요. 기안 화면에 붙여 넣으세요.'), no = () => { el.focus(); el.select(); toast('복사하지 못했어요. 글을 골라 둔 상태이니 Ctrl+C를 눌러 주세요.'); };
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(ok, no);
+  };
   A.csCopy = () => {
     const el = $('#csBody'), ok = () => toast('복사했어요. 기안 화면에 붙여 넣으세요.'), no = () => { el.focus(); el.select(); toast('복사하지 못했어요. 글을 골라 둔 상태이니 Ctrl+C를 눌러 주세요.'); };
     (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(ok, no);

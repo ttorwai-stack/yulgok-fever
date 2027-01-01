@@ -3215,6 +3215,7 @@ async function feeXlsx0(rooms, range) {
   const nm = new Set(L.map(l => l.name)).size, yrs = [...new Set(L.map(l => l.std.year))].sort();
   const name = ('강사비 산출내역_' + (range ? range.a + '_' + range.b + '_' : '') + (nm === 1 ? L[0].name : nm + '명') + '_' + today() + '.xlsx').replace(/[\\/:*?"<>|]/g, '');
   saveBlob(blob, name);
+  if (A.pumuiText) A.pumuiText(rooms, L, range).catch(admErr);
   if (noPay) return toast('지급 정보를 못 불러와 주민등록번호와 계좌 칸이 비어 있어요. 잠시 뒤 다시 받아 주세요. (' + noPay + ')', 9000);
   toast(nm + '명 · ' + L.length + '줄 · 합계 ' + FeeCalc.won(L.reduce((x, l) => x + l.U, 0)) + '원' + (lacks.length ? ' · 주민번호·계좌 없음: ' + lacks.join(', ') : '') + (yrs.length > 1 ? ' · ' + yrs.join('·') + '년 강의가 섞여 있어요(기준 단가가 해마다 달라요)' : ''));
 }
@@ -4424,6 +4425,6 @@ else if (BOOT.admin) admStart();
 else if (BOOT.r) lecStart();
 else $('#app').innerHTML = '<div class="card center"><h2>강사 초빙</h2><div class="sub">연수 담당자가 보낸 주소로 들어와 주세요.</div></div>';
 </script>
-<script src="proof.js?v=2"></script><script src="cardmerge.js?v=3"></script>
+<script src="proof.js?v=2"></script><script src="cardmerge.js?v=4"></script>
 </body>
 </html>
