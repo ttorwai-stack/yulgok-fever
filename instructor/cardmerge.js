@@ -184,7 +184,7 @@ const CS = (() => {
     if (!box.isConnected) return;
     const text = reportBody({ name: mirae ? '제' + g + '기 6급 미래인재 성장과정' : train || '연수', dates, n: csN(mine.filter(p => p.files.length)), rels: got ? got.rels : [], out });
     const warn = [];
-    if (mirae && !got) warn.push('일정 앱에 로그인돼 있지 않아 1번 관련 문서를 못 가져왔어요. 직접 적거나 일정 앱을 연 뒤 [강사카드 취합]을 다시 눌러 주세요.');
+    if (mirae && !got) warn.push('일정 앱에 로그인돼 있지 않아 1번 관련 문서를 못 가져왔어요. 직접 적거나 일정 앱을 연 뒤 [강사카드 취합보고]를 다시 눌러 주세요.');
     else if (got && got.miss.length) warn.push('일정 앱에 아직 번호가 없어 빠졌어요: ' + got.miss.join(', '));
     else if (!mirae) warn.push('1번 관련 문서를 직접 적어 주세요.');
     if (has.length < plan.length) warn.push('카드가 빠진 강사가 있어요. 위 목록을 확인해 주세요.');

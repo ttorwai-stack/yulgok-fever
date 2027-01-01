@@ -178,7 +178,7 @@ A.pfGo = async b => {
   } catch (e) { say((e && e.message) || String(e)); } finally { b.disabled = false; }
 };
 
-// 보고용: [서류 일괄 받기]에서 고른 기간(또는 목록에서 고른 초빙)의 증빙을 강의일 순 PDF 하나로
+// 보고용: [강사료 품의]에서 고른 기간(또는 목록에서 고른 초빙)의 증빙을 강의일 순 PDF 하나로
 A.pfBulk = async b => {
   const picked = pickedRooms(), per = zpPick(), box = $('#csBox');
   if (!per || b.disabled) return;
