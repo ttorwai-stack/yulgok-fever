@@ -34,7 +34,7 @@ async function copy(t, ok) { try { await navigator.clipboard.writeText(t); toast
 
 // ── 상태 ──
 const S = { tok: ss.get('admTok') || '', me: null, rooms: [], det: {}, phone: {}, marks: {}, lec: null, schErr: '', markErr: '', err: '', loading: true, at: 0,
-  view: 'miss', scope: 'miss', q: '', own: 'all', sel: null, picked: new Set() };
+  view: 'miss', scope: 'miss', stage: 'todo', q: '', own: 'all', sel: null, picked: new Set() };
 
 // ── 서버 ──
 async function post(url, body) {
@@ -322,6 +322,8 @@ function drawSide() {
 }
 function drawList() {
   const all = S.cache || rows(), list = shown(all), v = viewSteps(), el = $('#list'); if (!el) return;
+  $('#main').classList.toggle('inv', S.view === 'inv');
+  if (S.view === 'inv') return drawInv(all, el);
   const cnt = s => { const k = S.scope; S.scope = s; const n = shown(all).length; S.scope = k; return n; };
   $('#tabs').innerHTML = [['miss', '빠짐·확인'], ['week', '이번 주'], ['ahead', '앞으로 강의'], ['all', '전체']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + ' <b>' + (S.q ? '' : cnt(k)) + '</b></button>').join('');
   if (S.loading) return void (el.innerHTML = '<p class="empty">불러오는 중…</p>');
@@ -337,6 +339,61 @@ function drawList() {
   drawBulk();
 }
 const find = k => (S.cache || rows()).find(x => x.key === k);
+
+// ── [초빙]: 만들기 → 보내기 → 서류 받기 ──
+const INV = [['todo', '할 일'], ['none', '초빙 만들기'], ['made', '보내기'], ['sent', '답 기다림'], ['docs', '서류 기다림'], ['done', '다 됨']];
+const INV_TXT = { none: '아직 안 만듦', made: '만들었고 안 보냄', sent: '보냄 · 답 기다림', docs: '수락 · 서류 기다림', done: '서류 받음' };
+const INV_BTN = { none: '초빙 만들기', made: '보내기', sent: '열기', docs: '열기', done: '열기' };
+function stage(x) {
+  const r = x.r;
+  if (!r || !live(r)) return 'none';
+  if (r.status === 'docs_submitted' || r.status === 'confirmed') return 'done';
+  if (r.status !== 'proposed') return 'docs';
+  return r.sent || r.opened || (x.d && x.d.sent) || (x.p && x.p.snd) ? 'sent' : 'made';
+}
+const invRows = all => all.filter(x => mine(x) && (!x.last || x.last >= today()));
+const inStage = (x, k) => k === 'todo' ? ['none', 'made'].includes(stage(x)) : stage(x) === k;
+function drawInv(all, el) {
+  const q = S.q.trim().toLowerCase(), base = invRows(all).filter(x => !q || (x.name + ' ' + x.org + ' ' + x.course + ' ' + x.train).toLowerCase().includes(q));
+  $('#tabs').innerHTML = INV.map(([k, t]) => '<button data-stage="' + k + '" class="' + (S.stage === k ? 'on' : '') + '">' + t + ' <b>' + base.filter(x => inStage(x, k)).length + '</b></button>').join('');
+  $('#bulk').hidden = true;
+  if (S.loading) return void (el.innerHTML = '<p class="empty">불러오는 중…</p>');
+  const list = q ? base : base.filter(x => inStage(x, S.stage));
+  const top = '<div class="invtop"><button class="btn pri" data-act="newInv">+ 새 초빙 적기</button><span class="sub">' + (S.lec ? '일정에 있는 강좌는 [초빙 만들기]를 누르면 강사·날짜·장소가 채워져요.' : S.schErr ? '일정을 읽지 못해 아직 안 만든 강좌는 안 보여요.' : '일정을 읽는 중…') + '</span></div>';
+  if (!list.length) return void (el.innerHTML = top + '<p class="empty">' + (S.err && !S.rooms.length ? '불러오지 못했어요.' : busyNow() ? '확인하는 중…' : '해당하는 강의가 없어요.') + '</p>');
+  const groups = {}; list.forEach(x => (groups[group(x)] = groups[group(x)] || []).push(x));
+  el.innerHTML = top + '<div class="iv th"><span>강의일</span><span>남은 날</span><span>강사</span><span>강좌</span><span>지금 상태</span><span></span></div>' +
+    Object.keys(groups).sort((a, b) => GORDER(a) - GORDER(b)).map(g => '<div class="grp">' + g + '</div>' + groups[g].map(x => {
+      const k = stage(x), late = (k === 'none' || k === 'made') && x.first && diff(due(x, 'inv')) <= NEAR;
+      return '<div class="iv row' + (S.sel === x.key ? ' sel' : '') + '" data-key="' + esc(x.key) + '"><span class="date">' + (x.first ? mdw(x.first) : '미정') + '</span><span class="dd' + (late ? ' red' : '') + '">' + dd(x.first) + '</span><span class="who">' + (x.unread ? '<i class="new">' + x.unread + '</i>' : '') + '<b>' + esc(x.name) + '</b> <small>' + esc(x.org) + '</small></span><span class="crs" title="' + esc(x.course + ' · ' + x.train) + '">' + esc(x.course) + '</span>' +
+        '<span class="st' + (late ? ' late' : '') + '">' + (x.gone && k === 'none' ? '강사 못 옴 · 다시 정하기' : INV_TXT[k]) + '</span><span><button class="btn sm' + (k === 'none' || k === 'made' ? ' pri' : '') + '" data-go="' + esc(x.key) + '">' + INV_BTN[k] + '</button></span></div>';
+    }).join('')).join('');
+}
+// 초빙 열기·만들기: 초빙이 있으면 그 화면, 없으면 일정의 강사·날짜로 새 초빙을 만들어 그 화면을 연다(강사에게는 아직 아무것도 안 감)
+let making = false;
+async function goInvite(x) {
+  if (x.r && live(x.r)) return portal({ room: x.r.id, title: x.name + ' · ' + x.course });
+  const L = x.L; if (!L) return newInvite(x);
+  if (!x.p || !x.p.name || x.gone) return newInvite(x);
+  if (making) return;
+  making = true; toast('초빙을 만드는 중…', 30000);
+  try {
+    const rows = await call('led_course', S.tok, L.g, L.id), hitRow = (rows || []).find(a => a.name === x.p.name && a.t);
+    if (!hitRow) { making = false; toast('대장에 아직 없는 강사예요. 내용을 확인하고 저장해 주세요.', 5000); return newInvite(x); }
+    const role = hitRow.role && hitRow.role !== '강사' ? ' (' + hitRow.role + ')' : '';
+    const o = await call('inv_create', S.tok, { a: hitRow.a, trainingName: trainName(L.g), courseName: L.title + role, sessions: sesOf(L).map(s => Object.assign({ note: '' }, s)), method: '', place: L.place ? '율곡연수원 ' + L.place : '', expected: usualN(trainName(L.g)) });
+    making = false; toast(o.exists ? '이미 만든 초빙이 있어 그것을 열어요' : '초빙을 만들었어요. 강사에게는 아직 안 갔어요. 빈칸을 채우고 보내 주세요.', 6000);
+    portal({ room: o.room.id, title: x.name + ' · ' + x.course, changed: true });
+  } catch (e) { making = false; if (!lost(e)) toast('초빙을 만들지 못했어요. ' + e.message, 7000); }
+}
+const trainName = g => '2027 6급 미래인재 성장과정 ' + g + '기';
+// 같은 연수명의 초빙에 가장 많이 적힌 수강생 수(예전 포털의 새 초빙과 같은 규칙)
+function usualN(tr) { const n = {}; S.rooms.forEach(r => { const x = String(r.expected || '').trim(); if (x && r.trainingName === tr && r.status !== 'cancelled') n[x] = (n[x] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; }
+const sesOf = L => (L.ses && L.ses.length ? L.ses : [{ date: L.first, start: L.st, end: L.en }]);
+function newInvite(x) {
+  const L = x && x.L;
+  portal({ tool: 'newOpen', title: '새 초빙', changed: true, fill: L ? { trainingName: trainName(L.g), courseName: L.title, lecName: (x.p && !x.gone && x.p.name) || '', place: L.place ? '율곡연수원 ' + L.place : '', sessions: sesOf(L) } : null });
+}
 
 // ── 오른쪽: 한 강사 ──
 function stepRows(x) {
@@ -354,7 +411,7 @@ function stepRows(x) {
     const b = (act, t) => btn.push('<button class="btn sm" data-do="' + act + '" data-step="' + k + '">' + t + '</button>');
     if (x.r && k === 'inv' && s.s !== 'ok') b('room', '보내기');
     if (x.r && (k === 'card' || k === 'ms') && s.s !== 'na') b('room', s.s === 'ok' ? '보기' : '받기·알림');
-    if (!x.r && k === 'inv') b('make', '일정에서 만들기');
+    if (!x.r && k === 'inv') b('room', '초빙 만들기');
     if (k === 'rep' && s.s !== 'wait' && x.r) b('zip', '본문 만들기');
     if (k === 'pum' && x.r && s.s !== 'ok') b('xlsx', '엑셀·본문');
     if (k === 'memo' && (late || s.s === 'wait') && x.msAt) b('memoText', '글 복사');
@@ -382,7 +439,7 @@ function drawPanel() {
   const x = S.sel && find(S.sel); p.hidden = !x; $('#app').classList.toggle('open', !!x); if (!x) return;
   const top = p.scrollTop;
   p.innerHTML = '<button class="x" data-do="close" aria-label="닫기">✕</button>' + head(x) +
-    '<div class="acts"><span class="dd big' + (x.miss.length ? ' red' : '') + '">' + dd(x.first) + '</span>' + (x.r ? '<button class="btn pri" data-do="room">초빙 열기</button>' : '<button class="btn pri" data-do="make">일정에서 초빙 만들기</button>') +
+    '<div class="acts"><span class="dd big' + (x.miss.length ? ' red' : '') + '">' + dd(x.first) + '</span>' + '<button class="btn pri" data-do="room">' + (x.r && live(x.r) ? '초빙 열기' : '초빙 만들기') + '</button>' +
     (x.phone ? '<button class="btn" data-do="tel">' + phoneFmt(x.phone) + ' 복사</button>' : '') + '</div><ul class="steps">' + stepRows(x) + '</ul>' +
     (x.L && x.L.rank.length ? '<h4>강사 후보(일정표)</h4><ol class="rank">' + x.L.rank.map(v => '<li>' + esc(v) + '</li>').join('') + '</ol>' : '');
   p.scrollTop = top;
@@ -463,7 +520,7 @@ async function pumui(list, done) {
 function portal(opt) {   // opt: {room} | {tool, ids} | {}
   closePortal();
   const w = document.createElement('div'); w.id = 'over';
-  w.innerHTML = '<div class="win"><div class="wh"><b>' + esc(opt.title || '초빙 포털') + '</b><span class="grow"></span><button class="btn sm" data-over="close">닫고 목록으로 ✕</button></div><div class="wait">여는 중…</div><iframe title="초빙 포털"></iframe></div>';
+  w.innerHTML = '<div class="win"><div class="wh"><button class="btn sm" data-over="close">‹ 목록</button><b>' + esc(opt.title || '초빙') + '</b><span class="grow"></span></div><div class="wait">여는 중…</div><iframe title="초빙"></iframe></div>';
   const fr = w.querySelector('iframe');
   w.addEventListener('click', e => { if (e.target === w || e.target.dataset.over === 'close') closePortal(true); });
   document.body.appendChild(w);
@@ -474,16 +531,29 @@ function portal(opt) {   // opt: {room} | {tool, ids} | {}
       try { win.document; ready = opt.room || win.eval('typeof Adm!=="undefined"&&!!Adm.got&&!!document.querySelector("#newBox")'); } catch (e) { }
       if (!ready && ++n < 150) return;
       clearInterval(t); w.querySelector('.wait').remove();
+      try { skin(win); } catch (e) { }
       try {
         win.addEventListener('keydown', e => { if (e.key === 'Escape' && !win.document.querySelector('.modal') && !e.target.closest('input,textarea,select') && win.eval('!Object.keys(Adm.ed||{}).length')) closePortal(true); });
         if (ready && opt.tool) {
           win.eval('Adm.picked=new Set(' + JSON.stringify(opt.ids || []) + ');A.' + opt.tool + '();');
+          if (opt.fill) prefill(win, opt.fill);
           if (BOXTOOL.test(opt.tool)) boxOnly(win, opt);
         }
       } catch (e) { toast('창에서 단추를 한 번 더 눌러 주세요'); }
     }, 200);
   });
   fr.src = '../instructor/?admin=1#t=' + S.tok + (opt.room ? '&room=' + encodeURIComponent(opt.room) : '');
+}
+// 안에 띄운 화면을 이 화면과 같은 모양으로(머리 띠·뒤로 단추는 감추고 색을 맞춤)
+function skin(win) {
+  const d = win.document, css = d.createElement('style');
+  css.textContent = '#ybrand,#ypill,[data-act=back]{display:none!important}.a-head{background:var(--card)!important;color:var(--ink)!important;box-shadow:none!important;border-bottom:1px solid var(--line)}.a-head .tt,.a-head .tt *,.a-head button{color:var(--ink)!important}.a-head button{background:transparent!important;border-color:var(--line)!important}@media (prefers-color-scheme:light){:root{--pri:#14213d;--bg:#fff}}';
+  d.head.appendChild(css);
+}
+// 새 초빙 서식에 일정의 내용을 미리 적어 둔다(저장 전에는 아무것도 만들지 않음)
+function prefill(win, f) {
+  win.__fill = JSON.stringify(f);
+  win.eval('(function(){var f=JSON.parse(window.__fill),tr=f.trainingName;lstore.del(IV_DR);admShow(ivBlank({trainingName:tr,expected:usualN(tr),courseName:f.courseName,place:f.place}));edSet("trainingName",tr);edSet("courseName",f.courseName);edSet("place",f.place);edSet("sessions",f.sessions);if(f.lecName){edSet("lecName",f.lecName);Adm.lk=lkOf("",f.lecName)}ivSheet();admRenderLive(true)})()');
 }
 // 창 안에서는 그 도구 하나만 보이게(아래 예전 목록·머리는 감춤). 도구의 [닫기]를 누르면 창도 닫힘
 const BOXTOOL = /^(zipOpen|periodOpen|stdOpen)$/;
@@ -531,20 +601,19 @@ function drawSheet() {
   const x = S.sel && find(S.sel); el.hidden = !x; document.body.classList.toggle('lock', !!x); if (!x) return;
   const top = el.scrollTop, no = String(x.phone).replace(/\D/g, '');
   el.innerHTML = '<div class="sh"><button class="back" data-do="close">‹ 목록</button></div><div class="in">' + head(x) + (no ? '<div class="acts"><a class="btn pri" href="tel:' + no + '">전화</a><a class="btn" href="sms:' + no + '">문자</a></div>' : '') +
-    '<ul class="steps">' + stepRows(x) + '</ul>' + (x.r ? '<button class="btn wide" data-do="room">초빙 화면 열기(안내 보내기)</button>' : '<p class="sub">초빙은 PC의 일정 관리에서 만들어 주세요.</p>') + '</div>';
+    '<ul class="steps">' + stepRows(x) + '</ul>' + '<button class="btn wide" data-do="room">' + (x.r && live(x.r) ? '초빙 화면 열기(안내 보내기)' : '초빙 만들기') + '</button>' + '</div>';
   el.scrollTop = top;
 }
 function openSel(k) {
   S.sel = k;
-  if (isPhone()) { history.pushState({ sheet: 1 }, ''); drawSheet(); } else { $$('.tr.row').forEach(e => e.classList.toggle('sel', e.dataset.key === k)); drawPanel(); const el = $$('.tr.row').find(e => e.dataset.key === k); if (el) el.scrollIntoView({ block: 'nearest' }); }
+  if (isPhone()) { history.pushState({ sheet: 1 }, ''); drawSheet(); } else { $$('.tr.row,.iv.row').forEach(e => e.classList.toggle('sel', e.dataset.key === k)); drawPanel(); const el = $$('.tr.row,.iv.row').find(e => e.dataset.key === k); if (el) el.scrollIntoView({ block: 'nearest' }); }
 }
 function closeSel() { if (!S.sel) return; if (isPhone() && history.state && history.state.sheet) return history.back(); S.sel = null; render(); }
 addEventListener('popstate', () => { if ($('#over')) return closePortal(true); if (S.sel) { S.sel = null; render(); } });
 
 // ── 누르기 ──
 function doStep(x, act, step) {
-  if (act === 'room') return portal({ room: x.r.id, title: x.name + ' · ' + x.course });
-  if (act === 'make') return window.open('../mirae/?pc=1', '_blank', 'noopener');
+  if (act === 'room') return goInvite(x);
   if (act === 'zip') return portal({ tool: 'zipOpen', ids: [x.r.id], title: '강사카드 취합보고' });
   if (act === 'xlsx') return portal({ tool: 'periodOpen', ids: [x.r.id], title: '강사료 품의' });
   if (act === 'memoText') return openText('메모보고 글', memoText([x]));
@@ -574,16 +643,21 @@ function doBulk(a) {
 }
 document.addEventListener('click', e => {
   const t = e.target; if (t.closest('.modal,#over')) return;
+  // 작업 영역이 열린 채 왼쪽 메뉴를 누르면 먼저 닫는다(저장 안 한 것이 있으면 물어봄)
+  if ($('#over') && t.closest('[data-view],[data-tool],[data-act]')) { closePortal(true); if ($('#over')) return; }
   const a = t.closest('[data-act]'), v = t.closest('[data-view]'), sc = t.closest('[data-scope]'), tool = t.closest('[data-tool]'), dob = t.closest('[data-do]'), bk = t.closest('[data-bulk]');
   if (a) {
     const k = a.dataset.act;
     if (k === 'retry') { S.login = false; $('#app').innerHTML = ''; return boot(); }
     if (k === 'reload') { SCH_FR && SCH_FR.then(() => { const f = $('iframe.hid'); if (f) f.remove(); }).catch(() => { }); SCH_FR = null; S.me = null; S.lec = null; S.schErr = ''; S.marksOk = false; S.markErr = ''; return load(); }
-    if (k === 'newInv') return portal({ tool: 'newOpen', title: '새 초빙' });
+    if (k === 'newInv') return newInvite();
     if (k === 'svy') return openSvy([]);
     if (k === 'whole') return portal({ title: '초빙 포털 전체(알림함·설정·삭제·불가·취소)' });
     if (k === 'old') return;
   }
+  const go = t.closest('[data-go]'), st = t.closest('[data-stage]');
+  if (go) { const x = find(go.dataset.go); return x && goInvite(x); }
+  if (st) { S.stage = st.dataset.stage; return drawList(); }
   if (v) { S.view = v.dataset.view; S.scope = 'miss'; return render(); }
   if (sc) { S.scope = sc.dataset.scope; return render(); }
   if (tool) { const n = tool.dataset.tool, ids = (S.cache || []).filter(x => x.r && S.picked.has(x.key)).map(x => x.r.id); return portal({ tool: n, ids, title: tool.textContent }); }
@@ -591,14 +665,14 @@ document.addEventListener('click', e => {
   if (dob) { if (dob.dataset.do === 'close') return closeSel(); const x = find(S.sel); return x && !dob.disabled && doStep(x, dob.dataset.do, dob.dataset.step); }
   if (t.id === 'all') { shown(S.cache).forEach(x => t.checked ? S.picked.add(x.key) : S.picked.delete(x.key)); return drawList(); }
   if (t.classList.contains('pick')) { t.checked ? S.picked.add(t.dataset.key) : S.picked.delete(t.dataset.key); return drawBulk(); }
-  const row = t.closest('.tr.row,.mr'); if (row && !t.closest('input')) openSel(row.dataset.key);
+  const row = t.closest('.tr.row,.iv.row,.mr'); if (row && !t.closest('input')) openSel(row.dataset.key);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { const m = $$('.modal').pop(); if (m) return m.remove(); if ($('#over')) return closePortal(true); if (S.sel) return closeSel(); if (S.picked.size) { S.picked.clear(); drawList(); } return; }
   if ($('#over') || $('.modal') || S.login) return;
   if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('mr')) return openSel(e.target.dataset.key);
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isPhone() && !/TEXTAREA|SELECT/.test(e.target.tagName)) {
-    const els = $$('.tr.row'); if (!els.length) return; e.preventDefault();
+    const els = $$('.tr.row,.iv.row'); if (!els.length) return; e.preventDefault();
     let i = els.findIndex(x => x.dataset.key === S.sel); i = i < 0 ? 0 : Math.max(0, Math.min(els.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
     openSel(els[i].dataset.key);
   }
