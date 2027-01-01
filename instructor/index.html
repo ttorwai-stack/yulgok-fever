@@ -222,7 +222,7 @@ label.ck{border-radius:6px} .cons{border-radius:8px} .slot{border-radius:8px}
 /* 상세 머리 */
 .dhead{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
 .dhead .tt{min-width:0} .dhead .c{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dhead .l{font-size:13px;color:var(--sub)}
-/* (12.29) 강의 날짜별 원고: 강사 화면 줄(.mr)·고르는 창(#msModal)·담당자 받은 것(.am)·원고 안내 명단·강의자료 */
+/* (12.29) 강의 날짜별 원고: 강사 화면 줄(.mr)·고르는 창(#msModal)·담당자 받은 것(.am)·미제출 관리·강의자료 */
 label.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600} label.btn.pri:hover{background:color-mix(in srgb,var(--pri) 88%,#000)}
 label.btn{white-space:nowrap;display:inline-block;text-align:center}
 label.link{color:var(--pri);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--pri) 40%,transparent)}
@@ -2622,7 +2622,7 @@ if (window.YNav && !BOOT.pv) YNav.on(k => {
   if (k === 'm') { if (!on) history.back(); return; }
   if (on) { if (ms.length) ms[ms.length - 1].remove(); else if ($('#cvV')) A.cvClose(); else if ($('#peV')) A.peClose(); else A.pvClose(); return; }
   if (k === 'r') { if (!Adm.cur && !(Adm.doc && Adm.doc.page)) history.back(); return; }
-  if (Adm.doc && Adm.doc.page && Adm.tok) return void admList();   // 원고 안내 명단·강의자료 창
+  if (Adm.doc && Adm.doc.page && Adm.tok) return void admList();   // 미제출 관리·강의자료 창
   if (!Adm.cur || !Adm.tok) return;
   if (anyDirty() && !confirm('저장 안 한 내용이 있어요. 그냥 나갈까요?')) { YNav.go('r'); return; }
   Adm.ed = {}; admList();
@@ -2706,7 +2706,7 @@ function admListRender() {
     '<span class="sp"></span>' + sel('sortSet', Adm.sort, [['act', '최근 활동 순'], ['req', '초빙 요청 순'], ['date', '강의 일자 늦은 순']]) +
     (multi ? sel('ownerSet', Adm.owner, [['all', '담당자 전체']].concat(owners)) : '') + '</div></div>' +
     '<div id="newBox" style="margin-top:8px"></div>' +
-    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="docOpen">초빙 공문</button><button data-act="zipOpen">강사카드 취합보고</button><button data-act="msOpen">원고 요청</button><button data-act="matOpen">강의자료 공개</button><button data-act="periodOpen">강사료 품의</button><button data-act="stdOpen">강사료 단가</button></div>' +
+    '<div class="ltools"><button data-act="pickAll">' + (allPicked ? '선택 해제' : '모두 선택(' + rs.length + ')') + '</button>' + perSel + pager + '<span class="grow"></span><button data-act="docOpen">초빙 공문</button><button data-act="zipOpen">강사카드 취합보고</button><button data-act="msOpen">미제출 관리</button><button data-act="matOpen">강의자료 공개</button><button data-act="periodOpen">강사료 품의</button><button data-act="stdOpen">강사료 단가</button></div>' +
     msBar() + purgeBanner() +
     (rs.length ? '<ul class="rl">' + body + '</ul>' + (pages > 1 ? '<div class="ltools" style="justify-content:center">' + pager + '</div>' : '') : '<div class="rl empty">' + (Adm.list.length ? '이 조건에 맞는 초빙이 없어요.' : '아직 초빙이 없어요. 오른쪽 위 "+ 새 초빙"으로 시작하세요.') + '</div>');
   if (!keep || Adm.lh !== h) { $('#app').innerHTML = Adm.lh = h; if (hasKeep) { $('#newBox').replaceWith(keep); window.scrollTo(0, keepY); } }   // 그대로면 다시 그리지 않는다(누르는 중에 줄이 바뀌면 누른 것이 사라짐)
@@ -3315,14 +3315,40 @@ async function admMsRun(r0, items, o) {
   }
   upBad(bad, items.length);
 }
-// ── 원고 안내할 강사 명단: 기한 7일 전·기한 다음 날·강의 이틀 전에 저절로 오른다. 폰은 [문자], PC는 [문구 복사] ──
+// ── 미제출 관리(1.1 사용자): 기한이 임박했거나 지난 강사카드·원고 미제출자를 전화번호와 함께 모아 보고 연락을 돌리는 화면. 보내는 것은 담당자가 누를 때만 ──
 const msMine = r => { if (!isSuper()) return true; const o = String(r.ownerEmail || '').toLowerCase(); return !o || o === String((Adm.me && Adm.me.email) || '').toLowerCase(); };
-const msTodo = rs => rs.filter(r => msCare(r) && (r.ms || []).some(l => l.todo));
-function msBar() {
-  const nm = [...new Set(msTodo(Adm.list.filter(msMine)).map(r => r.lecName))]; if (!nm.length) return '';
-  return '<button class="msbar" data-act="msOpen"><span class="grow"><b>오늘 원고 요청할 강사 ' + nm.length + '명</b> <span class="sub">' + esc(nm.slice(0, 3).join(', ')) + (nm.length > 3 ? ' 외 ' + (nm.length - 3) + '명' : '') + '</span></span><span class="go">명단 보기 ›</span></button>';
+const msPend = r => !msCare(r) ? [] : (r.ms || []).filter(l => !l.no && !l.ok && l.d >= today());
+const MISS_SOON = 7;   // 기한이 이 날수 안이면 '임박'
+const missDay = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+// 강사카드 기한이 초빙에 아직 없을 때(수락 전): 서버와 같은 전전주 목요일
+function missCardDue(r, d) {
+  const due = d && ((d.docs || []).find(x => x.key === 'card') || {}).due; if (due) return due;
+  const f = r.firstDate; if (!/^\d{4}-\d\d-\d\d$/.test(f || '')) return '';
+  let t = missDay(f, 3 - (new Date(f + 'T00:00:00').getDay() + 6) % 7 - 14);
+  while ([0, 6].indexOf(new Date(t + 'T00:00:00').getDay()) >= 0 || ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'].indexOf(t.slice(5)) >= 0) t = missDay(t, -1);
+  return t;
 }
-function subPage(page, title, body) {   // 목록에서 여는 화면(원고 안내·강의자료): ←·Esc·뒤로 가기로 목록
+const missRooms = () => Adm.list.filter(r => r.status !== 'cancelled' && r.status !== 'declined' && (!r.firstDate || (r.sessions || []).map(x => x.date).concat(r.firstDate).some(d => d >= missDay(today(), -60))));
+// 이 초빙에서 아직 덜 받은 것. files = 이 초빙의 서류, d = 초빙 상세(있으면 끊긴 제출·계좌 빠짐까지 본다)
+function missItems(r, files, d, all) {
+  const out = [], cf = (files[r.id] || []).filter(f => f.slot === 'card'), st = r.status;
+  const old = !!(d && d.cardOnFile) || !!(r.lecT && all.some(x => x.id !== r.id && x.lecT === r.lecT && (files[x.id] || []).some(f => f.slot === 'card')));
+  const add = (what, due) => out.push({ k: 'card', what, due });
+  if (!(d && (d.cardPurged || (d.docs || []).length && !d.docs.some(x => x.key === 'card')))) {
+    const due = missCardDue(r, d), cut = d && cardCut(d), lecFile = cf.some(f => f.by !== 'admin');
+    if (cut || (st === 'proposed' && lecFile)) add('강사카드 제출이 중간에 끊김', due);
+    else if (st === 'docs_submitted' || (cf.length && st !== 'proposed') || (st === 'confirmed' && old)) { if (d && payLost(d, cf.length ? cf : [])) add('계좌·주민번호 없음', today()); }
+    else if (!cf.length) add(old ? '전에 낸 카드 제출 확인 전' : '강사카드 안 냄', due);
+  }
+  msPend(r).forEach(l => out.push({ k: 'ms', what: InvDocLite.fmt(l.d) + ' 원고 안 냄', due: l.due, d: l.d, ask: l.ask }));
+  return out;
+}
+const missSoon = it => !!it.due && it.due <= missDay(today(), MISS_SOON);
+function msBar() {
+  const any = missRooms().some(r => msMine(r) && !unsent(r) && (msPend(r).some(l => l.due <= missDay(today(), MISS_SOON)) || (['proposed', 'accepted', 'docs_requested'].indexOf(r.status) >= 0 && missSoon({ due: missCardDue(r) }) && (r.sessions || []).some(x => x.date >= today()))));
+  return any ? '<button class="msbar" data-act="msOpen"><span class="grow"><b>기한이 가까운데 안 낸 강사가 있어요</b></span><span class="go">미제출 관리 ›</span></button>' : '';
+}
+function subPage(page, title, body) {   // 목록에서 여는 화면(미제출 관리·강의자료): ←·Esc·뒤로 가기로 목록
   admOut(); clearInterval(Adm.timer); dock(''); Adm.cur = null; Adm.doc = { page };
   if (window.YNav && !IN_GAS) YNav.go('r');
   document.onkeydown = e => { if (e.key === 'Escape' && !e.target.closest('textarea,input,select')) A.docBack(); };
@@ -3331,37 +3357,114 @@ function subPage(page, title, body) {   // 목록에서 여는 화면(원고 안
 }
 A.msOpen = () => msPage();
 async function msPage() {
-  subPage('ms', '원고 요청'); const D = Adm.doc; D.info = {}; D.sent = {};
+  subPage('ms', '미제출 관리'); const D = Adm.doc; D.det = {}; D.info = {}; D.done = {}; D.ask = {};
   try {
     const [rs, s] = await Promise.all([call('adm_rooms', Adm.tok), Adm.me ? null : call('adm_settings', Adm.tok)]); if (Adm.doc !== D) return;
     Adm.list = rs; Adm.got = 1; if (s) { Adm.me = s.me || null; Adm.feeStd = s.feeStd || null; }
-    msDraw();
-    const ids = rs.filter(r => msPend(r).length).map(r => ({ id: r.id, days: msDaysOf(r) }));
-    for (let i = 0; i < ids.length; i += 60) Object.assign(D.info, await call('adm_msInfo', Adm.tok, ids.slice(i, i + 60)));
+    const cand = missRooms(), ids = cand.map(r => r.id);
+    D.files = ids.length ? await call('adm_fileList', Adm.tok, Adm.list.map(r => r.id)) : {}; if (Adm.doc !== D) return;
+    D.left = ids.length; msDraw();
+    for (let i = 0; i < ids.length; i += 60) Object.assign(D.info, await bg('adm_msInfo', Adm.tok, ids.slice(i, i + 60).map(id => ({ id }))));
+    if (Adm.doc !== D) return; msDraw();
+    // 초빙마다 상세를 받아 끊긴 제출·계좌 빠짐·보낼 주소를 확인(화면을 막지 않고 네 건씩)
+    const q = ids.slice();
+    await Promise.all([0, 1, 2, 3].map(async () => { while (q.length && Adm.doc === D) { const id = q.shift(); try { D.det[id] = await bg('adm_room', Adm.tok, id, true); } catch (e) { D.miss = 1; } D.left--; if (Adm.doc === D && !(D.left % 4)) msDraw(); } }));
     if (Adm.doc === D) msDraw();
   } catch (e) { if (Adm.doc !== D) return; if (!$('#sp-b .card h2')) admNone($('#sp-b'), e, 'msOpen'); else admErr(e); }
 }
-const msPend = r => !msCare(r) ? [] : (r.ms || []).filter(l => !l.no && !l.ok && l.d >= today());
-const msDaysOf = r => { const t = msPend(r).filter(l => l.todo); return (t.length ? t : msPend(r)).map(l => l.d); };
+// 처음 안내(초빙 주소)를 보냈는지: 보낸 기록·연 기록·낸 것이 있으면 받은 것. 기록이 남기 전(SENT_FROM)에 만든 초빙은 '기록 없음'
+function missTold(r, d, files) {
+  const sent = d ? sentOf(d) : [], first = sent.filter(m => /초빙을 보냈/.test(m.text)).map(m => m.at).sort()[0];
+  if (first) return { st: 'sent', at: first };
+  if (sent.length || r.sent) return { st: 'got' };
+  if (r.status !== 'proposed' || r.opened || (d && d.privAck) || (files[r.id] || []).some(f => f.by !== 'admin')) return { st: 'got' };
+  return { st: String(r.createdAt || '') >= SENT_FROM ? 'none' : 'unknown' };
+}
+// 강사 한 분에 한 줄(초빙이 여럿이면 합쳐서, 전화는 한 번만)
+function msPeople() {
+  const D = Adm.doc, m = new Map();
+  missRooms().filter(r => D.all || msMine(r)).forEach(r => {
+    const items = missItems(r, D.files, D.det[r.id], Adm.list); if (!items.length) return;
+    const key = r.lecT || r.lecName, p = m.get(key) || m.set(key, { key, name: r.lecName, rooms: [], phone: '', first: '', nag: new Map() }).get(key);
+    const d = D.det[r.id], told = missTold(r, d, D.files);
+    p.rooms.push({ r, items, told }); p.phone = p.phone || (D.info[r.id] || {}).phone || '';
+    // 처음 안내 뒤에 보낸 것이 독촉(같은 날 두 번 적힌 것은 한 번)
+    (d ? sentOf(d).map(x => x.at) : []).concat(items.map(i => i.ask || '')).filter(at => at && at !== told.at).forEach(at => p.nag.set(ymd(new Date(at)), at));
+    if (told.at && (!p.first || told.at < p.first)) p.first = told.at;
+  });
+  return [...m.values()].map(p => {
+    const its = p.rooms.flatMap(x => x.items), dues = its.map(i => i.due).filter(Boolean).sort();
+    p.soon = its.some(missSoon); p.due = dues[0] || '9999';
+    if (p.soon) p.rooms = p.rooms.map(x => Object.assign({}, x, { items: x.items.filter(missSoon) })).filter(x => x.items.length);   // 아직 먼 것은 빼고 보여 주고 문자에도 안 넣는다
+    p.unsent = p.rooms.some(x => x.told.st === 'none'); p.unknown = !p.unsent && p.rooms.some(x => x.told.st === 'unknown');
+    if (p.first) p.nag.delete(ymd(new Date(p.first)));
+    const nags = [...p.nag.values()].sort(); p.nags = nags.length; p.nagAt = nags.pop() || '';
+    const last = p.nagAt || p.first;
+    p.recent = !p.unsent && (D.done[p.key] || (last && ymd(new Date(last)) >= missDay(today(), -1)));
+    return p;
+  }).sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name, 'ko'));
+}
+const missDate = at => { const d = new Date(at); return (d.getMonth() + 1) + '/' + d.getDate(); };
+const missHist = p => p.unsent ? '<span class="late">처음 안내: 아직 안 보냄</span>' : p.unknown ? '처음 안내: 기록 없음' :
+  '처음 안내: ' + (p.first ? missDate(p.first) + ' 보냄' : '받은 것으로 확인') + ' · 독촉: ' + (p.nags ? missDate(p.nagAt) + ' (' + p.nags + '회)' : '아직 안 함');
+function msTextOf(p) {
+  const D = Adm.doc, r0 = p.rooms[0].r, d0 = D.det[r0.id] || {};
+  if (p.unsent) return p.rooms.filter(x => x.told.st === 'none').map(x => tellText(D.det[x.r.id])).join('\n\n');   // 처음 보내는 분에게는 초빙 안내 글
+  const body = p.rooms.map(x => {
+    const d = D.det[x.r.id] || {}, when = i => !i.due ? '' : i.due < today() ? ': 되도록 빨리' : ': ' + dueText(i.due) + '까지';
+    const lines = x.items.map(i => i.k === 'ms' ? '- ' + InvDocLite.fmt(i.d) + ' 강의 원고(있으신 경우)' + when(i) : /계좌/.test(i.what) ? '- 강사료 지급 정보(계좌 등) 확인이 필요합니다' : '- 강사카드' + (/끊김/.test(i.what) ? '(제출이 끝까지 되지 않아 한 번 더)' : '') + when(i));
+    return '「' + String(x.r.courseName || '').trim() + '」\n' + lines.join('\n') + (d.link ? '\n' + d.link : '');
+  }).join('\n\n');
+  const tel = adminTel(d0);
+  return '[율곡연수원] ' + p.name + ' 강사님, 안녕하세요. ' + adminWho(d0) + '입니다.\n아래 자료를 아직 받지 못해 연락드립니다.\n\n' + body + (tel ? '\n\n문의: ' + tel : '');
+}
 function msDraw() {
-  const D = Adm.doc; if (!D || D.page !== 'ms') return;
-  const mob = isMob(), rs = Adm.list.filter(r => msPend(r).length), other = isSuper() && rs.some(r => !msMine(r)), my = rs.filter(r => D.all || msMine(r));
-  const by = f => (a, b) => { const x = f(a), y = f(b); return x < y ? -1 : x > y ? 1 : 0; }, a1 = msTodo(my).sort(by(r => msPend(r).filter(l => l.todo)[0].due)), a2 = my.filter(r => a1.indexOf(r) < 0).sort(by(r => msPend(r)[0].due));
-  const row = now => r => {
-    const days = msDaysOf(r), ls = msPend(r).filter(l => days.indexOf(l.d) >= 0), x = D.info[r.id], sent = D.sent[r.id], ask = ls.map(l => l.ask).filter(Boolean).sort().pop();
-    return '<li><div class="grow"><b>' + esc(r.lecName) + '</b> <span class="sub">' + esc(r.courseName) + '</span>' + ls.map(l => '<div class="cs"><b>' + mdw(l.d) + '</b> 강의 · 기한 ' + mdw(l.due) + '<span' + (l.due < today() ? ' class="late"' : '') + '>' + dLeft(l.due) + '</span></div>').join('') +
-      '<div class="cs">' + (sent ? '✓ ' + { sms: '방금 문자 앱을 열었어요', copy: '방금 문구를 복사했어요', self: '따로 연락함으로 표시했어요' }[sent] : ask ? fat(ask) + '에 요청함' : '아직 요청 안 함') + (!mob && x && x.phone ? ' · ' + esc(x.phone) : '') + (x && !x.phone ? ' · <span class="late">대장에 휴대폰 번호 없음</span>' : '') + (other && D.all ? ' · ' + esc(r.ownerName || '총괄') + ' 담당' : '') + '</div></div>' +
-      '<div class="bs"><button class="' + (sent || !now ? '' : 'pri') + '" data-act="msGoSend" data-id="' + r.id + '"' + (x && x.text ? '' : ' disabled') + '>' + (mob ? '문자' : '문구 복사') + '</button>' + (sent ? '' : '<button class="link" data-act="msSelf" data-id="' + r.id + '">따로 연락함</button>') + '</div></li>';
+  const D = Adm.doc; if (!D || D.page !== 'ms' || !D.files) return;
+  const mob = isMob(), ps = msPeople(), un = ps.filter(p => p.soon && p.unsent), now = ps.filter(p => p.soon && !p.unsent && !p.recent), did = ps.filter(p => p.soon && p.recent), later = ps.filter(p => !p.soon);
+  D.ps = ps;
+  const row = p => {
+    const ready = p.rooms.every(x => D.det[x.r.id]), no = p.phone.replace(/\D/g, ''), key = ' data-k="' + esc(p.key) + '"';
+    const btns = D.ask[p.key] ? '<span class="sub">보내셨나요?</span><button class="pri" data-act="msYes"' + key + '>네, 보냈어요</button><button data-act="msNo"' + key + '>아니요</button>' :
+      (mob && no ? '<a class="btn" style="text-decoration:none" href="tel:' + no + '">전화</a>' : '') + '<button data-act="msGoSend"' + key + (ready ? '' : ' disabled') + '>' + (p.unsent ? '초빙 안내 문자' : '안내 문자') + (mob ? '' : ' 복사') + '</button>' +
+      (D.done[p.key] ? '' : '<button class="link" data-act="msSelf"' + key + (ready ? '' : ' disabled') + '>' + (p.unsent || p.unknown ? '보냄으로 표시' : '연락함') + '</button>');
+    return '<li><div class="grow"><b>' + esc(p.name) + '</b> <b style="margin-left:8px">' + (no ? esc(telFmt(no)) : '<span class="late">' + (D.info[p.rooms[0].r.id] ? '번호 없음' : '번호 찾는 중') + '</span>') + '</b>' +
+      p.rooms.map(x => '<div class="cs">' + esc(x.r.courseName || '') + ' <button class="link" data-act="open" data-id="' + x.r.id + '">초빙 열기</button></div>' + x.items.map(i => '<div class="cs" style="color:var(--ink)">' + esc(i.what) + (i.due && !/계좌/.test(i.what) ? ' <span' + (i.due < today() ? ' class="late"' : ' class="sub"') + '>기한 ' + InvDocLite.fmt(i.due) + dLeft(i.due) + '</span>' : '') + '</div>').join('')).join('') +
+      '<div class="cs">' + missHist(p) + (D.done[p.key] ? ' · ✓ ' + D.done[p.key] : '') + '</div></div><div class="bs">' + btns + '</div></li>';
   };
-  const nm = a => new Set(a.map(r => r.lecName)).size;
+  const other = isSuper() && missRooms().some(r => !msMine(r)), list = a => '<ul class="ln" style="margin-top:8px">' + a.map(row).join('') + '</ul>';
   $('#sp-r').innerHTML = other ? '<select data-chg="msOwner" aria-label="담당자" style="width:auto"><option value="">내 담당</option><option value="1"' + (D.all ? ' selected' : '') + '>담당자 전체</option></select>' : '';
-  $('#sp-b').innerHTML = '<p class="sub" style="margin:0 0 10px">원고를 아직 안 낸 강사에게 보낼 문자를 챙기는 곳이에요.</p><div class="card"><h2>오늘 문자 보낼 강사 ' + nm(a1) + '명</h2><div class="sub">기한 7일 전·기한 다음 날·강의 이틀 전에 올라와요. ' + (mob ? '[문자]를 누르면 바로 문자 앱이 열려요.' : '[문구 복사]해서 보내세요.') + '</div>' +
-    (a1.length ? '<ul class="ln" style="margin-top:8px">' + a1.map(row(1)).join('') + '</ul>' : '<div class="empty">오늘 보낼 강사가 없어요.</div>') + '</div>' +
-    (a2.length ? '<div class="card"><h2>그 밖에 아직 안 온 원고 ' + a2.reduce((n, r) => n + msPend(r).length, 0) + '건</h2><ul class="ln">' + a2.map(row(0)).join('') + '</ul></div>' : '');
+  $('#sp-b').innerHTML = '<p class="sub" style="margin:0 0 10px">기한이 ' + MISS_SOON + '일 안으로 남았거나 지났는데 강사카드·원고를 안 낸 분들이에요.' + (D.left > 0 ? ' (확인 중, ' + D.left + '건 남음)' : D.miss ? ' 일부 초빙은 확인하지 못했어요. 다시 열어 주세요.' : '') + '</p>' +
+    (un.length ? '<div class="card"><h2>아직 안 보낸 분 ' + un.length + '명</h2>' + list(un) + '</div>' : '') +
+    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">연락할 분 ' + now.length + '명</h2>' + (un.concat(now).some(p => p.phone) ? '<button data-act="msNums">번호 모두 복사</button>' : '') + '</div>' + (now.length ? list(now) : '<div class="empty">지금 연락할 분이 없어요.</div>') + '</div>' +
+    (did.length ? '<div class="card"><h2>어제·오늘 연락한 분 ' + did.length + '명</h2>' + list(did) + '</div>' : '') +
+    (later.length ? '<div class="card"><button class="link" data-act="msLater" aria-expanded="' + !!D.later + '">기한이 남은 ' + later.length + '명 ' + (D.later ? '접기' : '보기') + '</button>' + (D.later ? list(later) : '') + '</div>' : '');
 }
 A.msOwner = el => { Adm.doc.all = !!el.value; msDraw(); };
-A.msGoSend = b => { const D = Adm.doc, id = b.dataset.id, x = D.info[id]; if (!x || !x.text) return; msSend(id, x, x.text, x.days); D.sent[id] = isMob() ? 'sms' : 'copy'; msDraw(); };
-A.msSelf = b => { const D = Adm.doc, id = b.dataset.id, r = Adm.list.find(x => x.id === id); call('adm_msAsk', Adm.tok, [{ id, days: msDaysOf(r), how: 'self' }]).then(() => { D.sent[id] = 'self'; msDraw(); }).catch(admErr); };
+A.msLater = () => { Adm.doc.later = !Adm.doc.later; msDraw(); };
+A.msNums = () => copyText([...new Set(Adm.doc.ps.filter(p => p.soon && !p.recent && p.phone).map(p => telFmt(p.phone)))].join(', '), '전화번호를 복사했어요.');
+// 보냈다고 확인한 것만 초빙에 남긴다(다른 담당자·다른 기기에서도 보이게). 원고는 원고 안내 기록, 강사카드·처음 안내는 보낸 기록
+async function msMark(p, how) {
+  const D = Adm.doc; delete D.ask[p.key]; D.done[p.key] = { sms: '문자 보냄', copy: '문자 보냄', self: '연락한 것으로 표시함' }[how]; msDraw();
+  try {
+    for (const x of p.rooms) {
+      const days = x.items.filter(i => i.k === 'ms').map(i => i.d), first = x.told.st === 'none' || x.told.st === 'unknown';
+      if (first || x.items.some(i => i.k === 'card')) D.det[x.r.id] = await call('adm_tell', Adm.tok, x.r.id, how === 'self' ? { self: 1 } : { sms: how === 'sms' ? 'open' : 'copy' });
+      if (days.length && x.r.status !== 'proposed') await call('adm_msAsk', Adm.tok, [{ id: x.r.id, days, how }]);
+    }
+  } catch (e) { delete D.done[p.key]; admErr(e); }
+  if (Adm.doc === D) msDraw();
+}
+const missOne = b => Adm.doc.ps.find(x => x.key === b.dataset.k);
+A.msGoSend = b => {
+  const p = missOne(b); if (!p) return;
+  const D = Adm.doc, t = msTextOf(p), no = p.phone.replace(/\D/g, ''), how = isMob() ? 'sms' : 'copy';
+  if (isMob()) location.href = 'sms:' + no + '?&body=' + encodeURIComponent(t);
+  else copyText(t, '문구를 복사했어요. ' + (no ? '받는 번호는 ' + telFmt(no) + '이에요.' : '강사 대장에 휴대폰 번호가 없어요.'));
+  D.ask[p.key] = how; msDraw();
+};
+A.msYes = b => { const p = missOne(b); if (p) msMark(p, Adm.doc.ask[p.key]); };
+A.msNo = b => { delete Adm.doc.ask[b.dataset.k]; msDraw(); };
+A.msSelf = b => { const p = missOne(b); if (p) msMark(p, 'self'); };
 // ── 강의자료: 올라온 원고를 날짜별로 보고, 잘못 올린 것을 내린다 ──
 A.matOpen = () => { subPage('mat', '강의자료 공개'); matLoad(); };
 function matLoad() { const D = Adm.doc, ok = turn('mat'); if (!D || D.page !== 'mat') return Promise.resolve(); return call('adm_matList', Adm.tok).then(x => { if (Adm.doc !== D || (D.x && !ok())) return; D.x = x; matDraw(); }).catch(e => { if (Adm.doc !== D) return; if (D.x) admErr(e); else admNone($('#sp-b'), e, 'matOpen'); }); }
