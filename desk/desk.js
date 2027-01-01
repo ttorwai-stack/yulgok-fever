@@ -547,7 +547,7 @@ function portal(opt) {   // opt: {room} | {tool, ids} | {}
 // 안에 띄운 화면을 이 화면과 같은 모양으로(머리 띠·뒤로 단추는 감추고 색을 맞춤)
 function skin(win) {
   const d = win.document, css = d.createElement('style');
-  css.textContent = '#ybrand,#ypill,[data-act=back]{display:none!important}.a-head{background:var(--card)!important;color:var(--ink)!important;box-shadow:none!important;border-bottom:1px solid var(--line)}.a-head .tt,.a-head .tt *,.a-head button{color:var(--ink)!important}.a-head button{background:transparent!important;border-color:var(--line)!important}@media (prefers-color-scheme:light){:root{--pri:#14213d;--bg:#fff}}';
+  css.textContent = '#ybrand,#ypill,[data-act=back]{display:none!important}@media (prefers-color-scheme:light){:root{--pri:#14213d;--bg:#fff}}';
   d.head.appendChild(css);
 }
 // 새 초빙 서식에 일정의 내용을 미리 적어 둔다(저장 전에는 아무것도 만들지 않음)
