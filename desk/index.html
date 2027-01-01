@@ -61,8 +61,11 @@ i.na{color:#aab2c0}
 .steps li.miss>i{color:var(--red)}
 .steps li>div:nth-child(2){flex:1;min-width:0}
 .steps b{display:inline-block;min-width:68px;margin-right:6px}
+.steps small{display:inline-block}
+#panel .steps b,#sheet .steps b{display:block}
 .steps .bt{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 
+i.new{font-style:normal;display:inline-block;background:var(--red);color:#fff;border-radius:9px;font-size:11px;font-weight:700;min-width:17px;text-align:center;padding:0 4px;margin-right:4px}
 /* PC */
 .pc{display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);height:100vh;height:100dvh}
 .pc.open{grid-template-columns:168px minmax(0,1fr) 396px}
@@ -74,7 +77,7 @@ i.na{color:#aab2c0}
 #side button.on b{color:var(--gold)}
 #side hr{border:0;border-top:1px solid var(--line);margin:10px 14px}
 #side h2{font-size:11.5px;color:var(--sub);margin:0;padding:0 18px 2px}
-#side [data-tool],#side a{font-weight:500;color:#3b465c;padding-top:6px;padding-bottom:6px}
+#side [data-tool],#side a,#side [data-act]{font-weight:500;color:#3b465c;padding-top:6px;padding-bottom:6px}
 #main{display:flex;flex-direction:column;min-width:0;min-height:0}
 #bar{display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);height:46px;flex:none}
 #bar input,#bar select{border:1px solid #c9ced9;border-radius:7px;padding:5px 10px;background:#fff}
@@ -111,6 +114,15 @@ i.na{color:#aab2c0}
   .pc.open #bulk{right:412px}
 }
 
+@media (max-width:1180px){
+  .pc,.pc.open{grid-template-columns:140px minmax(0,1fr)}
+  #side button,#side a,#side h2{padding-left:12px;padding-right:12px}
+  .pc .tr{grid-template-columns:28px 84px 46px minmax(80px,1fr) minmax(70px,1fr) repeat(10,34px) minmax(100px,1.4fr);min-width:0}
+  .pc .grp{min-width:0}
+  #bar input{width:140px}
+  #bulk{left:152px}
+}
+
 /* 폰 */
 .ph header{padding:env(safe-area-inset-top) 14px 0;height:calc(48px + env(safe-area-inset-top))}
 .ph header h1{font-size:16px}
@@ -138,11 +150,34 @@ i.na{color:#aab2c0}
 .btn.wide{width:100%;padding:11px}
 body.lock{overflow:hidden}
 .ph .modal textarea{font-size:16px}
+/* 옆 칸을 연 동안 좁은 화면: '빠진 일' 글은 옆 칸에 있으므로 빼고 10단계가 다 보이게 */
+@media (min-width:1181px) and (max-width:1699px){
+  .pc.open .tr{grid-template-columns:30px 84px 46px minmax(80px,1fr) minmax(80px,1fr) repeat(10,34px);min-width:0}
+  .pc.open .tr>span:last-child{display:none}
+  .pc.open .grp{min-width:0}
+}
+/* 어두운 화면(기기 설정을 따름) */
+@media (prefers-color-scheme:dark){
+  :root{--ink:#e8ebf1;--sub:#9aa3b2;--line:#2c3340;--bg:#14171d;--side:#191d25;--red:#ff8d83;--redbg:#3a1f1e;--sel:#33301f;--navy:#22305a}
+  .btn{background:#1d222b;border-color:#3a4356}.btn.pri{background:#9fb4dc;border-color:#9fb4dc;color:#10182a}.btn.gold{background:var(--gold);color:#1d1604}.btn.ghost{background:transparent}
+  .link,#side [data-tool],#side a,#side [data-act]{color:#b9c6e4}
+  .note{background:#3b2d12;border-color:#5a4718}
+  .tr.th,#bulk,.modal .box,#sheet,.ph #tabs,#over .wh{background:var(--bg)}
+  .tr.row:hover,.mr:active{background:#1d222b}.tr.row.sel{background:var(--sel)}.grp{background:#1d222b}
+  #bar input,#bar select,.ph #q,.modal textarea{background:#1d222b;border-color:#3a4356}
+  #over .win{background:#14171d}
+  i.no,i.new{color:#2a0d0b}
+  #tabs button.on{border-bottom-color:var(--gold)}
+  #sheet .sh{background:var(--navy)}
+  .pc.open #panel{background:var(--bg)}
+  #side button.on{background:var(--navy)}
+}
+
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="desk.js?v=3"></script>
+<script src="desk.js?v=7"></script>
 </body>
 </html>
