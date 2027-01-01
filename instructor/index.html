@@ -3061,7 +3061,7 @@ function zpPick() {
 }
 A.zipGo = () => { const p = zpPick(); if (!p) return; if (!p.rooms.length) return toast('이 기간에 강의가 있는 초빙이 없어요.'); docsZip(p.rooms, $('#zp_k').value, p.file); };
 A.docsZipPicked = () => docsZip(pickedRooms(), '', '');
-// ── 강사카드 취합(12.30 사용자): 강의일 순으로 이어 붙인 합본 PDF 하나. 직접 받아 올린 서명 원본이 있으면 그것을 넣고, 못 넣은 사람은 화면에 알린다 ──
+// ── 강사카드 취합(12.30 사용자): 강의일 순 합본 PDF 하나(1.1부터 앞면 먼저, 확인서 뒤. 합치기는 cardmerge.js). 직접 받아 올린 서명 원본이 있으면 그것을 넣고, 못 넣은 사람은 화면에 알린다 ──
 const csDate = r => (r.sessions || []).map(x => x.date).filter(Boolean).sort()[0] || r.firstDate || '';
 const csExt = f => (String(f.name).match(/\.([^.]*)$/) || ['', ''])[1].toLowerCase();
 const csCan = f => !f.big && !(f.url && !Number(f.size)) && /^(pdf|jpe?g|png|gif|bmp|webp)$/.test(csExt(f));
@@ -3098,42 +3098,7 @@ A.csOpen = async () => {
       csList('카드 파일이 없어 빠지는 강사. 이름을 누르면 [받은 카드 올리기]를 할 수 있어요.', plan.filter(p => !p.any)) +
       csList('파일은 있지만 합본에 넣을 수 없어 빠지는 강사(한글 파일, 8MB 넘는 파일, 링크). PDF나 사진으로 다시 올려 주세요.', plan.filter(p => p.any && !p.files.length)) +
       csList('올린 원본이 PDF·사진이 아니라서 포털에서 낸 카드가 대신 들어가는 강사', plan.filter(p => p.lost && p.files.length)) +
-      (has.length ? '<p style="margin:12px 0 0"><button class="pri" data-act="csGo">합본 PDF 받기</button> <span class="sub">강의일 순(같은 날은 이름순)으로 이어 붙여요.</span></p>' : '') + '<div id="csDone"></div>';
-  } catch (e) { admErr(e); } finally { load(-1); }
-};
-// 사진은 A4 한 쪽에 맞춰 넣는다(폰 사진의 돌아간 방향은 바로잡힘)
-async function csPhoto(doc, bytes) {
-  const im = await createImageBitmap(new Blob([bytes]), { imageOrientation: 'from-image' }), k = Math.min(1, 2200 / Math.max(im.width, im.height));
-  const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
-  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
-  const jpg = await doc.embedJpg(cv.toDataURL('image/jpeg', 0.9)), wide = cv.width > cv.height, W = wide ? 841.89 : 595.28, H = wide ? 595.28 : 841.89, m = Math.min(W / cv.width, H / cv.height);
-  doc.addPage([W, H]).drawImage(jpg, { x: (W - cv.width * m) / 2, y: (H - cv.height * m) / 2, width: cv.width * m, height: cv.height * m });
-}
-A.csGo = async () => {
-  const c = Adm.cs; if (!c) return;
-  load(1);
-  try {
-    await lib('pdflib');
-    const L = window.PDFLib, doc = await L.PDFDocument.create(), seen = {}, bad = [];
-    const got = [];
-    for (const p of c.plan) {
-      let fail = false, put = false;
-      for (const f of p.files) {
-        const key = p.from + '/' + f.id; if (seen[key]) { put = true; continue; }   // 같은 강사의 다른 초빙에서 빌려 온 같은 파일은 한 번만
-        toast('합치는 중… ' + p.r.lecName);
-        const g = await call('adm_getFile', Adm.tok, p.from, f.id), bytes = Uint8Array.from(atob(g.b64), ch => ch.charCodeAt(0));
-        try {
-          if (csExt(f) === 'pdf') { const src = await L.PDFDocument.load(bytes); (await doc.copyPages(src, src.getPageIndices())).forEach(pg => doc.addPage(pg)); }
-          else await csPhoto(doc, bytes);
-          seen[key] = true; put = true;
-        } catch (e) { fail = true; }
-      }
-      if (fail) bad.push(p); else if (put) got.push(p);
-    }
-    const pages = doc.getPageCount(), out = c.plan.filter(p => !p.files.length), box = $('#csDone');
-    if (pages) saveBlob(new Blob([await doc.save()], { type: 'application/pdf' }), ('강사카드 합본' + (c.title ? '_' + c.title : '') + '_' + today()).replace(/[\\/:*?"<>|]/g, '_') + '.pdf');
-    if (box) box.innerHTML = '<p style="margin:14px 0 0"><b>' + (pages ? csN(got) + '명, ' + pages + '쪽 합본을 내려받았어요.' : '합본에 넣은 쪽이 없어요.') + '</b>' + (out.length + bad.length ? ' 빠진 강사 ' + csN(out.concat(bad)) + '명: ' + esc([...new Set(out.concat(bad).map(p => p.r.lecName))].join(', ')) : ' 빠진 강사는 없어요.') + '</p>' +
-      csList('파일을 열지 못해 빠졌거나 일부만 들어간 강사(암호 걸린 PDF, 깨진 파일 등)', bad);
+      (has.length ? '<p style="margin:12px 0 0"><button class="pri" data-act="csGo">쪽 확인하고 합본 만들기</button> <span class="sub">카드 앞면을 먼저 모으고 확인서는 그 뒤에 붙여요.</span></p>' : '') + '<div id="csDone"></div>';
   } catch (e) { admErr(e); } finally { load(-1); }
 };
 async function docsZip(rooms, kind, title) {
@@ -4192,6 +4157,6 @@ else if (BOOT.admin) admStart();
 else if (BOOT.r) lecStart();
 else $('#app').innerHTML = '<div class="card center"><h2>강사 초빙</h2><div class="sub">연수 담당자가 보낸 주소로 들어와 주세요.</div></div>';
 </script>
-<script src="proof.js?v=1"></script>
+<script src="proof.js?v=1"></script><script src="cardmerge.js?v=1"></script>
 </body>
 </html>
