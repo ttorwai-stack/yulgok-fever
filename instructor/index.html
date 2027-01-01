@@ -1150,6 +1150,7 @@ function lecAsk(r, m) {
   if (canEdit(r)) return box('강의를 부탁드립니다', prev ? '아래에서 확인하고 제출하시면 맡아 주시는 것으로 알고 준비할게요.' : '강사카드를 적어 제출하시면 맡아 주시는 것으로 알고 준비할게요.', st === 'proposed' ? no : '');
   if (st === 'docs_submitted') return m === 'form' ? box('강사카드 고쳐서 다시 내기', '고칠 곳만 바꿔 다시 제출해 주세요. 주민등록번호와 계좌번호, 서명은 남겨 두지 않아 다시 적으셔야 해요.', '<button data-act="cardStop">그만두기</button>')
     : box(got, '꼭 하실 일은 모두 끝났어요. 강의 당일 뵙겠습니다.', '', 1);
+  if (!CF.part && cardCut(r)) return box('제출이 끝까지 되지 않았어요', '지난번에 내시던 것이 중간에 끊겼어요. 내용을 확인하고 한 번 더 제출해 주세요. 주민등록번호와 계좌번호, 서명은 남겨 두지 않아 다시 적으셔야 해요.');
   if (st === 'docs_requested') {
     const left = docNeed(r).filter(d => d.key !== 'card').map(d => esc(d.label));
     if (m === 'form' || prev) return box('맡아 주셔서 고맙습니다', prev ? '아래에서 확인하고 제출해 주세요.' : '강사카드를 ' + cardDue(r) + '적어 제출해 주세요.' + (left.length ? ' ' + left.join(', ') + '도 아래에 올려 주세요.' : ''));
@@ -1164,6 +1165,12 @@ A.declineOpen = () => {
   if (!isMob()) $('#declineReason').focus();
 };
 A.decline = () => sure('no', () => call('pub_respond', BOOT.r, false, $('#declineReason').value), roomRead(), r => r.status === 'declined').then(r => { const m = $('#declineM'); if (m) m.remove(); L.room = r; L.write = CF.touch = 0; lecRender(); scrollTo(0, 0); toast('회신했어요. 고맙습니다.'); }).catch(fail);
+// (1.1) 내시다가 끊긴 카드: 파일은 갔는데 마지막 '유의사항 확인' 전에 멈춘 것. 계좌·주민등록번호가 대장에 없을 수 있어 '전에 내신 카드'로 치지 않고 다시 내게 한다(담당자가 그 뒤에 대신 입력했으면 아님)
+const cardCut = r => {
+  if (r.preAck || ACC.indexOf(r.status) < 0) return false;
+  const at = (r.files || []).filter(f => f.slot === 'card' && f.by === 'lecturer').map(f => f.at).sort().pop();
+  return !!at && !(r.msgs || []).some(m => m.at > at && /강사카드 정보를 대신 입력/.test(m.text));
+};
 // ── 강사카드 자리에 무엇을 보일지: form 적는 서식 · prev 전에 낸 카드로 갈음 · done 낸 카드 · '' 없음 ──
 function cardMode(r) {
   const st = r.status;
@@ -1171,7 +1178,8 @@ function cardMode(r) {
   if (CF.part || L.write || (CF.touch && $('#cardForm'))) return 'form';   // 적는 동안 담당자가 받아 둔 카드를 등록해도 적던 칸을 지우지 않는다
   if (st === 'declined') return '';
   if (st === 'docs_submitted') return 'done';
-  if ((r.files || []).some(f => f.slot === 'card') || r.cardOnFile) return canEdit(r) || (st === 'docs_requested' && !r.preAck) ? 'prev' : 'done';
+  if (cardCut(r)) return 'form';
+  if ((r.files || []).some(f => f.slot === 'card') || r.cardOnFile)return canEdit(r) || (st === 'docs_requested' && !r.preAck) ? 'prev' : 'done';
   if (r.cardPurged && st === 'docs_requested') return 'done';
   return canEdit(r) || (r.docs || []).some(d => d.key === 'card') ? 'form' : '';
 }
