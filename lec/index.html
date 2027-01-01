@@ -30,9 +30,11 @@
       '.cf-go .m{font-size:13px;line-height:1.5;max-height:42px;overflow:hidden}.cf-go .m b{margin-right:2px}.cf-go .m button{padding:0}' +
       '.cf-go .pri{width:auto;height:46px;margin:0;padding:0 22px}' +
     '}' +
+    '@media(min-width:1000px){#msCard>p.sub::after{content:" PC에서는 파일을 끌어다 놓아도 돼요."}}' +
+    '.dz{outline:2px dashed #2f62c9;outline-offset:3px;border-radius:8px}' +
     '</style>';
   fetch('../instructor/index.html', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
-    t = t.replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../instructor/">').replace('</head>', css + '</head>');
+    t = t.replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../instructor/">').replace('</head>', css + '<script src="../lec/drop.js" defer><\/script></head>');
     document.open(); document.write(t); document.close();
   }).catch(function () {
     document.getElementById('m').innerHTML = '화면을 불러오지 못했어요. <a href="../instructor/' + location.search.replace(/[<>"']/g, '') + '">여기를 눌러</a> 열어 주세요.';

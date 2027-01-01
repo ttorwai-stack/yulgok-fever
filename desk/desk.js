@@ -149,6 +149,8 @@ async function loadSchedule(g) {
 const STEPS = [['s2', '2순위', '2순위 명단'], ['fix', '선정\n결재', '선정 결재'], ['inv', '초빙', '초빙'], ['card', '카드', '강사카드'], ['rep', '취합\n보고', '취합 보고'], ['pum', '품의', '품의'], ['ms', '원고', '원고'], ['memo', '메모\n보고', '메모보고'], ['pay', '지급\n요청', '지급 요청'], ['svy', '설문\n보고', '설문 보고']];
 const SNAME = Object.fromEntries(STEPS.map(s => [s[0], s[2]]));
 const MISS_TXT = { s2: '2순위 명단 없음', fix: '선정 결재 전', inv: '초빙 안 함', card: '강사카드 안 냄', rep: '취합 보고 안 함', pum: '품의 안 올림', ms: '원고 안 냄', memo: '메모보고 안 함', pay: '지급 요청 안 함', svy: '설문 보고 안 함' };
+// 이 화면을 쓰기 전에 기한이 지난 일은, 사람이 눌러 남기는 기록이 없을 뿐일 수 있어 '빠짐'이 아니라 '확인'으로 따로 보인다
+const START = '2027-01-02';
 const NEAR = 3;   // 기한이 이 날수 안이거나 지났으면 '빠짐'
 const mkey = (row, step) => '공통||업무 ' + row.key + ' ' + step;
 const altKey = row => row.alt ? '공통||업무 ' + row.alt + ' ' : '';
@@ -204,7 +206,8 @@ function judge(row) {
   if (ended) ['s2', 'fix', 'inv'].forEach(k => { if (st[k].s !== 'ok') set(k, 'na', '지난 강의'); });
   // 손으로 표시한 것이 먼저
   STEPS.forEach(([k]) => { const m = markOf(row, k); if (m && st[k].s !== 'ok') st[k] = { s: m.na ? 'na' : 'ok', how: (m.na ? '해당 없음' : '표시') + ' ' + md(m.at) + (m.by ? ' ' + m.by : ''), due: st[k].due, mark: true }; });
-  row.st = st; row.miss = STEPS.map(s => s[0]).filter(k => st[k].s === 'miss');
+  ['s2', 'fix', 'rep', 'pum', 'memo', 'pay', 'svy'].forEach(k => { const x = st[k]; if (x.s === 'miss' && x.due && x.due < START && (k !== 's2' && k !== 'fix' || st.inv.s === 'ok')) x.s = 'ask'; });
+  row.st = st; row.miss = STEPS.map(s => s[0]).filter(k => st[k].s === 'miss'); row.ask = STEPS.map(s => s[0]).filter(k => st[k].s === 'ask');
   return row;
 }
 
@@ -250,7 +253,7 @@ function rows() {
       if (gone) covered.add(gone.id);
       judge(row); ['card', 'rep', 'pum', 'ms', 'memo', 'pay', 'svy'].forEach(k => { if (row.st[k].s !== 'ok') row.st[k].s = 'wait'; });
       if (row.gone && !markOf(row, 'inv')) row.st.inv = { s: 'miss', how: '', due: due(row, 'inv') };
-      row.miss = STEPS.map(s => s[0]).filter(k => ['s2', 'fix', 'inv'].includes(k) && row.st[k].s === 'miss');
+      row.miss = STEPS.map(s => s[0]).filter(k => ['s2', 'fix', 'inv'].includes(k) && row.st[k].s === 'miss'); row.ask = [];
       out.push(row);
     });
   });
@@ -261,14 +264,15 @@ function rows() {
     const row = { key: r.id, r, d: null, L: null, p: null, first: r.firstDate, last: r.firstDate, time: '', place: r.place || '', name: r.lecName || '(이름 없음)', org: r.lecOrg || '', course: r.courseName || '', train: r.trainingName || '', phone: '', owner: String(r.ownerEmail || '').toLowerCase(), ownerName: r.ownerName || '총괄', gone: true };
     judge(row); STEPS.forEach(([k]) => { if (row.st[k].s !== 'ok' || k === 'inv') row.st[k] = { s: k === 'inv' ? 'miss' : 'wait', how: '', due: due(row, k) }; });
     if (markOf(row, 'inv')) row.st.inv.s = 'na';
-    row.miss = row.st.inv.s === 'miss' ? ['inv'] : [];
+    row.miss = row.st.inv.s === 'miss' ? ['inv'] : []; row.ask = [];
     out.push(row);
   });
   return out.sort((a, b) => (a.first || '9999').localeCompare(b.first || '9999') || a.name.localeCompare(b.name, 'ko'));
 }
 const VIEWS = [['miss', '빠진 일', null], ['inv', '초빙', ['s2', 'fix', 'inv']], ['card', '강사카드', ['card', 'rep']], ['pum', '품의', ['pum']], ['ms', '원고', ['ms', 'memo']], ['pay', '지급', ['pay']], ['svy', '설문 보고', ['svy']]];
 const viewSteps = () => (VIEWS.find(v => v[0] === S.view) || VIEWS[0])[2];
-const inView = (row, v) => v ? row.miss.some(k => v.includes(k)) : row.miss.length > 0;
+const hit = (list, v) => v ? list.some(k => v.includes(k)) : list.length > 0;
+const inView = (row, v) => hit(row.miss, v) || hit(row.ask, v);
 const mine = row => !(S.me && S.me.super) || S.own === 'all' || !row.r || !row.owner || row.owner === String(S.me.email || '').toLowerCase();
 const weekEnd = () => { const d = new Date(); return addDay(today(), ((7 - d.getDay()) % 7) + (d.getDay() === 6 || d.getDay() === 0 ? 7 : 0)); };
 function shown(all) {
@@ -278,10 +282,10 @@ function shown(all) {
 }
 const group = x => !x.first ? '날짜 미정' : x.last < today() ? '지난 강의' : x.first <= weekEnd() ? '이번 주까지 (' + md(weekEnd()) + '까지)' : '그 뒤';
 const GORDER = g => g.startsWith('이번') ? 0 : g === '그 뒤' ? 1 : g === '날짜 미정' ? 2 : 3;
-const missText = x => x.miss.map(k => k === 'inv' && x.gone ? '강사 못 옴 → 다시 초빙' : MISS_TXT[k]).join(', ');
+const missText = x => [x.miss.map(k => k === 'inv' && x.gone ? '강사 못 옴 → 다시 초빙' : MISS_TXT[k]).join(', '), x.ask.length ? '기록 없음(확인): ' + x.ask.map(k => SNAME[k]).join(', ') : ''].filter(Boolean).join(' · ');
 
 // ── 그리기 ──
-const cell = s => s.s === 'ok' ? '<i class="ok" title="' + esc(s.how || '') + '">✓</i>' : s.s === 'miss' ? '<i class="no">빠짐</i>' : s.s === 'na' ? '<i class="na" title="해당 없음">–</i>' : s.s === 'unk' ? '<i class="na" title="아직 확인 중">…</i>' : '<i class="na">·</i>';
+const cell = s => s.s === 'ok' ? '<i class="ok" title="' + esc(s.how || '') + '">✓</i>' : s.s === 'miss' ? '<i class="no">빠짐</i>' : s.s === 'ask' ? '<i class="ask" title="기록이 없어요. 했는지 확인해 주세요">확인</i>' : s.s === 'na' ? '<i class="na" title="해당 없음">–</i>' : s.s === 'unk' ? '<i class="na" title="아직 확인 중">…</i>' : '<i class="na">·</i>';
 function notes() {
   const n = [];
   if (S.err) n.push('<b>' + esc(S.err) + '</b> <button class="link" data-act="reload">다시 불러오기</button>');
@@ -299,7 +303,7 @@ function render() {
   if (!$('#main')) {
     app.className = 'pc';
     app.innerHTML = '<header><h1>강사 업무 포털</h1><span id="sub"></span><span class="grow"></span><button class="btn ghost" data-act="reload">새로 받기</button><a class="btn ghost" href="../instructor/?admin=1" data-act="old">예전 화면</a><button class="btn gold" data-act="newInv">+ 새 초빙</button></header>' +
-      '<nav id="side"></nav><main id="main"><div id="bar"></div><div id="notes"></div><div id="list"></div><footer><span><i class="ok">✓</i> 끝남</span><span><i class="no">빠짐</i> 기한이 지났거나 3일 안</span><span><i class="na">·</i> 아직 때가 아님</span><span class="grow"></span><span>↑↓ 강사 이동 · Esc 닫기</span><span>Prompted by kidsreturn_79</span></footer></main><aside id="panel" hidden></aside><div id="bulk" hidden></div>';
+      '<nav id="side"></nav><main id="main"><div id="bar"></div><div id="notes"></div><div id="list"></div><footer><span><i class="ok">✓</i> 끝남</span><span><i class="no">빠짐</i> 기한이 지났거나 3일 안</span><span><i class="ask">확인</i> 1.2. 전 일이라 기록이 없음</span><span><i class="na">·</i> 아직 때가 아님</span><span class="grow"></span><span>↑↓ 강사 이동 · Esc 닫기</span><span>Prompted by kidsreturn_79</span></footer></main><aside id="panel" hidden></aside><div id="bulk" hidden></div>';
     $('#bar').innerHTML = '<div id="tabs"></div><span class="grow"></span><input id="q" type="search" placeholder="강사·강좌 찾기" autocomplete="off"><select id="own" hidden><option value="all">담당자 전체</option><option value="mine">내 담당만</option></select>';
     $('#q').addEventListener('input', e => { S.q = e.target.value; drawList(); });
     $('#own').addEventListener('change', e => { S.own = e.target.value; drawList(); drawSide(); });
@@ -311,15 +315,15 @@ function render() {
 }
 function drawSide() {
   const all = (S.cache = rows()).filter(mine);
-  $('#side').innerHTML = VIEWS.map(([k, t, v]) => { const n = all.filter(x => inView(x, v)).length; return '<button data-view="' + k + '" class="' + (S.view === k ? 'on' : '') + '">' + t + '<b>' + (n || '') + '</b></button>'; }).join('') +
+  $('#side').innerHTML = VIEWS.map(([k, t, v]) => { const n = all.filter(x => hit(x.miss, v)).length, a = all.filter(x => inView(x, v)).length - n; return '<button data-view="' + k + '" class="' + (S.view === k ? 'on' : '') + '">' + t + '<b>' + (a ? '<s title="기록이 없어 확인할 것">+' + a + '</s> ' : '') + (n || '') + '</b></button>'; }).join('') +
     '<hr><h2>도구</h2>' + [['docOpen', '초빙 공문'], ['zipOpen', '강사카드 취합보고'], ['msOpen', '미제출 관리'], ['matOpen', '강의자료 공개'], ['periodOpen', '강사료 품의'], ['stdOpen', '강사료 단가']].map(x => '<button data-tool="' + x[0] + '">' + x[1] + '</button>').join('') +
-    '<button data-act="whole">알림함·설정·삭제</button>' +
+    '<button data-act="svy">설문 모아 보고</button><button data-act="whole">알림함·설정·삭제</button>' +
     '<a href="../mirae/?pc=1" target="_blank" rel="noopener">일정 관리 ↗</a>';
 }
 function drawList() {
   const all = S.cache || rows(), list = shown(all), v = viewSteps(), el = $('#list'); if (!el) return;
   const cnt = s => { const k = S.scope; S.scope = s; const n = shown(all).length; S.scope = k; return n; };
-  $('#tabs').innerHTML = [['miss', '빠진 것만'], ['week', '이번 주'], ['ahead', '앞으로 강의'], ['all', '전체']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + ' <b>' + (S.q ? '' : cnt(k)) + '</b></button>').join('');
+  $('#tabs').innerHTML = [['miss', '빠짐·확인'], ['week', '이번 주'], ['ahead', '앞으로 강의'], ['all', '전체']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + ' <b>' + (S.q ? '' : cnt(k)) + '</b></button>').join('');
   if (S.loading) return void (el.innerHTML = '<p class="empty">불러오는 중…</p>');
   if (!list.length) return void (el.innerHTML = '<p class="empty">' + (S.q ? '찾는 강사·강좌가 없어요.' : S.err && !S.rooms.length ? '불러오지 못했어요.' : S.scope === 'miss' ? (busyNow() ? '확인하는 중…' : '지금 빠진 일이 없어요.') : '해당하는 강의가 없어요.') + '</p>');
   const groups = {}; list.forEach(x => (groups[group(x)] = groups[group(x)] || []).push(x));
@@ -328,7 +332,7 @@ function drawList() {
     const soon = x.first && x.miss.length && diff(x.first) <= 7;
     return '<div class="tr row' + (S.sel === x.key ? ' sel' : '') + '" data-key="' + esc(x.key) + '"><span><input type="checkbox" class="pick" data-key="' + esc(x.key) + '" aria-label="' + esc(x.name) + ' 고르기"' + (S.picked.has(x.key) ? ' checked' : '') + '></span><span class="date">' + (x.first ? mdw(x.first) : '미정') + '</span><span class="dd' + (soon ? ' red' : '') + '">' + dd(x.first) + '</span>' +
       '<span class="who" title="' + esc(x.name + ' ' + x.org) + '">' + (x.unread ? '<i class="new" title="새 소식 ' + x.unread + '건">' + x.unread + '</i>' : '') + '<b>' + esc(x.name) + '</b> <small>' + esc(x.org) + '</small></span><span class="crs" title="' + esc(x.course + ' · ' + x.train) + '">' + esc(x.course) + '</span>' +
-      STEPS.map(s => '<span class="c' + (v && v.includes(s[0]) ? ' hi' : '') + '">' + cell(x.st[s[0]]) + '</span>').join('') + '<span class="why" title="' + esc(missText(x)) + '">' + esc(missText(x)) + '</span></div>';
+      STEPS.map(s => '<span class="c' + (v && v.includes(s[0]) ? ' hi' : '') + '">' + cell(x.st[s[0]]) + '</span>').join('') + '<span class="why' + (x.miss.length ? '' : ' askonly') + '" title="' + esc(missText(x)) + '">' + esc(missText(x)) + '</span></div>';
   }).join('')).join('');
   drawBulk();
 }
@@ -339,7 +343,8 @@ function stepRows(x) {
   const login = !miraeSess() || !S.marksOk;
   return STEPS.map(([k, , name]) => {
     const s = x.st[k], m = markOf(x, k);
-    let info = s.s === 'ok' ? (s.how || '') : s.s === 'na' ? (s.how || '해당 없음') : s.s === 'unk' ? (k === 'fix' ? (x.r ? '일정에 이어지지 않음' : '') : '확인 중') : s.due ? (md(s.due) + '까지' + (diff(s.due) < 0 ? ' · 지남' : diff(s.due) === 0 ? ' · 오늘' : '')) : k === 'memo' ? '원고를 받은 뒤' : '';
+    const late = s.s === 'miss' || s.s === 'ask';
+    let info = s.s === 'ask' ? md(s.due) + '까지였음 · 기록 없음' : s.s === 'ok' ? (s.how || '') : s.s === 'na' ? (s.how || '해당 없음') : s.s === 'unk' ? (k === 'fix' ? (x.r ? '일정에 이어지지 않음' : '') : '확인 중') : s.due ? (md(s.due) + '까지' + (diff(s.due) < 0 ? ' · 지남' : diff(s.due) === 0 ? ' · 오늘' : '')) : k === 'memo' ? '원고를 받은 뒤' : '';
     // 앞 단계가 안 된 일은 지난 기한을 보여 주지 않고 무엇 뒤인지 적는다
     const before = s.s === 'wait' && s.due && diff(s.due) < 0 ? (k === 'rep' ? '강사카드를 받은 뒤' : k === 'memo' ? '원고를 받은 뒤' : '초빙한 뒤') : '';
     if (before) info = before;
@@ -352,20 +357,21 @@ function stepRows(x) {
     if (!x.r && k === 'inv') b('make', '일정에서 만들기');
     if (k === 'rep' && s.s !== 'wait' && x.r) b('zip', '본문 만들기');
     if (k === 'pum' && x.r && s.s !== 'ok') b('xlsx', '엑셀·본문');
-    if (k === 'memo' && (s.s === 'miss' || s.s === 'wait') && x.msAt) b('memoText', '글 복사');
-    if (k === 'pay' && s.s === 'miss') b('payText', '글 복사');
+    if (k === 'memo' && (late || s.s === 'wait') && x.msAt) b('memoText', '글 복사');
+    if (k === 'pay' && late) b('payText', '글 복사');
+    if (k === 'svy' && x.r && x.last && x.last < today()) b('svyText', '보고 글');
     const manual = !['s2', 'card', 'ms'].includes(k) && !(k === 'fix' && x.p) && !(k === 'inv' && !x.r);
     if (noRoom) { /* 단추 없음 */ }
     else if (m) b('unmark', '되돌리기');
     else if (k === 'pum' && s.s === 'ok' && x.r) b('unpum', '되돌리기');
     else if (s.s !== 'ok' && s.s !== 'na') {
       // 아직 할 수 없는 일에는 단추를 두지 않는다(강의 전의 지급·설문, 카드 없는 취합, 원고 없는 메모보고)
-      const now = s.s === 'miss' || ['fix', 'inv', 'pum'].includes(k) || (k === 'rep' && x.st.card.s === 'ok') || (k === 'memo' && !!x.msAt) || ((k === 'pay' || k === 'svy') && x.last && x.last < today());
+      const now = late || ['fix', 'inv', 'pum'].includes(k) || (k === 'rep' && x.st.card.s === 'ok') || (k === 'memo' && !!x.msAt) || ((k === 'pay' || k === 'svy') && x.last && x.last < today());
       if (k === 'pum' && x.r) b('pum', '올렸어요');
       else if (manual && now) btn.push('<button class="btn sm" data-do="mark" data-step="' + k + '"' + (login ? ' disabled title="일정 관리 로그인이 필요해요"' : '') + '>' + (k === 'memo' ? '돌렸어요' : '했어요') + '</button>');
-      if (s.s === 'miss' && !login) b('na', '해당 없음');
+      if (late && !login) b('na', '해당 없음');
     }
-    return '<li class="' + s.s + '"><i>' + (s.s === 'ok' ? '✓' : s.s === 'miss' ? '!' : s.s === 'na' ? '–' : '·') + '</i><div><b>' + name + '</b><small>' + esc(info) + '</small></div><div class="bt">' + btn.join('') + '</div></li>';
+    return '<li class="' + s.s + '"><i>' + (s.s === 'ok' ? '✓' : s.s === 'miss' ? '!' : s.s === 'ask' ? '?' : s.s === 'na' ? '–' : '·') + '</i><div><b>' + name + '</b><small>' + esc(info) + '</small></div><div class="bt">' + btn.join('') + '</div></li>';
   }).join('');
 }
 function head(x) {
@@ -388,13 +394,37 @@ function drawBulk() {
   el.innerHTML = '<b>' + sel.length + '명 골랐어요</b>' +
     (n ? '<button class="btn" data-bulk="xlsx">품의 엑셀·본문</button><button class="btn" data-bulk="pum">품의 올렸어요</button><button class="btn" data-bulk="zip">취합 보고 본문</button>' : '') +
     (login ? '<button class="btn" data-bulk="rep">취합 보고했어요</button><button class="btn" data-bulk="memo">메모보고 돌렸어요</button><button class="btn" data-bulk="pay">지급 요청했어요</button><button class="btn" data-bulk="svy">설문 보고했어요</button>' : '') +
-    '<button class="btn" data-bulk="memoText">메모보고 글</button><button class="btn" data-bulk="payText">지급 요청 글</button><span class="grow"></span><button class="link" data-bulk="clear">고른 것 풀기</button>';
+    '<button class="btn" data-bulk="svyText">설문 보고 글</button><button class="btn" data-bulk="memoText">메모보고 글</button><button class="btn" data-bulk="payText">지급 요청 글</button><span class="grow"></span><button class="link" data-bulk="clear">고른 것 풀기</button>';
 }
 
 // ── 글 ──
 const lineOf = (x, i) => (i + 1) + '. ' + mdw(x.first) + ' ' + x.course + ' - ' + (x.org ? x.org + ' ' : '') + x.name;
 const memoText = list => '□ 강사 원고 메모보고\n\n- 연수: ' + [...new Set(list.map(x => x.train))].join(', ') + '\n- 원고 ' + list.length + '건\n\n' + list.map(lineOf).join('\n') + '\n\n붙임  강의 원고 각 1부.  끝.';
 const payText = list => '□ 강사료 지급 요청\n\n- 연수: ' + [...new Set(list.map(x => x.train))].join(', ') + '\n- 강의 기간: ' + md(list.map(x => x.first).sort()[0]) + ' ~ ' + md(list.map(x => x.last).sort().pop()) + '\n- 대상: ' + list.length + '명\n\n' + list.map(lineOf).join('\n') + '\n\n붙임  1. 강사료 품의서 1부.\n      2. 강의 원고 각 1부.  끝.';
+// 설문 모아 보고: 지난 기안(14기 10월 1단계 반응평가 보고, 2025 하반기 11~12월 보고)의 제목·본문 틀. 문서번호는 적는 칸으로 둔다
+const courseTitle = tn => { const n = (/(\d+)\s*기/.exec(tn) || [])[1], name = String(tn).replace(/^\s*\d{4}(학년도|년)?\s*/, '').replace(/제?\s*\d+\s*기\s*/, '').trim() || '6급 미래인재 성장과정'; return (n ? '제' + n + '기 ' : '') + name; };
+const monthsTxt = (a, b) => a === b ? +a.slice(5) + '월' : a.slice(0, 4) === b.slice(0, 4) ? +a.slice(5) + '~' + +b.slice(5) + '월' : a.slice(0, 4) + '년 ' + +a.slice(5) + '월~' + b.slice(0, 4) + '년 ' + +b.slice(5) + '월';
+function svyDoc(course, a, b) {
+  const m = monthsTxt(a, b), head = course + ' ' + m + ' 1단계 반응평가(만족도) 조사 결과';
+  return { title: head + ' 보고', body: '1. 관련: 행정연수부-      (      .    .    .)\n2. ' + head + '(종합)를 붙임과 같이 보고합니다.\n\n붙임  ' + course + ' 사후 만족도조사(' + m + ') 1부.  끝.' };
+}
+function openSvy(list) {
+  const src = (list.length ? list : (S.cache || [])).filter(x => x.r && x.first && x.last < today());
+  if (!src.length) return toast('끝난 강의가 아직 없어요', 5000);
+  const courses = [...new Set(src.map(x => courseTitle(x.train)))], months = [...new Set((S.cache || []).filter(x => x.first && x.last < today()).map(x => x.last.slice(0, 7)).concat(src.map(x => x.last.slice(0, 7))))].sort();
+  const sm = src.map(x => x.last.slice(0, 7)).sort(), last = sm[sm.length - 1];
+  const opt = (v, cur, t) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(t || v) + '</option>';
+  const mopt = cur => months.map(v => opt(v, cur, v.slice(0, 4) + '년 ' + +v.slice(5) + '월')).join('');
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="box"><h3>설문 모아 보고</h3><div class="acts"><select id="sv_c">' + courses.map(c => opt(c, courses[0])).join('') + '</select><select id="sv_a" aria-label="시작 달">' + mopt(list.length ? sm[0] : last) + '</select>~<select id="sv_b" aria-label="끝 달">' + mopt(last) + '</select></div>' +
+    '<label class="lb">제목</label><textarea id="sv_t" rows="2"></textarea><label class="lb">본문</label><textarea id="sv_x" rows="8"></textarea>' +
+    '<p class="sub">지난 기안의 틀입니다. 관련 문서번호를 채우고, 설문 결과 파일은 붙임으로 넣어 주세요.</p><div class="acts"><button class="btn pri" data-m="t">제목 복사</button><button class="btn pri" data-m="x">본문 복사</button><button class="btn" data-m="close">닫기</button></div></div>';
+  const q = s => m.querySelector(s);
+  const fill = () => { let a = q('#sv_a').value, b = q('#sv_b').value; if (a > b) [a, b] = [b, a]; const d = svyDoc(q('#sv_c').value, a, b); q('#sv_t').value = d.title; q('#sv_x').value = d.body; };
+  m.addEventListener('change', e => { if (e.target.tagName === 'SELECT') fill(); });
+  m.addEventListener('click', e => { const a = e.target.dataset.m; if (e.target === m || a === 'close') return m.remove(); if (a) copy(q(a === 't' ? '#sv_t' : '#sv_x').value, a === 't' ? '제목을 복사했어요' : '본문을 복사했어요'); });
+  document.body.appendChild(m); fill();
+}
 function openText(title, text) {
   const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="box"><h3>' + esc(title) + '</h3><textarea rows="16">' + esc(text) + '</textarea><div class="acts"><button class="btn pri" data-m="copy">복사</button><button class="btn" data-m="close">닫기</button></div></div>';
   m.addEventListener('click', e => { const a = e.target.dataset.m; if (e.target === m || a === 'close') return m.remove(); if (a === 'copy') { const t = m.querySelector('textarea'); t.select(); navigator.clipboard.writeText(t.value).then(() => toast('복사했어요')).catch(() => { document.execCommand('copy'); toast('복사했어요'); }); } });
@@ -490,10 +520,10 @@ function renderM() {
   const all = (S.cache = rows()), list = shown(all);
   $('#sub').textContent = mdw(today()) + (busyNow() ? ' · 확인 중…' : '');
   const cnt = s => { const k = S.scope; S.scope = s; const n = shown(all).length; S.scope = k; return n; };
-  $('#tabs').innerHTML = [['miss', '빠진 일'], ['week', '이번 주'], ['ahead', '앞으로']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + (S.q ? '' : ' <b>' + cnt(k) + '</b>') + '</button>').join('');
+  $('#tabs').innerHTML = [['miss', '빠짐·확인'], ['week', '이번 주'], ['ahead', '앞으로']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + (S.q ? '' : ' <b>' + cnt(k) + '</b>') + '</button>').join('');
   $('#notes').innerHTML = notes();
   $('#mlist').innerHTML = S.loading ? '<p class="empty">불러오는 중…</p>' : !list.length ? '<p class="empty">' + (S.q ? '찾는 강사·강좌가 없어요.' : S.err ? '불러오지 못했어요.' : S.scope === 'miss' ? (busyNow() ? '확인하는 중…' : '지금 빠진 일이 없어요.') : '해당하는 강의가 없어요.') + '</p>' :
-    list.slice().sort((a, b) => GORDER(group(a)) - GORDER(group(b))).map(x => '<div class="mr" data-key="' + esc(x.key) + '" role="button" tabindex="0"><span class="dd' + (x.miss.length && x.first && diff(x.first) <= 7 ? ' red' : '') + '">' + (dd(x.first) || '미정') + '<small>' + md(x.first) + '</small></span><span class="tx">' + (x.unread ? '<i class="new">' + x.unread + '</i>' : '') + '<b>' + esc(x.name) + '</b> <small>' + esc(x.course) + '</small><em class="' + (x.miss.length ? '' : 'fine') + '">' + esc(x.miss.length ? missText(x) : '빠진 일 없음') + '</em></span></div>').join('');
+    list.slice().sort((a, b) => GORDER(group(a)) - GORDER(group(b))).map(x => '<div class="mr" data-key="' + esc(x.key) + '" role="button" tabindex="0"><span class="dd' + (x.miss.length && x.first && diff(x.first) <= 7 ? ' red' : '') + '">' + (dd(x.first) || '미정') + '<small>' + md(x.first) + '</small></span><span class="tx">' + (x.unread ? '<i class="new">' + x.unread + '</i>' : '') + '<b>' + esc(x.name) + '</b> <small>' + esc(x.course) + '</small><em class="' + (x.miss.length ? '' : x.ask.length ? 'askonly' : 'fine') + '">' + esc(x.miss.length || x.ask.length ? missText(x) : '빠진 일 없음') + '</em></span></div>').join('');
   drawSheet();
 }
 function drawSheet() {
@@ -519,6 +549,7 @@ function doStep(x, act, step) {
   if (act === 'xlsx') return portal({ tool: 'periodOpen', ids: [x.r.id], title: '강사료 품의' });
   if (act === 'memoText') return openText('메모보고 글', memoText([x]));
   if (act === 'payText') return openText('지급 요청 글', payText([x]));
+  if (act === 'svyText') return openSvy([x]);
   if (act === 'pum') return pumui([x], true);
   if (act === 'unpum') return pumui([x], false);
   if (act === 'mark') return mark([x], step, stamp());
@@ -533,9 +564,10 @@ function doBulk(a) {
   if (a === 'zip') return portal({ tool: 'zipOpen', ids, title: '강사카드 취합보고 · 고른 ' + ids.length + '명' });
   if (a === 'pum') return pumui(sel, true);
   if (a === 'memoText') return openText('메모보고 글', memoText(sel));
+  if (a === 'svyText') return openSvy(sel);
   if (a === 'payText') return openText('지급 요청 글', payText(sel));
   // 아직 때가 아닌 줄(강의 전의 지급·설문, 카드 없는 취합)은 빼고 표시한다
-  const ok = sel.filter(x => x.st[a].s === 'miss' || (x.st[a].s === 'wait' && (a === 'pay' || a === 'svy' ? x.last < today() : a === 'memo' ? !!x.msAt : x.st.card.s === 'ok')));
+  const ok = sel.filter(x => x.st[a].s === 'miss' || x.st[a].s === 'ask' || (x.st[a].s === 'wait' && (a === 'pay' || a === 'svy' ? x.last < today() : a === 'memo' ? !!x.msAt : x.st.card.s === 'ok')));
   if (!ok.length) return toast('고른 줄에는 지금 표시할 ' + SNAME[a] + '가 없어요', 5000);
   if (ok.length < sel.length) toast((sel.length - ok.length) + '명은 아직 때가 아니라 빼고 ' + ok.length + '명만 표시해요', 5000);
   mark(ok, a, stamp());
@@ -548,6 +580,7 @@ document.addEventListener('click', e => {
     if (k === 'retry') { S.login = false; $('#app').innerHTML = ''; return boot(); }
     if (k === 'reload') { SCH_FR && SCH_FR.then(() => { const f = $('iframe.hid'); if (f) f.remove(); }).catch(() => { }); SCH_FR = null; S.me = null; S.lec = null; S.schErr = ''; S.marksOk = false; S.markErr = ''; return load(); }
     if (k === 'newInv') return portal({ tool: 'newOpen', title: '새 초빙' });
+    if (k === 'svy') return openSvy([]);
     if (k === 'whole') return portal({ title: '초빙 포털 전체(알림함·설정·삭제·불가·취소)' });
     if (k === 'old') return;
   }

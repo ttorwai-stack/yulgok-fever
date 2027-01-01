@@ -53,6 +53,12 @@ i.ok,i.no,i.na{font-style:normal;display:inline-block}
 i.ok{font-weight:800}
 i.no{background:var(--red);color:#fff;border-radius:5px;font-size:11.5px;font-weight:700;padding:1px 5px;white-space:nowrap}
 i.na{color:#aab2c0}
+i.ask{font-style:normal;display:inline-block;border:1px solid #c98a1b;color:#8a5a00;background:#fff7e6;border-radius:5px;font-size:11px;font-weight:700;padding:0 3px;white-space:nowrap}
+.steps li.ask{background:#fff7e6}.steps li.ask>i{color:#a06a00}
+.tr .why.askonly,.mr .tx em.askonly{color:#8a5a00}
+#side button s{text-decoration:none;font-weight:600;font-size:11.5px;color:#a06a00}
+.lb{display:block;font-weight:700;margin:10px 0 4px}
+.modal select{border:1px solid #c9ced9;border-radius:7px;padding:5px 8px;background:#fff}
 .steps{list-style:none;margin:12px 0;padding:0}
 .steps li{display:flex;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid var(--line)}
 .steps li>i{width:12px;font-style:normal;font-weight:800;text-align:center;color:#aab2c0}
@@ -167,6 +173,8 @@ body.lock{overflow:hidden}
   #bar input,#bar select,.ph #q,.modal textarea{background:#1d222b;border-color:#3a4356}
   #over .win{background:#14171d}
   i.no,i.new{color:#2a0d0b}
+  i.ask{background:transparent;color:#f0c36a}.steps li.ask{background:#33290f}.steps li.ask>i,.tr .why.askonly,.mr .tx em.askonly,#side button s{color:#f0c36a}
+  .modal select{background:#1d222b;border-color:#3a4356}
   #tabs button.on{border-bottom-color:var(--gold)}
   #sheet .sh{background:var(--navy)}
   .pc.open #panel{background:var(--bg)}
@@ -178,6 +186,6 @@ body.lock{overflow:hidden}
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="desk.js?v=7"></script>
+<script src="desk.js?v=8"></script>
 </body>
 </html>
