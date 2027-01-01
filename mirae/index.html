@@ -3032,6 +3032,10 @@ window.MIRPREP=(function(){
         const done=L.every(c=>c.done),conf=L.every(c=>c.done||c.t.startsWith('확정'));
         if(conf)map[r]={done,t:done?(L.every(c=>c.past)?'강의 마침':'완료'):L.find(c=>!c.done).t}});
       return {map}},
+    /* 강사 업무 포털(desk/)용 읽기(1.2): 강사를 부르는 강좌마다 날짜·후보 순위·강사별 초빙 방과 결재 체크 */
+    lectures(){const out=[];for(const g of Object.keys(MONTHS))inG(g,()=>{for(const a of Object.values(crsSeq(g))){const id=a[0].x.id,L=lecById(id,g);if(!L||noInv(L))continue;const o=prepN(id,g),x=a[0].x;
+      out.push({g,id,title:L.t,first:a[0].date,last:a[a.length-1].date,st:x.st||'',en:x.en||'',place:x.rm||'',rank:linesOf(L.tc),past:!!o.past,done:!!o.done,
+        ppl:o.P.map((p,i)=>({name:p.s||'',room:p.x&&p.x.r||'',fix:!!(o.F[i]&&o.F[i].fix),snd:!!(o.F[i]&&o.F[i].snd),bad:o.bad.includes(p.s)}))})}});return out},
     /* 일괄 설정: 이 초빙의 k를 on 상태로 맞춤(이미 그러면 안 건드림). fresh는 처음 한 번만 */
     async load(){return {err:await ready(true)}},
     /* 지금 상태: 항목마다 1=켜짐, 0=꺼짐, 없으면 해당 없음 */
