@@ -2303,6 +2303,21 @@ function acctFmt(bankName, raw) {
   var out = [], i = 0; pat.forEach(function (n) { if (i < d.length) out.push(d.slice(i, i + n)); i += n; }); if (i < d.length) out.push(d.slice(i));
   return out.join('-');
 }
+// 숫자만 적힌 계좌(담당자가 옮겨 적은 것)에 하이픈을 넣는다. 은행과 자릿수의 끊는 자리를 알 때만 넣고, 모르면 적힌 그대로 둔다
+function acctShow(bankName, raw) {
+  var a = String(raw || '').trim(), b = String(bankName || '').trim(); if (!a || /\D/.test(a)) return a;
+  var stem = function (x) { return x.replace(/\s|^(KB|NH|IBK)|은행$|뱅크$/g, ''); };
+  var key = ACCT_PAT[b] ? b : (findBank(b) || {}).name || Object.keys(ACCT_PAT).filter(function (k) { return stem(k) === stem(b); })[0];
+  var pat = (ACCT_PAT[key] || {})[a.length]; if (!pat) return a;
+  var out = [], i = 0; pat.forEach(function (n) { out.push(a.slice(i, i + n)); i += n; });
+  return out.join('-');
+}
+// 품의 엑셀의 실명확인번호: 생년월일까지만 있으면 000000-******* 글자로(숫자로 저장돼 앞의 0이 빠진 5자리는 채움)
+function rrnShow(raw) {
+  var v = String(raw || '').trim(), n = v.replace(/\D/g, '');
+  if (n.length === 5 || n.length === 6) return ('0' + n).slice(-6) + '-*******';
+  return n.length === 13 ? n.slice(0, 6) + '-' + n.slice(6) : v;
+}
 function acctCheck(bankName, raw) {
   var name = String(bankName || '').trim();
   if (!name) return { ok: false, level: 'error', digits: '', message: '은행을 먼저 골라 주세요.' };
@@ -3183,7 +3198,7 @@ async function feeXlsx0(rooms, range) {
   const L = PumuiXlsx.lines(rooms, std).filter(l => inR(l.date));
   if (range) L.sort((x, y) => String(x.date).localeCompare(String(y.date)) || String(x.name).localeCompare(String(y.name)));
   let pay = {}, noPay = ''; try { pay = await call('adm_payInfo', Adm.tok, [...new Set(L.map(l => l.rid))]); } catch (e) { noPay = e.message; }
-  L.forEach(l => { const p = pay[l.rid] || {}; l.rrn = p.rrn || ''; l.phone = p.phone || ''; l.bank = p.bank || ''; l.acct = p.account || ''; l.holder = p.holder || ''; });
+  L.forEach(l => { const p = pay[l.rid] || {}; l.rrn = rrnShow(p.rrn); l.phone = p.phone || ''; l.bank = p.bank || ''; l.acct = acctShow(p.bank, p.account); l.holder = p.holder || ''; });
   const lacks = [...new Set(L.filter(l => !l.rrn || !l.acct).map(l => l.name))];
   const per = range ? (range.a.slice(5).replace('-', '.') + '~' + range.b.slice(5).replace('-', '.') + ' ') : '';
   const blob = await PumuiXlsx.build(window.JSZip, ((range && range.t) || tr || '연수') + ' ' + per + '강사비 산출내역', L, FeeCalc.stdOf(std, L.map(l => l.date).sort().pop()));
@@ -4381,7 +4396,7 @@ A.cardProxySave = b => {
   if (!x.name) { toast('성명을 적어 주세요.'); return $('#cp_name').focus(); }
   if (x.rrn && !/^\d{6}(-[\d*]{1,7})?$/.test(x.rrn)) { toast('주민등록번호는 숫자 13자리(또는 생년월일 6자리)로 적어 주세요.'); return $('#cp_rrn').focus(); }
   if (edOn()) return toast('초빙 내용에 저장 안 한 칸이 있어요. 먼저 저장해 주세요.');
-  x.chk = 1; cpSave(b, x);
+  x.account = acctShow(x.bank, x.account); x.chk = 1; cpSave(b, x);
 };
 function cpSave(b, x) {
   b.disabled = true; const ok = stay();
