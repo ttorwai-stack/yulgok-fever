@@ -389,6 +389,21 @@ ul.ck li{padding:0 0 0 23px!important} ul.ck li::before{top:11px;left:0} ul.ck l
 .sch .ck1 i{width:13px;height:13px;border:1.5px solid var(--sub);border-radius:3px;flex:none}
 .sch .ck1.on i{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 2px var(--card)}
 .sch .ck1 small{color:var(--sub)} .sch span.ck1.au{border-style:dashed;cursor:default} .sch button.ck1:hover{border-color:var(--pri)}
+/* 미제출 관리(1.2 사용자: 강의일·남은 날이 보이게, 위아래로 뚱뚱하지 않게): PC는 한 분에 한 줄, 폰은 두 줄 */
+.miss{list-style:none;margin:8px 0 0;padding:0}
+.miss li{display:grid;grid-template-columns:118px minmax(0,1.2fr) 112px minmax(0,1.5fr) minmax(0,.8fr) 210px;gap:0 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.miss li.h{color:var(--sub);font-size:12px;border-top:0;padding:2px 0}
+.miss .d{white-space:nowrap} .miss .d b{display:inline-block;min-width:44px;font-size:16px} .miss .d b.soon{color:var(--bad,#c0342b)} .miss .d span{font-size:12.5px;color:var(--sub);margin-left:4px}
+.miss .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .miss .nm button{font-size:14.5px;font-weight:700;margin-right:6px;padding:0}
+.miss .ph{white-space:nowrap;font-weight:600} .miss .wt2 .w{margin-right:10px;white-space:nowrap} .miss .hs{font-size:12.5px}
+.miss .bs{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap} .miss .bs button:not(.link),.miss .bs .btn{padding:4px 9px;font-size:13px;min-height:0;text-decoration:none}
+@media(max-width:980px){
+  .miss li.h,.miss .hs{display:none}
+  .miss li{grid-template-columns:58px minmax(0,1fr) auto;grid-template-areas:'d nm ph' 'd wt2 bs';gap:4px 8px}
+  .miss .d{grid-area:d;align-self:start} .miss .d b{display:block} .miss .d span{display:block;margin:0;font-size:11.5px}
+  .miss .nm{grid-area:nm} .miss .nm span{display:none} .miss .ph{grid-area:ph;text-align:right;font-size:13px}
+  .miss .wt2{grid-area:wt2;font-size:12.5px;min-width:0} .miss .wt2 .w{margin-right:6px} .miss .bs{grid-area:bs;gap:4px}
+}
 </style>
 <link rel="stylesheet" href="../common/head.css?v=2">
 </head>
@@ -3401,12 +3416,23 @@ function msPeople() {
     const nags = [...p.nag.values()].sort(); p.nags = nags.length; p.nagAt = nags.pop() || '';
     const last = p.nagAt || p.first;
     p.recent = !p.unsent && (D.done[p.key] || (last && ymd(new Date(last)) >= missDay(today(), -1)));
+    // 가장 가까운 강의일(다 지났으면 가장 최근 것)
+    const ds = p.rooms.flatMap(x => (x.r.sessions || []).map(y => y.date).concat(x.r.firstDate).filter(d => /^\d{4}-\d\d-\d\d$/.test(d || '')).map(d => ({ d, r: x.r }))).sort((a, b) => a.d.localeCompare(b.d));
+    const near = ds.find(x => x.d >= today()) || ds[ds.length - 1];
+    p.lec = near ? near.d : ''; p.lecRoom = near ? near.r : p.rooms[0].r;
     return p;
-  }).sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name, 'ko'));
+  }).sort((a, b) => (a.lec || '9999').localeCompare(b.lec || '9999') || a.name.localeCompare(b.name, 'ko'));
+}
+// 안 낸 것을 짧게: 종류마다 한 조각(가장 이른 기한)
+function missWhat(p) {
+  const its = p.rooms.flatMap(x => x.items), pick = f => its.filter(f).sort((a, b) => String(a.due).localeCompare(String(b.due)));
+  const due = i => !i.due ? '' : ' <span class="' + (i.due < today() ? 'late' : 'sub') + '">~' + missDate(i.due + 'T00:00:00') + (i.due < today() ? ' 지남' : '') + '</span>';
+  return [['강사카드', pick(i => i.k === 'card' && !/계좌|끊김/.test(i.what) && !/확인 전/.test(i.what))], ['카드 확인 전', pick(i => /확인 전/.test(i.what))], ['카드 제출 끊김', pick(i => /끊김/.test(i.what))], ['원고', pick(i => i.k === 'ms')]]
+    .filter(x => x[1].length).map(x => '<span class="w">' + x[0] + due(x[1][0]) + '</span>').concat(its.some(i => /계좌/.test(i.what)) ? ['<span class="w">계좌·주민번호 없음</span>'] : []).join('');
 }
 const missDate = at => { const d = new Date(at); return (d.getMonth() + 1) + '/' + d.getDate(); };
-const missHist = p => p.unsent ? '<span class="late">처음 안내: 아직 안 보냄</span>' : p.unknown ? '처음 안내: 기록 없음' :
-  '처음 안내: ' + (p.first ? missDate(p.first) + ' 보냄' : '받은 것으로 확인') + ' · 독촉: ' + (p.nags ? missDate(p.nagAt) + ' (' + p.nags + '회)' : '아직 안 함');
+const missHist = p => p.unsent ? '<span class="late">안 보냄</span>' : p.unknown ? '보낸 기록 없음' :
+  (p.first ? '안내 ' + missDate(p.first) : '안내 받음') + (p.nags ? ' · 독촉 ' + missDate(p.nagAt) + (p.nags > 1 ? ' (' + p.nags + '회)' : '') : '');
 function msTextOf(p) {
   const D = Adm.doc, r0 = p.rooms[0].r, d0 = D.det[r0.id] || {};
   if (p.unsent) return p.rooms.filter(x => x.told.st === 'none').map(x => tellText(D.det[x.r.id])).join('\n\n');   // 처음 보내는 분에게는 초빙 안내 글
@@ -3423,15 +3449,17 @@ function msDraw() {
   const mob = isMob(), ps = msPeople(), un = ps.filter(p => p.soon && p.unsent), now = ps.filter(p => p.soon && !p.unsent && !p.recent), did = ps.filter(p => p.soon && p.recent), later = ps.filter(p => !p.soon);
   D.ps = ps;
   const row = p => {
-    const ready = p.rooms.every(x => D.det[x.r.id]), no = p.phone.replace(/\D/g, ''), key = ' data-k="' + esc(p.key) + '"';
-    const btns = D.ask[p.key] ? '<span class="sub">보내셨나요?</span><button class="pri" data-act="msYes"' + key + '>네, 보냈어요</button><button data-act="msNo"' + key + '>아니요</button>' :
-      (mob && no ? '<a class="btn" style="text-decoration:none" href="tel:' + no + '">전화</a>' : '') + '<button data-act="msGoSend"' + key + (ready ? '' : ' disabled') + '>' + (p.unsent ? '초빙 안내 문자' : '안내 문자') + (mob ? '' : ' 복사') + '</button>' +
-      (D.done[p.key] ? '' : '<button class="link" data-act="msSelf"' + key + (ready ? '' : ' disabled') + '>' + (p.unsent || p.unknown ? '보냄으로 표시' : '연락함') + '</button>');
-    return '<li><div class="grow"><b>' + esc(p.name) + '</b> <b style="margin-left:8px">' + (no ? esc(telFmt(no)) : '<span class="late">' + (D.info[p.rooms[0].r.id] ? '번호 없음' : '번호 찾는 중') + '</span>') + '</b>' +
-      p.rooms.map(x => '<div class="cs">' + esc(x.r.courseName || '') + ' <button class="link" data-act="open" data-id="' + x.r.id + '">초빙 열기</button></div>' + x.items.map(i => '<div class="cs" style="color:var(--ink)">' + esc(i.what) + (i.due && !/계좌/.test(i.what) ? ' <span' + (i.due < today() ? ' class="late"' : ' class="sub"') + '>기한 ' + InvDocLite.fmt(i.due) + dLeft(i.due) + '</span>' : '') + '</div>').join('')).join('') +
-      '<div class="cs">' + missHist(p) + (D.done[p.key] ? ' · ✓ ' + D.done[p.key] : '') + '</div></div><div class="bs">' + btns + '</div></li>';
+    const ready = p.rooms.every(x => D.det[x.r.id]), no = p.phone.replace(/\D/g, ''), key = ' data-k="' + esc(p.key) + '"', n = p.lec ? dDay(p.lec) : null;
+    const btns = D.ask[p.key] ? '<span class="sub">보냈나요?</span><button class="pri" data-act="msYes"' + key + '>네</button><button data-act="msNo"' + key + '>아니요</button>' :
+      (mob && no ? '<a class="btn" href="tel:' + no + '">전화</a>' : '') + '<button data-act="msGoSend"' + key + (ready ? '' : ' disabled') + '>' + (mob ? '문자' : p.unsent ? '초빙 문자 복사' : '안내 문자 복사') + '</button>' +
+      (D.done[p.key] ? '<span class="sub">✓</span>' : '<button class="link" data-act="msSelf"' + key + (ready ? '' : ' disabled') + '>' + (p.unsent || p.unknown ? '보냄 표시' : '연락함') + '</button>');
+    const course = esc(p.lecRoom.courseName || '') + (p.rooms.length > 1 ? ' 외 ' + (p.rooms.length - 1) : '');
+    return '<li><div class="d">' + (n == null ? '<b>미정</b>' : '<b' + (n >= 0 && n <= 7 ? ' class="soon"' : '') + '>' + (n > 0 ? 'D-' + n : n === 0 ? '오늘' : '지남') + '</b><span>' + InvDocLite.fmt(p.lec) + '</span>') + '</div>' +
+      '<div class="nm"><button class="link" data-act="open" data-id="' + p.lecRoom.id + '" title="초빙 열기">' + esc(p.name) + '</button><span class="sub">' + course + '</span></div>' +
+      '<div class="ph">' + (no ? esc(telFmt(no)) : '<span class="late">' + (D.info[p.rooms[0].r.id] ? '번호 없음' : '찾는 중') + '</span>') + '</div>' +
+      '<div class="wt2">' + missWhat(p) + '</div><div class="hs sub">' + missHist(p) + '</div><div class="bs">' + btns + '</div></li>';
   };
-  const other = isSuper() && missRooms().some(r => !msMine(r)), list = a => '<ul class="ln" style="margin-top:8px">' + a.map(row).join('') + '</ul>';
+  const other = isSuper() && missRooms().some(r => !msMine(r)), list = a => '<ul class="miss"><li class="h"><div>강의일</div><div>강사 · 강좌</div><div>전화번호</div><div>안 낸 것 · 기한</div><div>보낸 기록</div><div></div></li>' + a.map(row).join('') + '</ul>';
   $('#sp-r').innerHTML = other ? '<select data-chg="msOwner" aria-label="담당자" style="width:auto"><option value="">내 담당</option><option value="1"' + (D.all ? ' selected' : '') + '>담당자 전체</option></select>' : '';
   $('#sp-b').innerHTML = '<p class="sub" style="margin:0 0 10px">기한이 ' + MISS_SOON + '일 안으로 남았거나 지났는데 강사카드·원고를 안 낸 분들이에요.' + (D.left > 0 ? ' (확인 중, ' + D.left + '건 남음)' : D.miss ? ' 일부 초빙은 확인하지 못했어요. 다시 열어 주세요.' : '') + '</p>' +
     (un.length ? '<div class="card"><h2>아직 안 보낸 분 ' + un.length + '명</h2>' + list(un) + '</div>' : '') +
