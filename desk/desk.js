@@ -207,6 +207,18 @@ function judge(row) {
 function rows() {
   const byRoom = {};
   (S.lec || []).forEach(L => L.ppl.forEach(p => { if (p.room) (byRoom[p.room] = byRoom[p.room] || []).push([L, p]); }));
+  // 일정과 아직 이어지지 않은 초빙(포털에서 바로 만든 것 등)은 이름과 날짜가 같으면 그 강좌로 본다 → '초빙 안 함'이 한 줄 더 생기지 않게
+  const same = (a, b) => { a = String(a || '').trim(); b = String(b || '').trim(); return !!a && !!b && (a === b || a.endsWith(' ' + b) || b.endsWith(' ' + a)); };
+  const linked = new Set();
+  cand().forEach(r => {
+    if (byRoom[r.id]) return;
+    const days = (r.sessions || []).map(x => x.date).concat(r.firstDate);
+    for (const L of S.lec || []) {
+      if (!days.some(d => d && d >= L.first && d <= L.last)) continue;
+      const p = L.ppl.find(p => !p.room && same(p.name, r.lecName) && !linked.has(L.g + L.id + p.name));
+      if (p) { linked.add(L.g + L.id + p.name); byRoom[r.id] = [[L, Object.assign({}, p, { loose: true })]]; break; }
+    }
+  });
   const out = cand().map(r => {
     const hit = (byRoom[r.id] || []).slice().sort((a, b) => a[0].first.localeCompare(b[0].first)), h = hit.find(x => x[0].last >= today()) || hit[hit.length - 1];
     const ses = (r.sessions || []).map(x => x.date).filter(isDate).sort();
@@ -222,6 +234,7 @@ function rows() {
     ppl.forEach((p, i) => {
       if (p.room && known.has(p.room)) return;
       if (p.room) return;   // 다른 담당자의 초빙(목록에 안 보임)
+      if (linked.has(L.g + L.id + p.name)) return;
       if (p.bad) return;
       if (p.name && /교수요원|자치회|연수생|콘텐츠/.test(p.name)) return;
       const row = { key: L.g + '-' + L.id + (p.name ? '-' + p.name.replace(/\s+/g, '') : ''), r: null, d: null, L, p, first: L.first, last: L.last, time: L.st ? L.st + '~' + L.en : '', place: L.place,

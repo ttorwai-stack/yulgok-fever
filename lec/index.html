@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>[율곡연수원] 강사 초빙</title>
+<style>body{margin:0;background:#f3f4f7;font:15px/1.6 system-ui,sans-serif;color:#1b2333;text-align:center;padding:30vh 20px 0}</style>
+</head>
+<body>
+<p id="m">여는 중…</p>
+<script>
+/* 강사 화면 새 판 미리 보기(1.2). 지금 강사 화면(../instructor/)을 그대로 가져와 모양만 더합니다.
+   기능·저장은 지금 화면과 완전히 같고, 이미 보낸 강사 링크는 바뀌지 않습니다. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (!q.get('r')) { location.replace('../instructor/' + location.search + location.hash); return; }   // 담당자 화면은 손대지 않음
+  var css = '<style id="lec2">' +
+    /* 공통: 남은 칸과 [제출하기]가 늘 화면 아래에 보이게 */
+    '.cf-go{position:sticky;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line2)}' +
+    '@media(min-width:1000px){' +
+      '.cf-go{margin:12px -24px 0;padding:10px 24px;box-shadow:0 -6px 14px rgba(20,33,61,.07)}' +
+      /* 한 화면에 더 많이: 칸 높이를 조금 낮춤 */
+      '.cf-v{min-height:36px}.cf-c>input,.cf-c>select{height:36px}.sigb{height:84px}' +
+      '#l-main{padding-top:18px}.lv{padding-top:18px}' +
+      '.lv>#l-side,.lv>aside,.lv>div:first-child{position:sticky;top:14px;align-self:start}' +
+    '}' +
+    '@media(max-width:999.98px){' +
+      '.cf-go{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:0;padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 14px rgba(20,33,61,.1)}' +
+      '.cf-go .m{font-size:13px;line-height:1.5;max-height:42px;overflow:hidden}.cf-go .m b{margin-right:2px}.cf-go .m button{padding:0}' +
+      '.cf-go .pri{width:auto;height:46px;margin:0;padding:0 22px}' +
+    '}' +
+    '</style>';
+  fetch('../instructor/index.html', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+    t = t.replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../instructor/">').replace('</head>', css + '</head>');
+    document.open(); document.write(t); document.close();
+  }).catch(function () {
+    document.getElementById('m').innerHTML = '화면을 불러오지 못했어요. <a href="../instructor/' + location.search.replace(/[<>"']/g, '') + '">여기를 눌러</a> 열어 주세요.';
+  });
+})();
+</script>
+</body>
+</html>
