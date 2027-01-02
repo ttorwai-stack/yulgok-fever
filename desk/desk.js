@@ -18,7 +18,7 @@ const addDay = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return y
 const diff = s => Math.round((dt(s) - dt(today())) / 864e5);
 const md = s => isDate(s) ? +s.slice(5, 7) + '.' + +s.slice(8) + '.' : '';
 const mdw = s => isDate(s) ? md(s) + '(' + W[dt(s).getDay()] + ')' : '날짜 미정';
-const dd = s => { if (!isDate(s)) return ''; const n = diff(s); return n > 0 ? 'D-' + n : n === 0 ? '오늘' : '+' + -n + '일'; };
+const dd = s => { if (!isDate(s)) return ''; const n = diff(s); return n > 1 ? n + '일 뒤' : n === 1 ? '내일' : n === 0 ? '오늘' : -n + '일 지남'; };
 const HOLI = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];
 // 2027년 쉬는 날은 일정 앱의 목록(MC_OFF)과 같게(설·추석·대체공휴일)
 const OFF27 = '01-01 02-08 02-09 03-01 05-03 05-05 05-13 07-19 08-16 09-14 09-15 09-16 10-04 10-11 12-27'.split(' ').map(x => '2027-' + x);
@@ -170,7 +170,7 @@ async function loadSchedule(g) {
 // 순서: 2순위 → 선정 결재 → 초빙 → 카드 → 취합 보고 → 품의 → 원고 → 메모보고 → 지급 요청 → 설문 보고
 const STEPS = [['s2', '2순위', '2순위 명단'], ['fix', '선정\n결재', '선정 결재'], ['inv', '초빙', '초빙'], ['card', '카드', '강사카드'], ['rep', '취합\n보고', '취합 보고'], ['pum', '품의', '품의'], ['ms', '원고', '원고'], ['memo', '메모\n보고', '메모보고'], ['pay', '지급\n요청', '지급 요청'], ['svy', '설문\n보고', '설문 보고']];
 const SNAME = Object.fromEntries(STEPS.map(s => [s[0], s[2]]));
-const MISS_TXT = { s2: '2순위 명단 없음', fix: '선정 결재 전', inv: '초빙 안 함', card: '강사카드 안 냄', rep: '취합 보고 안 함', pum: '품의 안 올림', ms: '원고 안 냄', memo: '메모보고 안 함', pay: '지급 요청 안 함', svy: '설문 보고 안 함' };
+const MISS_TXT = { s2: '2순위 후보 적기', fix: '선정 결재 받기', inv: '초빙 보내기', card: '강사카드 받기', rep: '취합 보고하기', pum: '품의 올리기', ms: '원고 받기', memo: '원고 메모보고하기', pay: '지급 요청하기', svy: '설문 보고하기' };   // (1.2 사용자 '뭔 뜻인지 모르겠어') 상태가 아니라 할 일로 적는다
 // 이 화면을 쓰기 전에 기한이 지난 일은, 사람이 눌러 남기는 기록이 없을 뿐일 수 있어 '빠짐'이 아니라 '확인'으로 따로 보인다
 const START = '2027-01-02';
 const NEAR = 3;   // 기한이 이 날수 안이거나 지났으면 '빠짐'
@@ -196,11 +196,11 @@ function judge(row) {
   const set = (k, state, how) => { st[k] = { s: state, how, due: due(row, k) }; };
   const open = k => { const u = due(row, k); return u && diff(u) <= NEAR ? 'miss' : 'wait'; };
   const auto = (k, done, how) => set(k, done ? 'ok' : open(k), done ? how : '');
-  // 2순위
-  if (!row.L) set('s2', 'na'); else auto('s2', row.L.rank.length > 1, row.L.rank.length + '순위까지 있음');
   // 초빙·선정
   const sent = !!r && (r.status !== 'proposed' || !!r.sent || !!r.opened || !!(d && d.sent));
   const inv = sent || !!(row.p && row.p.snd);
+  // 2순위: 이미 초빙한 분, 여러 분이 함께하는 강좌에는 묻지 않는다(1.2)
+  if (!row.L) set('s2', 'na'); else if (row.L.rank.length > 1) set('s2', 'ok', row.L.rank.length + '순위까지 있음'); else if (inv) set('s2', 'na', '이미 초빙한 분이라 필요 없어요'); else if (row.L.ppl.length > 1) set('s2', 'na', '여러 분이 함께하는 강좌'); else auto('s2', false, '');
   auto('inv', inv, !r ? '보냄 표시' : r.status === 'docs_submitted' ? '수락·서류 받음' : r.status === 'proposed' ? (r.opened ? '강사가 열어 봄' : '보냄') : '수락');
   if (row.p) auto('fix', row.p.fix, '일정 체크'); else if (!S.lec && !S.schErr) set('fix', 'unk'); else set('fix', 'na', S.lec ? '일정에 이어지지 않은 초빙' : '일정을 못 읽음');
   // 강사카드
@@ -291,7 +291,7 @@ function rows() {
   });
   return out.sort((a, b) => (a.first || '9999').localeCompare(b.first || '9999') || a.name.localeCompare(b.name, 'ko'));
 }
-const VIEWS = [['miss', '빠진 일', null], ['inv', '초빙', ['s2', 'fix', 'inv']], ['card', '강사카드', ['card', 'rep']], ['pum', '품의', ['pum']], ['ms', '원고', ['ms', 'memo']], ['pay', '지급', ['pay']], ['svy', '설문 보고', ['svy']]];
+const VIEWS = [['miss', '할 일', null], ['inv', '초빙', ['s2', 'fix', 'inv']], ['card', '강사카드', ['card', 'rep']], ['pum', '품의', ['pum']], ['ms', '원고', ['ms', 'memo']], ['pay', '지급', ['pay']], ['svy', '설문 보고', ['svy']]];
 const viewSteps = () => (VIEWS.find(v => v[0] === S.view) || VIEWS[0])[2];
 const hit = (list, v) => v ? list.some(k => v.includes(k)) : list.length > 0;
 const inView = (row, v) => hit(row.miss, v) || hit(row.ask, v);
@@ -304,10 +304,10 @@ function shown(all) {
 }
 const group = x => !x.first ? '날짜 미정' : x.last < today() ? '지난 강의' : x.first <= weekEnd() ? '이번 주까지 (' + md(weekEnd()) + '까지)' : '그 뒤';
 const GORDER = g => g.startsWith('이번') ? 0 : g === '그 뒤' ? 1 : g === '날짜 미정' ? 2 : 3;
-const missText = x => [x.miss.map(k => k === 'inv' && x.gone ? '강사 못 옴 → 다시 초빙' : MISS_TXT[k]).join(', '), x.ask.length ? '기록 없음(확인): ' + x.ask.map(k => SNAME[k]).join(', ') : ''].filter(Boolean).join(' · ');
+const missText = x => [x.miss.length ? '할 일: ' + x.miss.map(k => k === 'inv' && x.gone ? '강사 못 옴, 다시 초빙' : MISS_TXT[k]).join(', ') : '', x.ask.length ? '확인 필요: ' + x.ask.map(k => SNAME[k]).join(', ') : ''].filter(Boolean).join(' · ');
 
 // ── 그리기 ──
-const cell = s => s.s === 'ok' ? '<i class="ok" title="' + esc(s.how || '') + '">✓</i>' : s.s === 'miss' ? '<i class="no">빠짐</i>' : s.s === 'ask' ? '<i class="ask" title="기록이 없어요. 했는지 확인해 주세요">확인</i>' : s.s === 'na' ? '<i class="na" title="해당 없음">–</i>' : s.s === 'unk' ? '<i class="na" title="아직 확인 중">…</i>' : '<i class="na">·</i>';
+const cell = s => s.s === 'ok' ? '<i class="ok" title="' + esc(s.how || '') + '">✓</i>' : s.s === 'miss' ? '<i class="no">할 일</i>' : s.s === 'ask' ? '<i class="ask" title="했다는 표시가 없어요. 확인해 주세요">확인</i>' : s.s === 'na' ? '<i class="na" title="해당 없음">–</i>' : s.s === 'unk' ? '<i class="na" title="아직 확인 중">…</i>' : '<i class="na">·</i>';
 function notes() {
   const n = [];
   if (S.err) n.push('<b>' + esc(S.err) + '</b> <button class="link" data-act="reload">다시 불러오기</button>');
@@ -325,7 +325,7 @@ function render() {
   if (!$('#main')) {
     app.className = 'pc';
     app.innerHTML = '<header><h1>강사 업무 포털</h1><span id="sub"></span><span class="grow"></span><button class="btn ghost" data-act="reload">새로 받기</button><a class="btn ghost" href="../instructor/?admin=1" data-act="old">예전 화면</a><button class="btn gold" data-act="newInv">+ 새 초빙</button></header>' +
-      '<nav id="side"></nav><main id="main"><div id="bar"></div><div id="notes"></div><div id="list"></div><footer><span><i class="ok">✓</i> 끝남</span><span><i class="no">빠짐</i> 기한이 지났거나 3일 안</span><span><i class="ask">확인</i> 1.2. 전 일이라 기록이 없음</span><span><i class="na">·</i> 아직 때가 아님</span><span class="grow"></span><span>↑↓ 강사 이동 · Esc 닫기</span><span>Prompted by kidsreturn_79</span></footer></main><aside id="panel" hidden></aside><div id="bulk" hidden></div>';
+      '<nav id="side"></nav><main id="main"><div id="bar"></div><div id="notes"></div><div id="list"></div><footer><span><i class="ok">✓</i> 끝남</span><span><i class="no">할 일</i> 기한이 지났거나 3일 안</span><span><i class="ask">확인 필요</i> 1.2. 전 일이라 했다는 표시가 없음</span><span><i class="na">·</i> 아직 때가 아님</span><span class="grow"></span><span>↑↓ 강사 이동 · Esc 닫기</span><span>Prompted by kidsreturn_79</span></footer></main><aside id="panel" hidden></aside><div id="bulk" hidden></div>';
     $('#bar').innerHTML = '<div id="tabs"></div><span class="grow"></span><input id="q" type="search" placeholder="강사·강좌 찾기" autocomplete="off"><select id="own" hidden><option value="all">담당자 전체</option><option value="mine">내 담당만</option></select>';
     $('#q').addEventListener('input', e => { S.q = e.target.value; drawList(); });
     $('#own').addEventListener('change', e => { S.own = e.target.value; drawList(); drawSide(); });
@@ -347,11 +347,11 @@ function drawList() {
   $('#main').classList.toggle('inv', S.view === 'inv');
   if (S.view === 'inv') return drawInv(all, el);
   const cnt = s => { const k = S.scope; S.scope = s; const n = shown(all).length; S.scope = k; return n; };
-  $('#tabs').innerHTML = [['miss', '빠짐·확인'], ['week', '이번 주'], ['ahead', '앞으로 강의'], ['all', '전체']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + ' <b>' + (S.q ? '' : cnt(k)) + '</b></button>').join('');
+  $('#tabs').innerHTML = [['miss', '할 일'], ['week', '이번 주'], ['ahead', '앞으로 강의'], ['all', '전체']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + ' <b>' + (S.q ? '' : cnt(k)) + '</b></button>').join('');
   if (S.loading) return void (el.innerHTML = '<p class="empty">불러오는 중…</p>');
-  if (!list.length) return void (el.innerHTML = '<p class="empty">' + (S.q ? '찾는 강사·강좌가 없어요.' : S.err && !S.rooms.length ? '불러오지 못했어요.' : S.scope === 'miss' ? (busyNow() ? '확인하는 중…' : '지금 빠진 일이 없어요.') : '해당하는 강의가 없어요.') + '</p>');
+  if (!list.length) return void (el.innerHTML = '<p class="empty">' + (S.q ? '찾는 강사·강좌가 없어요.' : S.err && !S.rooms.length ? '불러오지 못했어요.' : S.scope === 'miss' ? (busyNow() ? '확인하는 중…' : '지금 할 일이 없어요.') : '해당하는 강의가 없어요.') + '</p>');
   const groups = {}; list.forEach(x => (groups[group(x)] = groups[group(x)] || []).push(x));
-  const head = '<div class="tr th"><span><input type="checkbox" id="all" aria-label="모두 고르기"' + (list.every(x => S.picked.has(x.key)) ? ' checked' : '') + '></span><span>강의일</span><span>남은 날</span><span>강사</span><span>강좌</span>' + STEPS.map(s => '<span class="c' + (v && v.includes(s[0]) ? ' hi' : '') + '">' + s[1].replace('\n', '<br>') + '</span>').join('') + '<span>빠진 일</span></div>';
+  const head = '<div class="tr th"><span><input type="checkbox" id="all" aria-label="모두 고르기"' + (list.every(x => S.picked.has(x.key)) ? ' checked' : '') + '></span><span>강의일</span><span>남은 날</span><span>강사</span><span>강좌</span>' + STEPS.map(s => '<span class="c' + (v && v.includes(s[0]) ? ' hi' : '') + '">' + s[1].replace('\n', '<br>') + '</span>').join('') + '<span>할 일</span></div>';
   el.innerHTML = head + Object.keys(groups).sort((a, b) => GORDER(a) - GORDER(b)).map(g => '<div class="grp">' + g + '</div>' + groups[g].map(x => {
     const soon = x.first && x.miss.length && diff(x.first) <= 7;
     return '<div class="tr row' + (S.sel === x.key ? ' sel' : '') + '" data-key="' + esc(x.key) + '"><span><input type="checkbox" class="pick" data-key="' + esc(x.key) + '" aria-label="' + esc(x.name) + ' 고르기"' + (S.picked.has(x.key) ? ' checked' : '') + '></span><span class="date">' + (x.first ? mdw(x.first) : '미정') + '</span><span class="dd' + (soon ? ' red' : '') + '">' + dd(x.first) + '</span>' +
@@ -423,7 +423,7 @@ function stepRows(x) {
   return STEPS.map(([k, , name]) => {
     const s = x.st[k], m = markOf(x, k);
     const late = s.s === 'miss' || s.s === 'ask';
-    let info = s.s === 'ask' ? md(s.due) + '까지였음 · 기록 없음' : s.s === 'ok' ? (s.how || '') : s.s === 'na' ? (s.how || '해당 없음') : s.s === 'unk' ? (k === 'fix' ? (x.r ? '일정에 이어지지 않음' : '') : '확인 중') : s.due ? (md(s.due) + '까지' + (diff(s.due) < 0 ? ' · 지남' : diff(s.due) === 0 ? ' · 오늘' : '')) : k === 'memo' ? '원고를 받은 뒤' : '';
+    let info = s.s === 'ask' ? md(s.due) + '까지였음 · 했다는 표시 없음' : s.s === 'ok' ? (s.how || '') : s.s === 'na' ? (s.how || '해당 없음') : s.s === 'unk' ? (k === 'fix' ? (x.r ? '일정에 이어지지 않음' : '') : '확인 중') : s.due ? (md(s.due) + '까지' + (diff(s.due) < 0 ? ' · 지남' : diff(s.due) === 0 ? ' · 오늘' : '')) : k === 'memo' ? '원고를 받은 뒤' : '';
     // 앞 단계가 안 된 일은 지난 기한을 보여 주지 않고 무엇 뒤인지 적는다
     const before = s.s === 'wait' && s.due && diff(s.due) < 0 ? (k === 'rep' ? '강사카드를 받은 뒤' : k === 'memo' ? '원고를 받은 뒤' : '초빙한 뒤') : '';
     if (before) info = before;
@@ -621,11 +621,30 @@ function renderM() {
   const all = (S.cache = rows()), list = shown(all);
   $('#sub').textContent = mdw(today()) + (busyNow() ? ' · 확인 중…' : '');
   const cnt = s => { const k = S.scope; S.scope = s; const n = shown(all).length; S.scope = k; return n; };
-  $('#tabs').innerHTML = [['miss', '빠짐·확인'], ['week', '이번 주'], ['ahead', '앞으로']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + (S.q ? '' : ' <b>' + cnt(k) + '</b>') + '</button>').join('');
+  $('#tabs').innerHTML = [['miss', '할 일'], ['week', '이번 주'], ['ahead', '앞으로']].map(([k, t]) => '<button data-scope="' + k + '" class="' + (S.scope === k ? 'on' : '') + '">' + t + (S.q ? '' : ' <b>' + cnt(k) + '</b>') + '</button>').join('');
   $('#notes').innerHTML = notes();
-  $('#mlist').innerHTML = S.loading ? '<p class="empty">불러오는 중…</p>' : !list.length ? '<p class="empty">' + (S.q ? '찾는 강사·강좌가 없어요.' : S.err ? '불러오지 못했어요.' : S.scope === 'miss' ? (busyNow() ? '확인하는 중…' : '지금 빠진 일이 없어요.') : '해당하는 강의가 없어요.') + '</p>' :
-    list.slice().sort((a, b) => GORDER(group(a)) - GORDER(group(b))).map(x => '<div class="mr" data-key="' + esc(x.key) + '" role="button" tabindex="0"><span class="dd' + (x.miss.length && x.first && diff(x.first) <= 7 ? ' red' : '') + '">' + (dd(x.first) || '미정') + '<small>' + md(x.first) + '</small></span><span class="tx">' + (x.unread ? '<i class="new">' + x.unread + '</i>' : '') + '<b>' + esc(x.name) + '</b> <small>' + esc(x.course) + '</small><em class="' + (x.miss.length ? '' : x.ask.length ? 'askonly' : 'fine') + '">' + esc(x.miss.length || x.ask.length ? missText(x) : '빠진 일 없음') + '</em></span></div>').join('');
+  $('#mlist').innerHTML = S.loading ? '<p class="empty">불러오는 중…</p>' : !list.length ? '<p class="empty">' + (S.q ? '찾는 강사·강좌가 없어요.' : S.err ? '불러오지 못했어요.' : S.scope === 'miss' ? (busyNow() ? '확인하는 중…' : '지금 할 일이 없어요.') : '해당하는 강의가 없어요.') + '</p>' :
+    mList(list);
   drawSheet();
+}
+const mRow = x => '<div class="mr" data-key="' + esc(x.key) + '" role="button" tabindex="0"><span class="dd' + (x.miss.length && x.first && diff(x.first) <= 7 ? ' red' : '') + '">' + (dd(x.first) || '미정') + '<small>' + md(x.first) + '</small></span><span class="tx">' + (x.unread ? '<i class="new">' + x.unread + '</i>' : '') + '<b>' + esc(x.name) + '</b> <small>' + esc(x.course) + '</small><em class="' + (x.miss.length ? '' : x.ask.length ? 'askonly' : 'fine') + '">' + esc(x.miss.length || x.ask.length ? missText(x) : '할 일 없음') + '</em></span></div>';
+// (1.2) 같은 강좌·같은 날·같은 할 일인 분들은 한 줄로 묶고, 펼치면 한 분씩과 [모두 했어요]
+const GBULK = { pum: '품의 올렸어요', rep: '취합 보고했어요', memo: '메모보고 돌렸어요', pay: '지급 요청했어요', svy: '설문 보고했어요' };
+function mList(list) {
+  const sorted = list.slice().sort((a, b) => GORDER(group(a)) - GORDER(group(b)));
+  S.groups = {};
+  const hint = S.scope === 'miss' ? '<p class="mhint">줄을 누르면 한 일을 표시할 수 있어요.</p>' : '';
+  if (S.scope !== 'miss' || S.q) return hint + sorted.map(mRow).join('');
+  const by = new Map();
+  sorted.forEach(x => { const k = [x.course, x.first, x.miss, x.ask, x.gone ? x.key : ''].join('|'); (by.get(k) || by.set(k, []).get(k)).push(x); });
+  return hint + [...by].map(([k, g]) => {
+    if (g.length < 2) return mRow(g[0]);
+    S.groups[k] = g.map(x => x.key);
+    const x = g[0], open = S.openG === k, login = miraeSess() && S.marksOk;
+    const btns = x.miss.concat(x.ask).filter(st => GBULK[st] && (st === 'pum' ? g.every(y => y.r) : login)).map(st => '<button class="btn sm" data-gbulk="' + st + '" data-g="' + esc(k) + '">' + g.length + '명 모두 ' + GBULK[st] + '</button>').join('');
+    return '<div class="mr mg' + (open ? ' open' : '') + '" data-g="' + esc(k) + '" role="button" tabindex="0" aria-expanded="' + open + '"><span class="dd' + (x.miss.length && x.first && diff(x.first) <= 7 ? ' red' : '') + '">' + (dd(x.first) || '미정') + '<small>' + md(x.first) + '</small></span><span class="tx"><b>' + esc(x.course) + '</b> <small>' + g.length + '명 ' + (open ? '▴' : '▾') + '</small><span class="nm">' + esc(g.map(y => y.name).join(', ')) + '</span><em class="' + (x.miss.length ? '' : 'askonly') + '">' + esc(missText(x)) + '</em></span></div>' +
+      (open ? '<div class="mkids">' + (btns ? '<div class="gb">' + btns + '</div>' : '') + g.map(mRow).join('') + '</div>' : '');
+  }).join('');
 }
 function drawSheet() {
   const el = $('#sheet'); if (!el) return;
@@ -657,8 +676,8 @@ function doStep(x, act, step) {
   if (act === 'unmark') return mark([x], step, null);
   if (act === 'tel') return copy(phoneFmt(x.phone), '전화번호를 복사했어요');
 }
-function doBulk(a) {
-  const sel = (S.cache || []).filter(x => S.picked.has(x.key)), ids = sel.filter(x => x.r).map(x => x.r.id);
+function doBulk(a, only) {
+  const sel = (S.cache || []).filter(x => only ? only.includes(x.key) : S.picked.has(x.key)), ids = sel.filter(x => x.r).map(x => x.r.id);
   if (a === 'clear') { S.picked.clear(); return drawList(); }
   if (a === 'xlsx') return portal({ tool: 'periodOpen', ids, title: '강사료 품의 · 고른 ' + ids.length + '명' });
   if (a === 'zip') return portal({ tool: 'zipOpen', ids, title: '강사카드 취합보고 · 고른 ' + ids.length + '명' });
@@ -696,11 +715,15 @@ document.addEventListener('click', e => {
   if (dob) { if (dob.dataset.do === 'close') return closeSel(); const x = find(S.sel); return x && !dob.disabled && doStep(x, dob.dataset.do, dob.dataset.step); }
   if (t.id === 'all') { shown(S.cache).forEach(x => t.checked ? S.picked.add(x.key) : S.picked.delete(x.key)); return drawList(); }
   if (t.classList.contains('pick')) { t.checked ? S.picked.add(t.dataset.key) : S.picked.delete(t.dataset.key); return drawBulk(); }
+  const gb = t.closest('[data-gbulk]'), mg = t.closest('.mr.mg');
+  if (gb) { const keys = (S.groups || {})[gb.dataset.g]; if (keys && confirm(keys.length + '명을 모두 ‘' + GBULK[gb.dataset.gbulk] + '’로 표시할까요?')) doBulk(gb.dataset.gbulk, keys); return; }
+  if (mg) { S.openG = S.openG === mg.dataset.g ? '' : mg.dataset.g; return render(); }
   const row = t.closest('.tr.row,.iv.row,.mr'); if (row && !t.closest('input')) openSel(row.dataset.key);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { const m = $$('.modal').pop(); if (m) return m.remove(); if ($('#over')) return closePortal(true); if (S.sel) return closeSel(); if (S.picked.size) { S.picked.clear(); drawList(); } return; }
   if ($('#over') || $('.modal') || S.login) return;
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('mg')) return e.target.click();
   if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('mr')) return openSel(e.target.dataset.key);
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isPhone() && !/TEXTAREA|SELECT/.test(e.target.tagName)) {
     const els = $$('.tr.row,.iv.row'); if (!els.length) return; e.preventDefault();
