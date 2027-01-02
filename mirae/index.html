@@ -2763,7 +2763,7 @@ const LedUI = (() => {
 // 강사 정보의 기준 = 「강좌·강사 대장」(구글 시트). 대장 읽기·쓰기와 초빙 방 만들기는 강사 초빙 포털 서버가 맡고,
 // 이 화면은 일정 앱 세션으로 포털 토큰을 받아(mir_login) 부릅니다. 교시 창의 '강사 대장·초빙' / 차시 줄의 👤 단추.
 const PORTAL_URL='https://script.google.com/macros/s/AKfycbxw7K5ziHrwhfupH2_F4vv-bt88gzD0xo8pS8jhVIHliBP4d02NrdXlS2249SoBQlZF/exec';
-const PORTAL_SITE='https://ttorwai-stack.github.io/yulgok-fever/instructor/';
+const PORTAL_SITE='https://ttorwai-stack.github.io/yulgok-fever/desk/';
 let PTOK=null;try{const o=JSON.parse(localStorage.getItem('mirae_ptok')||'null');if(o&&o.exp>Date.now())PTOK=o.t}catch(e){}
 async function pcall0(fn,args,opt){let r;try{r=await fetch(PORTAL_URL,Object.assign({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),yheavy:fn==='led_chk'},opt))}catch(e){throw new Error('강사 초빙 서버에 연결하지 못했습니다')}const j=await r.json();if(j.error)throw new Error(j.error);return j.result}
 let PTJ=null;function ptok(force){if(PTOK&&!force)return Promise.resolve(PTOK);return PTJ||(PTJ=ptok0().finally(()=>{PTJ=null}))}

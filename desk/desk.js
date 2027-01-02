@@ -56,24 +56,42 @@ async function mirae(fn, ...args) {
   return typeof j.data === 'string' ? JSON.parse(j.data) : j.data;
 }
 
+// 알림·일정 앱의 '초빙 열기' 링크(#room=…)는 그 초빙을 바로 연다
+let wantRoom = '';
+function takeRoom() { const m = /[#&]room=([\w-]+)/.exec(location.hash); if (m) wantRoom = m[1]; }
+function openRoom() {
+  const id = wantRoom; if (!id || !S.tok || S.login) return; wantRoom = '';
+  const r = S.rooms.find(x => x.id === id);
+  portal({ room: id, title: r ? r.lecName + ' · ' + r.courseName : '초빙' });
+}
+addEventListener('hashchange', () => { takeRoom(); if (wantRoom) { try { history.replaceState(history.state, '', location.pathname); } catch (e) { } openRoom(); } });
+addEventListener('beforeunload', e => { let dirty = false; try { dirty = !!document.querySelector('#over iframe').contentWindow.eval('Object.keys(Adm.ed||{}).length'); } catch (x) { } if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
 // ── 로그인 ──
 async function boot() {
-  const h = new URLSearchParams(location.hash.slice(1)), t = h.get('t') || '';
-  if (/^t_[0-9a-f]{40}$/.test(t)) { S.tok = t; ss.set('admTok', t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  const h = new URLSearchParams(location.hash.slice(1)), t = h.get('t') || '', q = new URLSearchParams(location.search), yp = /^yp_[0-9a-f]{40}$/.test(q.get('yp') || '') ? q.get('yp') : '';
+  takeRoom();
+  if (/^t_[0-9a-f]{40}$/.test(t)) { S.tok = t; ss.set('admTok', t); }
+  if (t || yp || h.get('room')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } }
   render();
-  if (S.tok) return load();
+  // 율곡FEVER!에서 열면 1회용 통행증(yp)으로 들어온다
+  if (yp) {
+    try { const r = await call('adm_pass', yp); S.tok = r.token; ss.set('admTok', r.token); return load().then(openRoom); }
+    catch (e) { S.tok = ss.get('admTok') || ''; if (!S.tok && !miraeSess()) return loginScreen(e.message); }
+  }
+  if (S.tok) return load().then(openRoom);
   if (miraeSess()) {
-    try { const r = await call('mir_login', miraeSess()); S.tok = r.token; ss.set('admTok', r.token); return load(); }
+    try { const r = await call('mir_login', miraeSess()); S.tok = r.token; ss.set('admTok', r.token); return load().then(openRoom); }
     catch (e) { return loginScreen(e.message); }
   }
   loginScreen();
 }
 function loginScreen(why) {
   S.login = true;
-  $('#app').innerHTML = '<div class="login"><h1>강사 업무 포털</h1><p>일정 관리에 로그인되어 있으면 바로 들어와요.</p>' + (why ? '<p class="bad">' + esc(why) + '</p>' : '') +
-    '<a class="btn pri" href="../mirae/?pc=1" target="_blank" rel="noopener">일정 관리 열어 로그인하기</a>' +
-    '<button class="btn" data-act="retry">로그인했어요, 다시 열기</button>' +
-    '<a class="btn" href="' + HUB_GO + '">지금 쓰던 초빙 포털로 가기</a></div>';
+  $('#app').innerHTML = '<div class="login"><h1>강사 업무 포털</h1><p>율곡FEVER!에서 열면 바로 들어와요.</p>' + (why ? '<p class="bad">' + esc(why) + '</p>' : '') +
+    '<a class="btn pri" href="' + HUB_GO + '">율곡FEVER!에서 열기</a>' +
+    '<a class="btn" href="../mirae/?pc=1" target="_blank" rel="noopener">일정 관리 열어 로그인하기</a>' +
+    '<button class="btn" data-act="retry">로그인했어요, 다시 열기</button></div>';
 }
 function lost(e) {   // 포털 접속이 만료되면 일정 로그인으로 다시
   if (!/만료|다시 들어/.test(e.message || '')) return false;
@@ -653,7 +671,7 @@ document.addEventListener('click', e => {
     if (k === 'newInv') return newInvite();
     if (k === 'svy') return openSvy([]);
     if (k === 'whole') return portal({ title: '초빙 포털 전체(알림함·설정·삭제·불가·취소)' });
-    if (k === 'old') return;
+    if (k === 'old') { a.href = '../instructor/?admin=1' + (S.tok ? '#t=' + S.tok : ''); return; }
   }
   const go = t.closest('[data-go]'), st = t.closest('[data-stage]');
   if (go) { const x = find(go.dataset.go); return x && goInvite(x); }

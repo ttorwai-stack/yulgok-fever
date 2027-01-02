@@ -3,7 +3,7 @@
  * 서비스워커(importScripts)와 페이지(script) 둘 다에서 씀. 같은 github.io 출처라 다른 앱의 서비스워커도 같은 함에 넣을 수 있음. */
 (function (G) {
   var DB = 'yf-inbox', ST = 'n', KEEP = 60;
-  var NAMES = { '860bc44b7b': '강사 초빙 포털', 'fa11ad05fa': '워크스페이스', 'hub': '율곡FEVER!', 'm15': '미래인재 연수생 화면' };
+  var NAMES = { '860bc44b7b': '강사 업무 포털', 'fa11ad05fa': '워크스페이스', 'hub': '율곡FEVER!', 'm15': '미래인재 연수생 화면' };
   function open() {
     return new Promise(function (ok, no) {
       var r = indexedDB.open(DB, 1);

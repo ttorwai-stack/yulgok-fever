@@ -7,7 +7,7 @@
 <script src="common/nav.js?v=3"></script>
 <script src="common/save.js?v=3"></script>
 <script src="common/tabs.js?v=6"></script>
-<script src="common/inbox.js?v=1"></script>
+<script src="common/inbox.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>율곡FEVER!</title>
 <meta name="description" content="율곡연수원 업무 도구함">
@@ -394,6 +394,8 @@ function noOpen(e,again){const no=noAuth(e);$('#app').innerHTML=`<div class="gat
 
 /* ---------- 상태 ---------- */
 const S={me:null,data:null,tab:'home',cat:'전체',q:'',fcat:'전체',fq:'',bcat:'전체',bq:'',admTab:'apps'};
+/* (1.2 사용자 "율곡FEVER!에 바꿔 넣어줘") 등재된 '강사 초빙 포털'은 새 '강사 업무 포털'(desk/)로 연다. 등재 시트는 그대로이고 받은 목록만 바꿔 보여 줌(되돌리려면 이 블록만 지우면 됨). 강사에게 보낸 링크(instructor/?r=…)는 상관없음 */
+{let d=null;Object.defineProperty(S,'data',{enumerable:true,get:()=>d,set:v=>{d=v;const a=v&&v.apps&&v.apps.find(x=>x.id==='860bc44b7b');if(a){a.name='강사 업무 포털';a.url=String(a.url||'').replace(/\/instructor\/(index\.html)?(?=$|[?#])/,'/desk/')}}})}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 화면에 보이는 등급 이름(시트 값은 관리자/편집/열람 그대로) */
@@ -589,7 +591,7 @@ async function vMirae(fresh){
   const strip=gens.map(g=>{const G=M.gens[g],a=dleft(G.first),b=dleft(G.last);
     const st=a>0?`시작까지 <b>D-${a}</b>`:b>=0?`진행 중 · 수료까지 <b>D-${b}</b>`:'수료';
     return `<div class="mk"><div class="mk1">${gtag(g)} ${mdw(G.first)} ~ ${mdw(G.last)}</div><div class="mk2">${st}</div><div class="mk3">교육일 ${G.days}일 · 남은 ${G.left}일 · ${Math.round(G.h)}h</div></div>`}).join('');
-  const links=[mLink(MA.sch,'🗓️ 일정'),mLink(MA.wrk,'🗂️ 워크스페이스'),mLink(MA.ins,'🎤 강사 초빙'),mLink(MA.att,'📋 출결'),mLink(MA.meal,'🍚 급식 식수'),mLink(MA.bud,'🌰 예산'),isEd()?`<a class="btn sm" onclick="go('equip')">🏫 공유설비</a>`:''].join('');
+  const links=[mLink(MA.sch,'🗓️ 일정'),mLink(MA.wrk,'🗂️ 워크스페이스'),mLink(MA.ins,'🎤 강사 업무'),mLink(MA.att,'📋 출결'),mLink(MA.meal,'🍚 급식 식수'),mLink(MA.bud,'🌰 예산'),isEd()?`<a class="btn sm" onclick="go('equip')">🏫 공유설비</a>`:''].join('');
 
   // 다음 교육일
   const byD={};(M.days||[]).forEach(D=>{(byD[D.d]=byD[D.d]||[]).push(D)});
@@ -606,7 +608,7 @@ async function vMirae(fresh){
   // 강사 초빙
   let ins='';
   if(M.ins){const C=M.ins.cnt||{},cn=k=>C[k]||0;
-    ins=`<div class="mp"><div class="mh"><h3>강사 초빙</h3>${mLink(MA.ins,'포털 열기','lk')}</div><div class="nums"><span>제안 <b>${cn('proposed')}</b></span><span>수락 <b>${cn('accepted')}</b></span><span>서류 요청 <b>${cn('docs_requested')}</b></span><span>서류 제출 <b>${cn('docs_submitted')}</b></span><span>확정 <b>${cn('confirmed')}</b></span>${cn('declined')?`<span class="bad">불가 <b>${cn('declined')}</b></span>`:''}</div>${M.ins.list.length?`<ul class="ml">${M.ins.list.slice(0,8).map(r=>`<li><span class="mu nw">${r.d?mdw(r.d):'일정 없음'}</span> ${esc(r.c)}${r.n?` <span class="mu">· ${esc(r.n)}</span>`:''} <span class="${r.k==='docs_submitted'?'ok':r.k==='docs_requested'?'warn':'mu'}">${esc(r.st)}</span></li>`).join('')}</ul>`:'<div class="empty sm">진행 중인 초빙이 없습니다</div>'}</div>`}
+    ins=`<div class="mp"><div class="mh"><h3>강사 업무</h3>${mLink(MA.ins,'포털 열기','lk')}</div><div class="nums"><span>제안 <b>${cn('proposed')}</b></span><span>수락 <b>${cn('accepted')}</b></span><span>서류 요청 <b>${cn('docs_requested')}</b></span><span>서류 제출 <b>${cn('docs_submitted')}</b></span><span>확정 <b>${cn('confirmed')}</b></span>${cn('declined')?`<span class="bad">불가 <b>${cn('declined')}</b></span>`:''}</div>${M.ins.list.length?`<ul class="ml">${M.ins.list.slice(0,8).map(r=>`<li><span class="mu nw">${r.d?mdw(r.d):'일정 없음'}</span> ${esc(r.c)}${r.n?` <span class="mu">· ${esc(r.n)}</span>`:''} <span class="${r.k==='docs_submitted'?'ok':r.k==='docs_requested'?'warn':'mu'}">${esc(r.st)}</span></li>`).join('')}</ul>`:'<div class="empty sm">진행 중인 초빙이 없습니다</div>'}</div>`}
 
   // 실 예약 점검
   let rooms='';
@@ -815,7 +817,7 @@ function quitM(){if(!mLeave())return false;closeM();return true}
 addEventListener('beforeunload',e=>{if(mDirty()){e.preventDefault();e.returnValue=''}});
 
 /* ---------- 폰 알림(12.18): FEVER! 하나로 켜고, 앱별로 받기 고르기 ---------- */
-const PUSH_APPS=[{id:'860bc44b7b',name:'강사 초빙 포털',sub:'수락·거절, 서류 제출, 강사 채팅'},{id:'fa11ad05fa',name:'워크스페이스',sub:'할 일 맡김, 지시'}];
+const PUSH_APPS=[{id:'860bc44b7b',name:'강사 업무 포털',sub:'수락·거절, 서류 제출, 강사 채팅'},{id:'fa11ad05fa',name:'워크스페이스',sub:'할 일 맡김, 지시'}];
 const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function u8key(b){b=b.replace(/-/g,'+').replace(/_/g,'/');b+='===='.slice(b.length%4||4);return Uint8Array.from(atob(b),c=>c.charCodeAt(0))}
