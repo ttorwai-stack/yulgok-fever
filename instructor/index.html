@@ -302,7 +302,7 @@ body.lec .wrap{max-width:none;padding:0}
   .cf-l,.cf-m{display:block;font-size:13.5px;line-height:1.4;color:var(--sub);margin:0 0 4px} .cf-m::after{content:'*';color:var(--bad);margin-left:3px} .bk>.cf-l{display:none} .cf-v>.ib{position:absolute;top:-1px;right:0}
   .cf-c>input,.cf-c>select{display:block;width:100%;height:47px;border:1px solid var(--line2);border-radius:6px;background-color:var(--card);padding:0 12px;font-size:16px} .cf-t select{padding-right:30px} .cf-c>input:focus,.cf-c>select:focus{border-color:var(--gk);box-shadow:0 0 0 1px var(--gk);background-color:var(--now)} .cf-c>input+input{margin-top:8px}
   .cf-c.bad>input,.cf-c.bad>select{border-color:var(--bad);background-color:var(--badbg)} .cf-t input::placeholder{font-size:14.5px} .cf-v.mul>.cf-c+.cf-c{margin-top:8px} .cf-v .cf-h{display:block;margin-top:5px} .cf-v>button.link{margin-top:3px;font-size:13.5px}
-  .cf-f.ln{margin:0} .cf-f.ln .cf-l{display:none} .cf-f.ln .cf-v{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)} .cf-f.ln .t{flex:1;min-width:0} .cf-f.ln button{padding:9px 16px;font-size:14.5px} .cf-f.ln button.link{padding:9px 0} .cf-f.ln .fmsg{flex:0 0 100%;margin:0} .cf-r:has(>.cf-f.ln)+.cf-r>.cf-f.ln{margin-top:-14px} .cf-f.ln .cf-v.bad{outline:0;background:var(--badbg);margin:0 -8px;padding-left:8px;padding-right:8px}
+  .cf-f.ln .cf-v.bad{background:var(--badbg)} .cf-f.ln{margin:0} .cf-f.ln .cf-l{display:none} .cf-f.ln .cf-v{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)} .cf-f.ln .t{flex:1;min-width:0} .cf-f.ln button{padding:9px 16px;font-size:14.5px} .cf-f.ln button.link{padding:9px 0} .cf-f.ln .fmsg{flex:0 0 100%;margin:0} .cf-r:has(>.cf-f.ln)+.cf-r>.cf-f.ln{margin-top:-14px} .cf-f.ln .cf-v.bad{outline:0;background:var(--badbg);margin:0 -8px;padding-left:8px;padding-right:8px}
   .sigb{height:130px;border:1px solid var(--line2);border-radius:6px;overflow:hidden} .cf-f.sig .cf-v.bad .sigb{border-color:var(--bad);background:#fff4f3} .sigb .sh{justify-content:center;font-size:14.5px} .cf-f.sig .sd{display:flex;justify-content:space-between;margin-top:6px;font-size:13.5px;color:var(--sub)}
   .cf-go{background:var(--card);padding:0 16px 24px} .cf-go .pri{display:block;width:100%;height:52px;margin-top:10px;font-size:16.5px} .cf-go .m{font-size:14px} .cf-go .m button{padding:4px 0}
   .lg{padding:24px 16px 20px;max-width:520px;margin:0 auto;background:var(--card);border-bottom:1px solid var(--line)}
@@ -698,7 +698,7 @@ const LedUI = (() => {
     // 메일 칸에 type·inputmode를 email(또는 url)로 두지 말 것: 윈도우 한글 입력기가 영어로 바뀌고 다음 소속 칸까지 영어로 남음(12.29 실측)
     h += `<div class="sub" style="margin-bottom:8px">${isNew ? '<b>새 강사</b> · 저장하면 T번호가 붙습니다' : `<b>${esc(p.t)}</b> · ${esc(p.st)}${p.first ? ' · 처음 등록 ' + esc(p.first) : ''}${p.via ? ' (' + esc(p.via) + ')' : ''}${p.keep ? ' · 보관 기한 ' + esc(p.keep) : ''}${p.upd ? ' · 고친 날 ' + esc(p.upd) : ''}`}</div>
 <div class="ledm-g"><label>이름 *</label><input data-k="name" value="${esc(p.name)}"><label>휴대폰</label><input data-k="phone" inputmode="numeric" value="${esc(p.phone)}" placeholder="숫자만 입력 (같은 사람 확인용)"><label>메일</label><input data-k="email" value="${esc(p.email)}" placeholder="초빙 알림 메일"><label>메모</label><input data-k="memo" value="${esc(p.memo)}"></div>${more(p)}
-<h4>소속·직위 <span class="sub">(현직이 맨 위, 그 아래로 최근 순. ⠿를 끌어 차례를 바꿉니다)</span></h4><div id="ledm-hint"></div><table class="ledm-o"><thead><tr><th style="width:22px"></th><th style="width:26px"></th><th style="width:44%">소속</th><th>직위</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><div id="ledm-mg"></div><button class="b" data-l="org+" style="margin-top:6px">+ 소속 더하기</button> <button class="b" data-l="mg" id="ledm-mgb" style="margin-top:6px" disabled title="같은 소속인데 이름이 조금 달라 갈라진 줄을 골라 하나로 합칩니다. 강의 이력은 그대로 따라갑니다">고른 소속 합치기</button>`;
+<h4>소속·직위(직급) <span class="sub">(현직이 맨 위, 그 아래로 최근 순. ⠿를 끌어 차례를 바꿉니다)</span></h4><div id="ledm-hint"></div><table class="ledm-o"><thead><tr><th style="width:22px"></th><th style="width:26px"></th><th style="width:44%">소속</th><th>직위(직급)</th><th style="width:84px">구분</th><th style="width:34px"></th></tr></thead><tbody id="ledm-orgs">${orgs.map(orgRow).join('')}</tbody></table><div id="ledm-mg"></div><button class="b" data-l="org+" style="margin-top:6px">+ 소속 더하기</button> <button class="b" data-l="mg" id="ledm-mgb" style="margin-top:6px" disabled title="같은 소속인데 이름이 조금 달라 갈라진 줄을 골라 하나로 합칩니다. 강의 이력은 그대로 따라갑니다">고른 소속 합치기</button>`;
     if (!isNew && (p.orgs || []).length + (p.hist || []).length > 1) h += ` <button class="b" data-l="split" style="margin-top:6px" title="이름이 같은 다른 분의 소속·강의가 섞여 있을 때, 그분 것만 골라 다른 강사 번호로 옮깁니다">동명이인 나누기</button>`;
     if (!isNew) h += `<h4>강의 이력 ${p.hist && p.hist.length ? p.hist.length + '건' : ''}</h4>` + (p.hist && p.hist.length ? `<table class="ledm-h2"><thead><tr><th style="width:96px">날짜</th><th>과정·기수</th><th>강좌</th><th style="width:24%">그때 소속 <span title="강의할 때의 소속입니다. 위에서 소속을 지워도 여기에는 남습니다. 눌러서 고칠 수 있습니다">ⓘ</span></th><th style="width:86px">상태</th></tr></thead><tbody>${p.hist.map(x => `<tr><td>${dt(x)}</td><td>${esc(crs(x))}</td><td>${esc(x.title || x.c)}</td><td><input data-ha="${esc(x.a)}" data-on="${esc(x.on || '')}" data-v="${esc(x.onT || '')}" value="${esc(x.onT || '')}" title="${esc(x.onT || '')}" list="ledm-ol" aria-label="그때 소속"></td><td>${esc(x.st)}</td></tr>`).join('')}</tbody></table><datalist id="ledm-ol">${(p.orgs || []).map(o => `<option value="${esc(o.org)}">`).join('')}</datalist>` : '<div class="sub">아직 없어요.</div>');
     document.getElementById('ledm-r').innerHTML = h;
@@ -1048,7 +1048,7 @@ function lecInfo(r) {
     row('장소', esc(where) || '<span class="sub">정해지면 여기에 보여요.</span>') +
     (ex ? row('수강생', esc(/^\d+$/.test(ex) ? ex + '명' : ex)) : '') +
     (r.feeText ? row('강사료', esc(r.feeText)) : '') + (fee ? row('예상 강사료', fee) : '') +
-    row('교수요목', (esc(String(r.syllabus || '').trim()) || '<span class="sub">담당자가 정하면 여기에 보여요.</span>') + (canEdit(r) ? '\n<button class="link" data-act="peOpen">강좌명·교수요목 고치기</button>' : '')) +
+    row('교수요목', (esc(String(r.syllabus || '').trim()) || '<span class="sub">' + (canEdit(r) ? '아직 정해지지 않았어요. 아래 강사카드에 2가지 이상 적어 주세요.' : '담당자가 정하면 여기에 보여요.') + '</span>') + (canEdit(r) ? '\n<button class="link" data-act="peOpen">강좌명·교수요목 고치기</button>' : '')) +
     (g ? row('강의 원고', g) : '') +
     (r.extra ? row('안내', esc(String(r.extra).trim())) : '') +
     row('내부 강사', '상시학습 실적으로 등록할 수 있어요. <button class="link" data-act="innerHelp">방법 보기</button>') + '</dl>';
@@ -1059,7 +1059,7 @@ function lecFee(r) {
   const c = f.grade ? FeeCalc.calc(r) : { ok: false, rows: [] }, W = FeeCalc.won;
   if (!c.ok || !c.rows.length) return '<span class="sub">' + (f.grade ? '일정이 정해지면 계산돼요.' : '정해지면 여기에 보여요.') + '</span>';
   const ms = c.rows.reduce((a, x) => a + x.ms, 0);
-  return '<b>' + W(c.total.pay) + '원</b>' + ib('fee') + '\n<span class="sub">세금 뺀 금액 ' + W(c.total.net) + '원' + (ms ? '\n원고료 ' + W(ms) + '원 포함(원고를 내신 경우)' : '') + '</span>';
+  return '<b>' + W(c.total.pay) + '원</b>' + ib('fee') + '\n<span class="sub">세금공제 후 실수령액 ' + W(c.total.net) + '원' + (ms ? '\n원고료 ' + W(ms) + '원 포함(원고를 내신 경우)' : '') + '</span>';
 }
 function lecFeeInfo(r) {
   const c = FeeCalc.calc(r), W = FeeCalc.won, t = c.total;
@@ -1100,6 +1100,7 @@ A.peSave = () => {
   const r = L.room, c = $('#pe_c').value.trim(), s = $('#pe_s').value.trim();
   if (!c) { toast('강좌명을 적어 주세요.'); return $('#pe_c').focus(); }
   if (c === String(r.courseName || '') && s === String(r.syllabus || '').trim()) return A.peCancel();
+  if (s && noSyl(r) && s.split('\n').filter(x => x.trim()).length < 2) { toast('교수요목은 한 줄에 하나씩, 2가지 이상 적어 주세요.'); return $('#pe_s').focus(); }
   call('pub_editProposal', BOOT.r, c, s).then(x => { L.room = x; A.peCancel(); { const e = CF.d && cfEl('course'); if (e) { e.value = fitK('course', x.courseName); cfRead(); } } lecRender(); toast('고쳤어요. 담당자에게 알려 드렸어요.'); }).catch(fail);
 };
 // 내부강사 강의실적 상시학습 등록 안내(팝업)
@@ -1982,7 +1983,7 @@ function cardDefaults(r) {
   if (s.v !== 2) delete s.manuscript;   // 예전 서식은 원고 구분을 꼭 고르게 해서 '새 원고'가 저절로 들어가 있었음
   if (s.v !== 2 || s.cr !== r.courseName) delete s.course;
   if (s.v !== 2 || s.tr !== r.trainingName) delete s.training;
-  const d = { training: r.trainingName || '', course: r.courseName || '', name: r.lecName || '', org: r.lecOrg || '', email: r.lecEmail || '', rank: (r.fee && r.fee.pos) || '', phone: '', officePhone: '', career: ['', '', ''], bank: '', holder: r.lecName || '', prep: ['', '', ''], layoutLines: ['', ''], grade: '', intro: '', manuscript: -1, consent: {}, notesOk: false };
+  const d = { training: r.trainingName || '', course: r.courseName || '', name: r.lecName || '', org: r.lecOrg || '', email: r.lecEmail || '', rank: (r.fee && r.fee.pos) || '', phone: '', officePhone: '', career: ['', '', ''], syl: ['', '', '', '', '', '', '', ''], bank: '', holder: r.lecName || '', prep: ['', '', ''], layoutLines: ['', ''], grade: '', intro: '', manuscript: -1, consent: {}, notesOk: false };
   Object.keys(d).forEach(k => {
     const v = s[k]; if (v === undefined || v === null || v === '') return;
     if (Array.isArray(d[k])) { if (Array.isArray(v) && v.some(x => String(x || '').trim())) d[k] = d[k].map((x, i) => String(v[i] || '')); } else d[k] = v;
@@ -2022,9 +2023,10 @@ function cardFormHtml(r) {
   const kind0 = msAll(r)[0], hasMs = (r.docs || []).some(x => x.key === 'manuscript') && (!(r.ms || []).length || !!kind0);
   return '<section class="ls"><h2>강사카드<span class="sub">연수원 서식 그대로예요. 적다가 나가셔도 이어서 적을 수 있어요.</span>' + ib('card') + '</h2></section><div class="cf-t" id="cardForm">' +
     (long.length ? grp('강의', 0, 0, long.map(x => row(fld(x[1], 'cf_' + x[0], box(x[0], '') + '<span class="cf-h">서식 칸에 맞게 줄였어요. 고치셔도 돼요.</span>', 'w'))).join('')) : '') +
+    (noSyl(r) ? grp('교수요목', 0, 0, row(fld('다루실 내용' + req, 'cf_syl0', '<span class="cf-h">2가지 이상 적어 주세요.</span>' + d.syl.map((x, i) => box('syl', i ? (i === 1 ? '두 번째 내용' : '이어서 적기') : '예: 생성형 AI의 이해와 활용 사례', { i, al: '교수요목', at: ' maxlength="200"', hide: i > 1 && !String(x).trim() && !String(d.syl[i - 1]).trim() })).join(''), 'w', 'mul'))) : '') +
     grp('강사 정보', 0, 0,
       row(fld('성명' + req, 'cf_name', box('name', '', { ac: 'name' }), 'm2'), fld('주민등록번호' + req, 'cf_rrn', box('rrn', '000000-0000000', { at: num + ' maxlength="14"' }) + ib('rrn'), 'm4')) +
-      row(fld('소속기관' + req, 'cf_org', box('org', '예: ○○대학교', { ac: 'organization' }), 'm3'), fld('직급' + req, 'cf_rank', box('rank', mob ? '예: 교수' : '예: 교수, 주무관(6급)', { ac: 'organization-title' }), 'm3')) +
+      row(fld('소속기관' + req, 'cf_org', box('org', '예: ○○대학교', { ac: 'organization' }), 'm3'), fld('직위(직급)' + req, 'cf_rank', box('rank', mob ? '예: 교수' : '예: 교수, 주무관(6급)', { ac: 'organization-title' }), 'm3')) +
       row(fld('휴대폰' + req, 'cf_phone', box('phone', '010-0000-0000', { ac: 'tel', at: num }), 'm3'), fld('직장전화', 'cf_officePhone', box('officePhone', '02-123-4567', { ac: 'work tel', at: num }), 'm3')) +
       row(fld('메일' + req, 'cf_email', box('email', 'name@example.com', { ac: 'email', at: ' type="' + tyIn('email') + '"' }), 'w'))) +
     grp('강사료 계좌', 0, 0, row(fld('입금 받을 곳' + req, 'bankSel',
@@ -2042,13 +2044,13 @@ function cardFormHtml(r) {
       row(fld('강사 구분', 'cf_grade', '<div class="cf-c gr"><select id="cf_grade" data-k="grade"><option value="">골라 주세요</option>' + CARD_GRADES.map(g => '<option value="' + g[0] + '"' + (d.grade === g[0] ? ' selected' : '') + '>' + g[1] + '</option>').join('') + '</select></div><span class="cf-h">' + (CF.gradeSet ? '담당자가 골라 두었어요. 다르면 바꿔 주세요.' : '최종 등급은 연수원에서 정해요.') + ' <button type="button" class="link" data-act="gradeHelp">기준 보기</button></span>', 'w')) +
       row('<div class="cf-f w ln" id="cfCons">' + consHtml(d) + '</div>') + row('<div class="cf-f w ln" id="cfNotes">' + notesHtml(d) + '</div>') +
       row(fld('서명' + req, '', '<div class="sigb"><canvas id="sigPad"></canvas><span class="sh">여기에 ' + (mob ? '손가락으로' : '마우스나 손가락으로') + ' 서명해 주세요</span></div><div class="sd"><span>' + esc(CardGen.dotDate(d.date)) + '</span><button type="button" class="link" data-act="sigClear">다시 쓰기</button></div><div class="fmsg"></div>', 'w sig'))) +
-    '</div><div class="cf-go"><div class="m" id="cfLeft"></div><button class="pri" data-act="cardSubmit" id="cardSubmitBtn">제출하기</button></div>';
+    '</div><div class="cf-go"><div class="m"></div><button class="pri" data-act="cardSubmit" id="cardSubmitBtn">제출하기</button></div>';
 }
 const lnHtml = (label, text, ok, okText, act, btn) => '<span class="cf-l">' + label + '<i>*</i></span><div class="cf-v"><span class="t">' + text + '<i class="m1">*</i></span>' + (ok ? '<span class="okt">✓ ' + okText + '</span><button type="button" class="link" data-act="' + act + '">다시 보기</button>' : '<button type="button" data-act="' + act + '">' + btn + '</button>') + '<div class="fmsg"></div></div>';
 const consAll = d => CARD_CONSENT.every(x => d.consent[x[0]] === true);
 const consHtml = d => lnHtml('개인정보 동의', '<span class="m1">개인정보 </span>필수 동의 4가지', consAll(d), '모두 동의함', 'cvOpen', '보고 동의하기');
 const notesHtml = d => lnHtml('유의사항', '강사 유의사항과 사전 교육자료', d.notesOk, '확인함', 'ntOpen', '읽고 확인하기');
-A.ntOpen = () => notesView(CF.d.notesOk ? null : () => { CF.d.notesOk = true; $('#cfNotes').innerHTML = notesHtml(CF.d); cfSaved(); cfLeft(); });
+A.ntOpen = () => notesView(CF.d.notesOk ? null : () => { CF.d.notesOk = true; $('#cfNotes').innerHTML = notesHtml(CF.d); cfSaved(); });
 A.cfOpen = b => { const g = b.closest('.cf-g'); g.classList.add('open'); const i = $('input,select', g); if (i) i.focus(); };
 // ── 칸 다루기 ──
 const cfEl = k => $('#cardForm input[data-k=' + k + '],#cardForm select[data-k=' + k + ']');
@@ -2096,11 +2098,16 @@ function cfCheck(k) {   // 칸을 벗어났을 때, 또는 빨간 칸을 고치�
   if (!msg && k === 'account' && String(CF.d.account).trim()) { const x = acctCheck(CF.d.bank, CF.d.account); if (x.level === 'warn') return cfErr(el, x.message, true); }
   cfErr(el, msg);
 }
+// 담당자가 교수요목을 안 정하고 보낸 초빙은 강사가 2가지 이상 적는다(1.2 사용자)
+const noSyl = r => !String((r && r.syllabus) || '').trim();
+const sylList = d => (d.syl || []).map(x => String(x || '').trim()).filter(Boolean);
+const sylText = d => sylList(d).map((x, i) => (i + 1) + '. ' + x).join('\n');
 // 아직 안 적었거나 잘못 적은 칸(차례대로)
 function cfMiss() {
   const d = CF.d, out = [], has = k => String(d[k] || '').trim(), add = (nm, el, msg) => out.push({ nm, el, msg }), need = (k, nm, msg) => { const f = cfFmt(k); if (!has(k)) add(nm, cfEl(k), msg); else if (f) add(nm, cfEl(k), f); };
   if (cfEl('course') && !has('course')) add('강좌명', cfEl('course'), '강좌명을 적어 주세요.');
-  need('name', '성명', '성함을 적어 주세요.'); need('rrn', '주민등록번호', rrnBad('')); need('org', '소속기관', '소속기관을 적어 주세요.'); need('rank', '직급', '직급을 적어 주세요(예: 교수, 주무관).'); need('phone', '휴대폰', '휴대폰 번호를 적어 주세요.');
+  { const es = $$('#cardForm input[data-k=syl]'); let n = 2 - sylList(d).length; es.forEach(e => { if (n > 0 && !e.value.trim()) { e.closest('.cf-c').hidden = false; add('교수요목', e, '교수요목을 2가지 이상 적어 주세요.'); n--; } }); }
+  need('name', '성명', '성함을 적어 주세요.'); need('rrn', '주민등록번호', rrnBad('')); need('org', '소속기관', '소속기관을 적어 주세요.'); need('rank', '직위(직급)', '직위(직급)을 적어 주세요(예: 교수, 주무관).'); need('phone', '휴대폰', '휴대폰 번호를 적어 주세요.');
   if (has('officePhone') && cfFmt('officePhone')) add('직장전화', cfEl('officePhone'), cfFmt('officePhone'));
   need('email', '메일', '메일 주소를 적어 주세요.');
   if (!has('bank')) { const s = $('#bankSel'), e = s.value === BANK_ETC; add('은행', e ? cfEl('bank') : s, e ? '은행 이름을 적어 주세요.' : '은행을 골라 주세요.'); }
@@ -2111,17 +2118,12 @@ function cfMiss() {
   if (!sigInked()) add('서명', $('#sigPad'), '서명해 주세요.');
   return out;
 }
-// 아래 줄: 남은 칸 이름을 누르면 그 칸으로 간다
-function cfLeft() {
-  const el = $('#cfLeft'); if (!el || !CF.d) return; const a = cfMiss();
-  el.innerHTML = a.length ? '<b>남은 칸 ' + a.length + '</b>' + a.map((x, i) => '<button type="button" class="link" data-act="cfGo" data-i="' + i + '">' + x.nm + '</button>').join('') : '<b>다 적으셨어요.</b> 제출하시면 끝나요.';
-}
 function cfTo(el) {   // 그 칸으로: PC는 가운데, 폰은 자판 위쪽에 오게
   if (!el) return; const g = el.closest('.cf-g.opt'); if (g) g.classList.add('open');
   if (el.id === 'sigPad' || el.tagName === 'BUTTON') { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el.tagName === 'BUTTON') el.focus({ preventScroll: true }); return; }
   el.focus({ preventScroll: true }); cfView(el, true);
 }
-A.cfGo = b => { const a = cfMiss(), x = a[b ? +b.dataset.i : 0]; if (x) cfTo(x.el); };
+A.cfGo = () => { const x = cfMiss()[0]; if (x) cfTo(x.el); };   // 새로 적기: PC는 첫 빈 칸에 커서를 둔다
 function cfView(el, far) {
   const vh = window.visualViewport ? visualViewport.height : innerHeight, r = el.getBoundingClientRect();
   if (!matchMedia('(pointer:coarse)').matches) { if (r.top < 70 || r.bottom > vh - 24) scrollBy({ top: r.top - vh * (far ? 0.4 : r.top < 70 ? 0.2 : 0.7), behavior: 'smooth' }); return; }
@@ -2137,33 +2139,32 @@ function cardOpen(host) {
   const r = L.room; CF.d = cardDefaults(r); CF.sign = null; CF.touch = 0; CF.ink = [];
   host.__h = null; host.innerHTML = cardFormHtml(r);
   const F = $('#cardForm'); let via = '';
-  const work = el => {   // 한 칸을 적을 때마다: 하이픈 → 칸 길이 → 값 읽기 → 빨간 표시 걷기 → 다음 줄 → 남은 칸
+  const work = el => {   // 한 칸을 적을 때마다: 하이픈 → 칸 길이 → 값 읽기 → 빨간 표시 걷기 → 다음 줄
     const k = el.dataset.k; if (!k) return;
     if (k === 'rrn') fmtKeep(el, rrnLive); else if (k === 'phone' || k === 'officePhone') fmtKeep(el, telFmt); else if (k === 'account') fmtKeep(el, v => acctFmt(String(CF.d.bank || '').trim(), v));
     if (CAPS[k]) { const f = fitK(k, el.value); if (f !== el.value) { el.value = f; toast('서식 칸에 들어가는 만큼만 적을 수 있어요. 더 알리실 내용은 담당자에게 문자나 전화로 알려 주세요.'); } }
     if (k === 'rrn') delete el.dataset.mask;
     cfRead(); cfSaved();
-    const c = el.closest('.cf-c'); if (c && (c.classList.contains('bad') || (k === 'account' && $('.fmsg', c).textContent))) cfCheck(k);
+    const c = el.closest('.cf-c'); if (k === 'syl') { if (el.value.trim()) cfErr(el, ''); } else if (c && (c.classList.contains('bad') || (k === 'account' && $('.fmsg', c).textContent))) cfCheck(k);
     if (k === 'bank' && String(CF.d.account).trim()) cfCheck('account');
     if (el.dataset.i !== undefined && el.value.trim()) { const n = c.nextElementSibling; if (n && n.hidden) n.hidden = false; }
-    cfLeft();
   };
-  F.addEventListener('input', e => { if (!e.isComposing) work(e.target); else { cfRead(); cfLeft(); } });
+  F.addEventListener('input', e => { if (!e.isComposing) work(e.target); else cfRead(); });
   F.addEventListener('compositionend', e => work(e.target));
   F.addEventListener('pointerdown', () => { via = 'm'; }); F.addEventListener('keydown', () => { via = 'k'; }, true);
   F.addEventListener('focusin', e => { const el = e.target; if (el.dataset.k === 'rrn' && (el.dataset.mask || /\*/.test(el.value))) { el.value = rrnLive(CF.d.rrn); delete el.dataset.mask; } if (/^(INPUT|SELECT)$/.test(el.tagName) && matchMedia('(pointer:coarse)').matches) setTimeout(() => { if (document.activeElement === el) cfView(el); }, 350); });
   F.addEventListener('focusout', e => { const el = e.target, k = el.dataset && el.dataset.k; if (!k) return;
-    if (k === 'rrn') { CF.d.rrn = el.value = rrnFull(el.value); cfCheck('rrn'); if (/^\d{6}-\d{7}$/.test(el.value)) { el.dataset.mask = 1; el.value = el.value.slice(0, 8) + '••••••'; } return cfLeft(); }
+    if (k === 'rrn') { CF.d.rrn = el.value = rrnFull(el.value); cfCheck('rrn'); if (/^\d{6}-\d{7}$/.test(el.value)) { el.dataset.mask = 1; el.value = el.value.slice(0, 8) + '••••••'; } return; }
     if (['phone', 'officePhone', 'email', 'account'].indexOf(k) >= 0) cfCheck(k); });
   F.addEventListener('change', e => { const el = e.target;
-    if (el.id === 'bankSel') { const b = cfEl('bank'), own = el.value === BANK_ETC; b.hidden = !own; b.value = own ? (BANKS.some(x => (x.short || x.name) === b.value) ? '' : b.value) : el.value; CF.d.bank = b.value; cfErr(el, ''); const a = cfEl('account'); if (a.value) fmtKeep(a, v => acctFmt(b.value.trim(), v)); cfRead(); cfSaved(); if (a.value) cfCheck('account'); cfLeft(); if (own) return void b.focus(); }
+    if (el.id === 'bankSel') { const b = cfEl('bank'), own = el.value === BANK_ETC; b.hidden = !own; b.value = own ? (BANKS.some(x => (x.short || x.name) === b.value) ? '' : b.value) : el.value; CF.d.bank = b.value; cfErr(el, ''); const a = cfEl('account'); if (a.value) fmtKeep(a, v => acctFmt(b.value.trim(), v)); cfRead(); cfSaved(); if (a.value) cfCheck('account'); if (own) return void b.focus(); }
     // 고르는 칸은 고르면 다음 칸으로(자판으로 고르는 중에는 그대로)
     if (el.tagName === 'SELECT' && el.value && via === 'm') { const f = cfFields(), n = f[f.indexOf(el) + 1]; if (n && n.closest('.cf-g') === el.closest('.cf-g')) { n.focus({ preventScroll: true }); cfView(n); } } });
   F.addEventListener('keydown', e => { const el = e.target; if (e.isComposing || !/^(INPUT|SELECT)$/.test(el.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') { e.preventDefault(); const f = cfFields(), n = f[f.indexOf(el) + 1]; if (n) { n.focus({ preventScroll: true }); cfView(n); } else { el.blur(); $('#cfCons button').focus(); } }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el.tagName === 'INPUT') { e.preventDefault(); cfArrow(el, e.key === 'ArrowDown' ? 1 : -1); } });
   ['phone', 'officePhone'].forEach(k => { const e = cfEl(k); e.value = telFmt(e.value); });
-  cfRead(); ['phone', 'officePhone', 'email'].forEach(cfCheck); sigInit(); cfLeft();
+  cfRead(); ['phone', 'officePhone', 'email'].forEach(cfCheck); sigInit();
 }
 
 /**
@@ -2376,7 +2377,7 @@ A.cvNext = () => {
   if (i < N || left >= 0) { A._cv = i < N ? i + 1 : left + 1; return cvDraw(); }
   A.cvClose(); toast('4가지 모두 동의했어요');
 };
-A.cvClose = () => { const v = $('#cvV'); if (!v) return; v.remove(); document.body.style.overflow = ''; const c = $('#cfCons'); if (c && CF.d) { c.innerHTML = consHtml(CF.d); cfSaved(); cfLeft(); } };
+A.cvClose = () => { const v = $('#cvV'); if (!v) return; v.remove(); document.body.style.overflow = ''; const c = $('#cfCons'); if (c && CF.d) { c.innerHTML = consHtml(CF.d); cfSaved(); } };
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#cvV') && !$$('.ipop').length) { e.preventDefault(); e.stopImmediatePropagation(); A.cvClose(); } }, true);
 A.gradeHelp = () => {
   const S = FeeCalc.stdRoom(L.room || {}), W = FeeCalc.won;
@@ -2401,13 +2402,13 @@ function sigInit() {
   const pt = e => { const b = cv.getBoundingClientRect(), k = scale(); return [(e.clientX - b.left) / k, (e.clientY - b.top) / k]; };
   cv.addEventListener('pointerdown', e => { if (e.button) return; if (!CF.ink.length) CF.box = [w, h]; const p = pt(e); cur = [p]; CF.ink.push(cur); try { cv.setPointerCapture(e.pointerId); } catch (x) { } g.lineWidth = Math.max(1.6, 2.6 * scale()); seg(null, p, scale()); box.classList.add('has'); CF.touch = 1; e.preventDefault(); });
   cv.addEventListener('pointermove', e => { if (!cur) return; const k = scale(); (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e).forEach(x => { const p = pt(x), a = cur[cur.length - 1]; if (Math.hypot(p[0] - a[0], p[1] - a[1]) < 0.5) return; cur.push(p); seg(a, p, k); }); e.preventDefault(); });
-  const up = () => { if (cur) { cur = null; cfErr(cv, ''); cfLeft(); } };   // 빨간 안내는 획을 다 그은 뒤에 걷는다(긋는 중에 화면이 밀리지 않게)
+  const up = () => { if (cur) { cur = null; cfErr(cv, ''); } };   // 빨간 안내는 획을 다 그은 뒤에 걷는다(긋는 중에 화면이 밀리지 않게)
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   // (12.25 사용자, 아이폰) 서명 중 길게 누르면 위 글자가 선택되던 문제: 터치 기본 동작(선택·돋보기·메뉴)을 막는다
   ['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), { passive: false }));
   size(); new ResizeObserver(size).observe(box);
 }
-A.sigClear = () => { CF.ink = []; CF.redraw(); cfLeft(); };
+A.sigClear = () => { CF.ink = []; CF.redraw(); };
 // 서명에서 잉크 부분만 잘라 PNG로
 function sigExport() {
   const cv = CF.cv; if (!cv || !sigInked()) return null;
@@ -2537,7 +2538,7 @@ const b64of = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s +=
 A.cardSubmit = () => {
   const F = $('#cardForm'), ae = document.activeElement; if (!F) return; if (ae && F.contains(ae)) ae.blur();   // 적던 칸 마무리(주민등록번호 뒷자리 * 채우기)
   cfRead(); cfSaved(); const a = cfMiss();
-  if (a.length) { a.forEach(x => cfErr(x.el, x.msg)); cfLeft(); toast('남은 칸 ' + a.length + '곳을 확인해 주세요: ' + a.slice(0, 4).map(x => x.nm).join(', ') + (a.length > 4 ? ' 등' : '')); return cfTo(a[0].el); }
+  if (a.length) { a.forEach(x => cfErr(x.el, x.msg)); toast('빨갛게 표시한 필수 칸을 채워 주세요.'); return cfTo(a[0].el); }
   CF.sign = sigExport(); cardAsk();
 };
 // (12.30 사용자 "번호나 이메일이 기존 정보와 겹치면 느낌표를 띄워서 확인하고 저장") 연수원에 적혀 있던 것과 다르거나(diff) 다른 분에게도 있는 값(same)이면 그 칸에 느낌표를 붙인다.
@@ -2605,7 +2606,11 @@ async function cardSend() {
   const up = async (ext, mime, u) => { if (!now(L.room.files).some(f => f.slot === 'card' && extOf(f.name) === ext)) L.room = await call('pub_upload', BOOT.r, 'card', base + '.' + ext, mime, b64of(u)); };
   // 파일부터 만들어 본다: 못 만들면 아무것도 보내지 않은 그대로 남는다
   const hw = S.hw || (S.hw = await cardMakeHwpx()), pdf = S.pdf || (S.pdf = await cardMakePdf());
+  // 교수요목: 수락하기 전에만 서버가 고쳐 받으므로 먼저 저장한다. 이미 수락해 둔 초빙은 담당자에게 글로 남긴다
+  const syl = noSyl(L.room) ? sylText(d) : '';
+  if (syl && canEdit(L.room)) L.room = await call('pub_editProposal', BOOT.r, L.room.courseName, syl);
   if (canEdit(L.room)) L.room = await call('pub_respond', BOOT.r, true);
+  if (syl && noSyl(L.room) && !(L.room.msgs || []).some(m => m.text.indexOf('[교수요목]') === 0)) L.room = await call('pub_send', BOOT.r, '[교수요목]\n' + syl);
   await up('hwpx', 'application/hwp+zip', hw);
   // (12.18) 연락처·소속·계좌는 강사 대장, 주민번호는 서버에서 암호화해 보관(품의 엑셀 자동 채움용)
   // (1.2) 첫 파일이 들어가면 바로 저장한다: 남은 PDF를 올리다 끊겨도 대장에는 들어가게(파일보다 먼저 저장하면 서버가 '이미 낸 카드'로 여기므로 한글 파일 뒤에 둔다)
@@ -3611,7 +3616,7 @@ const SENT_FROM = '2026-12-29T13:40:00.000Z';   // 보낸 기록이 남기 시�
 const FEE0 = { grade: '', graft: 'N', msType: '', msPages: 0, msRate: 100, income: '기타소득', pos: '', show: true, rec: false };
 const IV_TXT = ['trainingName', 'courseName', 'lecName', 'lecOrg', 'lecEmail', 'method', 'place', 'expected', 'feeText', 'syllabus', 'extra', 'adminMemo'];
 const IV_NM = { lecName: '강사 이름', lecT: '강사 대장 연결', lecOrg: '소속', lecPhone: '휴대폰', lecEmail: '메일', trainingName: '연수명', courseName: '강좌명', sessions: '일정', place: '장소', method: '방법', expected: '수강생', syllabus: '교수요목', feeText: '예전 강사료 안내', extra: '강사에게 알릴 말', adminMemo: '내 메모' };
-const IV_FNM = { pos: '직위', grade: '강사 구분', graft: '청탁금지법', income: '소득 구분', rec: '녹화 가산', show: '강사료 보이기' };   // 나머지 강사료 조건은 '원고료'
+const IV_FNM = { pos: '직위(직급)', grade: '강사 구분', graft: '청탁금지법', income: '소득 구분', rec: '녹화 가산', show: '강사료 보이기' };   // 나머지 강사료 조건은 '원고료'
 Object.assign(Adm, { ed: {}, led: {}, lk: {}, ses: [], tx: null });
 const lkOf = (t, n) => ({ t: t || '', n: n || '', a: [String(n || '').trim()] });   // 이어진 강사 대장 번호와 그 이름(a = 같은 분으로 보기로 한 이름들)
 const eqv = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -3817,7 +3822,7 @@ function ivSheet() {
   const fld = (t, k, ...x) => ivFld(t, k && 'iv_' + k, ...x), row = ivRow, grp = ivGrp, req = '<i>*</i>';
   F.innerHTML = '<div class="gh"><h2>초빙 내용</h2>' + (r.from ? '<span class="sub">강의 내용은 지난 초빙에서 그대로 가져왔어요. 강사만 새로 적어 주세요.</span>' : r.isNew ? (Adm.dr ? '<span class="sub">적다 만 내용이 남아 있어요.</span><button class="link" data-act="ivFresh">처음부터 새로</button>' : '') + '<button data-act="ivFrom">지난 초빙에서 가져오기</button>' : '') + '</div>' +
     '<datalist id="iv-dt">' + uniq('trainingName') + '</datalist><datalist id="iv-dp">' + uniq('place') + '</datalist><div class="cf-t">' +
-    grp('강사', row(fld('성명' + req, 'lecName', box('lecName') + '<button type="button" class="link" data-act="ivLed">' + (v.lecT ? esc(v.lecT) : '대장에서 찾기') + '</button><div class="cf-n" id="iv-nh"></div>'), fld('소속·직위', 'lecOrg', box('lecOrg', '소속', { m: '소속', c: 'a' }) + box('pos', '직위', { m: '직위', c: 'h2', f: 1 }), '', 'sg')) +
+    grp('강사', row(fld('성명' + req, 'lecName', box('lecName') + '<button type="button" class="link" data-act="ivLed">' + (v.lecT ? esc(v.lecT) : '대장에서 찾기') + '</button><div class="cf-n" id="iv-nh"></div>'), fld('소속·직위(직급)', 'lecOrg', box('lecOrg', '소속', { m: '소속', c: 'a' }) + box('pos', '직위(직급)', { m: '직위(직급)', c: 'h2', f: 1 }), '', 'sg')) +
       row(fld('휴대폰', 'lecPhone', box('lecPhone', '숫자만 적어 주세요', { at: ' inputmode="tel"' }) + '<div class="cf-n" id="iv-ph"></div>'), fld('메일', 'lecEmail', box('lecEmail', '', { at: ' inputmode="email"' }) + '<div class="cf-n" id="iv-mh"></div>'))) +
     grp('강의', row(fld('연수명', 'trainingName', box('trainingName', '예: 2027 미래인재 15기', { at: ' list="iv-dt"' })), fld('수강생', 'expected', box('expected', '예: 40명'))) + row(fld('강좌명' + req, 'courseName', box('courseName'), 'w')) +
       row(fld('일정', '', '<div id="iv-ses"></div>', 'w', 'mul')) +
@@ -4391,7 +4396,7 @@ A.cardProxyOpen = () => {
   const v = admView(), X = $('#cpx'); if (!X) return;
   const box = (k, ph, x, at) => '<div class="cf-c"><input id="cp_' + k + '" value="' + esc(x || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off"' + (at || '') + '><div class="fmsg"></div></div>', num = ' inputmode="numeric"';
   X.innerHTML = '<div class="gh"><h2>강사카드 대신 입력</h2><button data-act="cardProxyClose">닫기</button></div><p class="sub" style="margin:0 0 10px">메일로 받은 강사카드를 보고 옮겨 적어 주세요. 연락처·소속·계좌는 강사 대장에, 주민등록번호는 암호화해 보관되고 품의 엑셀에 저절로 들어가요. 원본 파일은 [받은 카드 올리기]로 따로 올려 주세요.</p><div class="cf-t">' +
-    ivGrp('강사', ivRow(ivFld('성명<i>*</i>', 'cp_name', box('name', '', v.lecName)), ivFld('휴대폰', 'cp_phone', box('phone', '숫자만 적어 주세요', v.lecPhone, num))) + ivRow(ivFld('소속', 'cp_org', box('org', '', v.lecOrg)), ivFld('직위', 'cp_rank', box('rank', '', v.fee.pos))) + ivRow(ivFld('메일', 'cp_email', box('email', '', v.lecEmail)), ivFld('주민등록번호', 'cp_rrn', box('rrn', '다시 출강이면 생년월일만', '', num)))) +
+    ivGrp('강사', ivRow(ivFld('성명<i>*</i>', 'cp_name', box('name', '', v.lecName)), ivFld('휴대폰', 'cp_phone', box('phone', '숫자만 적어 주세요', v.lecPhone, num))) + ivRow(ivFld('소속', 'cp_org', box('org', '', v.lecOrg)), ivFld('직위(직급)', 'cp_rank', box('rank', '', v.fee.pos))) + ivRow(ivFld('메일', 'cp_email', box('email', '', v.lecEmail)), ivFld('주민등록번호', 'cp_rrn', box('rrn', '다시 출강이면 생년월일만', '', num)))) +
     ivGrp('계좌', ivRow(ivFld('은행', 'cp_bank', box('bank', '예: 국민')), ivFld('계좌번호', 'cp_account', box('account', '숫자만 적어 주세요', '', num))) + ivRow(ivFld('예금주', 'cp_holder', box('holder', '', v.lecName), 'w'))) +
     ivGrp('소개', ivRow(ivFld('주요 경력', 'cp_career', '<div class="cf-c ta"><textarea id="cp_career" rows="2" placeholder="한 줄에 하나씩. 연수생 대표가 강사를 소개할 때 읽어요"></textarea></div>', 'w')) + ivRow(ivFld('소개 말', 'cp_intro', box('intro', '소개할 때 원하는 말(선택)'), 'w'))) + '</div><div class="ivb"><button class="pri" data-act="cardProxySave">저장</button></div>';
   X.hidden = false;
