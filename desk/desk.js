@@ -562,11 +562,20 @@ function portal(opt) {   // opt: {room} | {tool, ids} | {}
   });
   fr.src = '../instructor/?admin=1#t=' + S.tok + (opt.room ? '&room=' + encodeURIComponent(opt.room) : '');
 }
-// 안에 띄운 화면을 이 화면과 같은 모양으로(머리 띠·뒤로 단추는 감추고 색을 맞춤)
+// 안에 띄운 화면을 이 화면과 같은 모양으로(머리 띠는 감추고 색을 맞춤)
+// (1.2 사용자 "흰 줄 아래 진한 파랑 줄이 또 들어가니 이상해") 남색은 맨 위 머리 하나만. 초빙 화면은 안쪽 제목 줄을 밝게 바꾸고 [‹ 목록]을 거기에 붙여, 위에 덧대던 줄은 감춘다
 function skin(win) {
-  const d = win.document, css = d.createElement('style');
-  css.textContent = '#ybrand,#ypill,[data-act=back]{display:none!important}@media (prefers-color-scheme:light){:root{--pri:#14213d;--bg:#fff}}';
+  const d = win.document, css = d.createElement('style'), w = $('#over');
+  d.documentElement.removeAttribute('data-hd');   // 남색 머리 모양(common/head.css)은 이 안에서는 쓰지 않는다
+  css.textContent = '#ybrand,#ypill{display:none!important}:root{--ybh:0px!important}@media (prefers-color-scheme:light){:root{--pri:#14213d;--bg:#fff}}' +
+    '.a-head{border-bottom:1px solid var(--line)!important;padding-top:9px!important;padding-bottom:9px!important}' +
+    '.dhead .tt{display:flex;align-items:baseline;gap:10px;min-width:0}.dhead .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '@media(max-width:700px){.dhead .tt{display:block}}' +
+    '.dhead [data-act=back]{width:auto!important;padding:0 11px!important;font-size:0!important;white-space:nowrap;align-self:center}.dhead [data-act=back]::before{content:"‹ 목록";font-size:13.5px}';
   d.head.appendChild(css);
+  win.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act=back]')) { e.preventDefault(); e.stopPropagation(); closePortal(true); } }, true);
+  const solo = () => { if (w) w.classList.toggle('solo', !!d.querySelector('.a-head .dhead [data-act=back]')); };
+  new win.MutationObserver(solo).observe(d.body, { childList: true, subtree: true }); solo();
 }
 // 새 초빙 서식에 일정의 내용을 미리 적어 둔다(저장 전에는 아무것도 만들지 않음)
 function prefill(win, f) {
