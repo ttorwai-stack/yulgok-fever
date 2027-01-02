@@ -49,9 +49,12 @@ async function call(fn, ...args) {
   return j.result;
 }
 const miraeSess = () => { try { const s = JSON.parse(lsG('mirae_sess', 'null') || 'null'); return s && s.exp > Date.now() ? s.s : ''; } catch (e) { return ''; } };
+// 일정 접속이 끝났으면 율곡FEVER! 로그인으로 조용히 다시 받는다(common/msess.js)
+const miraeAuto = async force => window.YMirae ? YMirae(force) : miraeSess();
 async function mirae(fn, ...args) {
-  const sess = miraeSess(); if (!sess) throw new Error('login');
-  const j = await post(MIRAE_API, { sess, fn, args });
+  const sess = await miraeAuto(); if (!sess) throw new Error('login');
+  let j = await post(MIRAE_API, { sess, fn, args });
+  if (!j.ok && j.relogin) { const s2 = await miraeAuto(true); if (s2) j = await post(MIRAE_API, { sess: s2, fn, args }); }
   if (!j.ok) throw new Error(j.relogin ? 'login' : j.err || '일정 관리에서 답을 받지 못했어요.');
   return typeof j.data === 'string' ? JSON.parse(j.data) : j.data;
 }
@@ -77,11 +80,12 @@ async function boot() {
   // 율곡FEVER!에서 열면 1회용 통행증(yp)으로 들어온다
   if (yp) {
     try { const r = await call('adm_pass', yp); S.tok = r.token; ss.set('admTok', r.token); return load().then(openRoom); }
-    catch (e) { S.tok = ss.get('admTok') || ''; if (!S.tok && !miraeSess()) return loginScreen(e.message); }
+    catch (e) { S.tok = ss.get('admTok') || ''; if (!S.tok && !(await miraeAuto())) return loginScreen(e.message); }
   }
   if (S.tok) return load().then(openRoom);
-  if (miraeSess()) {
-    try { const r = await call('mir_login', miraeSess()); S.tok = r.token; ss.set('admTok', r.token); return load().then(openRoom); }
+  const ms = await miraeAuto();
+  if (ms) {
+    try { const r = await call('mir_login', ms).catch(async e => { const s2 = await miraeAuto(true); if (!s2) throw e; return call('mir_login', s2); }); S.tok = r.token; ss.set('admTok', r.token); return load().then(openRoom); }
     catch (e) { return loginScreen(e.message); }
   }
   loginScreen();
@@ -153,7 +157,7 @@ function schWin() {
   }).catch(e => { SCH_FR = null; throw e; }));
 }
 async function loadSchedule(g) {
-  if (!miraeSess()) { S.schErr = 'login'; S.lec = null; return render(); }
+  if (!(await miraeAuto())) { S.schErr = 'login'; S.lec = null; return render(); }
   try {
     const w = await schWin(), err = (await w.MIRPREP.load()).err; if (err) throw new Error(err);
     if (!w.MIRPREP.lectures) throw new Error('old'); const list = JSON.parse(JSON.stringify(w.MIRPREP.lectures())); if (g !== GEN) return;

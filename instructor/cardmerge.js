@@ -148,6 +148,7 @@ const CS = (() => {
   const giOf = r => { const m = /(\d+)\s*기/.exec(r.trainingName || ''), d = ((r.sessions || [])[0] || {}).date || ''; return m ? +m[1] : d ? (+d.slice(0, 4) - 2027) * 2 + 15 + (+d.slice(5, 7) > 6 ? 1 : 0) : 15; };
   // 일정 앱에 로그인해 둔 브라우저면 기본계획 번호·그 달 세부운영계획 번호를 읽어 온다(읽기만. 번호는 공개 저장소에 적지 않음)
   async function mirRels(g, months) {
+    if (window.YMirae) await YMirae();
     let sess = ''; try { const o = JSON.parse(localStorage.getItem('mirae_sess') || 'null'); if (o && o.exp > Date.now()) sess = o.s; } catch (e) { }
     if (!sess) return null;
     try {

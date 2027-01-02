@@ -2,7 +2,7 @@
 <html lang="ko" data-hd="ins">
 <head>
 <meta charset="utf-8">
-<script src="../common/busy.js?v=15"></script><script src="../common/nav.js?v=3"></script><script src="../common/save.js?v=3"></script><script src="../common/brand.js?v=5"></script>
+<script src="../common/busy.js?v=15"></script><script src="../common/nav.js?v=3"></script><script src="../common/save.js?v=3"></script><script src="../common/msess.js?v=1"></script><script src="../common/brand.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[율곡연수원] 강사 초빙</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎤%3C/text%3E%3C/svg%3E">
@@ -4046,12 +4046,12 @@ function ivPre(r, v) {
 // ── (12.30 사용자) 일정 앱의 준비 체크(요청 보냄·수락·강사카드·원고·결재·공문·완료)를 초빙 화면에서도. 안 보이는 창의 일정 앱이 계산·저장한다 ──
 const SCH = { st: {}, at: {}, fr: null, on: true };
 function schApp() {
-  return SCH.fr || (SCH.fr = new Promise((ok, no) => {
+  return SCH.fr || (SCH.fr = (window.YMirae ? YMirae() : Promise.resolve()).then(() => new Promise((ok, no) => {
     let s = null; try { s = JSON.parse(lsG('mirae_sess', 'null') || 'null'); } catch (e) { }
     if (!s || !(s.exp > Date.now())) return no(new Error('login'));
     const fr = document.createElement('iframe'); fr.title = ''; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;left:-9999px;width:900px;height:600px;border:0;visibility:hidden'; fr.src = '../mirae/?pc=1'; document.body.appendChild(fr);
     let n = 0; const t = setInterval(() => { let b = null; try { b = fr.contentWindow.MIRPREP; } catch (e) { } if (b) { clearInterval(t); ok(b); } else if (++n > 150) { clearInterval(t); fr.remove(); no(new Error('slow')); } }, 400);
-  }).catch(e => { SCH.fr = null; throw e; }));
+  })).catch(e => { SCH.fr = null; throw e; }));
 }
 function schHtml(r) {
   if (!SCH.on || !r || !r.id || !isMirae(r) || r.status === 'cancelled' || r.status === 'declined') return '';
@@ -4430,6 +4430,6 @@ else if (BOOT.admin) admStart();
 else if (BOOT.r) lecStart();
 else $('#app').innerHTML = '<div class="card center"><h2>강사 초빙</h2><div class="sub">연수 담당자가 보낸 주소로 들어와 주세요.</div></div>';
 </script>
-<script src="proof.js?v=2"></script><script src="cardmerge.js?v=4"></script>
+<script src="proof.js?v=2"></script><script src="cardmerge.js?v=5"></script>
 </body>
 </html>
